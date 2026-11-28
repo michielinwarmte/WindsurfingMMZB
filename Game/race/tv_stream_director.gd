@@ -71,12 +71,25 @@ var only_shot: int = -1
 var _places: Dictionary[int, int] = {}
 var _gained_at: Dictionary[int, float] = {}
 var _clock_s: float = 0.0
+## The places that go through in this heat (an event week's heat four go through from: 4; a final or an
+## ordinary race: 0, no cut). Set by whoever runs the heats (EventBroadcast); the fight for the cut
+## then comes first (TvDirectorConfig.cut_fight_share).
+var cut_place: int = 0
+## This heat's own liking for each picture (TvDirectorConfig.heat_variety) and its takes' factor,
+## drawn at new_race().
+var _heat_factor: Dictionary[TvPicture, float] = {}
+var _heat_take_factor: float = 1.0
+## The marks (step numbers) already decided for the fight for the cut or the leader.
+var _cut_mark_decided: Dictionary[int, bool] = {}
+## The chasers awaited at a mark are the fight for the cut first.
+var _chasers_cut_first: bool = false
 
 
 func _init(camera: TvCamera, numbers: TvDirectorConfig, rng: RandomNumberGenerator) -> void:
 	tv = camera
 	config = numbers
 	_rng = rng
+	_draw_the_heat_look()
 
 
 ## T: the director takes over; the phase's pictures start afresh.
@@ -99,6 +112,33 @@ func new_race() -> void:
 	_winner_shown = false
 	_places.clear()
 	_gained_at.clear()
+	_cut_mark_decided.clear()
+	_chasers_cut_first = false
+	_draw_the_heat_look()
+
+
+## This heat's own liking for each picture and its takes' factor (TvDirectorConfig.heat_variety).
+func _draw_the_heat_look() -> void:
+	_heat_factor.clear()
+	var all: Array[TvPicture] = []
+	for mix: TvPhaseMix in [config.pre_start, config.race, config.after_race]:
+		if mix != null:
+			all.append_array(mix.pictures)
+	all.append_array(config.mark_pictures)
+	all.append_array(config.start_runners)
+	for picture: TvPicture in all:
+		_heat_factor[picture] = exp(config.heat_variety * clampf(_rng.randfn(), -2.5, 2.5))
+	_heat_take_factor = exp(config.heat_take_variety * clampf(_rng.randfn(), -2.5, 2.5))
+
+
+## The heat's liking for a picture (1 before the first heat's look is drawn).
+func heat_factor(picture: TvPicture) -> float:
+	return _heat_factor.get(picture, 1.0)
+
+
+## The heat's factor on the takes' lengths.
+func heat_take_factor() -> float:
+	return _heat_take_factor
 
 
 ## The heat's phase at a moment: before the countdown and until start_from_s the pre-start, then the
@@ -204,7 +244,7 @@ func _start(race: RaceSim) -> void:
 	elif _start_step < 2 and clock_s >= _runner_at_s:
 		_start_step = 2
 		_left_s = _runner_s
-		var runner: TvPicture = draw_picture(config.start_runners, null, _rng.randf())
+		var runner: TvPicture = draw_picture(config.start_runners, null, _rng.randf(), "", _heat_factor)
 		_cut(runner, _first_racing(race), _runner_s)
 	elif _start_step >= 2:
 		# The runner's time is up before the start phase ends: the race's pictures from here.
@@ -247,6 +287,8 @@ func _after_race(race: RaceSim) -> void:
 	if not _winner_shown:
 		_winner_shown = true
 		var take_s: float = TvFraming.from_spread(config.after_winner_take_s, _rng.randfn(), false, 10.0, 45.0)
+		# The long lens on the winner sailing in, no longer than the beach cam's after-race longest.
+		take_s = minf(take_s, config.beach_after_race_longest_s)
 		_left_s = take_s
 		_cut(config.after_winner, race.race_order()[0], take_s)
 		return
@@ -266,22 +308,74 @@ func _free(race: RaceSim, mix: TvPhaseMix) -> void:
 	var only_on: String = "front" if _back_to_leader or after_pack else ""
 	_back_to_leader = false
 	var pool: Array[TvPicture] = _pool(mix.pictures)
-	var next: TvPicture = draw_picture(pool, tv.picture, _rng.randf(), only_on)
+	var next: TvPicture = draw_picture(pool, tv.picture, _rng.randf(), only_on, _heat_factor)
 	if next != null and next.on == "fleet" and not _fleet_together(race):
 		# A spread fleet is no picture: its share goes to the boards behind the leaders (the pack), not
 		# to the leader (the check: the leader had 69 % of the race instead of the stream's 52 %).
-		next = draw_picture(pool, tv.picture, _rng.randf(), "pack")
+		next = draw_picture(pool, tv.picture, _rng.randf(), "pack", _heat_factor)
 	if next == null:
 		return
 	var board: int = _subject(race, next.on)
+	# In a heat four go through from: the fight for the cut first (cut_fight_share), on a picture that
+	# follows boards (a drone on the pack, else the one drawn).
+	var fight: int = cut_fight_board(race)
+	if fight >= 0 and not after_pack and next.on != "line" and _rng.randf() < config.cut_fight_share:
+		var on_the_pack: TvPicture = draw_picture(pool, tv.picture, _rng.randf(), "pack", _heat_factor)
+		if on_the_pack != null and on_the_pack.on == "pack":
+			next = on_the_pack
+		board = fight
 	if board < 0:
-		next = draw_picture(mix.pictures, tv.picture, _rng.randf(), "front")
+		next = draw_picture(mix.pictures, tv.picture, _rng.randf(), "front", _heat_factor)
 		board = _subject(race, "front")
 	if next == null or board < 0:
 		return
-	var take_s: float = TvFraming.from_spread(mix.take_s, _rng.randfn(), true, mix.shortest_s, mix.longest_s)
+	var take_s: float = TvFraming.from_spread(mix.take_s, _rng.randfn(), true, mix.shortest_s, mix.longest_s) * _heat_take_factor
+	if next.is_lens_camera():
+		take_s = beach_take_s(config, phase, _rng.randfn())
 	_left_s = take_s
 	_cut(next, board, take_s)
+
+
+## A beach cam's take, seconds: its own lengths (TvDirectorConfig, "The beach cam's takes"), before the
+## start the longer ones. `z` a normal draw. Plain numbers in, for the tests.
+static func beach_take_s(numbers: TvDirectorConfig, at: Phase, z: float) -> float:
+	if at == Phase.PRE_START:
+		return TvFraming.from_spread(numbers.beach_pre_start_take_s, z, true, 3.0, numbers.beach_pre_start_longest_s)
+	if at == Phase.AFTER_RACE:
+		return TvFraming.from_spread(numbers.beach_race_take_s, z, true, 3.0, numbers.beach_after_race_longest_s)
+	return TvFraming.from_spread(numbers.beach_race_take_s, z, true, 2.0, numbers.beach_longest_s)
+
+
+## The board of the fight for the cut now (cut_place: 4 in a heat four go through from), or -1: the
+## race is on, the boards at the cut place and the one behind it are both still racing, and within
+## cut_fight_s of each other. Which of the two: the one behind (the chaser) or the one ahead, by chance.
+func cut_fight_board(race: RaceSim) -> int:
+	if cut_place <= 0 or race.phase() != RaceSim.Phase.RACING:
+		return -1
+	var order: Array[int] = race.race_order()
+	if order.size() <= cut_place:
+		return -1
+	var inside: int = order[cut_place - 1]
+	var outside: int = order[cut_place]
+	for board: int in [inside, outside]:
+		if race.is_finished(board) or race.is_retired(board):
+			return -1
+	var gap_s: float = race.expected_finish_s(outside) - race.expected_finish_s(inside)
+	if is_nan(gap_s):
+		# A race that can't tell the expected finish: the distance between them, at 15 m/s.
+		gap_s = race.board_position(inside).distance_to(race.board_position(outside)) / 15.0
+	if absf(gap_s) > config.cut_fight_s:
+		return -1
+	return outside if _rng.randf() < 0.6 else inside
+
+
+## The two boards of the fight for the cut (empty when there is none), the chaser first.
+func cut_fight_boards(race: RaceSim) -> Array[int]:
+	var one: int = cut_fight_board(race)
+	if one < 0:
+		return []
+	var order: Array[int] = race.race_order()
+	return [order[cut_place], order[cut_place - 1]]
 
 
 ## The pictures to draw from: all of them, or with --tv_only those made by that camera (when there are any).
@@ -295,18 +389,29 @@ func _pool(pictures: Array[TvPicture]) -> Array[TvPicture]:
 	return only if not only.is_empty() else pictures
 
 
-## A picture drawn from a list by the stream's shares (weight_pct): `dice` from 0 to 1, never `last`
-## (unless it is the only one), only pictures on `only_on` when it is given. Null for an empty list.
-## Plain numbers in, so the tests can drive it.
-static func draw_picture(pictures: Array[TvPicture], last: TvPicture, dice: float, only_on: String = "") -> TvPicture:
+## A picture drawn from a list by the stream's shares (weight_pct, times this heat's liking for it,
+## `factors`): `dice` from 0 to 1, never `last` (unless it is the only one), and not the same camera as
+## `last` (its shot) when another can be had; only pictures on `only_on` when it is given. Null for an
+## empty list. Plain numbers in, so the tests can drive it.
+static func draw_picture(pictures: Array[TvPicture], last: TvPicture, dice: float, only_on: String = "", factors: Dictionary[TvPicture, float] = {}) -> TvPicture:
 	var weights: PackedFloat32Array = PackedFloat32Array()
 	var total: float = 0.0
+	var other_camera: float = 0.0
 	for picture: TvPicture in pictures:
-		var weight: float = picture.weight_pct
+		var weight: float = picture.weight_pct * factors.get(picture, 1.0)
 		if picture == last or (only_on != "" and picture.on != only_on):
 			weight = 0.0
 		weights.append(weight)
 		total += weight
+		if last == null or picture.shot != last.shot:
+			other_camera += weight
+	if other_camera > 0.0 and other_camera < total:
+		# Another camera than the one on the screen: the same camera on another subject is left out.
+		total = 0.0
+		for i: int in pictures.size():
+			if last != null and pictures[i].shot == last.shot:
+				weights[i] = 0.0
+			total += weights[i]
 	if total <= 0.0:
 		return pictures[0] if not pictures.is_empty() else null
 	var left: float = clampf(dice, 0.0, 0.999999) * total
@@ -441,21 +546,49 @@ func _at_a_mark(race: RaceSim) -> bool:
 		_after_a_mark()
 	var leader: int = _first_racing(race)
 	if not race.is_finished(leader) and _due_at_its_mark(race, leader):
+		if _the_cut_takes_the_mark(race, race.next_step_index(leader)):
+			# The fight for the cut instead of the leader at this mark: his rounding is left out, the
+			# fight's boards are awaited at it as the chasers are.
+			_shown[leader] = race.next_step_index(leader)
+			_chasers_step = race.next_step_index(leader)
+			_chasers_left_s = config.chasers_within_s * 2.0
+			_chasers_cut_first = true
+			return false
 		_cut_to_the_mark(race, leader)
 		return true
 	if _chasers_step >= 0:
 		if _chasers_left_s <= 0.0:
 			_chasers_step = -1
+			_chasers_cut_first = false
 		elif tv.take_age_s() >= config.shortest_take_s:
-			for index: int in tv.runner.watch_order():
+			var candidates: Array[int] = tv.runner.watch_order()
+			if _chasers_cut_first or cut_place > 0:
+				# The fight for the cut first, then the others.
+				var fight: Array[int] = cut_fight_boards(race)
+				var rest: Array[int] = []
+				for index: int in candidates:
+					if not fight.has(index):
+						rest.append(index)
+				candidates = fight + rest
+			for index: int in candidates:
 				if race.is_finished(index) or race.next_step_index(index) != _chasers_step or _shown.get(index, -1) == _chasers_step:
 					continue
 				if _seconds_to_next(race, index) <= _cut_before(_chasers_step):
 					_chasers_step = -1
+					_chasers_cut_first = false
 					_back_to_leader = true
 					_cut_to_the_mark(race, index)
 					return true
 	return false
+
+
+## Whether the fight for the cut is shown at this mark instead of the leader: once per mark, when there
+## is a fight now, cut_mark_share of the time.
+func _the_cut_takes_the_mark(race: RaceSim, step_number: int) -> bool:
+	if _cut_mark_decided.has(step_number):
+		return false
+	_cut_mark_decided[step_number] = true
+	return cut_fight_board(race) >= 0 and _rng.randf() < config.cut_mark_share
 
 
 ## Whether a board is due at its next mark: the mark's rounding not shown yet, and the board this
@@ -488,7 +621,7 @@ func _cut_to_the_mark(race: RaceSim, index: int) -> void:
 		if race.next_step_index(other) == step_number and race.board_position(other).distance_to(race.board_position(index)) < config.lead_group_m:
 			_shown[other] = step_number
 	_mark_take_s = TvFraming.from_spread(config.mark_take_s, _rng.randfn(), true, config.mark_shortest_s, config.mark_longest_s)
-	var next: TvPicture = draw_picture(_pool(config.mark_pictures), null, _rng.randf())
+	var next: TvPicture = draw_picture(_pool(config.mark_pictures), tv.picture, _rng.randf(), "", _heat_factor)
 	_cut(next, index, _mark_take_s, step_number)
 	_rounded_at_s = -1.0
 	_mark_nearest_m = INF

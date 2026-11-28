@@ -1,3 +1,18 @@
+NEW (28 November 2026, afternoon: your feedback)
+-------------------------------------------------
+- The ladder as the tour runs it: the seeds come in at round 2 and the quarter-finals; from the
+  second elimination on, the last elimination's semi-finalists are seeds 1-16. (Q67: tell the
+  lead if it should be otherwise.) A week saved before this is kept beside as
+  event_week_sotavento_2026_v1.json and a new week starts at heat 1.
+- The screen: one board at the top left; the big card at the top in the middle, the list on the
+  right and the results card are gone. B: the bracket with the results. Shift+B: the standings.
+- The camera: the beach camera's shots are short now (as on the stream); in a heat four go
+  through from, the fight for fourth comes first; every heat has its own mix of cameras.
+- The commentator: talks about what is on the screen (news like a lead change still comes from
+  anywhere), a sentence once in a heat, less small talk; excited lines quicker and louder (still
+  a computer voice); a line is no longer cut off when the next heat is called.
+- Not heard yet by anyone: the voice's new settings and the fewer repeats.
+
 KNOWN (the night of 27 to 28 November 2026)
 -------------------------------------------
 What works

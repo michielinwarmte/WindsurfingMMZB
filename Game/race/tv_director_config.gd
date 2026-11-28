@@ -58,6 +58,47 @@ extends Resource
 ## The runner comes at the latest this long after the gun, s (the stream's latest of nine: 4.7).
 @export var runner_latest_s: float = 5.0
 
+@export_group("The beach cam's takes")
+## The beach cam's takes are its own length, not the phase's (Max, 28 November 2026, after watching:
+## "the on beach camera is used a bit to long sometimes"; backlog E11.S13 T17). Measured on the
+## stream's races: the beach cam holds a shot 6.4 s in the middle, three in four within 8.4 s (the
+## quartiles below; the first quartile, 4.5 s, is the lead's reading of the spread), at a mark about
+## 11 s (the mark's own take, mark_take_s); before the start about 14 s. The phase's own lengths
+## (pre_start, race) reach 72 s and 56 s: a beach take drawn from them could fill the whole countdown.
+@export var beach_race_take_s: Vector3 = Vector3(4.5, 6.4, 8.4)
+@export var beach_longest_s: float = 12.0
+## Before the start (the stream: about 14 s in the middle; the spread is the lead's reading).
+@export var beach_pre_start_take_s: Vector3 = Vector3(9.0, 14.0, 18.0)
+@export var beach_pre_start_longest_s: float = 22.0
+## After the race: the long lens on the winner sailing in, at most this long (it was drawn from 10 to
+## 45 s). The game's choice.
+@export var beach_after_race_longest_s: float = 15.0
+
+@export_group("The fight for the cut")
+## In a heat four go through from (not the finals), the boards fighting for fourth come first (Max,
+## 28 November 2026: "in the qualifing heats (not the finals) the battle for 4th shoud have priorty for
+## the broadcast. thats were the race is"; backlog E11.S13 T18). It is a fight when the fourth and the
+## fifth board are this close, seconds of their expected finish (RaceSim.expected_finish_s()). The
+## game's choice: about the gap the commentator calls a fight on the streams' replays (two to three
+## board lengths at 35 knots is about a second; 8 s is a fight that can still turn at a gybe).
+@export var cut_fight_s: float = 8.0
+## While there is such a fight, a free take goes to it this often (the leader and the others have the
+## rest); at a mark, the fight's rounding is shown instead of the leader's this often (decided once per
+## mark). The lead's choice: "first weight" for the fight, the leader still seen at every other mark.
+@export var cut_fight_share: float = 0.6
+@export var cut_mark_share: float = 0.5
+
+@export_group("Every heat its own look")
+## Each heat draws its own liking for each picture (Max, 28 November 2026: "a bit more variation in
+## choices of tv cameras to make every heat feel different"): every picture's share is multiplied by
+## exp(heat_variety * a normal draw) for the whole heat (0.6: one heat in three has a picture at less
+## than half or more than 1.8 times its stream share), and the takes by exp(heat_take_variety * a
+## normal draw) (0.15: about 0.86 to 1.16 times). Over many heats the stream's shares stay. The
+## same camera (the same shot, whatever its subject) does not come twice in a row when another can.
+## The game's choice, not measured.
+@export var heat_variety: float = 0.6
+@export var heat_take_variety: float = 0.15
+
 @export_group("The marks")
 ## A drone already waits at the buoy; these are its pictures (by weight_pct; angle_deg round the
 ## boards' way into the mark).

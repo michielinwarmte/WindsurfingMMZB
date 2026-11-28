@@ -490,3 +490,33 @@ func test_the_12_november_director_keeps_its_numbers() -> void:
 	assert_eq(old.fov_of(TvCamera.Shot.COMMITTEE), 44.0)
 	assert_eq(old.shots_usual, PackedFloat32Array([3.0, 3.0, 2.5, 1.5, 0.0, 0.0]))
 	assert_eq(config.hand_shots.resource_path, old.resource_path, "the stream's director takes the helicopter from it")
+
+
+# ---------------------------------------------------------------- Max's feedback of 28 November 2026
+
+func test_the_beach_cams_takes_are_its_own_and_short() -> void:
+	for z: float in [-3.0, -1.0, 0.0, 0.67, 1.0, 3.0]:
+		var race_s: float = TvStreamDirector.beach_take_s(config, TvStreamDirector.Phase.RACE, z)
+		assert_lte(race_s, config.beach_longest_s, "never longer than the stream's longest in the race")
+		var before_s: float = TvStreamDirector.beach_take_s(config, TvStreamDirector.Phase.PRE_START, z)
+		assert_lte(before_s, config.beach_pre_start_longest_s)
+	assert_almost_eq(TvStreamDirector.beach_take_s(config, TvStreamDirector.Phase.RACE, 0.0), 6.4, 0.01, "the stream's middle: 6.4 s")
+	assert_almost_eq(TvStreamDirector.beach_take_s(config, TvStreamDirector.Phase.PRE_START, 0.0), 14.0, 0.01, "before the start: 14 s")
+
+
+func test_not_the_same_camera_twice_in_a_row_and_each_heat_its_own_look() -> void:
+	var pictures: Array[TvPicture] = config.race.pictures
+	var last: TvPicture = pictures[0]
+	for step: int in 50:
+		var next: TvPicture = TvStreamDirector.draw_picture(pictures, last, step / 50.0)
+		assert_ne(next.shot, last.shot, "another camera than the one on the screen (%s)" % next.key())
+	# A heat that likes one picture a lot draws it more often.
+	var factors: Dictionary[TvPicture, float] = {pictures[1]: 20.0}
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	var liked: int = 0
+	for k: int in 400:
+		if TvStreamDirector.draw_picture(pictures, null, rng.randf(), "", factors) == pictures[1]:
+			liked += 1
+	assert_gt(liked, 200, "the heat's liking shows (%d of 400)" % liked)
+	assert_gt(config.heat_variety, 0.0)

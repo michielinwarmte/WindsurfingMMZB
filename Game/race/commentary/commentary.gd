@@ -136,14 +136,16 @@ func set_shown(on_screen: bool) -> void:
 	_show()
 
 
-## A new race (R, Shift+R, a race after a race): a new story; what was waiting is forgotten.
+## A new race (R, Shift+R, a race after a race, an event's next heat): a new story; what was waiting
+## is forgotten. The line being said is said to its end, with its subtitle (not cut off mid-word).
 func new_race() -> void:
 	story = RaceStory.new(config)
 	_look = null
 	_look_left_s = 0.0
 	_race = null
-	director.new_race()
-	if subtitles != null:
+	var saying: bool = director.is_saying()
+	director.new_race(true)
+	if subtitles != null and not saying:
 		subtitles.clear()
 
 
@@ -189,8 +191,9 @@ func _process(_delta: float) -> void:
 		subtitles.step(real_dt)
 
 
-## The board on the screen and the kind of picture, for the director.
+## The board on the screen, the kind of picture and the boards in it, for the director.
 func _tell_the_camera() -> void:
+	_tell_what_is_in_the_picture()
 	if tv != null and tv.is_on():
 		director.focus = tv.focus if tv.focus >= 0 else runner.followed_index()
 		director.camera_wide = is_wide(tv.shot)
@@ -199,6 +202,29 @@ func _tell_the_camera() -> void:
 		director.focus = runner.followed_index()
 		director.camera_wide = false
 		director.camera_close = false
+
+
+## The boards in the picture now (CommentaryConfig.on_screen_only): in the camera's view and near enough
+## that the sail is at least in_picture_share of the picture's height. Nothing is told without a camera.
+func _tell_what_is_in_the_picture() -> void:
+	director.in_picture.clear()
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera == null or runner == null or runner.race == null:
+		return
+	# The farthest a 5 m sail can be and still fill in_picture_share of the picture's height.
+	var half_view: float = tan(deg_to_rad(clampf(camera.fov, 0.5, 170.0)) * 0.5)
+	var farthest_m: float = 5.0 / maxf(2.0 * half_view * config.in_picture_share, 1e-4)
+	for index: int in runner.race.board_count():
+		var node: WindsurferNode = runner.board_node(index)
+		if node == null:
+			continue
+		var at: Vector3 = node.global_position + Vector3.UP * 2.0
+		if camera.is_position_in_frustum(at) and camera.global_position.distance_to(at) <= farthest_m:
+			director.in_picture[index] = true
+	if director.in_picture.is_empty():
+		# Nobody in the picture (the scenery, a pull-out): the board followed counts, so the
+		# commentary does not go silent on a wide view.
+		director.in_picture[runner.followed_index()] = true
 
 
 ## A wide shot (the boards small: the helicopter, the drone overhead, the start's wide drone, the

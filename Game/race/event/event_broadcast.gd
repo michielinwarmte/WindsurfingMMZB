@@ -14,8 +14,14 @@ extends Node
 ## to the book-keeping, saved, and the next heat's countdown begins. The TV director and the
 ## commentary follow by themselves: for them it is a new race with new names.
 ##
-## On the screen: a card with the event, the elimination, the heat and its eight sailors (after
-## the heat: who goes through), and with B the ladder so far and the standings.
+## On the screen (Max, 28 November 2026: "i want the ui to be less in the way. the big top center
+## thing has to go. the top left and right leaderboard must merge into the top left leaderboard. i
+## want to toggle the current bracket with results to see who has to go to who"): one board at the
+## top left (EventLeaderboard: the event, the heat, its eight in their order with the cut under the
+## fourth, after the heat who goes through); the race's own card at the top in the middle, its
+## standings on the right and its results card are not shown (RaceHud.broadcast). B: the ladder as
+## a bracket with the results (EventBracket). Shift+B: the last elimination's result and the
+## standings (they come up by themselves at the start of an elimination and when the week is over).
 ##
 ## NOT BUILT YET (the plan's later steps): the next heat waiting on the water while this one races
 ## (sixteen boards: today every heat is the same eight boards with other sailors, put at the
@@ -96,12 +102,16 @@ var _trace_next_s: float = -INF
 var _falls: PackedInt32Array = PackedInt32Array()
 var _was_down: PackedByteArray = PackedByteArray()
 
-var _card: PanelContainer = null
-var _text: Label = null
+## The board at the top left, the bracket (B) and the standings (Shift+B).
+var _leaderboard: EventLeaderboard = null
+var _bracket: EventBracket = null
+var _bracket_shown: bool = false
+## The real clock (ms) of the next refresh of the board and the bracket.
+var _refresh_at_ms: int = 0
 var _board: PanelContainer = null
 var _board_text: Label = null
-## The ladder and the standings asked for with B. By themselves the last elimination's result and
-## the standings come up: at the start of the next elimination's first heat (until the race clock
+## The standings asked for with Shift+B. By themselves the last elimination's result and the
+## standings come up: at the start of the next elimination's first heat (until the race clock
 ## reaches _standings_until_s) and when the week is over.
 var _board_by_hand: bool = false
 var _standings_until_s: float = -INF
@@ -156,6 +166,10 @@ func setup(race_runner: RaceRunner, hud_layer: Hud, schedule: String, watch_mode
 			_trace_every_s = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		if arg.begins_with("--event_countdown="):
 			countdown_s = maxf(arg.get_slice("=", 1).to_float(), 5.0)
+		if arg == "--event_bracket=1":
+			_bracket_shown = true
+		if arg == "--event_standings=1":
+			_board_by_hand = true
 	if runner == null or not runner.spectating or runner.opponents.size() != EliminationLadder.HEAT_SIZE:
 		push_warning("An event week needs a watched race of %d AI boards (--spectate=1 and eight --skippers); this race has %d." % [EliminationLadder.HEAT_SIZE, runner.opponents.size() if runner != null else 0])
 		_stopped = true
@@ -181,11 +195,15 @@ func setup(race_runner: RaceRunner, hud_layer: Hud, schedule: String, watch_mode
 		_commentary().line_started.connect(func(_id: String, text: String, _seconds: float, level: int) -> void:
 			print("SAID %7.1f  (%d)  %s" % [runner.race.clock_s() if runner.race != null else 0.0, level, text]))
 	_build_cards()
+	if runner.hud != null:
+		# The race's own card in the middle, its standings and its results card make way for the
+		# event's board at the top left.
+		runner.hud.broadcast = true
 	_tell_the_commentary_the_countries()
 	if week.is_over():
 		# A saved week that is finished: its champion and its final standings (the launcher "a new
 		# week" starts another); the race on the water goes on as an ordinary watched race.
-		_update_card()
+		_update_leaderboard()
 		_show_the_board()
 		return true
 	_start_heat()
@@ -203,17 +221,33 @@ func _made_up_order(number: int) -> PackedInt32Array:
 	return order
 
 
+## B: the bracket on or off. Shift+B: the standings on or off.
 func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_B and _board != null:
+	if key == null or not key.pressed or key.echo or key.keycode != KEY_B or _board == null:
+		return
+	if key.shift_pressed:
 		_board_by_hand = not _board_by_hand
-		_show_the_board()
+		if _board_by_hand:
+			_bracket_shown = false
+	else:
+		_bracket_shown = not _bracket_shown
+		if _bracket_shown:
+			_board_by_hand = false
+	_show_the_board()
+	_update_leaderboard()
+	get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
-	if _stopped or week == null or runner == null or runner.race == null:
+	if week == null or runner == null or runner.race == null:
 		return
-	if week.is_over():
+	if Time.get_ticks_msec() >= _refresh_at_ms:
+		_refresh_at_ms = Time.get_ticks_msec() + 250
+		_update_leaderboard()
+		if _bracket != null and _bracket.visible:
+			_update_bracket()
+	if _stopped or week.is_over():
 		return
 	var race: RaceSim = runner.race
 	_count_falls(race)
@@ -242,7 +276,7 @@ func _process(delta: float) -> void:
 			push_warning("The event's heat was not decided %.0f s after its gun: closed with the order on the water." % HEAT_LIMIT_S)
 		if done >= needed or race.phase() == RaceSim.Phase.FINISHED or too_long:
 			_decided_s = 0.0
-			_update_card()
+			_update_leaderboard()
 			_say_the_result()
 		return
 	_decided_s += delta
@@ -250,15 +284,16 @@ func _process(delta: float) -> void:
 		_close_heat()
 
 
-## The board on the screen: the ladder and the standings when asked for (B); by themselves the last
-## elimination's result and the standings, at the start of an elimination's first heat and when the
-## week is over. (Not while a final's result is held: the race's own results card is there then.)
+## What is on the screen besides the board at the top left: the bracket (B), or the standings (when
+## asked for with Shift+B; by themselves the last elimination's result and the standings, at the
+## start of an elimination's first heat and when the week is over).
 func _show_the_board() -> void:
 	if _board == null or week == null:
 		return
-	var wanted: bool = _board_by_hand or _shown_by_itself()
-	_board.visible = wanted
+	_bracket.visible = _bracket_shown and week.ladder != null
+	_board.visible = (_board_by_hand or _shown_by_itself()) and not _bracket.visible
 	_update_board()
+	_update_bracket()
 
 
 func _shown_by_itself() -> bool:
@@ -398,13 +433,24 @@ func _start_heat() -> void:
 		if not round_early:
 			skipper.config.round_early = false
 			skipper.config.gybe_at_mark = false
+	_tell_the_cut()
 	if runner.hud != null:
 		# The race's own results card names the heat.
 		runner.hud.results_heading = "%s  ·  Elimination %d" % [EliminationLadder.heat_name(week.next_heat()), week.elimination]
-	_update_card()
+	_update_leaderboard()
 	_show_the_board()
 	_update_board()
 	_say_the_heat()
+
+
+## The TV director and the commentator learn whether this heat has a cut (four go through: the fight
+## for fourth comes first, Max's T18) or is a final (no cut: the leader as before).
+func _tell_the_cut() -> void:
+	var cut: int = 0 if week.next_heat() >= EliminationLadder.LOSERS_FINAL else EliminationLadder.THROUGH
+	if watch != null and watch.tv != null and watch.tv.director != null:
+		watch.tv.director.cut_place = cut
+	if _commentary() != null and _commentary().director != null:
+		_commentary().director.cut_place = cut
 
 
 ## The heat on the water is over for the book-keeping: its order handed in, the week saved, the
@@ -434,13 +480,13 @@ func _close_heat() -> void:
 		_heats_left -= 1
 		if _heats_left == 0:
 			_stopped = true
-			_update_card()
+			_update_leaderboard()
 			if DisplayServer.get_name() == "headless":
 				# A test without a window has seen what it asked for.
 				get_tree().quit()
 			return
 	if week.is_over():
-		_update_card()
+		_update_leaderboard()
 		_show_the_board()
 		_update_board()
 		_say_the_champion()
@@ -490,8 +536,10 @@ func _tell_the_commentary_the_countries() -> void:
 
 ## A heat as the commentator says it: "heat three of the first round", "the second semi-final".
 static func heat_words(heat: int) -> String:
-	if heat <= 8:
+	if heat <= 4:
 		return "heat %s of the first round" % NUMBER_WORDS[heat - 1]
+	if heat <= 8:
+		return "heat %s of the second round" % NUMBER_WORDS[heat - 1]
 	if heat <= 12:
 		return "the %s quarter-final" % ORDER_WORDS[heat - 9]
 	if heat <= 14:
@@ -501,6 +549,8 @@ static func heat_words(heat: int) -> String:
 
 ## Where a heat's first four go: "the quarter-finals", "the semi-finals", "the winners' final".
 static func round_words(heat: int) -> String:
+	if heat <= 4:
+		return "the second round"
 	if heat <= 8:
 		return "the quarter-finals"
 	if heat <= 12:
@@ -637,22 +687,22 @@ func _say_the_champion() -> void:
 # ---------------------------------------------------------------- the cards
 
 func _build_cards() -> void:
-	_card = PanelContainer.new()
-	_card.name = "EventCard"
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.add_theme_stylebox_override("panel", HudStyle.card(10.0))
+	_leaderboard = EventLeaderboard.new()
 	if watch != null:
-		# Under watch mode's own cards, in their corner.
-		watch.add_card(_card)
+		# Under watch mode's own cards (the speed, the AI's head), in their corner.
+		watch.add_card(_leaderboard)
 	else:
-		hud.add_part(_card)
-		_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, int(Hud.MARGIN))
-	_text = HudStyle.label(HudStyle.sans(500), 13)
-	_card.add_child(_text)
+		hud.add_part(_leaderboard)
+		_leaderboard.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, int(Hud.MARGIN))
+	_bracket = EventBracket.new()
+	_bracket.keep_clear_of = _leaderboard
+	hud.add_part(_bracket)
+	_bracket.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_bracket.visible = false
 	_board = PanelContainer.new()
 	_board.name = "EventBoard"
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Not see-through: it may lie over the race's own results card (the end of the week).
+	# Not see-through: it may lie over the board at the top left.
 	var board_style: StyleBoxFlat = HudStyle.card(14.0)
 	board_style.bg_color = Color(board_style.bg_color, 0.97)
 	_board.add_theme_stylebox_override("panel", board_style)
@@ -660,68 +710,126 @@ func _build_cards() -> void:
 	_board.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	_board.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_board.grow_vertical = Control.GROW_DIRECTION_BOTH
-	# A little under the middle: between the race card at the top and the subtitle at the bottom
-	# (checked at 1280 x 720 and at Max's 3137 x 1263).
+	# A little under the middle, clear of the subtitle at the bottom (checked at 1280 x 720 and at
+	# Max's 3137 x 1263).
 	_board.offset_top += 30.0
 	_board.offset_bottom += 30.0
-	_board_text = HudStyle.label(HudStyle.mono(500), 12)
+	_board_text = HudStyle.label(HudStyle.mono(500), 15)
 	_board.add_child(_board_text)
 	_board.visible = false
 
 
-## The card's words: the event, the elimination, the heat, and the eight (after the heat: the order
-## and who goes through).
-func card_text() -> String:
-	if week == null:
-		return ""
-	var lines: PackedStringArray = PackedStringArray()
-	lines.append(week.title)
-	if week.is_over():
-		var champion: EventRoster.Sailor = week.roster.sailor(week.standings()[0])
-		lines.append("The week is over")
-		lines.append("Champion: %s (%s)" % [champion.name, champion.sail_number])
-		return "\n".join(lines)
-	var heat: int = week.next_heat()
-	lines.append("%s  ·  Elimination %d of %d" % [String(week.day_of(week.elimination).get("day", "")), week.elimination, week.total_eliminations()])
-	lines.append("%s  (heat %d of %d)" % [EliminationLadder.heat_name(heat), heat, EliminationLadder.HEATS])
-	lines.append("")
-	if _decided_s >= 0.0:
-		var order: Array[EventRoster.Sailor] = _order_now()
-		var finals: bool = heat >= EliminationLadder.LOSERS_FINAL
-		for place: int in order.size():
-			var mark: String = ""
-			if not finals:
-				mark = "   through" if place < EliminationLadder.THROUGH else "   out"
-			lines.append("%d  %s%s" % [place + 1, order[place].name, mark])
-	else:
-		for sailor: EventRoster.Sailor in week.sailors_now():
-			lines.append("%s  %s" % [sailor.sail_number, sailor.name])
-	# The key's hint only on the full screen (the TV screen shows what a viewer needs).
+## The board at the top left (EventLeaderboard), filled from the week and the heat on the water.
+func _update_leaderboard() -> void:
+	if _leaderboard == null or week == null:
+		return
+	var rows: Array[EventLeaderboard.Row] = []
+	var footer: String = ""
 	if watch == null or watch.screen == WatchMode.Screen.FULL:
-		lines.append("")
-		lines.append("B: the ladder and the standings")
-	return "\n".join(lines)
+		footer = "B: the ladder   ·   Shift+B: the standings"
+	if week.is_over():
+		var order: PackedInt32Array = week.standings()
+		for place: int in mini(8, order.size()):
+			var sailor: EventRoster.Sailor = week.roster.sailor(order[place])
+			rows.append(_row(str(place + 1), sailor, "", String.num(week.total_of(sailor.id), 1)))
+		var champion: EventRoster.Sailor = week.roster.sailor(order[0])
+		_leaderboard.set_rows(week.title, "The week is over: the final standings", "Champion: %s" % champion.name, "", rows, 0, footer)
+		return
+	var heat: int = week.next_heat()
+	var subtitle: String = "%s  ·  Elimination %d of %d" % [String(week.day_of(week.elimination).get("day", "")), week.elimination, week.total_eliminations()]
+	var race: RaceSim = runner.race
+	var finals: bool = heat >= EliminationLadder.LOSERS_FINAL
+	var before_gun: bool = race == null or race.phase() == RaceSim.Phase.PRE_START or _on_boards.size() != race.board_count()
+	if before_gun:
+		# The eight with where each comes from: his seed, or his place in the heat before.
+		for sailor: EventRoster.Sailor in week.sailors_now():
+			rows.append(_row("", sailor, comes_from(heat, sailor.id), ""))
+		var countdown: String = "START %s" % RaceHud.clock(race.countdown_s()) if race != null else ""
+		_leaderboard.set_rows(week.title, subtitle, EliminationLadder.heat_name(heat), countdown, rows, 0, footer)
+		return
+	var order_now: Array[EventRoster.Sailor] = _order_now()
+	var leader: int = _on_boards.find(order_now[0]) if not order_now.is_empty() else -1
+	var followed: int = runner.followed_index()
+	var decided: bool = _decided_s >= 0.0
+	for place: int in order_now.size():
+		var board: int = _on_boards.find(order_now[place])
+		# No gap for the leader, nor for a board that gave up (it no longer races to the finish).
+		var gap: String = "" if place == 0 or race.is_retired(board) else RaceHud.gap_between(race, board, leader).trim_suffix(" s")
+		var row: EventLeaderboard.Row = _row(str(place + 1), order_now[place], _going(race, board), gap)
+		row.followed = board == followed
+		row.out = race.is_retired(board)
+		if decided and not finals:
+			row.through = place < EliminationLadder.THROUGH
+			row.out = not row.through
+			row.gap = "through" if row.through else "out"
+		rows.append(row)
+	var clock: String = ("RESULT" if finals else "DECIDED") if decided else RaceHud.clock(race.race_time_s())
+	_leaderboard.set_rows(week.title, subtitle, EliminationLadder.heat_name(heat), clock, rows, 0 if finals else EliminationLadder.THROUGH, footer)
 
 
-## The board's words. Asked for (B): the ladder of the elimination being sailed and the standings'
-## first twelve. By itself: the last finished elimination's first eight and the standings.
+func _row(place: String, sailor: EventRoster.Sailor, going: String, gap: String) -> EventLeaderboard.Row:
+	var row: EventLeaderboard.Row = EventLeaderboard.Row.new()
+	row.place = place
+	row.code = sailor.sail_number.get_slice("-", 0)
+	row.name = sailor.name
+	row.going = going
+	row.gap = gap
+	return row
+
+
+## Where a board is going, in a word: "mark 2", "finish", "finished", "gave up".
+func _going(race: RaceSim, board: int) -> String:
+	if race.is_finished(board):
+		return "finished"
+	if race.is_retired(board):
+		return "gave up"
+	return race.next_step_name(board).trim_prefix("the ")
+
+
+## Where a sailor of a heat comes from: "seed 12" (he sails for the first time in this elimination)
+## or "1st R1 heat 3" (his place in the heat before); "" when the ladder doesn't know.
+func comes_from(heat: int, id: int) -> String:
+	if week == null or week.ladder == null:
+		return ""
+	if week.ladder.fresh_in(heat).has(id):
+		return "seed %d" % (week.ladder.seeds.find(id) + 1)
+	for earlier: int in EliminationLadder.fed_from(heat):
+		var at: int = week.ladder.result_of(earlier).find(id)
+		if at >= 0:
+			return "%s %s" % [RaceHud.ordinal(at + 1), EventBracket.short_heat_name(earlier)]
+	return ""
+
+
+## The board's words (for the tests and the log).
+func card_text() -> String:
+	_update_leaderboard()
+	return _leaderboard.text() if _leaderboard != null else ""
+
+
+## The bracket's words (for the tests and the log).
+func bracket_text() -> String:
+	_update_bracket()
+	return _bracket.text() if _bracket != null else ""
+
+
+## The bracket of the elimination being sailed, with the heat on the water's order now.
+func _update_bracket() -> void:
+	if _bracket == null or week == null or week.ladder == null:
+		return
+	var live: PackedInt32Array = PackedInt32Array()
+	var race: RaceSim = runner.race if runner != null else null
+	if race != null and race.phase() != RaceSim.Phase.PRE_START and _on_boards.size() == race.board_count():
+		for sailor: EventRoster.Sailor in _order_now():
+			live.append(sailor.id)
+	_bracket.show_ladder(week, week.next_heat(), live)
+
+
+## The standings' words: the last finished elimination's first eight and the standings' first ten.
 func board_text() -> String:
 	if week == null:
 		return ""
 	var lines: PackedStringArray = PackedStringArray()
-	if _board_by_hand and week.ladder != null:
-		lines.append("ELIMINATION %d" % week.elimination)
-		for heat: int in range(1, EliminationLadder.HEATS + 1):
-			var result: PackedInt32Array = week.ladder.result_of(heat)
-			var sailors: PackedInt32Array = result if not result.is_empty() else week.ladder.sailors_in(heat)
-			var names: PackedStringArray = PackedStringArray()
-			for i: int in sailors.size():
-				var surname: String = week.roster.sailor(sailors[i]).name.get_slice(" ", 1)
-				names.append(surname if result.is_empty() or i >= EliminationLadder.THROUGH or heat >= EliminationLadder.LOSERS_FINAL else surname.to_upper())
-			var state: String = "to come" if sailors.is_empty() else (", ".join(names))
-			lines.append("%-22s %s" % [EliminationLadder.heat_name(heat), state])
-		lines.append("")
-	elif not week.results.is_empty():
+	if not week.results.is_empty():
 		var last: PackedInt32Array = week.results[week.results.size() - 1]
 		lines.append("%s" % week.title.to_upper())
 		lines.append("")
@@ -735,22 +843,13 @@ func board_text() -> String:
 	lines.append("%s after %d of %d eliminations%s" % ["FINAL STANDINGS" if week.is_over() else "STANDINGS", finished, week.total_eliminations(),
 		"" if dropped == 0 else (" (%d dropped)" % dropped)])
 	var order: PackedInt32Array = week.standings()
-	# By itself the first ten (with the result's eight above them the board fills the room between
-	# the race card and the subtitle); asked for, the first twelve.
-	for place: int in mini(12 if _board_by_hand else 10, order.size()):
+	for place: int in mini(10, order.size()):
 		var sailor: EventRoster.Sailor = week.roster.sailor(order[place])
 		lines.append("%2d  %-22s %-8s %6s" % [place + 1, sailor.name, sailor.sail_number,
 			String.num(week.total_of(sailor.id), 1) if finished > 0 else ""])
 	return "\n".join(lines)
 
 
-func _update_card() -> void:
-	if _text != null:
-		_text.text = card_text()
-
-
 func _update_board() -> void:
 	if _board_text != null and _board.visible:
 		_board_text.text = board_text()
-		# The standings by themselves in a bigger letter than the ladder's sixteen rows.
-		_board_text.add_theme_font_size_override("font_size", 12 if _board_by_hand else 15)

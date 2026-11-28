@@ -34,36 +34,50 @@ func _turned(ladder: EliminationLadder, heat: int, by: int) -> PackedInt32Array:
 	return out
 
 
-func test_the_first_round_spreads_64_over_eight_heats_by_seed() -> void:
+func test_round_one_is_seeds_33_to_64_and_the_seeds_come_in_later() -> void:
 	var ladder: EliminationLadder = EliminationLadder.for_seeds(_ids())
 	var seen: Dictionary[int, bool] = {}
-	for heat: int in range(1, 9):
+	for heat: int in range(1, 5):
 		var sailors: PackedInt32Array = ladder.sailors_in(heat)
-		assert_eq(sailors.size(), 8, "heat %d has eight sailors" % heat)
-		assert_eq(sailors[0], heat - 1, "seeds 1 to 8 open heats 1 to 8")
+		assert_eq(sailors.size(), 8, "round 1 heat %d has eight sailors" % heat)
 		for id: int in sailors:
+			assert_true(id >= 32, "only seeds 33 to 64 sail round 1 (id %d)" % id)
 			assert_false(seen.has(id), "sailor %d is in one heat only" % id)
 			seen[id] = true
-	assert_eq(seen.size(), 64)
-	# The snake: seed 9 (id 8) goes into heat 8 beside seed 8, seed 16 into heat 1 beside seed 1.
-	assert_true(ladder.sailors_in(8).has(8))
-	assert_true(ladder.sailors_in(1).has(15))
-	assert_true(ladder.sailors_in(9).is_empty(), "a quarter-final is unknown until its two heats are sailed")
+	assert_eq(seen.size(), 32)
+	# Round 2: four of seeds 17 to 32 wait in each heat; the quarter-finals: four of seeds 1 to 16.
+	for heat: int in range(5, 13):
+		var fresh: PackedInt32Array = ladder.fresh_in(heat)
+		assert_eq(fresh.size(), 4, "%s has four fresh seeds" % EliminationLadder.heat_name(heat))
+		for id: int in fresh:
+			assert_true(id >= 16 and id < 32 if heat <= 8 else id < 16, "the right seeds come into %s (id %d)" % [EliminationLadder.heat_name(heat), id])
+			assert_false(seen.has(id), "sailor %d comes in once" % id)
+			seen[id] = true
+		assert_true(ladder.sailors_in(heat).is_empty(), "a later heat is unknown until the heat before is sailed")
+	assert_eq(seen.size(), 64, "all 64 have a heat to start in")
+	# The favourite and the second seed are on opposite halves: they can meet only in the winners' final.
+	var first_half: PackedInt32Array = ladder.fresh_in(9) + ladder.fresh_in(10)
+	assert_true(first_half.has(0) != first_half.has(1), "seeds 1 and 2 are in different semi-finals' halves")
+	assert_eq(EliminationLadder.goes_to(1), 5)
+	assert_eq(EliminationLadder.goes_to(8), 12)
+	assert_eq(EliminationLadder.goes_to(10), 13)
+	assert_eq(EliminationLadder.goes_to(14), EliminationLadder.WINNERS_FINAL)
+	assert_eq(EliminationLadder.goes_to(16), 0)
 
 
-func test_the_first_four_go_through_and_the_ladder_fills() -> void:
+func test_the_first_four_go_through_with_the_fresh_seeds() -> void:
 	var ladder: EliminationLadder = EliminationLadder.for_seeds(_ids())
 	assert_eq(ladder.next_heat(), 1)
 	assert_false(ladder.record(2, _by_seed(ladder, 2)), "heats are sailed in order")
-	assert_false(ladder.record(1, PackedInt32Array([0, 1, 2])), "a result names every sailor of the heat")
+	assert_false(ladder.record(1, PackedInt32Array([32, 33, 34])), "a result names every sailor of the heat")
 	assert_true(ladder.record(1, _by_seed(ladder, 1)))
 	assert_eq(ladder.through_from(1).size(), 4)
-	assert_true(ladder.sailors_in(9).is_empty())
-	assert_true(ladder.record(2, _by_seed(ladder, 2)))
-	var quarter: PackedInt32Array = ladder.sailors_in(9)
-	assert_eq(quarter.size(), 8, "quarter-final 1 is the first four of heats 1 and 2")
-	for id: int in ladder.through_from(1) + ladder.through_from(2):
-		assert_true(quarter.has(id))
+	var second: PackedInt32Array = ladder.sailors_in(5)
+	assert_eq(second.size(), 8, "round 2 heat 5 is the first four of heat 1 and four fresh seeds")
+	for id: int in ladder.through_from(1) + ladder.fresh_in(5):
+		assert_true(second.has(id))
+	# The better seed starts first: the fresh seeds (17 to 32) before round 1's four.
+	assert_true(second[0] < 32)
 
 
 func test_a_whole_elimination_places_everyone_once() -> void:
@@ -85,9 +99,47 @@ func test_a_whole_elimination_places_everyone_once() -> void:
 		assert_true(ladder.result_of(EliminationLadder.WINNERS_FINAL).has(places[place]))
 	for place: int in range(8, 16):
 		assert_true(ladder.result_of(EliminationLadder.LOSERS_FINAL).has(places[place]))
-	# Places 17 to 32 were knocked out in a quarter-final, 33 to 64 in the first round.
-	for place: int in range(16, 32):
-		assert_true(ladder.result_of(9).has(places[place]) or ladder.result_of(10).has(places[place]) or ladder.result_of(11).has(places[place]) or ladder.result_of(12).has(places[place]))
+	# Places 17 to 32 were knocked out in a quarter-final, 33 to 48 in round 2, 49 to 64 in round 1.
+	var rounds: Array[Array] = [[16, 32, [9, 10, 11, 12]], [32, 48, [5, 6, 7, 8]], [48, 64, [1, 2, 3, 4]]]
+	for row: Array in rounds:
+		for place: int in range(row[0], row[1]):
+			var found: bool = false
+			for heat: int in row[2]:
+				found = found or ladder.result_of(heat).slice(EliminationLadder.THROUGH).has(places[place])
+			assert_true(found, "place %d was knocked out in the right round" % (place + 1))
+	# The favourites win everything: round 1's best four never meet the top sixteen before the
+	# quarter-finals, and seeds 1 to 16 all reach the semi-finals.
+	for id: int in 16:
+		assert_true(ladder.sailors_in(13).has(id) or ladder.sailors_in(14).has(id))
+
+
+func test_the_next_elimination_seeds_the_last_semi_finalists_first() -> void:
+	var week: EventWeek = EventWeek.start("sotavento_2026")
+	if week == null:
+		fail_test("the week didn't start")
+		return
+	var heats: int = 0
+	while week.elimination == 1:
+		assert_true(week.record_heat(_turned(week.ladder, week.next_heat(), heats % 3)))
+		heats += 1
+	var semi_finalists: PackedInt32Array = week.results[0].slice(0, 16)
+	for seed_index: int in 16:
+		assert_true(semi_finalists.has(week.ladder.seeds[seed_index]), "seed %d of elimination 2 reached the semi-finals of elimination 1" % (seed_index + 1))
+	# They come in at the quarter-finals.
+	for heat: int in range(9, 13):
+		for id: int in week.ladder.fresh_in(heat):
+			assert_true(semi_finalists.has(id))
+
+
+func test_an_older_save_is_kept_and_a_new_week_starts() -> void:
+	var old_path: String = "user://test_event_week_v1.json"
+	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	file.store_string("{\"version\": 1, \"schedule\": \"sotavento_2026\"}")
+	file.close()
+	assert_null(EventWeek.load_from(SAVE_PATH))
+	assert_true(FileAccess.file_exists(old_path), "the old week is kept beside")
+	if FileAccess.file_exists(old_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(old_path))
 
 
 func test_the_points_and_the_dropped_results() -> void:
@@ -215,19 +267,21 @@ func test_the_results_text_names_everyone_and_marks_the_dropped() -> void:
 	assert_string_contains(rows[2], leader.name)
 	assert_string_contains(text, "Elimination 4 (")
 	assert_string_contains(text, "Elimination 5, being sailed:")
-	assert_string_contains(text, "First round, heat 3")
-	assert_false(text.contains("First round, heat 4"), "a heat not sailed yet is not listed")
+	assert_string_contains(text, "Round 1, heat 3")
+	assert_false(text.contains("Round 1, heat 4"), "a heat not sailed yet is not listed")
 
 
 # ---------------------------------------------------------------- the event in the commentary
 
 func test_the_heats_are_said_in_words() -> void:
 	assert_eq(EventBroadcast.heat_words(3), "heat three of the first round")
+	assert_eq(EventBroadcast.heat_words(6), "heat six of the second round")
 	assert_eq(EventBroadcast.heat_words(9), "the first quarter-final")
 	assert_eq(EventBroadcast.heat_words(12), "the fourth quarter-final")
 	assert_eq(EventBroadcast.heat_words(14), "the second semi-final")
 	assert_eq(EventBroadcast.heat_words(15), "the losers' final")
 	assert_eq(EventBroadcast.heat_words(16), "the winners' final")
+	assert_eq(EventBroadcast.round_words(3), "the second round")
 	assert_eq(EventBroadcast.round_words(8), "the quarter-finals")
 	assert_eq(EventBroadcast.round_words(11), "the semi-finals")
 	assert_eq(EventBroadcast.round_words(13), "the winners' final")
@@ -303,3 +357,44 @@ func test_an_event_moment_is_said_with_its_own_words() -> void:
 	favourite.place = 3
 	for line: CommentaryBank.Line in bank.lines_for("heat_favourite"):
 		assert_ne(director.fill(line, favourite, look), "", "%s is filled" % line.id)
+
+
+# ---------------------------------------------------------------- the bracket and the board (B; 28 November 2026)
+
+func test_the_bracket_shows_results_seeds_waiting_and_where_they_come_from() -> void:
+	var week: EventWeek = EventWeek.start("sotavento_2026")
+	if week == null:
+		fail_test("the week didn't start")
+		return
+	for i: int in 2:
+		assert_true(week.record_heat(_turned(week.ladder, week.next_heat(), i)))
+	var bracket: EventBracket = EventBracket.new()
+	bracket.show_ladder(week, week.next_heat(), PackedInt32Array())
+	var rows: PackedStringArray = bracket.text().split("\n")
+	assert_eq(rows.size(), 16, "one row per heat")
+	assert_true(rows[0].begins_with("Round 1, heat 1: 1 "), "a sailed heat shows its order: %s" % rows[0])
+	assert_string_contains(rows[4], "  s", "round 2's heat 5 is known: its eight with the fresh seeds marked")
+	assert_string_contains(rows[6], "top 4 of R1 heat 3", "a heat not known yet says where its others come from")
+	assert_string_contains(rows[6], "★", "and shows the seeds who wait in it")
+	assert_string_contains(rows[12], "top 4 of QF 1")
+	assert_string_contains(rows[14], "5th-8th of SF 1", "the losers' final")
+	assert_string_contains(rows[15], "top 4 of SF 2", "the winners' final")
+	assert_eq(EventBracket.box_rects().size(), 16, "a box for every heat")
+	bracket.free()
+
+
+func test_where_a_heats_sailor_comes_from() -> void:
+	var week: EventWeek = EventWeek.start("sotavento_2026")
+	if week == null:
+		fail_test("the week didn't start")
+		return
+	var heat_one: PackedInt32Array = _turned(week.ladder, 1, 0)
+	assert_true(week.record_heat(heat_one))
+	for i: int in 3:
+		assert_true(week.record_heat(_turned(week.ladder, week.next_heat(), i)))
+	var broadcast: EventBroadcast = EventBroadcast.new()
+	broadcast.week = week
+	assert_eq(broadcast.comes_from(5, heat_one[0]), "1st R1 heat 1")
+	var seed_id: int = week.ladder.fresh_in(5)[0]
+	assert_eq(broadcast.comes_from(5, seed_id), "seed %d" % (week.ladder.seeds.find(seed_id) + 1))
+	broadcast.free()

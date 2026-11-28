@@ -51,6 +51,14 @@ var config: CommentaryConfig
 var focus: int = -1
 var camera_wide: bool = false
 var camera_close: bool = false
+## The boards in the picture now (race numbers; CommentaryConfig.on_screen_only). Empty: nobody tells
+## the director (the tests, a transcript without a camera), and every moment may be said.
+var in_picture: Dictionary[int, bool] = {}
+## The places that go through in this heat (an event week's heat: 4; a final or an ordinary race: 0).
+var cut_place: int = 0
+## Whether a line can be said, by its words with the slots filled and its level (a voice pack: only
+## the lines whose sound is in it, so every line heard is in his voice). Not set: every line.
+var can_say: Callable = Callable()
 
 ## The line being said: its id ("" for none), its words and its moment.
 var saying_id: String = ""
@@ -111,11 +119,16 @@ func hear(moments: Array[RaceMoment]) -> void:
 
 
 ## A new race: what was waiting is forgotten and the line being said stops. The lines said stay
-## remembered (no line again soon, also across races).
-func new_race() -> void:
+## remembered (no line again soon, also across races). `let_it_finish`: the line being said is said to
+## its end (Max, 28 November 2026: "the voices cut of sometimes as wel": every heat of an event week is a
+## new race, and the result's line was cut off mid-word when the next heat was called).
+func new_race(let_it_finish: bool = false) -> void:
 	_pending.clear()
 	_rundown.clear()
-	stop()
+	if let_it_finish and is_saying():
+		_follow = null
+	else:
+		stop()
 	_last_moment = ""
 
 
@@ -173,6 +186,8 @@ func _say_the_news(look: RaceLook) -> bool:
 	for moment: RaceMoment in waiting:
 		if moment.moment == _last_moment and config.not_in_a_row.has(moment.moment) and _clock_s - _last_moment_s < config.not_in_a_row_s:
 			continue  # not the same kind of moment twice in a row (it may still come after another)
+		if not may_say(moment, look):
+			continue  # not in the picture: left to wait (the camera may come to it) until it is late
 		_pending.erase(moment)
 		if _say(moment, look):
 			_rundown.clear()  # the rundown stops for anything new
@@ -185,8 +200,12 @@ func _say_the_news(look: RaceLook) -> bool:
 func _cut_in(look: RaceLook) -> bool:
 	if _pending.is_empty() or saying == null:
 		return false
+	if _talk_until_s - _clock_s < config.cut_in_rest_s:
+		return false  # nearly said: the big moment waits for its end, not a word cut off
 	var now_weight: float = _weight(saying, look)
 	for moment: RaceMoment in _by_weight(_pending, look):
+		if not may_say(moment, look):
+			continue
 		var weight: float = _weight(moment, look)
 		if weight < config.cut_in_from or weight < now_weight + config.cut_margin:
 			return false
@@ -365,7 +384,21 @@ func _by_weight(moments: Array[RaceMoment], look: RaceLook) -> Array[RaceMoment]
 
 func _weight(moment: RaceMoment, look: RaceLook) -> float:
 	var place: int = look.boards[moment.board].place if moment.board >= 0 and moment.board < look.boards.size() else 0
-	return config.weight_of(moment, focus, place)
+	return config.weight_of(moment, focus, place, cut_place)
+
+
+## Whether a moment may be said now: news anywhere; a moment of on_screen_only only when its board
+## (or its second board) is in the picture, or a fall or trouble of a board in the first news_places.
+## Everything when nobody tells the director what is in the picture.
+func may_say(moment: RaceMoment, look: RaceLook) -> bool:
+	if in_picture.is_empty() or moment.board < 0 or not config.on_screen_only.has(moment.moment):
+		return true
+	if in_picture.has(moment.board) or (moment.board2 >= 0 and in_picture.has(moment.board2)):
+		return true
+	if moment.moment == "fall" or moment.moment == "trouble":
+		var place: int = look.boards[moment.board].place if moment.board < look.boards.size() else 0
+		return place >= 1 and place <= config.news_places
+	return false
 
 
 # ---------------------------------------------------------------- which line
@@ -378,7 +411,7 @@ func _weight(moment: RaceMoment, look: RaceLook) -> float:
 func choose_line(moment: RaceMoment, look: RaceLook, naming: bool = false) -> Dictionary:
 	var fitting: Array[Dictionary] = []
 	for line: CommentaryBank.Line in bank.lines_for(moment.moment):
-		var again_s: float = config.repeat_slotted_line_s if not line.slots.is_empty() else config.repeat_line_s
+		var again_s: float = repeat_s(line, config)
 		if _clock_s - _line_at.get(line.id, -INF) < again_s:
 			continue
 		if naming and not line.slots.has("rider"):
@@ -389,6 +422,8 @@ func choose_line(moment: RaceMoment, look: RaceLook, naming: bool = false) -> Di
 			continue
 		var text: String = fill(line, moment, look)
 		if text == "" or _clock_s - _words_at.get(words_key(text), -INF) < config.repeat_words_s:
+			continue
+		if can_say.is_valid() and not bool(can_say.call(text, line.level)):
 			continue
 		fitting.append({"line": line, "text": text})
 	if fitting.is_empty():
@@ -409,6 +444,27 @@ func choose_line(moment: RaceMoment, look: RaceLook, naming: bool = false) -> Di
 			best.append(pick)
 			weights.append(sqrt(float(line.count)))
 	return best[_rng.rand_weighted(weights)]
+
+
+## How long a line is not said again, seconds: a line without a slot repeat_line_s; a sentence with a
+## slot repeat_slotted_line_s; a name or a place with at most two other words ("{rider}.", "Second,
+## {rider}.") repeat_name_line_s (the name changes, so it is not heard as a repeat).
+static func repeat_s(line: CommentaryBank.Line, tuning: CommentaryConfig) -> float:
+	if line.slots.is_empty():
+		return tuning.repeat_line_s
+	if fixed_words(line.text) <= 2:
+		return tuning.repeat_name_line_s
+	return tuning.repeat_slotted_line_s
+
+
+## How many words of a line are its own (the slots left out): "He's got {rider2} ahead of him." 5.
+static func fixed_words(text: String) -> int:
+	var plain: String = RegEx.create_from_string("\\{[a-z_0-9]+\\}").sub(text, " ", true)
+	var count: int = 0
+	for word: String in plain.split(" ", false):
+		if word.strip_edges().trim_suffix(".").trim_suffix(",").trim_suffix("!").trim_suffix("?") != "":
+			count += 1
+	return count
 
 
 ## How much a line has been used for how often he says it: its uses over the square root of its count.

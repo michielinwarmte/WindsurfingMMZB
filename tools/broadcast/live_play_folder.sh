@@ -3,7 +3,11 @@
 # from the release build in .release/ (tools/release.sh build): the game, the commentary's speech
 # program and voice, the launchers and a README.
 #
-#   tools/broadcast/live_play_folder.sh "<play folder>" ["<older play folder>"]
+#   tools/broadcast/live_play_folder.sh "<play folder>" ["<older play folder>"] ["<voice pack folder>"]
+#
+# A voice pack (tools/broadcast/voice_pack/make_pack.py: the real commentator's cloned voice, every line
+# of one heat made ahead of time; COMMENTARY_V2_PLAN.md) is copied in as voice_pack_heat1/ with its own
+# launcher "0 SHOWCASE". It holds his voice: such a play folder is for Max's PC, not to be passed on.
 #
 # The older play folder gives body.cfg and push_and_body.cfg (the mouse body's settings Max plays
 # with); without it the play launchers use a small settings file with the mouse body on.
@@ -12,8 +16,9 @@
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
 
-dest="${1:?usage: tools/broadcast/live_play_folder.sh <play folder> [<older play folder>]}"
+dest="${1:?usage: tools/broadcast/live_play_folder.sh <play folder> [<older play folder>] [<voice pack folder>]}"
 older="${2:-}"
+pack="${3:-}"
 release="$REPO_ROOT/.release"
 if [[ ! -f "$release/wsim.exe" || ! -f "$release/wsim.pck" ]]; then
 	echo "No release build in $release: run tools/release.sh build first." >&2
@@ -74,8 +79,19 @@ launcher() {
 
 eight="persona:mara,persona:hana,persona:kofi,persona:liv,persona:noor,persona:tobias,persona:lena,persona:sven"
 week="--spot=sotavento --course=pwa_slalom_x --skippers=$eight --spectate=1 --tv=1 --screen=tv --wind=30 --event=sotavento_2026"
-keys="Keys: B the ladder and the standings, H the screen (full / TV / clean), V the commentary on or off, Shift+V the voice alone, T the TV director, Tab next board, L leader, 5-9 a TV shot by hand, - + 0 speed, P freeze, N names, I the AI's head."
+keys="Keys: B the ladder (the bracket with the results), Shift+B the standings, H the screen (full / TV / clean), V the commentary on or off, Shift+V the voice alone, T the TV director, Tab next board, L leader, 5-9 a TV shot by hand, - + 0 speed, P freeze, N names, I the AI's head."
 
+if [[ -n "$pack" ]]; then
+	rm -rf "$dest/voice_pack_heat1"
+	mkdir -p "$dest/voice_pack_heat1"
+	cp "$pack"/*.wav "$dest/voice_pack_heat1/"
+	launcher "0 SHOWCASE - the real commentator's voice, heat 1 (a test)" live.cfg "$week --event_new=1 --event_save=voice_showcase --commentary_voice_pack=voice_pack_heat1" \
+		"A showcase of the commentary in the real commentator's own voice: a test clone (Chatterbox), every line of round 1, heat 1 made ahead of time." \
+		"A new week in its own save every time (your saved week is not touched), so it always starts with round 1, heat 1, the heat the voice was made for." \
+		"After heat 1 the other heats have other sailors: the commentator then only says the lines without a name. Start this again for heat 1." \
+		"HIS VOICE: keep this folder on this PC, do not pass it on (the voice is a test with his OK, not for release)." \
+		"$keys"
+fi
 launcher "1 LIVE - the Sotavento slalom week (goes on where it stopped)" live.cfg "$week" \
 	"The live broadcast of the game's slalom week at Sotavento: 64 sailors, 16 heats of 8 per elimination, 11 eliminations." \
 	"Heat after heat by itself: a 60 s countdown, the race, the result, the next heat. The TV director films, the commentator talks (a computer voice, NOT the real commentator's) with subtitles." \
@@ -101,6 +117,9 @@ launcher "6 Start the game - push and body on the mouse" push_and_body.cfg "" \
 # "KNOWN" comes from tools/broadcast/live_known.txt when it is there (the state of the night).
 commit="$(git -C "$REPO_ROOT" log -1 --format='%h, %cd' --date=format:'%d %B %Y %H:%M')"
 branch="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
+if [[ -n "$(git -C "$REPO_ROOT" status --porcelain -- Game tools)" ]]; then
+	commit="$commit, plus changes not committed yet"
+fi
 {
 	cat <<EOF
 Windsurf MMZB - the live slalom week at Sotavento
@@ -111,8 +130,11 @@ Build: branch $branch at $commit (not pushed, not merged into main).
 What it is
 ----------
 The game's own slalom world cup at Fuerteventura, Sotavento, as a live broadcast: 64 sailors,
-11 eliminations of 16 heats (a first round of 8 heats, 4 quarter-finals, 2 semi-finals, the losers'
-final and the winners' final; the first four of a heat go through). Every heat is sailed on the
+11 eliminations of 16 heats, the ladder as the tour runs it: round 1 (heats 1-4) is seeds 33-64;
+in round 2 (heats 5-8) the first four of one round-1 heat meet four of seeds 17-32; in the
+quarter-finals (heats 9-12) the first four of one round-2 heat meet four of seeds 1-16; then
+2 semi-finals, the losers' final and the winners' final. The first four of a heat go through.
+From the second elimination on, seeds 1-16 are the last elimination's semi-finalists. Every heat is sailed on the
 water by eight AI sailors, filmed by the TV director (set to the pictures of the real 2026 streams)
 and talked through by the commentator: his lines as subtitles, and said by a computer voice.
 The voice is NOT the real commentator's: a ready-made British computer voice. His own voice waits
@@ -120,6 +142,19 @@ for his yes.
 
 Start
 -----
+EOF
+	if [[ -n "$pack" ]]; then
+		cat <<EOF
+0 SHOWCASE - the real commentator's voice, heat 1 (a test).bat
+    The commentary in the real commentator's own voice (a test clone, made with his OK; keep this
+    folder on this PC). Round 1, heat 1 of a new week in its own save, every line made ahead of
+    time ($(ls "$pack"/*.wav | wc -l) lines, each checked). The words are still the game's present
+    lines; his own sentences and the storylines come next (COMMENTARY_V2_PLAN.md). After heat 1
+    only the lines without a name have his voice: start it again for heat 1.
+
+EOF
+	fi
+	cat <<EOF
 1 LIVE - the Sotavento slalom week (goes on where it stopped).bat
     The broadcast. It runs by itself: a 60 s countdown, the heat, the result, the next heat
     (a heat is over when its fourth board is home: the four who go through; a final when all
@@ -132,11 +167,20 @@ Start
 5 Sail at Sotavento yourself (body on the mouse).bat
 6 Start the game - push and body on the mouse.bat
 
+On the screen
+-------------
+One board at the top left: the heat, its clock, the eight in their order with the gap to the
+leader, a green line under the fourth (the cut: the four above it go through), the board the
+camera follows in orange; before the start where each sailor comes from (his seed, or his place
+in the heat before); after the heat who goes through. In a heat four go through from, the camera
+and the commentator follow the fight for fourth first when there is one.
+
 Keys while watching
 -------------------
-B       the ladder of this elimination and the standings (the last elimination's result and the
-        standings also come up by themselves when the next elimination begins, and at the end
-        of the week)
+B       the ladder of this elimination as a bracket, with the results: who goes to which heat
+        (B again: away)
+Shift+B the last elimination's result and the standings (they also come up by themselves when
+        the next elimination begins, and at the end of the week)
 H       the screen: full (every card and the keys) / TV (what a viewer needs) / clean
 V       the commentary on or off;  Shift+V  the voice alone (subtitles stay)
 T       the TV director on or off;  5 to 9  one TV shot by hand;  1 to 4  your own cameras

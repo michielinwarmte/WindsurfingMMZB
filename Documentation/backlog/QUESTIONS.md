@@ -329,7 +329,7 @@ Answer:
 Why it matters: the voice in the build is a ready-made British computer voice, not the real commentator's. Its licence allows play tests, not a public release (its base voice is research-only). Nobody has heard it yet: how it sounds, how loud it is against the wind, how it says the names (14 of the 64 still read back badly).
 Options: a) Keep it for the play tests and look for a voice with a clean licence before a release. b) Ask the real commentator for his voice (the plan's last step). c) Subtitles only.
 Recommendation: a, after you have listened.
-Answer:
+Answer: (Max, 28 November 2026) "the voices are to robot like"; "use the free ones first"; "we can try the real voice i asked": he asked the real commentator, and a test of his voice is OK. A listening test of free voices and a test clone of his voice is in `source/pwa_broadcast/voice_test/` (outside git); the way on is in `Documentation/reports/broadcast/COMMENTARY_V2_PLAN.md`. A public release with his voice still needs his written OK (PLAN.md, P8).
 
 ### Q65 · How many workers at once on a night like this?
 Why it matters: you set five; the sixth was refused by the permission check, so the lead built the event week, judged the lines and read the format itself. With eight the next heat waiting on the water and the stream's look for the cards would have fitted in the night.
@@ -345,5 +345,5 @@ Answer:
 ### Q67 · The ladder with 64: who comes in at which round?
 Why it matters: on the tour the seeded riders skip the early rounds (Max, 28 November 2026: "it uses seeded riders from the last elimination who've reached the semifinals"; his picture of a 2018 elimination). The game has 64 sailors and 16 heats. The lead's reading of the picture fits 64 exactly: four heats of a first round, four of a second, four quarter-finals, two semi-finals, two finals (E11.S13 T13).
 Options: a) Seeds 1 to 16 come in at the quarter-finals, 17 to 32 at the second round, 33 to 64 sail the first round; from the second elimination on seeds 1 to 16 are the last elimination's semi-finalists, then the others by the standings. b) The same, but every seed by the standings (not by the last elimination). c) Another split (tell the lead).
-Recommendation: a.
+Recommendation: a. (28 Nov 2026: built as a, so Max sees it in the game; one word from Max changes it.)
 Answer:

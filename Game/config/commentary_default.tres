@@ -6,24 +6,25 @@
 script = ExtResource("1")
 pause_min_s = 0.4
 pause_max_s = 1.5
-quiet_pause_min_s = 1.0
-quiet_pause_max_s = 3.0
+quiet_pause_min_s = 2.0
+quiet_pause_max_s = 4.5
 rundown_pause_s = 0.3
-repeat_line_s = 240.0
-repeat_slotted_line_s = 40.0
-repeat_words_s = 90.0
+repeat_line_s = 900.0
+repeat_slotted_line_s = 300.0
+repeat_name_line_s = 40.0
+repeat_words_s = 300.0
 identify_again_s = 40.0
 quiet_again_s = Dictionary[String, float]({
 "camera": 35.0,
 "conditions": 60.0,
 "filler": 25.0,
 "form": 45.0,
-"identify": 5.0,
-"leader": 22.0,
+"identify": 10.0,
+"leader": 35.0,
 "rundown": 70.0,
-"speed": 14.0,
-"tactics": 20.0,
-"tension": 25.0,
+"speed": 30.0,
+"tactics": 35.0,
+"tension": 35.0,
 "unsure": 45.0
 })
 quiet_weight = Dictionary[String, float]({
@@ -87,8 +88,9 @@ level_bonus = 1.0
 focus_bonus = 1.5
 back_from_place = 6
 back_penalty = 1.5
-cut_in_from = 7.0
+cut_in_from = 8.5
 cut_margin = 3.0
+cut_in_rest_s = 1.2
 late_s = Dictionary[String, float]({
 "event_win": 15.0,
 "final_win": 8.0,
@@ -206,8 +208,13 @@ voice_length_scale = 0.9
 voice_sentence_silence_s = 0.15
 voice_noise_scale = 0.667
 voice_noise_w = 0.8
-voice_rate_by_level = PackedFloat32Array(0.97, 1, 1.03, 1.06)
-voice_db_by_level = PackedFloat32Array(-2, 0, 1.5, 3)
+voice_rate_by_level = PackedFloat32Array(0.96, 1, 1.05, 1.1)
+voice_db_by_level = PackedFloat32Array(-3, 0, 3, 5)
+voice_pack_db_by_level = PackedFloat32Array(-0.8, 0.1, 1, 2)
+voice_excited_from_level = 3
+voice_excited_length_scale = 0.8
+voice_excited_noise_scale = 0.85
+voice_excited_noise_w = 1.0
 voice_wait_share = 0.5
 voice_wait_min_s = 0.6
 voice_wait_max_s = 1.5

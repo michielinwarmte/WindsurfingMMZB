@@ -62,7 +62,8 @@ func _ready() -> void:
 	shore_grid = _windsurfer.environment.depth_grid()
 	if shore_grid != null:
 		_water_area = LakeArea.from_grid(shore_grid, start_position(), WATER_STEP_M)
-		_hud.show_mini_map(_water_area, _windsurfer.start_position)
+		# A race course frames the map on its own water: the spot's water runs for kilometres.
+		_hud.show_mini_map(_water_area, _windsurfer.start_position, true)
 	super()
 	# A race on the PWA course draws its own marks: the event site's buoys step aside.
 	var event_site: Node = get_node_or_null("Map/EventSite")

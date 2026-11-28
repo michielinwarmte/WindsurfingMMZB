@@ -198,7 +198,7 @@ func test_the_voice_switched_off_is_silent_and_the_subtitles_go_on() -> void:
 func test_the_level_sets_the_rate_and_the_loudness() -> void:
 	var config: CommentaryConfig = _commentary.config
 	FakeSpeech.write_silence(_voice.cache_path("Calm."), 1.0)
-	FakeSpeech.write_silence(_voice.cache_path("Shouting!"), 1.0)
+	FakeSpeech.write_silence(_voice.cache_path("Shouting!", 4), 1.0)
 	_say("A", "Calm.", 1)
 	var calm: AudioStreamPlayer = _playing()[0]
 	assert_almost_eq(calm.pitch_scale, config.voice_rate_by_level[0], 1e-5)
@@ -212,6 +212,18 @@ func test_the_level_sets_the_rate_and_the_loudness() -> void:
 	assert_gt(config.voice_rate_by_level[3], config.voice_rate_by_level[0], "a shout a little faster and higher")
 	assert_gt(config.voice_db_by_level[3], config.voice_db_by_level[0], "and louder")
 	assert_lt(config.voice_rate_by_level[3], 1.15, "modest: not a cartoon")
+
+
+func test_an_excited_line_is_made_by_the_excited_voice() -> void:
+	var config: CommentaryConfig = _commentary.config
+	assert_ne(CommentaryVoice.line_key("Wow!", config, true), CommentaryVoice.line_key("Wow!", config), "the excited voice's sound is kept apart")
+	assert_lt(config.voice_excited_length_scale, config.voice_length_scale, "the excited voice is quicker")
+	assert_gt(config.voice_excited_noise_scale, config.voice_noise_scale, "and its pitch varies more")
+	_say("A", "Wow!", 4)
+	assert_eq(_speech.asked.size(), 1)
+	assert_eq(String(_speech.asked[0]["path"]), CommentaryVoice.part_path(_voice.cache_path("Wow!", 4)), "asked under the excited voice's file")
+	assert_true(_voice.is_excited(config.voice_excited_from_level))
+	assert_false(_voice.is_excited(2))
 
 
 func test_a_pairs_second_line_is_made_ahead() -> void:
@@ -330,3 +342,31 @@ func test_without_the_program_the_commentary_is_silent_without_an_error() -> voi
 func test_the_game_looks_beside_its_executable_last() -> void:
 	var folders: PackedStringArray = SpeechEngine.candidate_dirs()
 	assert_eq(folders[-1], OS.get_executable_path().get_base_dir().path_join("tts"), "a play folder's tts/")
+
+
+# ---------------------------------------------------------------- a voice pack (28 November 2026)
+
+func test_a_voice_pack_plays_its_lines_as_they_are_and_nothing_else() -> void:
+	_voice.use_pack(ProjectSettings.globalize_path(TEST_DIR))
+	assert_true(_voice.can_speak(), "a pack speaks without the speech program")
+	assert_true(_commentary.director.can_say.is_valid(), "the director asks the pack before it chooses")
+	FakeSpeech.write_silence(_voice.pack_path("Hana gets the bullet.", 4), 0.7)
+	assert_true(_voice.has_pack_line("Hana gets the bullet.", 4))
+	assert_false(_voice.has_pack_line("Hana gets the bullet.", 2), "the level is part of its name")
+	assert_eq(CommentaryVoice.pack_key("Hana gets the bullet.", 4), ("Hana gets the bullet.|4").sha256_text().left(32), "the name make_pack.py writes")
+	_say("A", "Hana gets the bullet.", 4)
+	assert_eq(_speech.asked.size(), 0, "no speech program asked")
+	var player: AudioStreamPlayer = _playing()[0]
+	assert_almost_eq(player.pitch_scale, 1.0, 1e-6, "no rate change: it would shift his pitch")
+	assert_almost_eq(player.volume_db, _commentary.config.voice_pack_db_by_level[3], 1e-6, "his own loudness for a shout")
+	_commentary.line_stopped.emit("A")
+	_voice._fade(1.0)
+	_say("B", "Not in the pack.", 2)
+	assert_eq(_playing().size(), 0, "a line not in the pack stays silent")
+	assert_eq(_speech.asked.size(), 0)
+
+
+func test_a_missing_voice_pack_leaves_the_voice_on_the_program() -> void:
+	_voice.use_pack(ProjectSettings.globalize_path(TEST_DIR).path_join("not_there"))
+	assert_eq(_voice.pack_dir, "", "no pack")
+	assert_false(_commentary.director.can_say.is_valid(), "the director chooses as always")

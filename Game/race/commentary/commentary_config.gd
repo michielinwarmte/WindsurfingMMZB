@@ -25,10 +25,17 @@ extends Resource
 @export_group("Not twice in a short time")
 ## A line (by its id) is not said again within this many seconds; a line with a slot, whose words
 ## change with the board ("{rider}." is his most said line by far), within repeat_slotted_line_s.
-@export var repeat_line_s: float = 240.0
-@export var repeat_slotted_line_s: float = 40.0
+## Max, 28 November 2026, after watching the live week: "it repeats a lot of the sentences" (backlog
+## E11.S13 T16; measured on 20 heats: 119 lines said 5 times or more made two thirds of the talk).
+## Since then a sentence is said once in a heat (a heat with its countdown is about 270 s) and a line
+## without a slot, a staple of his, not in the next heat either (900 s). A line that is only a name or
+## a place with a word or two ("{rider}.", "{place}, {rider}.") is not heard as a repeat when the name
+## changes: repeat_name_line_s.
+@export var repeat_line_s: float = 900.0
+@export var repeat_slotted_line_s: float = 300.0
+@export var repeat_name_line_s: float = 40.0
 ## The same words (after the slots are filled, whatever the line) are not said again within this.
-@export var repeat_words_s: float = 90.0
+@export var repeat_words_s: float = 300.0
 ## The same board is not identified again within this many seconds.
 @export var identify_again_s: float = 40.0
 ## A quiet moment of the same kind is not taken again within these seconds.
@@ -58,6 +65,12 @@ extends Resource
 	"standings": 6.0, "event_win": 10.0,
 }
 @export var level_bonus: float = 1.0
+## In a heat four go through from (an event week, not the finals), a moment about a board around the
+## cut (the places from one above the cut to one below it: 3rd, 4th and 5th) counts this much more
+## (Max, 28 November 2026: "in the qualifing heats (not the finals) the battle for 4th shoud have
+## priorty for the broadcast. thats were the race is"; backlog E11.S13 T18). The game's choice: as much
+## as two levels, so a fight for fourth goes before a calm moment about the leader.
+@export var cut_bonus: float = 2.0
 ## A moment about the board on the screen counts this much more; one about a board at the back (from
 ## back_from_place on) that is not on the screen this much less.
 @export var focus_bonus: float = 1.5
@@ -65,8 +78,12 @@ extends Resource
 @export var back_penalty: float = 1.5
 ## A moment this big cuts the line being said short (a lead change, a fall, the finish over small
 ## talk), if it is at least cut_margin bigger than that line's moment.
-@export var cut_in_from: float = 7.0
+## Since 28 November 2026 (Max: "the voices cut of sometimes as wel") only the biggest moments cut in
+## (8.5: a lead change, the finish, a photo finish, the gun, a fall on the screen; was 7), and never a
+## line with less than cut_in_rest_s left to say: the moment waits that long instead of a word cut off.
+@export var cut_in_from: float = 8.5
 @export var cut_margin: float = 3.0
+@export var cut_in_rest_s: float = 1.2
 ## How late a moment's line may still come, seconds after the moment; later it is dropped, not said
 ## late. Moments not listed: late_default_s.
 @export var late_s: Dictionary[String, float] = {
@@ -84,6 +101,20 @@ extends Resource
 ## mark approaches in a row); another moment between them, or the time passed, and they may.
 @export var not_in_a_row: PackedStringArray = ["mark_approach", "gybe_safe", "chase", "fight", "pre_start", "start_good", "start_bad", "airtime"]
 @export var not_in_a_row_s: float = 6.0
+
+@export_group("What is on the screen")
+## Max, 28 November 2026: "the commentary is from the global race. but we only see the screen so
+## sometimes we get information we are not seeing" (backlog E11.S13 T14). These moments are said only
+## when their board (or the second board of the moment) is in the picture: on the screen and big
+## enough to make out (in_picture_share of the picture's height for its sail). The others (a lead
+## change, the finish, the start, an event's heat) are news, said wherever they happen. A fall or
+## trouble of a board in the first news_places is news too (the leader down is the story of the race).
+@export var on_screen_only: PackedStringArray = ["fight", "chase", "overtake", "gybe_good", "gybe_safe",
+	"gybe_bad", "mark_approach", "airtime", "near_miss", "trouble", "start_good", "start_bad", "fall"]
+@export var news_places: int = 1
+## A board is in the picture when its sail (about 5 m) is at least this share of the picture's height:
+## 2 % is about 25 pixels on a 1263-high window. The game's choice.
+@export var in_picture_share: float = 0.02
 
 @export_group("His reactions")
 ## A big moment (its level at least reaction_from_level) may get his reaction first, on its own, with
@@ -250,8 +281,24 @@ extends Resource
 ## How each level (1 calm, 2 his race voice, 3 lifted, 4 shouting) is said: the rate the sound is
 ## played at (faster and higher together, like a tape played faster: 1.06 is 6 % faster and one
 ## semitone higher) and its loudness (dB). Modest on purpose: a shout a little faster, higher and louder.
-@export var voice_rate_by_level: PackedFloat32Array = [0.97, 1.0, 1.03, 1.06]
-@export var voice_db_by_level: PackedFloat32Array = [-2.0, 0.0, 1.5, 3.0]
+@export var voice_rate_by_level: PackedFloat32Array = [0.96, 1.0, 1.05, 1.10]
+@export var voice_db_by_level: PackedFloat32Array = [-3.0, 0.0, 3.0, 5.0]
+## A voice pack (--commentary_voice_pack: his cloned voice made ahead of time, every line already at
+## its level and at one loudness): no rate change (it would shift the pitch), only his own loudness by
+## level, dB: the medians of his 23,425 sentences by level (bank/lines.jsonl loud_db: -0.8, 0.1, 1.0,
+## 2.0, so about 3 dB from calm to shouting; measured 28 November 2026).
+@export var voice_pack_db_by_level: PackedFloat32Array = [-0.8, 0.1, 1.0, 2.0]
+## The excited voice (Max, 28 November 2026: "there is no emotion and exitement behind the speech";
+## backlog E11.S13 T15): from this level on a line is made by a second copy of the speech program with
+## its own numbers: faster (voice_excited_length_scale), its pitch and its timing varying more
+## (voice_excited_noise_scale, voice_excited_noise_w; Piper's own numbers, 0.667 and 0.8 by default).
+## With the stronger rate and loudness by level above, a shout is about 15 % quicker than a calm line
+## and 8 dB louder. STILL A COMPUTER VOICE: it reads every line the same way inside it; the real lift
+## needs another voice (Q64). The game's choice, set by ear on the play folder's voice (not measured).
+@export var voice_excited_from_level: int = 3
+@export var voice_excited_length_scale: float = 0.8
+@export var voice_excited_noise_scale: float = 0.85
+@export var voice_excited_noise_w: float = 1.0
 ## How long a line's sound may be waited for: this share of his seconds, at least voice_wait_min_s and
 ## at most voice_wait_max_s. Later, the line stays silent (its subtitle shows): too late is dropped,
 ## not said late. (0.3, 0.3 and 0.8 s at first; in the play folder's game on a busy PC, 28 November
@@ -272,13 +319,22 @@ extends Resource
 
 
 ## The moment's priority with its size and the camera counted (see priority, focus_bonus).
-func weight_of(moment: RaceMoment, focus: int, place: int) -> float:
+## How big a moment is now: its priority, its level, the board on the screen, a board at the back;
+## and in a heat four go through from (cut_place 4), a board around the cut (cut_bonus).
+func weight_of(moment: RaceMoment, focus: int, place: int, cut_place: int = 0) -> float:
 	var weight: float = priority.get(moment.moment, 1.0) + maxf(moment.level - 2, 0) * level_bonus
 	if moment.board >= 0 and (moment.board == focus or moment.board2 == focus):
 		weight += focus_bonus
-	elif place >= back_from_place:
+	elif place >= back_from_place and not near_the_cut(place, cut_place):
 		weight -= back_penalty
+	if moment.board >= 0 and not moment.quiet and near_the_cut(place, cut_place):
+		weight += cut_bonus
 	return weight
+
+
+## Whether a place is around the cut of a heat (cut_place 0: no cut): one above it to one below it.
+static func near_the_cut(place: int, cut_place: int) -> bool:
+	return cut_place > 0 and place >= cut_place - 1 and place <= cut_place + 1
 
 
 func late_of(moment: String) -> float:

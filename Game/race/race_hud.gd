@@ -96,6 +96,18 @@ var plain_title: bool = false:
 			_watching = ""  # the next set_watching() writes the title again
 ## The results card's heading (""; "Results"): an event week names the heat (EventBroadcast).
 var results_heading: String = ""
+## The event week's broadcast (EventBroadcast; Max, 28 November 2026: "i want the ui to be less in
+## the way. the big top center thing has to go. the top left and right leaderboard must merge into
+## the top left leaderboard"): the race card at the top in the middle, the countdown, the split and
+## the warnings under it, the standings on the right and the results card are not shown; the event's
+## own board at the top left (EventLeaderboard) says it all. The speed card stays.
+var broadcast: bool = false:
+	set(value):
+		broadcast = value
+		if _card != null:
+			_card.visible = not value
+			if value:
+				_hide_for_the_broadcast()
 var _follows_leader: bool = true
 var _watch_place: String = ""
 ## The results stay on the screen while this is set, whichever board the cards are about: the
@@ -404,6 +416,9 @@ func update_from(race: RaceSim, index: int, t: Telemetry, shadow_deficit: float 
 			else:
 				_place.text = ordinal(race.place(index))
 				_of.text = "of %d" % race.board_count()
+	if broadcast:
+		_hide_for_the_broadcast()
+		return
 	var refresh: bool = race.clock_s() >= _fleet_refresh_at_s
 	if refresh:
 		if not _time_trial:
@@ -436,6 +451,15 @@ func update_from(race: RaceSim, index: int, t: Telemetry, shadow_deficit: float 
 		_countdown.hide()
 	else:
 		_results.hide()
+
+
+## The parts the event's broadcast does without (broadcast).
+func _hide_for_the_broadcast() -> void:
+	_countdown.hide()
+	_split.hide()
+	_warning.hide()
+	_fleet_card.hide()
+	_results.hide()
 
 
 ## The results (the table's lines, its title first): laid out to fit the room under the race card

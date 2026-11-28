@@ -26,7 +26,9 @@ signal elimination_finished(elimination: int, places: PackedInt32Array)
 signal week_finished(champion_id: int)
 
 const SCHEDULES_FOLDER: String = "res://race/event/schedules"
-const SAVE_VERSION: int = 1
+## 2 from 28 November 2026: the tour's ladder (seeds come in at round 2 and the quarter-finals).
+## A save of version 1 is kept beside as <name>_v1.json and a new week starts (load_from()).
+const SAVE_VERSION: int = 2
 const WINNER_POINTS: float = 0.7
 ## Eliminations completed -> results dropped (the most that applies counts).
 const DROPPED_AFTER: Dictionary[int, int] = {4: 1, 7: 2, 12: 3}
@@ -142,14 +144,33 @@ func record_heat(order: PackedInt32Array) -> bool:
 	return true
 
 
-## The next elimination's ladder: seeded by the ranking before the first one, by the standings
+## The next elimination's ladder: seeded by the ranking before the first one, by next_seeds()
 ## after that.
 func _next_elimination() -> void:
 	elimination += 1
 	if is_over():
 		ladder = null
 		return
-	ladder = EliminationLadder.for_seeds(roster.ids_by_ranking() if results.is_empty() else standings())
+	ladder = EliminationLadder.for_seeds(roster.ids_by_ranking() if results.is_empty() else next_seeds())
+
+
+## The seeding of the next elimination (Max, 28 November 2026: "it uses seeded riders from the last
+## elimination who've reached the semifinals"; Q67 option a): seeds 1 to 16 are the last
+## elimination's semi-finalists (its places 1 to 16), in the order of the standings; then everyone
+## else by the standings. Before the first elimination: the ranking.
+func next_seeds() -> PackedInt32Array:
+	if results.is_empty():
+		return roster.ids_by_ranking()
+	var last: PackedInt32Array = results[results.size() - 1]
+	var semi_finalists: PackedInt32Array = last.slice(0, 16)
+	var first: PackedInt32Array = PackedInt32Array()
+	var rest: PackedInt32Array = PackedInt32Array()
+	for id: int in standings():
+		if semi_finalists.has(id):
+			first.append(id)
+		else:
+			rest.append(id)
+	return first + rest
 
 
 ## The points an elimination's place gives.
@@ -271,9 +292,19 @@ static func load_from(path: String) -> EventWeek:
 	if not FileAccess.file_exists(path):
 		return null
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
-	var parsed: Variant = JSON.parse_string(file.get_as_text()) if file != null else null
+	var text: String = file.get_as_text() if file != null else ""
+	var parsed: Variant = JSON.parse_string(text) if text != "" else null
 	if not (parsed is Dictionary) or int((parsed as Dictionary).get("version", 0)) != SAVE_VERSION:
-		push_warning("The saved event week %s is broken or of another version: a new week starts." % path)
+		var version: int = int((parsed as Dictionary).get("version", 0)) if parsed is Dictionary else 0
+		if version > 0 and version < SAVE_VERSION:
+			# An older week is kept beside (it is not thrown away), then a new one starts.
+			var kept: String = "%s_v%d.json" % [path.get_basename(), version]
+			var copy: FileAccess = FileAccess.open(kept, FileAccess.WRITE)
+			if copy != null:
+				copy.store_string(text)
+			push_warning("The saved event week %s is of an older version (kept as %s): a new week starts." % [path, kept])
+		else:
+			push_warning("The saved event week %s is broken or of another version: a new week starts." % path)
 		return null
 	var data: Dictionary = parsed
 	var week: EventWeek = EventWeek.new()

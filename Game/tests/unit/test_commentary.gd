@@ -212,7 +212,8 @@ func test_a_line_with_a_slot_comes_again_sooner_for_another_board() -> void:
 	var look: RaceLook = _look(30.0, [{}, {}])
 	director.call("_start", RaceMoment.make("identify", 0), director.choose_line(RaceMoment.make("identify", 0), look))
 	assert_true(director.choose_line(RaceMoment.make("identify", 1), look).is_empty(), "not straight away")
-	director.step(director.config.repeat_slotted_line_s + 0.1, look, null)
+	# A name alone ("{rider}.") is not heard as a repeat when the name changes: its own short wait.
+	director.step(director.config.repeat_name_line_s + 0.1, look, null)
 	assert_eq(director.choose_line(RaceMoment.make("identify", 1), look)["text"], "Hana.", "another board soon after")
 	assert_true(director.choose_line(RaceMoment.make("identify", 0), look).is_empty(), "the same words not yet")
 
@@ -830,6 +831,92 @@ func test_the_transcripts_clock() -> void:
 # ---------------------------------------------------------------- helpers
 
 ## A line of a made-up bank.
+# ---------------------------------------------------------------- Max's feedback of 28 November 2026
+
+func test_a_sentence_once_a_heat_and_a_name_alone_sooner() -> void:
+	var config: CommentaryConfig = load("res://config/commentary_default.tres") as CommentaryConfig
+	var bank: CommentaryBank = CommentaryBank.from_json(JSON.stringify({"format": 1, "lines": [
+		_line("S1", "chase", "He's got {rider2} ahead of him.", ["rider2"]), _line("S2", "identify", "{rider}.", ["rider"]),
+		_line("S3", "gybe_safe", "Solid.")]}), "test")
+	assert_eq(CommentaryDirector.fixed_words("He's got {rider2} ahead of him."), 5)
+	assert_eq(CommentaryDirector.fixed_words("{rider}."), 0)
+	assert_eq(CommentaryDirector.repeat_s(bank.lines[0], config), config.repeat_slotted_line_s, "a sentence with a name: once a heat")
+	assert_eq(CommentaryDirector.repeat_s(bank.lines[1], config), config.repeat_name_line_s, "a name alone: soon again for another board")
+	assert_eq(CommentaryDirector.repeat_s(bank.lines[2], config), config.repeat_line_s, "a staple without a slot: not in the next heat either")
+	assert_gt(config.repeat_slotted_line_s, 270.0, "longer than a heat with its countdown")
+	assert_gt(config.repeat_line_s, 2.0 * 270.0)
+
+
+func test_a_small_moment_off_the_screen_is_not_said_and_news_is() -> void:
+	var director: CommentaryDirector = _director([
+		_line("F1", "fight", "This is the battle for {place} place.", ["place"]),
+		_line("L1", "lead_change", "It's {rider} that's now taking the lead.", ["rider"], [], 3),
+	])
+	var look: RaceLook = _look(60.0, [{}, {}, {}, {}, {}])
+	director.in_picture = {0: true} as Dictionary[int, bool]
+	var fight: RaceMoment = RaceMoment.make("fight", 3)
+	assert_false(director.may_say(fight, look), "a fight we don't see is not talked about")
+	director.in_picture[3] = true
+	assert_true(director.may_say(fight, look), "on the screen it is")
+	director.in_picture = {0: true} as Dictionary[int, bool]
+	assert_true(director.may_say(RaceMoment.make("lead_change", 2, 3), look), "a lead change is news wherever it happens")
+	assert_true(director.may_say(RaceMoment.make("fall", 0), look), "the leader's fall is news")
+	assert_false(director.may_say(RaceMoment.make("fall", 4), look), "a fall at the back off the screen is not")
+	director.in_picture = {} as Dictionary[int, bool]
+	assert_true(director.may_say(fight, look), "nobody says what is in the picture: everything may be said")
+
+
+func test_the_fight_for_the_cut_weighs_more_in_a_heat_four_go_through_from() -> void:
+	var config: CommentaryConfig = CommentaryConfig.new()
+	var fight: RaceMoment = RaceMoment.make("fight", 3)
+	var at_the_cut: float = config.weight_of(fight, -1, 4, 4)
+	assert_almost_eq(at_the_cut - config.weight_of(fight, -1, 4, 0), config.cut_bonus, 1e-5, "fourth in a heat with a cut: the bonus")
+	assert_gt(at_the_cut, config.weight_of(RaceMoment.make("fight", 0), -1, 1, 4), "the fight for fourth before a fight for the lead")
+	assert_almost_eq(config.weight_of(fight, -1, 4, 0), config.weight_of(fight, -1, 4), 1e-5, "a final has no cut")
+	assert_true(CommentaryConfig.near_the_cut(5, 4))
+	assert_false(CommentaryConfig.near_the_cut(7, 4))
+
+
+func test_a_new_race_lets_the_line_being_said_finish() -> void:
+	var director: CommentaryDirector = _director([_line("T1", "heat_through", "The top four are home. {rider} wins it.", ["rider"], [], 2, 3.0)])
+	var look: RaceLook = _look(200.0, [{}, {}])
+	var stopped: Array[String] = []
+	director.line_stopped.connect(func(id: String) -> void: stopped.append(id))
+	director.hear([RaceMoment.make("heat_through", 0)])
+	assert_true(director.step(0.1, look, null))
+	director.new_race(true)
+	assert_true(director.is_saying(), "the next heat is called: the line is said to its end")
+	assert_eq(stopped.size(), 0, "no word cut off")
+	director.new_race()
+	assert_eq(stopped.size(), 1, "switched off by hand: it stops")
+
+
+func test_a_big_moment_waits_for_a_line_nearly_said() -> void:
+	var director: CommentaryDirector = _director([
+		_line("I1", "identify", "You've got {rider} in the middle.", ["rider"], [], 2, 3.0),
+		_line("X1", "lead_change", "It's {rider} that's now taking the lead.", ["rider"], [], 3, 2.0),
+	])
+	var look: RaceLook = _look(60.0, [{}, {}, {}])
+	director.focus = 2
+	assert_true(director.step(5.0, look, RaceStory.new(director.config)))
+	assert_eq(director.saying_id, "I1")
+	director.step(2.5, look, null)
+	director.hear([RaceMoment.make("lead_change", 1, 3)])
+	director.step(0.05, look, null)
+	assert_eq(director.saying_id, "I1", "half a second left: the lead change waits for its end")
+
+
+func test_a_voice_pack_lets_the_director_choose_only_its_lines() -> void:
+	var director: CommentaryDirector = _director([_line("A1", "wow", "What a move."), _line("A2", "wow", "Look at that.")])
+	director.can_say = func(text: String, _level: int) -> bool: return text == "Look at that."
+	var look: RaceLook = _look(60.0, [{}, {}])
+	for i: int in 3:
+		var pick: Dictionary = director.choose_line(RaceMoment.make("wow", 0), look)
+		assert_eq(String(pick.get("text", "")), "Look at that.", "only the line whose sound is in the pack")
+	director.can_say = func(_text: String, _level: int) -> bool: return false
+	assert_true(director.choose_line(RaceMoment.make("wow", 0), look).is_empty(), "none in the pack: nothing is said")
+
+
 func _line(id: String, moment: String, text: String, slots: Array = [], needs: Array = [], level: int = 2, seconds: float = 1.5) -> Dictionary:
 	return {"id": id, "moment": moment, "text": text, "slots": slots, "level": level, "seconds": seconds, "count": 1, "needs": needs, "src": "test"}
 

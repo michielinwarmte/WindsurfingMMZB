@@ -272,10 +272,11 @@ static func place_bottom_left(card: Control) -> void:
 
 
 ## A small map of the lake in the bottom right corner, above the keys (map scenes only).
-## Before show_course(), which then puts the course on it.
-func show_mini_map(area: LakeArea, start: Vector3) -> void:
+## Before show_course(), which then puts the course on it. `frame_course`: a course shown later
+## frames the map on its own water (a sea spot; MiniMap.setup()).
+func show_mini_map(area: LakeArea, start: Vector3, frame_course: bool = false) -> void:
 	_make_mini_map()
-	_mini_map.setup(area, start)
+	_mini_map.setup(area, start, frame_course)
 	_place_mini_map()
 
 
