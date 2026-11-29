@@ -131,9 +131,25 @@ var mark_margin_m: float = MARK_MARGIN_M
 ## --event_round_early=0: a trial, the event sailors without the early turn at a mark and the gybe
 ## round it (SkipperConfig.round_early, gybe_at_mark: trained on Lake Silvaplana at lower speeds).
 var round_early: bool = true
+## --skipper.<field>=<n>: a field of every event sailor's character sheet (SkipperConfig) set after his persona's
+## numbers are drawn, heat after heat, as run_race's option of the same name (the Sotavento training, 28 November
+## 2026: tools/heads/sota_suite.py's on/off tests).
+var _skipper_overrides: Dictionary[String, String] = {}
 ## Giving up (GIVE_UP_BEHIND_S; 0: off) and the race clock of the next look.
 var give_up_behind_s: float = GIVE_UP_BEHIND_S
 var _give_up_look_s: float = -INF
+
+
+## Sets every --skipper.<field>=<n> on a sailor's sheet ("true"/"false" too for a bool, as run_race does).
+func _apply_skipper_overrides(config: SkipperConfig) -> void:
+	for field: String in _skipper_overrides:
+		if not field in config:
+			push_error("No field 'skipper.%s' to override." % field)
+			continue
+		var text: String = _skipper_overrides[field].strip_edges().to_lower()
+		var value: float = 1.0 if text == "true" or text == "yes" else (0.0 if text == "false" or text == "no" else text.to_float())
+		var current: Variant = config.get(field)
+		config.set(field, (value != 0.0) if current is bool else (int(value) if current is int else value))
 
 
 ## Starts or picks up the week of a schedule on a watched race. False (with a warning) when the
@@ -154,6 +170,8 @@ func setup(race_runner: RaceRunner, hud_layer: Hud, schedule: String, watch_mode
 			log_lines = true
 		if arg == "--event_round_early=0":
 			round_early = false
+		if arg.begins_with("--skipper.") and arg.contains("="):
+			_skipper_overrides[arg.trim_prefix("--skipper.").get_slice("=", 0)] = arg.get_slice("=", 1)
 		if arg.begins_with("--event_mark_margin="):
 			mark_margin_m = maxf(arg.get_slice("=", 1).to_float(), 0.0)
 		if arg == "--event_give_up=0":
@@ -433,6 +451,7 @@ func _start_heat() -> void:
 		if not round_early:
 			skipper.config.round_early = false
 			skipper.config.gybe_at_mark = false
+		_apply_skipper_overrides(skipper.config)
 	_tell_the_cut()
 	if runner.hud != null:
 		# The race's own results card names the heat.

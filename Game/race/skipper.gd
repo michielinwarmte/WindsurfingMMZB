@@ -114,6 +114,12 @@ const PASS_MIN_SPEED_MS: float = 3.0
 ## onto a heading with less than PASS_SHORE_M of open water ahead is not made, metres.
 const PASS_OTHER_MAX_MS: float = 15.0
 const PASS_SHORE_M: float = 60.0
+## SkipperConfig.pass_keeps_mark_side: the guard works within this distance of the next mark, metres, and a passing
+## heading must pass the mark at least MARK_SIDE_ROOM_M out on the side it is left on.
+const MARK_SIDE_GUARD_M: float = 100.0
+const MARK_SIDE_ROOM_M: float = 4.0
+## SkipperConfig.pass_keeps_planing: on a reach a passing heading stays at least this far off the wind, degrees.
+const PASS_PLANING_TWA_DEG: float = 70.0
 ## With SkipperConfig.pass_slow_down, when no heading passes with the full room: the smallest turn that still
 ## passes PASS_MIN_ROOM_M (rather than the widest, a 45-degree bear-away that met the next board), and the sail
 ## eased to PASS_SLOW_SHARE of its speed (never under PASS_SLOW_MIN_MS), as a sailor keeps clear by slowing.
@@ -2044,12 +2050,17 @@ func _passing_heading_deg(telemetry: Telemetry, base_deg: float, tack: float, sp
 	var some_k: int = 0
 	var some_deg: float = base_deg
 	var some_found: bool = false
+	var on_a_reach: bool = config.pass_keeps_planing and absf(wrapf(wind_deg - base_deg, -180.0, 180.0)) >= PASS_PLANING_TWA_DEG
 	for k: int in range(-PASS_STEPS, PASS_STEPS + 1):
 		var heading_deg: float = base_deg + k * PASS_STEP_DEG
 		var twa_deg: float = wrapf(wind_deg - heading_deg, -180.0, 180.0)
 		if absf(twa_deg) < KEEP_CLEAR_CLOSEST_TWA_DEG or absf(twa_deg) > PASS_DEEPEST_TWA_DEG or signf(twa_deg) != tack:
 			continue
 		if k != 0 and shore != null and shore.water_ahead_m(position, heading_deg, PASS_SHORE_M) < PASS_SHORE_M:
+			continue
+		if k != 0 and config.pass_keeps_mark_side and _passes_mark_wrong_side(position, heading_deg, speed_ms):
+			continue
+		if k != 0 and on_a_reach and absf(twa_deg) < PASS_PLANING_TWA_DEG:
 			continue
 		var mine: Vector2 = Course.direction_of(heading_deg) * speed_ms
 		var room_m: float = INF
@@ -2071,12 +2082,35 @@ func _passing_heading_deg(telemetry: Telemetry, base_deg: float, tack: float, sp
 				best_deg = heading_deg
 	if found:
 		return best_deg
-	if config.pass_slow_down:
+	if config.pass_slow_down or on_a_reach or (config.pass_keeps_mark_side and _next_mark_within(position, MARK_SIDE_GUARD_M)):
 		note += ", slowing"
 		_hands.hold_speed_ms = maxf(PASS_SLOW_SHARE * telemetry.speed_ms, PASS_SLOW_MIN_MS)
 		if some_found:
 			return some_deg
 	return widest_deg
+
+
+## True when its next step is a mark within `distance_m` of `position`.
+func _next_mark_within(position: Vector2, distance_m: float) -> bool:
+	var step: RaceStep = _race.next_step(_index)
+	return step != null and step.kind == RaceStep.Kind.MARK and position.distance_to(step.points[0]) <= distance_m
+
+
+## SkipperConfig.pass_keeps_mark_side: true when a straight track from `position` on `heading_deg` would pass its
+## next mark (within MARK_SIDE_GUARD_M, ahead within the look-ahead PASS_LOOK_S) on the wrong side, or closer than
+## MARK_SIDE_ROOM_M on the side it is left on. The side is the one the way in passes on (as _mark_target()'s).
+func _passes_mark_wrong_side(position: Vector2, heading_deg: float, speed_ms: float) -> bool:
+	if not _next_mark_within(position, MARK_SIDE_GUARD_M):
+		return false
+	var step: RaceStep = _race.next_step(_index)
+	var mark: Vector2 = step.points[0]
+	var ahead: Vector2 = Course.direction_of(heading_deg)
+	var along_m: float = (mark - position).dot(ahead)
+	if along_m <= 0.0 or along_m > speed_ms * PASS_LOOK_S:
+		return false
+	var closest: Vector2 = position + ahead * along_m
+	var entry_side: Vector2 = step.in_dir.orthogonal() * RoundingCheck.turn_way(step.side)
+	return (closest - mark).dot(entry_side) < MARK_SIDE_ROOM_M
 
 
 ## The room two boards pass with over the next PASS_LOOK_S, metres: the nearest they come, the other at

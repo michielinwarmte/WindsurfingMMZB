@@ -319,6 +319,19 @@ enum StartTack { EITHER, STARBOARD, PORT }
 ## Measured (22 start rounds): 32 penalties with it, 25 without (port and starboard 16 against 6: a port board that
 ## slows while crossing ahead is the one that gets hit). Off.
 @export var pass_slow_down: bool = false
+## With keep_clear_by_passing, near its next mark (Skipper.MARK_SIDE_GUARD_M) a passing heading may not take it past
+## the mark on the wrong side, or closer than Skipper.MARK_SIDE_ROOM_M on the right one (Skipper.
+## _passes_mark_wrong_side()); when no heading left passes with room, it eases the sail and slows instead
+## (Skipper.PASS_SLOW_SHARE). Off: as before. The Sotavento training (28 November 2026): at mark 1 with the fleet
+## arriving together at 17 to 19 m/s, a board "passing clear, keeping clear" turned in inside the buoy, fell there and
+## never got round (about one board in eight).
+@export var pass_keeps_mark_side: bool = false
+## With keep_clear_by_passing, on a reach (the heading it decided Skipper.PASS_PLANING_TWA_DEG or more off the wind) a
+## passing heading may not head up closer than that; when no heading left passes with room, it eases the sail and
+## slows instead (Skipper.PASS_SLOW_SHARE). Off: as before (up to Skipper.KEEP_CLEAR_CLOSEST_TWA_DEG). The Sotavento
+## training (29 November 2026, a traced heat in 28 kt from 036): out of its gybe before mark 1 at 5 m/s, a board
+## keeping clear headed up to 52 deg off the wind, came off the plane and never got round the mark.
+@export var pass_keeps_planing: bool = false
 ## Dirty air (Skipper._clear_air()): on a beat in another sail's wind shadow, the wind cut by this share or more for
 ## a few seconds, with clear air on the other tack, it tacks away. 0: it does not notice. Half a shadow's full
 ## strength: 0.0375 since the wind tunnel's shadow (PH15, 13 November 2026: at most 7.5 % less); 0.15 before.
