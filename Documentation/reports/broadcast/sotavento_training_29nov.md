@@ -38,15 +38,15 @@ The wind's strength (20 to 30 kt), the waves (1.0 to 1.4) and the gusts made lit
 
 Paired sign tests, job against job (better / worse; p under 0.05 counts).
 
-| Trial | Tune seed 1 (24 jobs) | Hold-out seed 1 (18 jobs) | Tune seed 2 (9 to 10 jobs, stopped at 08:45) | Verdict |
+| Trial | Tune seed 1 (24 jobs) | Hold-out seed 1 (18 jobs) | Tune seed 2 (12 to 16 jobs) | Verdict |
 |---|---|---|---|---|
-| `pass_keeps_mark_side` (new): near a mark the keep-clear turn may not cut inside it; slows instead | lost marks 14/8, cut 13/5 (p 0.10) | lost marks 11/6, cut 8/4 | lost marks 0/4 | chance; off |
+| `pass_keeps_mark_side` (new): near a mark the keep-clear turn may not cut inside it; slows instead | lost marks 14/8, cut 13/5 (p 0.10) | lost marks 11/6, cut 8/4 | lost marks 0/7 (p 0.016, worse) | worse on tune 2; off |
 | `keep_clear_by_passing` off | cut 14/2 (p 0.004), closer field 11/5 | cut 5/8, lost marks 10/5 | not run | did not hold on the hold-out; off |
 | `--event_last_level=0.8` (the roster's last seed 0.8 instead of 0.55) | nothing (closer field 6/8) | not run | not run | no closer field; dropped |
-| `--event_risk_share=0.5` (each sailor's risk half-way to a pro's 0.6) | not run | lost marks 11/4 (p 0.12), closer field 9/4 | lost marks 2/5, closer 1/4 | chance; off |
+| `--event_risk_share=0.5` (each sailor's risk half-way to a pro's 0.6) | not run | lost marks 11/4 (p 0.12), closer field 9/4 | lost marks 6/8, closer field 3/5 | chance; off |
 | `pass_keeps_planing` (new, from the trace): on a reach the keep-clear turn stays 70 deg or more off the wind; slows instead | not run | not run | lost marks 1/5, closer field 1/6 | worse; off |
 
-Tune seed 2 stopped at 08:23, not at 08:45 as planned: my clean-up of the lake runs also stopped that block's controller (its command line matched), and its games could no longer record. The jobs finished before then are kept.
+Tune seed 2 was stopped at 08:23 by mistake (my clean-up of the lake runs also stopped that block's controller: its command line matched) and resumed at 08:25; it finished before 08:57.
 
 The lake check (Lake Silvaplana, phase L laylines in company, hold-out seed, runs `sota_lakeL_*`) ran beside the blocks for the first two switches and got only 19 drills each, because the PC was full: `keep_clear_by_passing` off scored better 11 / worse 5 (chance) but broke "no penalty" on 4 boards and fixed it on 2, as expected from why that switch was turned on (8 November); `pass_keeps_mark_side` better 2 / worse 6 (no gain). Too few to judge either way.
 
