@@ -319,11 +319,11 @@ Options: a) The real winds, after the AI has been trained for them. b) 30 knots 
 Recommendation: b now, a after the Sotavento training (Q63).
 Answer:
 
-### Q63 · A training night for the AI at Sotavento: when?
+### ~~Q63 · A training night for the AI at Sotavento: when?~~ (answered)
 Why it matters: the heats' weak point is the AI at the marks: one to three of eight cut inside a mark at 17 to 19 m/s (or are pushed there keeping clear) and lose 30 to 90 s; a gybe keeps little speed. You said "yes but later" to training at Sotavento. It needs a night of the method's runs on the Sotavento course (roundings first, then the start in a crowd).
 Options: a) The next free night. b) After you have watched the week and listed what bothers you most. c) Not before the names and the look are settled.
 Recommendation: b.
-Answer:
+Answer: (Max, 28 November 2026, 23:15) "do the ai training on sotavento with 8 ai's and the waves", "20-30 knots for now 1-1,4 waves. high tide only": a, that night (28 to 29 November, slalom X). Nothing switched on; mark 1 in a veered wind found as the biggest loss (E09.S29, `Documentation/reports/broadcast/sotavento_training_29nov.md`).
 
 ### Q64 · The commentator's voice: stay with the computer voice, another one, or ask the real commentator?
 Why it matters: the voice in the build is a ready-made British computer voice, not the real commentator's. Its licence allows play tests, not a public release (its base voice is research-only). Nobody has heard it yet: how it sounds, how loud it is against the wind, how it says the names (14 of the 64 still read back badly).
@@ -346,4 +346,10 @@ Answer:
 Why it matters: on the tour the seeded riders skip the early rounds (Max, 28 November 2026: "it uses seeded riders from the last elimination who've reached the semifinals"; his picture of a 2018 elimination). The game has 64 sailors and 16 heats. The lead's reading of the picture fits 64 exactly: four heats of a first round, four of a second, four quarter-finals, two semi-finals, two finals (E11.S13 T13).
 Options: a) Seeds 1 to 16 come in at the quarter-finals, 17 to 32 at the second round, 33 to 64 sail the first round; from the second elimination on seeds 1 to 16 are the last elimination's semi-finalists, then the others by the standings. b) The same, but every seed by the standings (not by the last elimination). c) Another split (tell the lead).
 Recommendation: a. (28 Nov 2026: built as a, so Max sees it in the game; one word from Max changes it.)
+Answer:
+
+### Q68 · Sotavento: is the course moved when the wind turns 15 to 20 degrees off it?
+Why it matters: the game's slalom X is laid for the wind from 025 and stays there whatever the wind does. With the wind from 036 to 046 the reach into mark 1 becomes a run, the fleet arrives deep and together, and 3.6 boards a heat lose the mark (0.9 with the wind backed to 015-022); winner to 4th is 47 s instead of 15 s (the training night of 28 to 29 November, E09.S29). If a real committee moves the course for such a shift, the game should turn the course with the wind, and the AI meets the deep mark much less often.
+Options: a) Yes: the course turns with the day's wind before each heat. b) No: the course stays and the AI must learn the deep mark. c) Moved between eliminations, not between heats.
+Recommendation: you know how the tour does it; the lead does not. E09.S29 is trained either way, since a shift during a heat makes the deep mark too.
 Answer:

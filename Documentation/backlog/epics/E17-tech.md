@@ -83,3 +83,10 @@ Done when: a play-tester can mark a moment while recording, a recording can be r
 - [ ] T5 LAN: both PCs record a two-PC race and the boards are compared
 - [ ] T6 The window size, UI scale and frame time in the rows (for the UI on any window size and the 60 fps goal)
 Notes: built 7 November after Max asked "how can I get to you that you are not fixing the problem, what do you need?" The harnesses do not see the game's input and settings; the recorder runs in the real game. It found the start's spin (E01.S18) and the sheet keys' dump (E07.S12). Close to E17.S09 (crash reports).
+
+### E17.S11 · Sotavento games that die while building the sea
+Status: todo | Size: S | Owner: the lead | Milestone: M2 | Needs: — | Roadmap: —
+Done when: the cause is found and fixed with a test, and 100 headless Sotavento event jobs in a row all reach their first heat.
+- [ ] T1 Reproduce: about 1 in 25 headless jobs of `tools/heads/sota_suite.py` (12 games at once) ended while the sea was built at load, with no heat and no error line; the jobs' logs are in `.sim_output/sota/<run>/<arm>/`
+- [ ] T2 The cause (memory, a thread, the sea's build) and the fix, with a test
+Notes: 29 Nov 2026, seen on the Sotavento training night (E09.S29). Whether the windowed game does it too is not known.
