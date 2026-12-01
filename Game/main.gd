@@ -193,6 +193,12 @@ func _exit_tree() -> void:
 ## and its wheel and left button are the push (push_with_the_mouse()).
 ## _input, not _unhandled_input: no part of the HUD may take the movement first.
 func _input(event: InputEvent) -> void:
+	# Which was used last, the gamepad or the keyboard: the keys along the bottom follow it.
+	var motion: InputEventJoypadMotion = event as InputEventJoypadMotion
+	if event is InputEventJoypadButton or (motion != null and absf(motion.axis_value) > 0.5):
+		_pad_in_use = true
+	elif event is InputEventKey:
+		_pad_in_use = false
 	var body: MouseBody = _windsurfer.controller.body
 	if body == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -273,6 +279,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_camera_rig.set_mode(CameraRig.Mode.TOP_DOWN)
 	elif event.is_action_pressed("camera_4"):
 		_camera_rig.set_mode(CameraRig.Mode.FREE)
+	elif event.is_action_pressed("camera_next"):
+		# The gamepad's Y: follow, orbit, top-down, free, and round again.
+		_camera_rig.set_mode(wrapi(_camera_rig.mode + 1, 0, CameraRig.Mode.DIRECTED) as CameraRig.Mode)
 
 
 func _physics_process(_delta: float) -> void:
@@ -344,6 +353,7 @@ func _process(delta: float) -> void:
 	if _audio != null:
 		_audio.follow(shown)
 	_hud.update_from(shown.telemetry(), shown.controller, _camera_rig.mode_name(), shown.use_autopilot)
+	_update_pad(shown)
 	_follow_the_open_gusts(shown)
 	if _race_runner != null:
 		_hud.set_other_boards(_race_runner.other_positions())
@@ -724,13 +734,17 @@ func _apply_manoeuvre_settings() -> void:
 func _apply_body_settings() -> void:
 	var settings: SettingsValues = GameSettings.values
 	var controller: PlayerController = _windsurfer.controller
+	_apply_pad_settings()
 	var held: bool = not is_nan(_body_hold.x)
-	if not (settings.mouse_body or held):
+	# The gamepad's right stick is a body too (Settings > Sailing > Gamepad body), with a pad connected.
+	var on_pad: bool = settings.pad_body and not Input.get_connected_joypads().is_empty()
+	if not (settings.mouse_body or held or on_pad):
 		controller.body = null
 	else:
 		if controller.body == null:
 			controller.body = MouseBody.new()
 		controller.body.configure(settings)
+		controller.body.on_mouse = settings.mouse_body or held
 		if held:
 			controller.body.scripted = true
 			controller.body.side = clampf(_body_hold.x, -1.0, 1.0)
@@ -739,13 +753,80 @@ func _apply_body_settings() -> void:
 	_update_mouse_capture()
 
 
+## The gamepad (GamepadSteer; backlog E07.S04) on the player's board: the dead zone and the rumble from
+## the settings.
+func _apply_pad_settings() -> void:
+	var settings: SettingsValues = GameSettings.values
+	var controller: PlayerController = _windsurfer.controller
+	if controller.pad == null:
+		controller.pad = GamepadSteer.new()
+		Input.joy_connection_changed.connect(_on_pad_connection_changed)
+	controller.pad.dead_zone = settings.pad_dead_zone
+	controller.pad_autopilot_share = settings.pad_autopilot_share
+	controller.pad.rumble_on = settings.pad_rumble
+
+
+## A pad plugged in or out: the right stick's body comes or goes with it.
+func _on_pad_connection_changed(_device: int, _connected: bool) -> void:
+	_apply_body_settings()
+
+
+## A message from the gamepad in the middle of the screen for PAD_MESSAGE_MS.
+const PAD_MESSAGE_MS: int = 5000
+var _pad_message: String = ""
+var _pad_message_until_ms: int = -1
+
+
+func _show_pad_message(text: String) -> void:
+	_pad_message = text
+	_pad_message_until_ms = Time.get_ticks_msec() + PAD_MESSAGE_MS
+	_hud.set_message(text)
+
+
+## Whether the gamepad was used last (its buttons along the bottom), and the gamepad's frame: its message
+## timed out, its buttons along the bottom, the strength and the speed's trend on the push gauge, the rumble.
+var _pad_in_use: bool = false
+## The speed's trend: the speed last frame and the smoothed acceleration (TREND_SMOOTH_S).
+const TREND_SMOOTH_S: float = 0.8
+var _trend_speed_ms: float = NAN
+var _trend_ms2: float = 0.0
+
+
+func _update_pad(shown: WindsurferNode) -> void:
+	var pad: GamepadSteer = _windsurfer.controller.pad
+	if _pad_message_until_ms >= 0 and Time.get_ticks_msec() > _pad_message_until_ms:
+		_pad_message_until_ms = -1
+		if _hud.message() == _pad_message:
+			_hud.set_message("")
+	if pad == null:
+		return
+	var on_pad: bool = _pad_in_use and pad.connected and shown == _windsurfer and not _windsurfer.use_autopilot
+	_hud.set_pad(on_pad)
+	var controller: PlayerController = _windsurfer.controller
+	var t: Telemetry = _windsurfer.sim.telemetry
+	var sailing: bool = on_pad and not get_tree().paused
+	# The arms and the body (RT and LT): the sail's trim, the sheet, the weight to the back and the back foot's share.
+	var trim: float = controller.sail_trim(t) if shown == _windsurfer and not _windsurfer.use_autopilot else NAN
+	_hud.set_sail(trim, pad.arms, _windsurfer.controls.sheet, pad.body, t.back_foot_share, t.feet_press_reach >= BodyGauge.PRESS_REACHES,
+		controller.ease, controller.pad_autopilot_share)
+	# Faster or slower: the board's acceleration, smoothed over TREND_SMOOTH_S, on the push gauge.
+	var dt: float = get_process_delta_time()
+	if not is_nan(_trend_speed_ms) and dt > 0.0:
+		var acceleration: float = (t.speed_ms - _trend_speed_ms) / dt
+		_trend_ms2 = lerpf(_trend_ms2, acceleration, 1.0 - exp(-dt / TREND_SMOOTH_S))
+	_trend_speed_ms = t.speed_ms
+	_hud.set_trend(_trend_ms2 if on_pad and not get_tree().paused and not _windsurfer.is_fallen() else NAN)
+	pad.rumble(maxf(t.lee_fall_share, t.windward_fall_share) if sailing else 0.0, sailing and _windsurfer.is_fallen(),
+		t.tws_at_sail_kt if sailing else NAN)
+
+
 ## The mouse is captured (hidden, its movement the body's) while the body is on and the player
 ## sails; it is free in every menu (Esc, the start menu, a network game's menu), while spectating,
 ## behind the autopilot, for a body held by script, and in headless and screenshot runs.
 func _update_mouse_capture() -> void:
 	var body: MouseBody = _windsurfer.controller.body
 	var director_open: bool = _director_view != null and _director_view.is_open
-	var wanted: bool = body != null and not body.scripted and not _in_menu and not get_tree().paused and not director_open 		and not _net_menu_open and not _is_spectating() and not _windsurfer.use_autopilot 		and not _screenshot_run and DisplayServer.get_name() != "headless"
+	var wanted: bool = body != null and body.on_mouse and not body.scripted and not _in_menu and not get_tree().paused and not director_open 		and not _net_menu_open and not _is_spectating() and not _windsurfer.use_autopilot 		and not _screenshot_run and DisplayServer.get_name() != "headless"
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if body != null and not wanted and not body.scripted:
 		# The mouse is not the body's (a menu, the autopilot): no burst held, no notch waiting, so a
@@ -834,6 +915,19 @@ func _apply_command_line_options() -> void:
 	if options.has("measure"):
 		_measure_frame_rate(options["measure"].to_float())
 	_apply_pilot_options(options)
+	if options.has("pad_fake"):
+		# --pad_fake=<x>,<y>[,<RT>,<LT>]: a pretend gamepad for screenshots and checks (no pad needed): its
+		# buttons along the bottom, the left stick held at x, y (-1 to 1, y down), the triggers pressed so far.
+		var fake: PackedStringArray = options["pad_fake"].split(",")
+		var pad: GamepadSteer = _windsurfer.controller.pad
+		pad.from_input = false
+		pad.connected = true
+		if fake.size() >= 2:
+			pad.left = Vector2(fake[0].to_float(), fake[1].to_float())
+		if fake.size() >= 4:
+			pad.arms = clampf(fake[2].to_float(), 0.0, 1.0)
+			pad.body = clampf(fake[3].to_float(), 0.0, 1.0)
+		_pad_in_use = true
 	if options.has("body"):
 		# --body=<side>,<back>: the body on the mouse held there by script (MouseBody, -1 to 1 each).
 		var parts: PackedStringArray = options["body"].split(",")

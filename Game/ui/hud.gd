@@ -86,6 +86,21 @@ const RACE_KEYS: Array[Array] = [
 ## The "flip now" chip, first along the bottom while a second Space puts the rig across in a tack or
 ## a gybe (the interactive manoeuvres, Max, 6 November 2026).
 const FLIP_KEY: Array = ["Space", "flip now"]
+const PAD_FLIP_KEY: Array = ["A", "flip now"]
+## The gamepad's buttons while sailing (GamepadSteer; backlog E07.S04), shown instead of the keys
+## whenever the pad was used last.
+const PAD_KEYS: Array[Array] = [
+	["L stick", "steer"],
+	["RB + stick", "short turn"],
+	["RT", "pull the sail in"],
+	["LT", "weight back"],
+	["R stick", "feet"],
+	["A + stick", "tack / gybe"],
+	["D-pad ↑ ↓", "push level"],
+	["Y", "camera"],
+	["View", "reset"],
+	["Start", "menu"],
+]
 const SPECTATE_KEYS: Array[Array] = [
 	["Tab", "next board"],
 	["Shift+Tab", "previous"],
@@ -138,11 +153,15 @@ var _mouse_push: int = -1
 ## Whether the "flip now" hint is shown (the window of a tack or gybe where a second Space puts the
 ## rig across: PlayerController.flip_cue_open()).
 var _flip_hint: bool = false
+## Whether the gamepad was used last: the pad's buttons along the bottom instead of the keys.
+var _pad_shown: bool = false
 var _rose: WindRose
 ## The gauges in a row at the bottom in the middle: the push, and the body beside it.
 var _gauges: HBoxContainer
 var _push_gauge: PushGauge
 var _body_gauge: BodyGauge
+## The gamepad's arms and body (SailGauge), while the pad sheets.
+var _sail_gauge: SailGauge
 ## Only in a map scene (show_mini_map), or with a race course (show_course).
 var _mini_map: MiniMap = null
 ## Whether the small map shows the course's own water (the open water, no lake's map).
@@ -210,6 +229,8 @@ func _ready() -> void:
 	_gauges.add_child(_push_gauge)
 	_body_gauge = BodyGauge.new()
 	_gauges.add_child(_body_gauge)
+	_sail_gauge = SailGauge.new()
+	_gauges.add_child(_sail_gauge)
 	_gauges.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_gauges.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_gauges.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -496,9 +517,11 @@ func help_text() -> String:
 func _show_keys(keys: Array[Array]) -> void:
 	_base_keys = keys
 	var shown: Array[Array] = with_mouse_keys(keys, _mouse_push)
+	if _pad_shown and is_sailing_keys(keys):
+		shown = PAD_KEYS
 	if _flip_hint:
 		# The "flip now" window of a tack or gybe (PlayerController.flip_cue_open()): first in the row.
-		var with_flip: Array[Array] = [FLIP_KEY]
+		var with_flip: Array[Array] = [PAD_FLIP_KEY if _pad_shown else FLIP_KEY]
 		with_flip.append_array(shown)
 		shown = with_flip
 	if shown == _keys and _hints.get_child_count() > 0:
@@ -527,6 +550,32 @@ static func with_mouse_keys(keys: Array[Array], mouse_push: int) -> Array[Array]
 			shown.append(["Hold left", "burst"])
 		shown.append(["Mouse", "body"])
 	return shown
+
+
+## Whether a list of keys is one for sailing (it has the push on W and S), not for watching.
+static func is_sailing_keys(keys: Array[Array]) -> bool:
+	for key: Array in keys:
+		if key[0] == "W S":
+			return true
+	return false
+
+
+## The gamepad was used last (on) or the keyboard (off): the keys along the bottom.
+func set_pad(on: bool) -> void:
+	if on == _pad_shown:
+		return
+	_pad_shown = on
+	_show_keys(_base_keys)
+
+
+## The gamepad's sail, arms and body (SailGauge.set_sail(); a NAN trim hides it).
+func set_sail(trim: float, arms: float, sheet: float, weight_back: float, back_foot: float, feet_work: bool, slip: float = 0.0, autopilot: float = 0.0) -> void:
+	_sail_gauge.set_sail(trim, arms, sheet, weight_back, back_foot, feet_work, slip, autopilot)
+
+
+## Whether the board speeds up or slows down, on the push gauge (m/s per second; NAN shows nothing).
+func set_trend(acceleration_ms2: float) -> void:
+	_push_gauge.set_trend(acceleration_ms2)
 
 
 ## The body on the mouse and its push, for the keys along the bottom (-1: no body on the mouse).
@@ -598,7 +647,7 @@ func update_from(t: Telemetry, controller: PlayerController, camera_name: String
 	_push_gauge.set_level(NAN if use_autopilot else push_now, controller.push_level if controller.is_bursting() else NAN)
 	# The body on the mouse, when the player has it on, and its keys along the bottom.
 	_body_gauge.set_body(null if use_autopilot else controller.body, t)
-	_show_mouse_keys(-1 if use_autopilot or controller.body == null else controller.body.push_on_mouse)
+	_show_mouse_keys(-1 if use_autopilot or controller.body == null or not controller.body.on_mouse else controller.body.push_on_mouse)
 	_show_flip_hint(not use_autopilot and controller.flip_cue_open())
 	if not _race_mode:
 		_fill_status_card(t, controller, camera_name, use_autopilot)
@@ -639,6 +688,7 @@ func update_from(t: Telemetry, controller: PlayerController, camera_name: String
 		# The body on the mouse (package B, an experiment): what it adds, for tuning only; the card
 		# never shows it (the player reads the board, the spray and the sound).
 		+ ("\n" + controller.body_text() if controller.body_text() != "" else "")
+		+ ("\n" + controller.pad.describe() if controller.pad != null and controller.pad.connected else "")
 		+ ("\n" + _fall_watch.last_fall_text if _fall_watch.last_fall_text != "" else ""))
 
 

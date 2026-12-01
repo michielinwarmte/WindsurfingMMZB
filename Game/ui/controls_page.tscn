@@ -82,7 +82,8 @@ text = "Gamepad"
 custom_minimum_size = Vector2(390, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "In the menus: stick or d-pad to move, A to choose, B to go back, Start to pause, the shoulder buttons switch the settings tabs. Sailing with a gamepad comes later."
+text = "Sailing: the left stick steers, harder the further you push it; RB held with it is the short turn. RT is your arms: it pulls the sail in, as far as you press it (let go and the sail goes out). LT is your body: it puts your weight to the back, the nose lifts (let go: your sailor's own trim; it works planing in the straps). The autopilot does 20 % of the sail and the body. The right stick is your feet in the straps. A tacks or gybes (the stick chooses which way; A again at \"flip now\"), the d-pad's up and down set the push level, Y changes the camera, View resets, Start opens the menu.
+In the menus: stick or d-pad to move, A to choose, B to go back, the shoulder buttons switch the settings tabs."
 autowrap_mode = 3
 
 [node name="Buttons" type="HBoxContainer" parent="Center/Panel/Layout"]

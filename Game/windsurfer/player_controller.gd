@@ -291,6 +291,12 @@ var legs_rate_gain: float = 1.0 / 12.0
 var body: MouseBody = null
 var _body_was_on: bool = false
 
+## The gamepad (GamepadSteer; backlog E07.S04), on the player's board only: the left stick steers as A
+## and D do, by degrees; the triggers are the gas and the brake on the push, the right stick is the body
+## (its buttons are in the input map: A is Space, RB the short turn as Shift). null (the AI boards, the
+## tests) or no pad connected: exactly as before.
+var pad: GamepadSteer = null
+
 ## Beginner mode holds the heading when no steering key is pressed.
 var hold_heading: bool = true
 ## The trim, kept as "heading up" so that it stays right when the tack changes.
@@ -528,6 +534,7 @@ func set_sail(sail: SailModel, sailor: SailorConfig = null, air_density_kg_m3: f
 
 ## Reads the keys and writes the controls: sheet, boom across, rake, rig tilt and lean.
 func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
+	_read_the_pad()
 	_take_back_the_lake_rake(controls)
 	_feel_the_gust(telemetry, dt)
 	_move_the_slider(telemetry, controls, dt)
@@ -572,7 +579,7 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 	_choose_by_a_late_key(dt)
 
 	# Steering.
-	var steer_key: float = _axis("steer_right", "steer_left")  # +1 = turn right on the screen
+	var steer_key: float = _steer_axis()  # +1 = turn right on the screen
 	var tilt_key: float = _axis("tilt_right", "tilt_left")  # +1 = mast top toward starboard
 	_turn_key = clampf(steer_key + tilt_key, -1.0, 1.0) if mode == Mode.BEGINNER else 0.0
 	# The player has chosen a course: from now on the slow head-up leaves it alone (_plane_head_up_now_deg).
@@ -634,6 +641,8 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 		_heading_held = false
 	if was_in_a_manoeuvre and manoeuvre == Manoeuvre.NONE:
 		_manoeuvre_ended()
+	if not _sheets_with_the_pad():
+		_auto_sheet_now = NAN
 	# Sheet: W pulls the boom in, S lets it out. With the auto-sheet on, the keys take over
 	# for a few seconds and then the automatic trim resumes.
 	var sheet_key: float = _axis("sheet_in", "sheet_out")
@@ -642,9 +651,21 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 	# auto-sheet dumped it (0.85 to 0.32 in 0.3 s). A sailor does not hold a stalled sail: past
 	# manual_sheet_stall_deg the auto-sheet takes over at once; and when it takes over it eases to its trim
 	# at manual_resume_rate_per_s for manual_resume_s instead of its full pace.
-	if sheet_key == 0.0 and _manual_sheet_timer_s > 0.0 and telemetry.alpha_deg > manual_sheet_stall_deg:
+	var direct: bool = _sheets_with_the_pad()
+	if not direct and sheet_key == 0.0 and _manual_sheet_timer_s > 0.0 and telemetry.alpha_deg > manual_sheet_stall_deg:
 		_manual_sheet_timer_s = 0.0
-	if sheet_key != 0.0:
+	if direct:
+		# The pad's RT, the arms: the sail sheeted in as far as the trigger is pressed, at the arms' pace, with
+		# pad_autopilot_share of the auto-sheet's own trim mixed in (Max: "20% autopilot 80% player"); a sail
+		# pulled harder than the body holds is let slip (the overpower ease below). The auto-sheet takes over
+		# for the manoeuvres.
+		var target: float = lerpf(pad.arms, _autopilots_sheet(telemetry, controls, dt), pad_autopilot_share)
+		wanted_sheet = move_toward(wanted_sheet, target, pad_sheet_rate_per_s * dt)
+		wanted_across = 0.0
+		controls.hold_side = 0
+		controls.step_forward = 0.0
+		_manual_sheet_timer_s = manual_sheet_hold_s
+	elif sheet_key != 0.0:
 		_manual_sheet_timer_s = manual_sheet_hold_s
 		# W past fully sheeted pushes the clew across the centreline; S brings it back first.
 		if sheet_key > 0.0 and wanted_sheet >= 1.0:
@@ -685,19 +706,30 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 		var tack: float = tack_sign(telemetry)
 		var leeward_heel_deg: float = -telemetry.heel_deg * tack
 		var hiked_to_windward: bool = telemetry.lean * tack > 0.3
-		var overpowered: bool = absf(telemetry.lean) > ease_hike_share or (leeward_heel_deg > ease_heel_deg and hiked_to_windward)
+		# With the pad's arms the hands hold until the body is nearly out of reach (pad_ease_hike_share): the
+		# player's hang-out (LT) is what holds the sail, and a gust beyond it pulls them over.
+		var hold_share: float = pad_ease_hike_share if _sheets_with_the_pad() else ease_hike_share
+		var overpowered: bool = absf(telemetry.lean) > hold_share or (leeward_heel_deg > ease_heel_deg and hiked_to_windward)
 		var rate: float = ease_rate_per_s if overpowered else ease_recovery_rate_per_s
 		ease = move_toward(ease, 1.0 if overpowered else 0.0, rate * dt)
 	else:
 		ease = 0.0
 	controls.sheet = clampf(wanted_sheet - ease, 0.0, 1.0)
+	controls_sheet_now = controls.sheet
 	controls.boom_across = wanted_across if ease < 0.01 else 0.0
 	_hold_the_cued_side(telemetry, controls, dt)
 	# The recovery reflex last, so near a fall its ease wins over the cue's hold.
 	if reflex_on:
+		var sheet_before: float = controls.sheet
+		var step_before: float = controls.step_forward
 		_recover_with_the_sheet(telemetry, controls, pilot_trimming, dt)
 		if reflex_step_forward:
 			_step_forward_on_a_rising_nose(telemetry, controls, dt)
+		if direct:
+			# The pad's sailor: the reflex is part of the autopilot, so it gets its share and no more ("the
+			# autopilot does do max 20% so the autopilot stuff doesnt help you correcting if going fast").
+			controls.sheet = lerpf(sheet_before, controls.sheet, pad_autopilot_share)
+			controls.step_forward = lerpf(step_before, controls.step_forward, pad_autopilot_share)
 
 	controls.balance_reflex = true
 	_rake_back_when_slow(telemetry, controls)
@@ -726,6 +758,10 @@ func _move_the_body(telemetry: Telemetry, controls: SimControls, dt: float) -> v
 		_body_was_on = false
 		return
 	_body_was_on = true
+	if _pad_active():
+		# The pad's right stick: the body where the stick is, and back in the middle when let go; LT adds the
+		# weight to the back (weight_back()).
+		body.stick(Vector2(pad.right.x, clampf(pad.right.y + weight_back(), -1.0, 1.0)))
 	body.spring(dt)
 	if manoeuvre != Manoeuvre.NONE:
 		body.rest()
@@ -1006,7 +1042,9 @@ func _steer_beginner(telemetry: Telemetry, controls: SimControls, turn_key: floa
 		rate = clampf(per_deg * turn_right_deg, -hold_rate_limit_dps, hold_rate_limit_dps)
 	held_heading_deg = _held_heading_deg if _heading_held else -1.0
 	if reflex_on:
-		rate = _bear_away_from_the_fall(telemetry, rate)
+		var bearing_away: float = _bear_away_from_the_fall(telemetry, rate)
+		# The pad's sailor: the reflex's bear-away gets the autopilot's share only (see the sheet's).
+		rate = lerpf(rate, bearing_away, pad_autopilot_share) if _sheets_with_the_pad() else bearing_away
 	# A key asks for a turn and gets the rail; the heading hold keeps the board flat and
 	# steers with the rig alone. A planing board carves hard on a few degrees of bank, and
 	# a hold that banked for every small correction would rock the board about its course.
@@ -1332,7 +1370,9 @@ func _player_chooses() -> bool:
 
 ## The turn key that chooses the manoeuvre, +1 D (right), -1 A (left), 0 neither or both.
 func _choosing_key() -> float:
-	return _axis("steer_right", "steer_left") if _player_chooses() else 0.0
+	if not _player_chooses():
+		return 0.0
+	return signf(_steer_axis())
 
 
 ## A or D pressed just after Space (within choose_grace_s): the key decides after all, as long as
@@ -1372,7 +1412,7 @@ func manoeuvre_time_s() -> float:
 func _turn_key_along() -> float:
 	if not turn_follows_key or hands != null:
 		return 0.0
-	return _axis("steer_right", "steer_left") * manoeuvre_turn_right()
+	return _steer_axis() * manoeuvre_turn_right()
 
 
 ## The other key, once the choosing window is over, gives the manoeuvre up.
@@ -1410,8 +1450,10 @@ func _manoeuvre_rate_dps(is_gybe: bool) -> float:
 	if manoeuvre == Manoeuvre.GYBE_HEADING_UP or manoeuvre == Manoeuvre.TACK_BEARING_AWAY:
 		return rate
 	var sharp: bool = false
-	if _turn_key_along() > 0.0:
-		rate = key_gybe_rate_dps if is_gybe else key_tack_rate_dps
+	var along: float = _turn_key_along()
+	if along > 0.0:
+		# A key is all or nothing (along 1); a pad's stick half way asks for half the key's extra.
+		rate = lerpf(rate, key_gybe_rate_dps if is_gybe else key_tack_rate_dps, minf(along, 1.0))
 		# Shift held with the key: the carve into the turn (sharp_manoeuvre_factor, sharp_cap_factor).
 		sharp = _sharp
 		if sharp:
@@ -1550,6 +1592,97 @@ func _axis(positive: String, negative: String) -> float:
 	if Input.is_action_pressed(negative):
 		value -= 1.0
 	return value
+
+
+## The turn asked, -1 (left) to +1 (right): A and D, and the pad's left stick (GamepadSteer.turn)
+## added, never past a full turn. An AI's hands: their stick.
+func _steer_axis() -> float:
+	var keys: float = _axis("steer_right", "steer_left")
+	if not _pad_active():
+		return keys
+	return clampf(keys + pad.turn, -1.0, 1.0)
+
+
+## Whether the pad counts: the player's board (no AI's hands) with a pad connected.
+func _pad_active() -> bool:
+	return pad != null and hands == null and pad.connected
+
+
+## The pad sheets (RT, the arms): the player's board with a pad, sailing (in a tack or gybe the auto-sheet
+## does the whole manoeuvre, as with Space).
+func _sheets_with_the_pad() -> bool:
+	return _pad_active() and manoeuvre == Manoeuvre.NONE
+
+
+## How fast the arms move the sail in or out with RT: the whole range in 0.4 s (the sheet keys take 1.7 s:
+## a key is all or nothing, the trigger is where the hands are).
+var pad_sheet_rate_per_s: float = 2.5
+## The share of the body's reach the pad's arms hold the sail to before the hands let it slip (the keys' own
+## limit, ease_hike_share 0.85, is a beginner's: the bench's skilled player lost 2 to 3 kt to it at 18 kt on a
+## beam reach, the auto-sheet at 75 % push holding the full reach). Above it a gust pulls the sailor over.
+var pad_ease_hike_share: float = 0.95
+## LT, the body: the weight to the back (Max, 1 December 2026, after LT had hung the body out sideways:
+## "hangout does not work. it needs to be weight to the back"). Pressed, the weight goes onto the back foot
+## and the body hangs back from the feet, the front foot pulling up in its strap (the simulation's own feet:
+## SimControls.feet_pitch_press through the body, MouseBody.back; the nose lifts); let go, the sailor's own
+## trim. The autopilot's share of it is the sailor's own trim (none pressed), so LT at the bottom presses
+## 1 - pad_autopilot_share of a full back foot. It works only planing in the straps, as the feet do.
+func weight_back() -> float:
+	if not _pad_active():
+		return 0.0
+	return pad.body * (1.0 - pad_autopilot_share)
+
+
+## How much of the sail and the body the autopilot does for the pad's sailor, 0 (none) to 1 (all of it):
+## Max, 1 December 2026: "i want 20% autopilot 80% player instead of 100% player. and the autopilot does do
+## max 20% so the autopilot stuff doesnt help you correcting if going fast". It mixes the auto-sheet's own
+## trim into RT's (_autopilots_sheet()), the sailor's own trim into LT's (weight_back()), and gives the recovery reflex only this
+## share of its correction. The hands letting a sail slip that the body cannot hold are the sailor's own
+## strength, not the autopilot: they act in full. Settings > Sailing > Gamepad autopilot.
+var pad_autopilot_share: float = 0.2
+## The auto-sheet's own sheet while the pad sheets: where it would have the sail if it sailed alone, kept
+## from tick to tick (NAN: not yet, it starts from the player's sheet).
+var _auto_sheet_now: float = NAN
+
+
+## The sheet the auto-sheet would trim to now, sailing on its own beside the player (its own pace, the push
+## level's margin): the autopilot's part of the pad's sheet.
+func _autopilots_sheet(telemetry: Telemetry, controls: SimControls, dt: float) -> float:
+	if is_nan(_auto_sheet_now):
+		_auto_sheet_now = wanted_sheet
+	_scratch.sheet = _auto_sheet_now
+	_scratch.boom_across = 0.0
+	_scratch.rake = controls.rake
+	auto_sheet_pilot.turn_right_wanted = _turn_wanted
+	auto_sheet_pilot.update(telemetry, _scratch, dt)
+	_auto_sheet_now = _scratch.sheet
+	return _auto_sheet_now
+
+
+## The sail's trim against the trim that drives the most at this apparent wind (Autopilot.best_alpha_deg(),
+## the auto-sheet's own aim): negative too loose (the sail luffs), 0 right, positive too tight (it stalls),
+## in sheet units (0 to 1 is the whole range). NAN without the pad's sheet.
+func sail_trim(telemetry: Telemetry) -> float:
+	if not _sheets_with_the_pad() or telemetry == null:
+		return NAN
+	var awa_rad: float = deg_to_rad(absf(telemetry.awa_deg))
+	var aws_ms: float = telemetry.aws_kt * SimMath.KNOT_MS
+	var q_pa: float = 0.5 * _air_density_kg_m3 * aws_ms * aws_ms
+	var best: float = _sheet_for_alpha(absf(telemetry.awa_deg), auto_sheet_pilot.best_alpha_deg(awa_rad, q_pa))
+	return controls_sheet_now - best
+
+
+## The sheet the sail is at after the last update (for sail_trim()).
+var controls_sheet_now: float = 0.0
+
+
+## The pad's sticks and triggers read, and the left stick's turn worked out for this update.
+func _read_the_pad() -> void:
+	if pad == null or hands != null:
+		return
+	pad.read()
+	if pad.connected:
+		pad.steer()
 
 
 ## True while the key is held (an AI's hands: what they hold, AiHands.held()).

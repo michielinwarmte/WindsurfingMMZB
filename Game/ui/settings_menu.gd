@@ -377,6 +377,17 @@ func _build_sailing_rows(s: SettingsValues) -> void:
 		func(on: bool) -> void: s.night_tuning = on)
 	_add_switch(grid, "Balance stance (test)", s.balance_stance, "Your sailor steps back when the sail drives the nose down getting going (the physics check of 7 November)",
 		func(on: bool) -> void: s.balance_stance = on)
+	# The gamepad (backlog E07.S04, 1 December 2026).
+	_add_slider(grid, "Gamepad autopilot", 0.0, 1.0, 0.05, s.pad_autopilot_share,
+		func(v: float) -> String: return "%.0f %% of the sail (RT) and the body (LT) done for you, the reflex near a fall too (Max: 20 %%)" % (v * 100.0),
+		func(v: float) -> void: s.pad_autopilot_share = v)
+	_add_switch(grid, "Gamepad body", s.pad_body, "The right stick is the sailor's body (toes and heels, back and front foot), also with the mouse body off",
+		func(on: bool) -> void: s.pad_body = on)
+	_add_switch(grid, "Gamepad rumble", s.pad_rumble, "The pad buzzes near a fall and shakes at one",
+		func(on: bool) -> void: s.pad_rumble = on)
+	_add_slider(grid, "Stick dead zone", SettingsValues.PAD_DEAD_ZONE_MIN, SettingsValues.PAD_DEAD_ZONE_MAX, 0.01, s.pad_dead_zone,
+		func(v: float) -> String: return "%.0f %% of the stick's throw does nothing (more if the board turns by itself)" % (v * 100.0),
+		func(v: float) -> void: s.pad_dead_zone = v)
 
 
 ## Package B, the body on the mouse (an experiment, ROADMAP GP2; MouseBody). The switch turns it on;

@@ -36,6 +36,12 @@ var level: float = NAN
 var chosen: float = NAN
 ## What is drawn: the level, eased.
 var _shown: float = 0.0
+## Whether the board speeds up (+1), slows down (-1) or holds its speed (0), shown in the corner while the
+## gamepad is used: the push or the feet pressed right, and it says so at once (set_trend()).
+var trend: int = 0
+## How fast the board must speed up or slow down to show it, m/s per second (about 0.3 kt a second: a
+## gust's or a press's change, not the chop's flicker; an estimate for the feel).
+const TREND_SHOWN_MS2: float = 0.15
 var _card: StyleBoxFlat = HudStyle.card()
 
 
@@ -69,6 +75,16 @@ func set_level(value: float, chosen_value: float = NAN) -> void:
 		burst_from = clampf(chosen_value, 0.0, 1.0)
 	if is_nan(burst_from) != is_nan(chosen) or (not is_nan(burst_from) and absf(burst_from - chosen) > 0.0005):
 		chosen = burst_from
+		queue_redraw()
+
+
+## The board's acceleration (m/s per second, smoothed), or NAN to show nothing.
+func set_trend(acceleration_ms2: float) -> void:
+	var now: int = 0
+	if not is_nan(acceleration_ms2) and absf(acceleration_ms2) >= TREND_SHOWN_MS2:
+		now = 1 if acceleration_ms2 > 0.0 else -1
+	if now != trend:
+		trend = now
 		queue_redraw()
 
 
@@ -144,6 +160,11 @@ func _draw() -> void:
 		_text("PUSH", HudStyle.sans(700), 13, centre.y - 44.0, HudStyle.DIM_COLOR)
 	_text("%d %%" % roundi(_shown * 100.0), HudStyle.sans(800), 34, centre.y - 6.0, HudStyle.TEXT_COLOR if _shown < 0.95 else colour)
 	_text(word_for(_shown), HudStyle.sans(600), 15, centre.y + 26.0, colour)
+	if trend != 0:
+		var word: String = "▲ faster" if trend > 0 else "▼ slower"
+		var tint: Color = Color(0.4, 0.9, 0.5) if trend > 0 else Color(1.0, 0.45, 0.35)
+		var font: Font = HudStyle.sans(700)
+		draw_string(font, Vector2(size.x - 72.0, 20.0), word, HORIZONTAL_ALIGNMENT_LEFT, 66.0, 12, tint)
 
 
 func _arc(centre: Vector2, from: float, to: float, colour: Color) -> void:

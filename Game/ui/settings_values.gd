@@ -96,6 +96,9 @@ const BODY_SPRING_MAX_S: float = 4.0
 ## from 5 % (fine) to 25 % (a quarter of the dial a notch).
 const BODY_PUSH_STEP_MIN: float = 0.05
 const BODY_PUSH_STEP_MAX: float = 0.25
+## The gamepad sticks' dead zone (a share of the throw).
+const PAD_DEAD_ZONE_MIN: float = 0.05
+const PAD_DEAD_ZONE_MAX: float = 0.35
 
 # --- Wind (section "wind" in the file) ---
 ## Wind speed at 10 m height, knots (what a forecast says).
@@ -207,6 +210,15 @@ var body_level: int
 var body_push_on_mouse: int
 var body_push_step: float
 
+# --- The gamepad (section "gamepad"; backlog E07.S04, 1 December 2026) ---
+## Whether the right stick is the body (even with the mouse body off); whether the pad shakes near a
+## fall; the sticks' dead zone; how much of the sail and the body the autopilot does with the pad
+## (PlayerController.pad_autopilot_share).
+var pad_body: bool
+var pad_autopilot_share: float
+var pad_rumble: bool
+var pad_dead_zone: float
+
 # --- Graphics (section "graphics") ---
 var fullscreen: bool
 var vsync: bool
@@ -313,6 +325,11 @@ func reset_to_defaults() -> void:
 	body_level = 1
 	body_push_on_mouse = MouseBody.PushOnMouse.WHEEL_AND_BUTTON
 	body_push_step = 0.1
+
+	pad_body = true
+	pad_autopilot_share = 0.2
+	pad_rumble = true
+	pad_dead_zone = 0.15
 
 	fullscreen = false
 	vsync = true
@@ -515,6 +532,11 @@ func write_to(config: ConfigFile) -> void:
 	config.set_value("body", "push_on_mouse", body_push_on_mouse)
 	config.set_value("body", "push_step", body_push_step)
 
+	config.set_value("gamepad", "body", pad_body)
+	config.set_value("gamepad", "autopilot_share", pad_autopilot_share)
+	config.set_value("gamepad", "rumble", pad_rumble)
+	config.set_value("gamepad", "dead_zone", pad_dead_zone)
+
 	config.set_value("graphics", "fullscreen", fullscreen)
 	config.set_value("graphics", "vsync", vsync)
 	config.set_value("graphics", "msaa", msaa)
@@ -593,6 +615,11 @@ func read_from(config: ConfigFile) -> void:
 	body_level = clampi(_int(config, "body", "level", body_level), 1, 2)
 	body_push_on_mouse = clampi(_int(config, "body", "push_on_mouse", body_push_on_mouse), 0, MouseBody.PushOnMouse.size() - 1)
 	body_push_step = clampf(_float(config, "body", "push_step", body_push_step), BODY_PUSH_STEP_MIN, BODY_PUSH_STEP_MAX)
+
+	pad_body = _bool(config, "gamepad", "body", pad_body)
+	pad_autopilot_share = clampf(_float(config, "gamepad", "autopilot_share", pad_autopilot_share), 0.0, 1.0)
+	pad_rumble = _bool(config, "gamepad", "rumble", pad_rumble)
+	pad_dead_zone = clampf(_float(config, "gamepad", "dead_zone", pad_dead_zone), PAD_DEAD_ZONE_MIN, PAD_DEAD_ZONE_MAX)
 
 	fullscreen = _bool(config, "graphics", "fullscreen", fullscreen)
 	vsync = _bool(config, "graphics", "vsync", vsync)

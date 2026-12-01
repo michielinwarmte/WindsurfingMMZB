@@ -199,3 +199,9 @@ Done when: it is known why a board on starboard in the north-east of Silvaplana 
 - [ ] T1 Reproduce on `ai/skipper-heads-8nov`: `run_race.gd -- --course=iq_pd3 --map=lake --time=14:30 --skippers=persona:hana --spawn=anywhere --spawn_seed=20 --seed=1 --trace=Hana`
 - [ ] T2 The cause: the lake's own waves at the long-fetch end, the local wind, the depth
 Notes: found 8 Nov 2026 evening by the start-from-anywhere suite (three boards trapped; Bruno fell 12 times on I2). On open water port and starboard are equal (upwind 6.99 against 6.92 m/s, the fin slip 6.5 against 6.2 degrees). Report: `Documentation/reports/racing/heads_8nov/RESTART.md` on `ai/skipper-heads-8nov`.
+
+### E01.S22 · Sheeting in lifts the tail and slows the board
+Status: todo | Size: M | Owner: Michiel | Milestone: M2 | Needs: the gamepad build (`gp/gamepad-1dec`, RT sheets directly) | Roadmap: GP5
+Done when: sheeting in toward the trim that drives the most is faster, not slower, on a planing reach, and the tail stays down; measured with `tools/pad_check.sh --tasks=trim`.
+- [ ] T1 Max, 1 December 2026, playing the gamepad's direct sheet (RT): "more sheet in is slower because than tail lifts uo". Find why the sail's pull lifts the tail (the rig's pitch moment, the mast foot's force, the feet's trim) and what a real board does
+- [ ] T2 The fix, with Michiel's OK, the spec and `tools/test.sh validation`

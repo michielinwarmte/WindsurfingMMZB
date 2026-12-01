@@ -366,11 +366,15 @@ func test_the_push_is_on_w_and_s_and_the_sheet_on_the_arrows() -> void:
 
 
 ## The one key an action has in the input map (project.godot).
+## The one keyboard key of an action (a gamepad button beside it is fine: the D-pad's up and down are
+## the push too since the gamepad, E07.S04).
 func _key_of(action: String) -> Key:
-	var events: Array[InputEvent] = InputMap.action_get_events(action)
-	assert_eq(events.size(), 1, action)
-	var key: InputEventKey = events[0] as InputEventKey if not events.is_empty() else null
-	return key.physical_keycode if key != null else KEY_NONE
+	var keys: Array[InputEventKey] = []
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			keys.append(event as InputEventKey)
+	assert_eq(keys.size(), 1, action)
+	return keys[0].physical_keycode if not keys.is_empty() else KEY_NONE
 
 
 ## Max, 6 November 2026: "downwind button (a/d) while pressing space to gybe instead of heading".

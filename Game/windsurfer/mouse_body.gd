@@ -75,6 +75,11 @@ var toes_share: float = 1.0
 var weight_share: float = 1.0
 ## Mouse travel from one end of the range to the other, in pixels (the design: about 300).
 var travel_px: float = 300.0
+## Whether the mouse moves the body (the setting "Mouse body"); false for a body only on the gamepad's
+## right stick (main.gd then leaves the mouse free).
+var on_mouse: bool = true
+## Whether the pad's right stick holds the body now (stick()).
+var _stick_held: bool = false
 ## After a capture the body ignores the mouse this long (ms): captured().
 var capture_quiet_ms: int = 250
 var _quiet_until_ms: int = 0
@@ -126,6 +131,22 @@ func move(relative: Vector2) -> void:
 	var per_px: float = 2.0 / maxf(travel_px, 1.0)
 	side = clampf(side + relative.x * per_px, -1.0, 1.0)
 	back = clampf(back + relative.y * per_px, -1.0, 1.0)
+
+
+## The gamepad's right stick (GamepadSteer.right, after its dead zone; the backlog's E07.S04): the body
+## goes where the stick is (x right, y toward you: the weight back), and back to the middle when the stick
+## is let go. A stick left in the middle leaves the mouse's body alone.
+func stick(at: Vector2) -> void:
+	if scripted:
+		return
+	if at != Vector2.ZERO:
+		side = clampf(at.x, -1.0, 1.0)
+		back = clampf(at.y, -1.0, 1.0)
+		_stick_held = true
+	elif _stick_held:
+		_stick_held = false
+		side = 0.0
+		back = 0.0
 
 
 ## The mouse has just been captured (the start, back from a menu): the body to the middle, and the

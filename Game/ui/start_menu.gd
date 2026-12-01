@@ -109,6 +109,17 @@ func _ready() -> void:
 	if _run_bench_from_options():
 		return
 	_start_race_from_options()
+	_start_sailing_from_options()
+
+
+## --play=open|lake: the menu starts sailing at once, on open water or on Lake Silvaplana, as its buttons
+## do (the play folders' launchers: exported builds take no scene on the command line).
+func _start_sailing_from_options() -> void:
+	match _race_option("play"):
+		"open":
+			_on_open_water_pressed()
+		"lake":
+			_open_map_scene(PlayOption.SAIL_SILVAPLANA, SAIL_SILVAPLANA_SCENE, "Lake Silvaplana")
 
 
 func _unhandled_input(event: InputEvent) -> void:
