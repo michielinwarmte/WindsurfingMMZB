@@ -13,6 +13,14 @@ Template for new entries:
 **Next:** where the next session should pick up
 ```
 
+## 3-4 December 2026 - The tail that lifts: the night's research (E01.S22)
+**Phase:** physics research on `physics/tail-lift-3dec` (from `gp/gamepad-1dec` with `physics/reality-fixes` merged in), Max's go 19:40, the night to 09:00; plan, progress, sources and report in `Documentation/reports/fin_tail/`.
+**Done:** reproduced Max's tail lift ("when planing the tail of the board lifts up ... sheeting fully makes it worse"): the probe `Game/dev/tail_budget.gd` sweeps the sheet and takes every pitch moment apart, 13 blocks of runs (some 8 000 cases). The chain: full sheet -> the sail's force jumps (+37 % for 5 % of sheet at 18 kt) -> the sailor cannot hold the roll -> the heeled, bent fin pushes the tail up -> nose down; on a pitch balance that rides on 1.0-1.6 m of wet bottom (real 0.5-0.7). Not the autopilot. The fin is a tenth of the nose-down budget. The sail's give-back near full sheet (`twist_peak_share` 0.45, the tunnel's eased sail at 8 m/s, applied at every wind) is the biggest driver; Max's chart (Q56) is the real-world test: today's game falls at full sheet on his gear in 80 % of the flat cases, 13 % without the give-back. Built (switches, off by default): the strip-by-strip fin (`FinConfig.strip_loads`, Max's "react to the forces actually on it"), `SailConfig.twist_peak_hold_from_pa` (not enough, kept); the recorder logs every input and the pitch budget; Max recorded 4 conditions (his porpoise: LT full keeps the nose at 3-5 deg, beyond Savitsky's porpoising limit). Candidate B (`physics/tail-lift-3dec-candidate`): no give-back in all 37 sails + the strip fin; play folders A `WindsurfingMMZB-play-3dec2026-record`, B `WindsurfingMMZB-play-4dec2026-tail-B`.
+**Verified:** the research branch: 1 209 tests, the 5 known reds; B: 19 (14 from its changes, listed for Michiel); the matrices flat/waves/lake clean for A and B; the gamepad's trim job A 6 / B 1 falls in 48. NOT verified: how B feels (Max's play-test); the wet length is still 1.0-1.6 m (the rider's pitch control is the next phase).
+**Decisions:** Max: "first the physics than the control of the physics"; "the physics still needs to be like real physics!" (only sourced changes; symptoms are diagnosis); no agents; push at the end. Physics stays Michiel's: B waits for his OK.
+**Next:** Max plays A vs B; Michiel's answers (REPORT.md "For Michiel"); E01.S22 T4-T6.
+
+
 ---
 
 ## 1 December 2026 - Sailing on a gamepad: eight ways to steer, and a bench that sails them
