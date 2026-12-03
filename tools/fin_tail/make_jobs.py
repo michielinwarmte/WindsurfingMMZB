@@ -235,7 +235,25 @@ def block11():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10, "block11": block11}
+def block12():
+    """Block 12 (diagnosis, not a fix): what limits candidate B's remaining full-sheet falls: the feet's sideways hold
+    (feet_moment_max_nm 120, an estimate) at 200/300, or the body's reach out (lean_max_m 1.08) at 1.2. Base cases
+    and Max's chart, the first three sea starts and flat (frozen tail_4b3151f)."""
+    b = ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"]
+    arms = {
+        "dB": b,
+        "dBfeet200": b + ["--sailor.feet_moment_max_nm=200"],
+        "dBfeet300": b + ["--sailor.feet_moment_max_nm=300"],
+        "dBlean12": b + ["--sailor.lean_max_m=1.2"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+        lines += chart_lines("c" + name, extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10, "block11": block11, "block12": block12}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]
