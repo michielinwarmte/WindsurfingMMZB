@@ -66,3 +66,48 @@ func test_the_curve_stays_continuous() -> void:
 		var current: float = held.lift_coefficient(deg_to_rad(tenth / 10.0), 180.0)
 		assert_lt(absf(current - previous), 0.06, "no jump at %.1f deg" % (tenth / 10.0))
 		previous = current
+
+
+# --- The fade (SailConfig.twist_peak_fade_to_pa, candidate C) -------------------------------------------------------
+
+
+func _faded(fade_to_pa: float) -> SailModel:
+	var config: SailConfig = (load("res://config/sail_default.tres") as SailConfig).duplicate()
+	config.twist_peak_hold_from_pa = HOLD_PA
+	config.twist_peak_fade_to_pa = fade_to_pa
+	return SailModel.new(config)
+
+
+func test_the_fade_is_off_by_default() -> void:
+	assert_eq(SailConfig.new().twist_peak_fade_to_pa, 0.0, "the class: off")
+
+
+func test_the_fade_leaves_the_tunnel_range_as_measured() -> void:
+	var off: SailModel = _sail(0.0)
+	var faded: SailModel = _faded(100.0)
+	for q_pa: float in [0.0, 20.0, HOLD_PA]:
+		for tenth: int in range(0, 300, 7):
+			var alpha: float = deg_to_rad(tenth / 10.0)
+			assert_almost_eq(faded.lift_coefficient(alpha, q_pa), off.lift_coefficient(alpha, q_pa), 1e-9, "q %.0f Pa, %.1f deg" % [q_pa, tenth / 10.0])
+
+
+func test_past_the_fade_there_is_no_give_back() -> void:
+	var config: SailConfig = (load("res://config/sail_default.tres") as SailConfig).duplicate()
+	config.twist_peak_share = 1.0
+	var none: SailModel = SailModel.new(config)
+	var faded: SailModel = _faded(100.0)
+	for tenth: int in range(0, 300, 7):
+		var alpha: float = deg_to_rad(tenth / 10.0)
+		assert_almost_eq(faded.lift_coefficient(alpha, 180.0), none.lift_coefficient(alpha, 180.0), 1e-9, "180 Pa, %.1f deg" % (tenth / 10.0))
+
+
+func test_between_it_lies_between() -> void:
+	var off: SailModel = _sail(0.0)
+	var faded: SailModel = _faded(100.0)
+	var config: SailConfig = (load("res://config/sail_default.tres") as SailConfig).duplicate()
+	config.twist_peak_share = 1.0
+	var none: SailModel = SailModel.new(config)
+	var peak: float = _peak_alpha(off, 70.0)
+	var cl: float = faded.lift_coefficient(peak, 70.0)
+	assert_lt(cl, off.lift_coefficient(peak, 70.0), "less than the full give-back at 70 Pa")
+	assert_gt(cl, none.lift_coefficient(peak, 70.0), "more than none at 70 Pa")
