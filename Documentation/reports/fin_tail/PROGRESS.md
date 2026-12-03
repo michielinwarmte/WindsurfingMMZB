@@ -65,6 +65,9 @@ pool block, so the PC works on while the chat waits.
 - [x] 00:13 Block 13 B rerun: falls A 6 / B 1 of 48; 24 kt beam RT 1.0: A falls in every LT, B none (23-24 kt); broad reach
       RT 0.9-1.0: B 2.7-3.9 kt (the sail stalls: over-sheeted at AWA 50-70; A kept 25 kt, its give-back driving even there:
       probe 18 kt 130 deg A 10.6 -> 16.0 m/s fully in, B 9.5 -> 4.2); mean end speed A 20.2 / B 17.7 kt. In REPORT.md
+- [x] 00:16-00:30 The standard manoeuvre checks, A vs B (`tools/fin_tail/matrix_ab.sh`, `.sim_output/fin_tail/matrix_ab/`):
+      matrix flat 27/27 and waves 27/27 no fall, no NaN, all done, for both; the lake: no fall; A 1 manoeuvre unfinished
+      (known), B none. (The script's switch back failed on a regenerated .uid; fixed by hand.)
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)

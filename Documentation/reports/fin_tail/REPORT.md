@@ -87,6 +87,10 @@ sheet, 16.0 m/s fully in). So in B the sheet has a right amount: too little is s
 beam reach in strong wind no longer throws you. That is the "push right = faster, push wrong = slower" Max asked for on 1
 December, from the physics. On the water: don't pull RT all the way in on a broad reach.
 
+**The standard checks** (`tools/matrix.sh` flat and in waves, `tools/lake_matrix.sh`): A and B both sail all 27 + 27
+manoeuvre cases without a fall, a NaN or an unfinished manoeuvre; on the lake neither falls (A leaves one manoeuvre
+unfinished, as known; B none).
+
 What else was tested and did **not** fix it (paired case by case against today's game):
 
 | Tried | Result |
