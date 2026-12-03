@@ -39,6 +39,11 @@ pool block, so the PC works on while the chat waits.
 - [ ] 21:53 Block 7 running (`b7_cross`, 1 728 jobs, ~45 min, frozen `tail_a41fdf7`): sail stall shift 11/0 x legs
       0.8/1.2 Hz x fin bending/stiff x trim normal/riding; paired table at the end. Next: read it; then the report
       draft (REPORT.md) and the morning's play folder; before the 00:09 reset queue a long block
+- [ ] 22:25 Block 8 queued after block 7 (`b8_sail`, 432 jobs): the sail's peak recovery `twist_peak_share` 1.0 / 0.75 (now
+      0.45, ONE tunnel point at 39 Pa), 1.0 + no stall shift, 1.0 + strip fin; paired table at the end. Next: if the full-sheet
+      crash and the tail lift shrink with no recovery, look for real high-wind sail data (max lift vs wind, twisted sails)
+      before choosing; Max went to bed 22:25 ("i expect the fix tomorrow morning"; "not immediately empty the 5 hour window":
+      pace the windows, the CPU does the heavy work)
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
@@ -198,6 +203,16 @@ pool block, so the PC works on while the chat waits.
   twist (26 Nov, the tunnel's 8 m/s extrapolated) needs a source check; **the hull's porpoise at 3-5 deg is first tested
   against Savitsky's measured porpoising limit** (a lightly loaded board may truly sit near it; then a real board's
   steadiness comes from the rider's control: feet and mast-foot pressure).
+
+### 22:25 The sail at full sheet: where the jump comes from (`sail_model.gd` lift_coefficient, `sail_config.gd`)
+- `twist_peak_share` 0.45: near the peak the twisted top carries what the bottom lost, so only 45 % of the linear part's
+  twist loss remains there. Read off ONE tunnel point (the eased sail at 20 deg, 8 m/s = 39 Pa: peak 0.88 where the
+  linear part fell to 0.75); "the outhaul-on sail has no points past 16.5 degrees. A mixed source."
+- Extrapolated: the linear share 1/(1 + q/125) is 0.41 at 180 Pa, the peak's 1 - 0.59 x 0.45 = 0.73: from the linear end to
+  the peak the share alone multiplies the lift 1.8x (at the tunnel's 39 Pa: 1.17x). With the stall moved up 3-4 deg
+  (twist_stall_shift_deg 11, from video 07's twist) the peak sits at 20-22 deg: exactly where full RT puts the sail
+  (boom at the 10 deg stop, AWA 30-35). So the steep force rise at full sheet lies beyond any measured sail data.
+- The gamepad build Max played on 1 Dec (main) had no stall shift but the same peak recovery (twist_peak_share is PH28).
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;

@@ -142,7 +142,25 @@ def block7():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7}
+def block8():
+    """Block 8: the sail's force at full sheet. SailConfig.twist_peak_share (0.45, read off ONE tunnel point at
+    8 m/s = 39 Pa) gives back near the peak most of what the twist takes off the linear part; at 180 Pa that
+    multiplies the lift ~1.8x from the linear end to the peak, beyond any measured data. Arms: no recovery
+    (1.0: the twist's loss the same at every angle), half (0.75), no recovery and no stall shift, no recovery
+    with the strip fin's geometry (rake 0). Frozen tail_a41fdf7."""
+    arms = {
+        "tps100": ["--sail.twist_peak_share=1.0"],
+        "tps75": ["--sail.twist_peak_share=0.75"],
+        "tps100s0": ["--sail.twist_peak_share=1.0", "--sail.twist_stall_shift_deg=0"],
+        "tps100strip": ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]
