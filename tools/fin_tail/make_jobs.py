@@ -221,7 +221,21 @@ def block10():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10}
+def block11():
+    """Block 11: the old game (A) against candidate B (no sail peak recovery + the strip fin) on six NEW sea start times,
+    on the base cases and on Max's chart, to firm up the report's numbers (frozen tail_4b3151f)."""
+    global WATER
+    saved = WATER
+    WATER = {"sea": [["--water=sea", "--wave_time_s=%d" % t] for t in (13, 59, 113, 167, 211, 263)]}
+    b = ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"]
+    lines = case_lines("rA", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["sea"], [])
+    lines += case_lines("rB", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["sea"], b)
+    lines += chart_lines("rcA", []) + chart_lines("rcB", b)
+    WATER = saved
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10, "block11": block11}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]
