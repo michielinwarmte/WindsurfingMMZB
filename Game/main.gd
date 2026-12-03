@@ -291,8 +291,10 @@ func _physics_process(_delta: float) -> void:
 
 ## The session recorder (7 November 2026, Max's play-test: what the real game does, not a harness):
 ## off unless the game is started with --record=<file.csv>; while sailing (not in a menu) it writes the
-## telemetry row (Telemetry.csv_header) plus what the controller decides and the keys held, ten times a
-## second. The first line holds the settings.
+## telemetry row (Telemetry.csv_header) plus what the controller decides and the keys held. The first line
+## holds the settings. Since 3 December 2026 (the tail-lift research, Max: "record every input") every
+## physics tick (60 a second), with the gamepad's raw sticks, triggers and buttons and what the controller made
+## of them, and the whole windsurfer's pitch budget (PitchTerms); --record_label=<text> names the condition.
 var _record_file: FileAccess = null
 var _record_path: String = ""
 var _record_ticks: int = 0
@@ -308,8 +310,6 @@ func _record_tick() -> void:
 	if _record_path == "-" or _in_menu or _windsurfer == null or _windsurfer.sim == null:
 		return
 	_record_ticks += 1
-	if _record_ticks % 6 != 0:
-		return
 	var c: PlayerController = _windsurfer.controller
 	var t: Telemetry = _windsurfer.sim.telemetry
 	if _record_file == null:
@@ -319,7 +319,8 @@ func _record_tick() -> void:
 			return
 		var s: SettingsValues = GameSettings.values
 		_record_file.store_line("# settings: night_tuning=%s recovery_reflex=%s balance_stance=%s mode=%s auto_sheet=%s autopilot=%s body=%s" % [s.night_tuning, s.recovery_reflex, s.balance_stance, c.mode, c.auto_sheet, _windsurfer.use_autopilot, c.body != null])
-		_record_file.store_line(Telemetry.csv_header() + ",c_wanted_rate_dps,c_held_heading_deg,c_turn_key,c_push_now,c_push_level,c_reflex,c_player_steered,c_head_up_deg,c_manoeuvre,ctl_rake,ctl_rig_tilt,ctl_lean,ctl_back_foot,ctl_sheet,body_side,body_back,keys")
+		_record_file.store_line("# condition: %s; wind %.1f kt from %.0f, gusts %s, waves %s (preset %d, height x%.2f), lake wind x%.2f; gear %s / %s / %s; pad autopilot share %.2f; build %s" % [_record_label(), s.wind_speed_kt, s.wind_from_deg, s.gusts_enabled, s.waves_enabled, s.wave_preset, s.wave_height_scale, s.lake_wind_scale, s.gear_board, s.gear_sail, s.gear_fin, c.pad_autopilot_share, ProjectSettings.get_setting("application/config/version", "")])
+		_record_file.store_line(Telemetry.csv_header() + ",c_wanted_rate_dps,c_held_heading_deg,c_turn_key,c_push_now,c_push_level,c_reflex,c_player_steered,c_head_up_deg,c_manoeuvre,ctl_rake,ctl_rig_tilt,ctl_lean,ctl_back_foot,ctl_sheet,body_side,body_back,keys," + _pad_header() + "," + PitchTerms.header())
 	var keys: PackedStringArray = []
 	for action: String in ["steer_left", "steer_right", "steer_sharp", "tack", "sheet_in", "sheet_out", "push_more", "push_less", "rake_back", "rake_forward"]:
 		if InputMap.has_action(action) and Input.is_action_pressed(action):
@@ -329,8 +330,43 @@ func _record_tick() -> void:
 		c.wanted_rate_dps, c.held_heading_deg, c._turn_key, c.push_now if not is_nan(c.push_now) else -1.0,
 		c.push_level if not is_nan(c.push_level) else -1.0, c.reflex_strength(), c._player_steered, c._plane_head_up_now_deg(t),
 		c.manoeuvre, ctl.rake, ctl.rig_tilt, ctl.lean, ctl.back_foot_push, ctl.sheet,
-		c.body.side if c.body != null else 0.0, c.body.back if c.body != null else 0.0, " ".join(keys)])
-	_record_file.flush()
+		c.body.side if c.body != null else 0.0, c.body.back if c.body != null else 0.0, " ".join(keys)] + "," + _pad_row(c) + "," + PitchTerms.row(_windsurfer.sim))
+	if _record_ticks % 30 == 0:
+		_record_file.flush()
+
+
+## The condition's name from --record_label=<text> (the launcher's), or "" (for the recording's first lines).
+func _record_label() -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--record_label="):
+			return arg.trim_prefix("--record_label=")
+	return ""
+
+
+## The gamepad's columns: connected, the raw axes (before the dead zones), the sticks and triggers as the
+## controller reads them (GamepadSteer), the turn asked, and the pressed buttons as a bitmask (bit n = Godot's
+## JoyButton n: 0 A, 1 B, 2 X, 3 Y, 4 back, 6 start, 9 LB, 10 RB, 11-14 the D-pad up/down/left/right).
+func _pad_header() -> String:
+	return "pad_connected,pad_lx_raw,pad_ly_raw,pad_rx_raw,pad_ry_raw,pad_lt_raw,pad_rt_raw,pad_left_x,pad_left_y,pad_right_x,pad_right_y,pad_arms,pad_body,pad_turn,pad_buttons"
+
+
+func _pad_row(c: PlayerController) -> String:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		return "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0"
+	var device: int = pads[0]
+	var buttons: int = 0
+	for b: int in 21:
+		if Input.is_joy_button_pressed(device, b as JoyButton):
+			buttons |= 1 << b
+	var pad: GamepadSteer = c.pad
+	return "1,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d" % [
+		Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y),
+		Input.get_joy_axis(device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y),
+		Input.get_joy_axis(device, JOY_AXIS_TRIGGER_LEFT), Input.get_joy_axis(device, JOY_AXIS_TRIGGER_RIGHT),
+		pad.left.x if pad != null else 0.0, pad.left.y if pad != null else 0.0,
+		pad.right.x if pad != null else 0.0, pad.right.y if pad != null else 0.0,
+		pad.arms if pad != null else 0.0, pad.body if pad != null else 0.0, pad.turn if pad != null else 0.0, buttons]
 
 
 func _process(delta: float) -> void:
