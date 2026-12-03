@@ -117,7 +117,32 @@ def block5():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5}
+def block7():
+    """Block 7: the four pieces the night found, crossed (2 x 2 x 2 x 2): the sail's stall moving up with its twist
+    (twist_stall_shift_deg 11, the 26 Nov change, or 0: the old sail that stalls at 18 deg), the legs (0.8 Hz from
+    the video, or 1.2 Hz), the fin (bending, or stiff), and the trim (the game's 1.5-2 deg aim, or riding on the
+    tail: 4 deg and the front foot 450 N). Frozen tail_a41fdf7."""
+    ride = ["--sailor.running_trim_deg=4", "--sailor.running_trim_fast_deg=4", "--sailor.front_foot_pull_held_n=450"]
+    lines = []
+    for sail in ("s11", "s0"):
+        for legs in ("l08", "l12"):
+            for fin in ("fb", "fs"):
+                for trim in ("tn", "tr"):
+                    extra = []
+                    if sail == "s0":
+                        extra.append("--sail.twist_stall_shift_deg=0")
+                    if legs == "l12":
+                        extra.append("--sailor.leg_natural_frequency_hz=1.2")
+                    if fin == "fs":
+                        extra.append("--fin.bends=0")
+                    if trim == "tr":
+                        extra += ride
+                    name = "x%s%s%s%s" % (sail, legs, fin, trim)
+                    lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

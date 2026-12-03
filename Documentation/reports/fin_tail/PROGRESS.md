@@ -35,9 +35,10 @@ pool block, so the PC works on while the chat waits.
 - [x] 20:52-21:13 Block 3 (`b3_roll`, 540 jobs): read in the state block 21:20
 - [x] 21:08-21:29 Block 4 (`b4_budget`, 648 jobs): read in the state block 21:45
 - [x] 21:25-21:45 Block 5 (`b5_ride`, 540 jobs): riding on the tail porpoises in every arm; state block 21:55
-- [ ] 21:55 Block 6 running (`b6_porpoise`, 36 pitch_budget.gd runs, default gear, flat, 18/24 kt x TWA 90/110/130):
-      base, ride, ride + stiff fin / strip0 / no pitch reflex / legs 1.2 Hz: which force feeds the bounce
-      (`python -I tools/fin_tail/porpoise.py .sim_output/fin_tail/b6_porpoise`)
+- [x] 21:46-21:49 Block 6 (`b6_porpoise`, 36 pitch-budget runs): state block 21:55b
+- [ ] 21:53 Block 7 running (`b7_cross`, 1 728 jobs, ~45 min, frozen `tail_a41fdf7`): sail stall shift 11/0 x legs
+      0.8/1.2 Hz x fin bending/stiff x trim normal/riding; paired table at the end. Next: read it; then the report
+      draft (REPORT.md) and the morning's play folder; before the 00:09 reset queue a long block
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
@@ -156,6 +157,17 @@ pool block, so the PC works on while the chat waits.
 - So: **the real attitude exists in the game, but the hull is not steady there**, and the board falls back to the
   nose-down, long-wet state, which sheeting in then tips further. The lock is the hull's heave damping at higher trim
   (E01.S08 T3, Q55, Michiel's), helped by the sailor's feet.
+
+### 21:55b Block 6 (the porpoise, pitch_budget.gd, default gear, flat) and the sail's drive curve
+- Riding on the tail, 3-5 of 6 runs fell before the window in every arm. The survivors: ride SD 2.1 deg, the hull's
+  water +22.6 W into the heave, the bent fin +8.6 W into the pitch (the feet, the buoyancy damp); no pitch reflex:
+  hull water +43.8 W heave; **stiff fin: the fin's pumping gone and the hull's heave damped (-2.2 W), SD 1.9**;
+  **legs 1.2 Hz: SD 0.5 deg** (the video's 0.8 Hz rings). Normal trim: SD 0.08, all damped.
+- `dev/sail_drive_table.gd` on the merged branch: the drive keeps rising to an angle of attack of 20-22 deg, which is
+  nearly full sheet (boom 3-13 deg); at 180 Pa it doubles from 16 to 22 deg (the 26 Nov stall shift with twist,
+  `twist_stall_shift_deg` 11, not yet approved). So the last bit of sheet adds much force: in the 18 kt trace the side
+  force went 591 -> 807 N for sheet 0.93 -> 0.98. The gamepad build (the old sail, stall at 18 deg) crashed 5-10
+  points less (block 1).
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
