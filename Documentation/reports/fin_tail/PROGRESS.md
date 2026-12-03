@@ -68,6 +68,12 @@ pool block, so the PC works on while the chat waits.
 - [x] 00:16-00:30 The standard manoeuvre checks, A vs B (`tools/fin_tail/matrix_ab.sh`, `.sim_output/fin_tail/matrix_ab/`):
       matrix flat 27/27 and waves 27/27 no fall, no NaN, all done, for both; the lake: no fall; A 1 manoeuvre unfinished
       (known), B none. (The script's switch back failed on a regenerated .uid; fixed by hand.)
+- [x] 00:33 Docs: PROGRESS_LOG entry, backlog E01.S22 (T1 done, T2 candidate B in review, T3-T6), the dashboard; the candidate
+      branch merged up to the research branch (B = research + its two switches on); **both branches pushed** (origin
+      `physics/tail-lift-3dec`, `physics/tail-lift-3dec-candidate`)
+- [ ] 00:36 Block 14 running: the polar A vs B (`b14_polar`, 8-24 kt x TWA 45-150, default gear, flat + 3 sea starts;
+      `python -I tools/fin_tail/polar.py .sim_output/fin_tail/b14_polar`), then the gamepad trim job at 12/30 kt and TWA
+      60/90/120 (`.sim_output/pad/tail_padA2`, `tail_padB2`). Next: add both to REPORT.md, push again
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
