@@ -43,10 +43,12 @@ pool block, so the PC works on while the chat waits.
 - [x] 22:55 Built `SailConfig.twist_peak_hold_from_pa` (off by default; 39 = the tunnel's top): the peak's recovery held at its
       measured size beyond the tunnel; `test_sail_peak_hold.gd` 5, all 60 sail tests pass; committed 4b3151f; frozen tail_4b3151f
 - [x] 22:57-23:07 Block 10 (`b10_hold`): the held recovery is not enough (state block 23:10)
-- [ ] 23:12 Candidate B on branch `physics/tail-lift-3dec-candidate`: every sail `twist_peak_share` 1.0 (no recovery: the
-      outhaul-on data's own behaviour; the recovery was the eased sail's) + `FinConfig.strip_loads` on (rake 0: geometry only);
-      `tools/test_parallel.sh all` for Michiel's list; release -> `source/WindsurfingMMZB-play-4dec2026-tail-B` with the same
-      4 record launchers (A = `...-3dec2026-record`)
+- [x] 23:20 Candidate B: branch `physics/tail-lift-3dec-candidate` dc5bbeb (37 sails twist_peak_share 1.0, strip fin on);
+      tests 1209, 19 failing (`.sim_output/fin_tail/tests_candidate_B.log`): by design (the fin's/sail's unit tests assume the old
+      defaults; test_feet_press's recorded numbers), known reds (polar speeds/onset/top speed, push warning) and the AI's race
+      checks (later); play folder `source/WindsurfingMMZB-play-4dec2026-tail-B` (same 4 record launchers; starts and records)
+- [ ] 23:22 The baseline suite on the research branch (new switches off), for Michiel's before/after
+      (`.sim_output/fin_tail/tests_branch.log`); then the report (REPORT.md) in the 00:09-05:09 window
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
