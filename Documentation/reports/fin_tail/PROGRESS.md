@@ -34,10 +34,10 @@ pool block, so the PC works on while the chat waits.
 - [x] 20:31-20:50 Block 2 (`b2_strip`, 1 080 jobs): the new fin's settings; read in the state block 20:55
 - [x] 20:52-21:13 Block 3 (`b3_roll`, 540 jobs): read in the state block 21:20
 - [x] 21:08-21:29 Block 4 (`b4_budget`, 648 jobs): read in the state block 21:45
-- [ ] 21:40 Block 5 running (`b5_ride`, 540 jobs, frozen `tail_a41fdf7`): riding on the tail (trim aim 4 deg at every
-      speed, front foot 450 N) with the old fin, stiff, strip0, strip 10x25, Savitsky push: is the hull steady there?
-      Paired table with the pitch swing (pitSD) at the end. Next: if one arm rides short and steady, that is the
-      candidate for the play folder; else the hull's stability at higher trim is the lock (E01.S08 T3, Q55)
+- [x] 21:25-21:45 Block 5 (`b5_ride`, 540 jobs): riding on the tail porpoises in every arm; state block 21:55
+- [ ] 21:55 Block 6 running (`b6_porpoise`, 36 pitch_budget.gd runs, default gear, flat, 18/24 kt x TWA 90/110/130):
+      base, ride, ride + stiff fin / strip0 / no pitch reflex / legs 1.2 Hz: which force feeds the bounce
+      (`python -I tools/fin_tail/porpoise.py .sim_output/fin_tail/b6_porpoise`)
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
@@ -142,6 +142,20 @@ pool block, so the PC works on while the chat waits.
   estimate for a real slalom board at that speed: ~225 N: friction on 0.2 m2 ~80 N, pressure drag ~30, fin ~40,
   spray ~30, air ~40) -> big couple -> long wet. The short state exists (26 Nov: 0.44 m, friction -60 %) but porpoised:
   the hull's steadiness at higher trim (E01.S08 T3, Q55) looks like the lock. Block 5 tests it.
+
+### 21:55 Block 5 read: riding on the tail porpoises (paired against the old game)
+- Trim aim 4 deg at every speed + front foot 450 N: wet -0.08 (flat) / -0.32 m (sea), the push 0.1-0.3 m aft, **but the
+  pitch swings 2-3 deg (the old game ~0.5), 2-6 m/s slower, falls 70-86 %**. No fin steadies it: stiff 1.7-2.1 deg,
+  strip0 2.9-3.0, strip 10x25 3.2-3.2; Savitsky's push 2.9-3.0.
+- The pitch budget's section 4 (18 kt, TWA 100, default gear; `.sim_output/fin_tail/porpoise`): at the normal trim
+  every force damps (pitch SD 0.06 deg); riding on the tail it bounces at 1.5 Hz (SD 0.51 deg, the wet front 0.84 ->
+  1.21 m) and the power into the oscillation is **the hull's water +3.6 W in heave** (it pushes up while the board
+  rises: negative heave damping) and **the feet +1.3 W in pitch** (the sailor's legs and reflex in phase with the
+  motion); the buoyancy, the mast foot and the fin damp. The tool's copy of the step lacks the air under the board
+  and the launch coupling (small here): indicative.
+- So: **the real attitude exists in the game, but the hull is not steady there**, and the board falls back to the
+  nose-down, long-wet state, which sheeting in then tips further. The lock is the hull's heave damping at higher trim
+  (E01.S08 T3, Q55, Michiel's), helped by the sailor's feet.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
