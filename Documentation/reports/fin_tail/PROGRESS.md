@@ -80,17 +80,11 @@ pool block, so the PC works on while the chat waits.
       costs (12 kt beam 9.6 m/s vs A 11.4, B 8.2; gamepad 12 kt 4.8 kt): planing makes the apparent wind strong, so a fade
       by pressure cannot separate light from strong wind; what differs is the rig's TRIM (eased: give-back; flat: none):
       the clean fix is the trim as a setup (Max and Michiel to decide). The play folder stays B. In REPORT.md
-- [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
-      windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
-      roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
-- [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
-      physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
-      4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
-      reading, the pitch budget (`Game/dev/pitch_terms.gd`); MARK = LB (bit 9 of pad_buttons) when the tail lifts
-- [x] 22:15 Max's 4 recordings read (`python -I tools/fin_tail/recording.py <files>`): state block 22:15
-- [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
-- [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
-- [ ] After the report: delete the heartbeat (CronDelete)
+- [x] 01:22 The research stops here for the night: the next steps need Max's play-test (A vs B) and Michiel's decisions (the
+      give-back / the rig's trim as a setup, the strip fin, the porpoise as the rider's control, the feet's hold). Runs without
+      a new question would only keep the CPU busy. The 20-minute heartbeat (131b0c99) deleted; one wake-up at 08:37 (10dd4c03)
+      for the morning check and the summary to Max. Both branches pushed (55e0c06 + the candidate's merge)
+- [ ] 08:37 Morning: check clean and pushed, the summary to Max (REPORT.md); no new runs
 
 ## State blocks
 
