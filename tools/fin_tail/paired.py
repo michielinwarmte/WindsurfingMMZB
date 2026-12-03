@@ -37,7 +37,7 @@ def load(folder, tag=None):
             "own_fell": own["fell"] == "1",
             "fell": fell_any,
             "reached": reached,
-            **{k: float(own[k]) for k in ("speed", "pitch", "wet_len", "x_push", "fin_up", "sheet", "m_fin", "m_sail")},
+            **{k: float(own[k]) for k in ("speed", "pitch", "pitch_sd", "wet_len", "x_push", "fin_up", "sheet", "m_fin", "m_sail")},
         }
     return cases
 
@@ -65,7 +65,7 @@ def main():
         folder, _, tag = spec.rpartition(":") if ":" in spec[2:] else (spec, "", "")
         for (arm, key), c in load(folder, tag or None).items():
             arms[arm][key] = c
-    print("%-12s %4s | %7s %7s %7s %7s %8s %7s | %6s %6s | %6s %6s" % ("arm", "n", "dspeed", "dpitch", "dwet", "dpush", "dfin_up", "dM_fin", "fell", "ref", "reach", "ref"))
+    print("%-12s %4s | %7s %7s %6s %7s %7s %8s %7s | %6s %6s | %6s %6s | %5s %5s" % ("arm", "n", "dspeed", "dpitch", "pitSD", "dwet", "dpush", "dfin_up", "dM_fin", "fell", "ref", "reach", "ref", "wet", "push"))
     for arm in sorted(arms):
         pairs = []
         for key, c in arms[arm].items():
@@ -76,11 +76,12 @@ def main():
             pairs.append((c, ref[key]))
         both_sailing = [(c, r) for c, r in pairs if not c["own_fell"] and not r["own_fell"]]
         d = lambda k: mean([c[k] - r[k] for c, r in both_sailing])
-        print("%-12s %4d | %7.2f %7.2f %7.2f %7.2f %8.1f %7.1f | %5.0f%% %5.0f%% | %6.2f %6.2f" % (
-            arm[-12:], len(pairs), d("speed"), d("pitch"), d("wet_len"), d("x_push"), d("fin_up"), d("m_fin"),
+        own_mean = lambda k: mean([c[k] for c, r in both_sailing])
+        print("%-12s %4d | %7.2f %7.2f %6.2f %7.2f %7.2f %8.1f %7.1f | %5.0f%% %5.0f%% | %6.2f %6.2f | %5.2f %5.2f" % (
+            arm[-12:], len(pairs), d("speed"), d("pitch"), own_mean("pitch_sd"), d("wet_len"), d("x_push"), d("fin_up"), d("m_fin"),
             100.0 * mean([1.0 if c["fell"] else 0.0 for c, r in pairs]), 100.0 * mean([1.0 if r["fell"] else 0.0 for c, r in pairs]),
-            mean([c["reached"] for c, r in pairs]), mean([r["reached"] for c, r in pairs])))
-    print("Differences at the autopilot's own sheet, arm minus reference, over the cases where both sailed; fell = cases that fell somewhere in the sweep; reach = the highest sheet reached without a fall.")
+            mean([c["reached"] for c, r in pairs]), mean([r["reached"] for c, r in pairs]), own_mean("wet_len"), own_mean("x_push")))
+    print("Differences at the autopilot's own sheet, arm minus reference, over the cases where both sailed; fell = cases that fell somewhere in the sweep; reach = the highest sheet reached without a fall; pitSD = the arm's own pitch swing (deg, a porpoise shows); wet, push = the arm's own means.")
 
 
 if __name__ == "__main__":

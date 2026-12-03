@@ -98,7 +98,26 @@ def block4():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4}
+def block5():
+    """Block 5: riding on the tail, the real attitude (videos: 0.5-0.7 m wet). The sailor's trim aim raised to 4 deg
+    at every speed and the front foot's held pull to 450 N (the 26 Nov test that rode on 0.44 m but porpoised);
+    is the hull steady there, and does the fin change it (the stiff fin, the load-driven fin whose bent strips
+    damp a heave, a mild rake), or the hull's push at Savitsky's centre? Frozen tail_a41fdf7 (the blow-up guard)."""
+    ride = ["--sailor.running_trim_deg=4", "--sailor.running_trim_fast_deg=4", "--sailor.front_foot_pull_held_n=450"]
+    arms = {
+        "ride": ride,
+        "ridestiff": ride + ["--fin.bends=0"],
+        "ridestrip0": ride + ["--fin.strip_loads=1"],
+        "ridestrip10": ride + ["--fin.strip_loads=1", "--fin.strip_rake_deg=10", "--fin.strip_bend_twist_share=0.25"],
+        "ridesav": ride + ["--board.push_at_savitsky_centre=1"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

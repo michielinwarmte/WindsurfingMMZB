@@ -33,9 +33,11 @@ pool block, so the PC works on while the chat waits.
       `test_fin_strips.gd` 8 tests, all 39 fin tests pass; committed 1b7c155. First look in the state block
 - [x] 20:31-20:50 Block 2 (`b2_strip`, 1 080 jobs): the new fin's settings; read in the state block 20:55
 - [x] 20:52-21:13 Block 3 (`b3_roll`, 540 jobs): read in the state block 21:20
-- [ ] Block 4 queued to start when block 3 ends (`b4_budget`, 648 jobs, the background command waits for block 3's
-      POOL_DONE): the hull's push at Savitsky's centre, suction 1, front foot 300 N, air x2, CE 0.35, mixA; the paired
-      table (`tools/fin_tail/paired.py`) of blocks 3 and 4 against the old game prints at the end
+- [x] 21:08-21:29 Block 4 (`b4_budget`, 648 jobs): read in the state block 21:45
+- [ ] 21:40 Block 5 running (`b5_ride`, 540 jobs, frozen `tail_a41fdf7`): riding on the tail (trim aim 4 deg at every
+      speed, front foot 450 N) with the old fin, stiff, strip0, strip 10x25, Savitsky push: is the hull steady there?
+      Paired table with the pitch swing (pitSD) at the end. Next: if one arm rides short and steady, that is the
+      candidate for the play folder; else the hull's stability at higher trim is the lock (E01.S08 T3, Q55)
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
@@ -121,6 +123,25 @@ pool block, so the PC works on while the chat waits.
   Vector3 (0, 0, 0) must be normalized"): the angular velocity went infinite, so its axis is 0/inf. Something before
   it made a huge torque (likely the nose buried in a wave). Not caused by the new fin. The probe now stops a case at
   the blow-up (`_blown_up`, marked nan) instead of crawling to the 600 s timeout.
+
+### 21:45 Block 4 read, and the arms compared at the same sheet (`tools/fin_tail/same_sheet.py`)
+- Block 4 (paired at the own sheet): **no single piece shortens the wet length**. Savitsky's push centre: wet +0.23 m
+  (the push is fixed by the moment balance; putting it further aft inside the wet patch makes the patch longer).
+  Suction 1: much worse (+0.63 m, -3 m/s). Air x2: nothing (the nose rides too low for the air to matter). CE 0.35:
+  nose +1.9 deg and +1.4 m/s flat, wet the same. Front foot 300: the feet pass their whole moment, push 8 cm aft at
+  18 kt mid; the body itself does not move aft (the one-body reach: the hike to windward uses it).
+- **At the same sheet** (the autopilot's own sheet differs per arm and hid the physics): the stiff fin is the best fin
+  case (wet -0.04 to -0.08 m, push -0.06 to -0.12 m, +0.1 to +1.0 m/s); the raked strip fin is slower (-2 to -5 m/s
+  flat) and wetter (+0.2 to +0.36 m): the wash-out on top of the game's large bend (60-100 mm at the tip, as the F-Hot
+  FEA) spoils the fin's efficiency. So the strong wash-out is wrong as modelled; strip0 (no rake) costs 0.4-1.6 m/s.
+- **The formula** (the whole windsurfer's moment balance): push place = the net load's centre + drive x its height /
+  the water's load. On race gear at 24 kt the sail's lift (283 N) and the fin's push (276 N) carry 560 of ~1 000 N,
+  the water only ~430 N, so the drive's couple (451 N x 1.17 m = 527 N m) puts the push ~1 m forward. Sheeting in
+  raises the drive AND the lifts (less water load): the push runs forward fast: the tail lifts.
+- **The loop that holds the long wet length**: long wet -> friction 284 N (race, 38 kn) -> drive 451 N (a rough
+  estimate for a real slalom board at that speed: ~225 N: friction on 0.2 m2 ~80 N, pressure drag ~30, fin ~40,
+  spray ~30, air ~40) -> big couple -> long wet. The short state exists (26 Nov: 0.44 m, friction -60 %) but porpoised:
+  the hull's steadiness at higher trim (E01.S08 T3, Q55) looks like the lock. Block 5 tests it.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
