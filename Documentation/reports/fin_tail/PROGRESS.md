@@ -56,6 +56,11 @@ pool block, so the PC works on while the chat waits.
       feet 200 / 300 N m: chart sea 33 -> 16 / 7 %, base sea 28 -> 25 / 17 % (-0.3 to -0.9 m/s); the body's reach (lean 1.2):
       no effect. 120 N m is an estimate (toe pressure only, sailor_config.gd); next: a source for the ankles' and the feet's
       roll moment in straps (biomechanics: ankle inversion/eversion torque)
+- [x] 23:50 The feet's hold: ankle strength sourced (SOURCES.md: ~33-37 N m per ankle, men); the board's roll through the
+      feet argued (load x heel-toe shift + the ankles + the legs): 120 N m plausible to low, 200-300 not sourced: left for
+      Michiel, the default unchanged
+- [ ] 23:52 Block 13 running: the gamepad's trim job (`run_pad.gd`, RT 0.6/0.8/0.9/1.0 x LT 0/0.5/1, 18/24 kt, TWA 90/120,
+      waves and gusts, the real controller), A (`.sim_output/pad/tail_padA`) vs B (`tail_padB`): what Max will feel
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
