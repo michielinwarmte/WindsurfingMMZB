@@ -36,9 +36,7 @@ pool block, so the PC works on while the chat waits.
 - [x] 21:08-21:29 Block 4 (`b4_budget`, 648 jobs): read in the state block 21:45
 - [x] 21:25-21:45 Block 5 (`b5_ride`, 540 jobs): riding on the tail porpoises in every arm; state block 21:55
 - [x] 21:46-21:49 Block 6 (`b6_porpoise`, 36 pitch-budget runs): state block 21:55b
-- [ ] 21:53 Block 7 running (`b7_cross`, 1 728 jobs, ~45 min, frozen `tail_a41fdf7`): sail stall shift 11/0 x legs
-      0.8/1.2 Hz x fin bending/stiff x trim normal/riding; paired table at the end. Next: read it; then the report
-      draft (REPORT.md) and the morning's play folder; before the 00:09 reset queue a long block
+- [x] 21:53-22:27 Block 7 (`b7_cross`, 1 728 jobs): state block 22:30
 - [ ] 22:25 Block 8 queued after block 7 (`b8_sail`, 432 jobs): the sail's peak recovery `twist_peak_share` 1.0 / 0.75 (now
       0.45, ONE tunnel point at 39 Pa), 1.0 + no stall shift, 1.0 + strip fin; paired table at the end. Next: if the full-sheet
       crash and the tail lift shrink with no recovery, look for real high-wind sail data (max lift vs wind, twisted sails)
@@ -213,6 +211,14 @@ pool block, so the PC works on while the chat waits.
   (twist_stall_shift_deg 11, from video 07's twist) the peak sits at 20-22 deg: exactly where full RT puts the sail
   (boom at the 10 deg stop, AWA 30-35). So the steep force rise at full sheet lies beyond any measured sail data.
 - The gamepad build Max played on 1 Dec (main) had no stall shift but the same peak recovery (twist_peak_share is PH28).
+
+### 22:30 Block 7 read (2x2x2x2, paired against the old game; xs11l08fbtn = the game itself, all zeros: the check holds)
+- Stall shift off (s0): +0.5-0.6 m/s, nose +0.7-1.6 deg, falls in the sweep 63 % (67-69 % now): a small gain.
+- Legs 1.2 Hz: nothing at the normal trim (slightly slower, falls 62-73 %); riding on the tail not calmer here (pitSD
+  1.8-3.3 against 2.1-2.5; block 6's 0.5 came from 3 surviving runs). So the legs are not the key (and stay at the
+  video's 0.8 Hz). Stiff fin: the falls the same. Riding: always slower, more falls, porpoise 1.7-3.3 deg.
+- No combination of the four brings the full-sheet falls below ~60 %: the crash at full sheet is robust to all of them.
+  Left: the sail's peak recovery (block 8) and the sailor's sideways hold.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
