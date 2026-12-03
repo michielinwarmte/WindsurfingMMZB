@@ -296,3 +296,39 @@ Why it matters: Max, 6 November 2026: "the UI and main menu is very AI-like; we 
 Options: a) The race-broadcast look of a PWA live stream (dark panels, bold numbers, flags, the sponsor strip). b) A beach-club and surf-poster look (warm colours, hand-drawn type, wood and canvas). c) A clean instrument look like a sailing watch or a chartplotter (light panels, one accent colour, thin type). d) Your own references (links or photos).
 Recommendation: a for the race screens and c for the settings is the usual compromise, but one theme everywhere is what you asked for: bring three references each to the next session and the lead mocks up one screen in each (E15.S09 T1).
 Answer:
+
+### Q51 · May a body tracker (MediaPipe, Google's open-source pose model) be installed for the video analysis?
+Why it matters: the joints are read by eye today, slowly and to about ±20 px; a tracker reads every frame of every video: the knees over chop, the body through a gybe, the stance over time (E17.S08 T3). The install was blocked by a permission check on 26 November.
+Options: a) Yes, `pip install --user mediapipe` on this PC. b) No, keep reading by eye.
+Recommendation: a.
+Answer: a, yes (Max, 26 November 2026): "yes of course, you are from now on authorized to install needed plugins or applications, but you cannot delete anything outside of the source folder". Installed the same evening (MediaPipe 1.2.3, `pip install --user`; the pose model beside the videos in `WindsurfingMMZB-videos/_models`, not in git); the tool is `tools/video/pose_track.py` (E17.S08 T3).
+
+### Q52 · May the game's analysis read your Strava or GPS sessions for the speeds?
+Why it matters: the videos give no speeds; your tracks on known gear in known wind would calibrate the game's speeds (the reality check's speed case, E01.S13). Asked on 25 November, not answered.
+Options: a) Yes, these sessions: ... b) No.
+Recommendation: a, for a few sessions with known gear and wind.
+Answer: b, no (Max, 26 November 2026): "this is not a good idea, discussed before already". Not to be asked again; the speeds come from Max's numbers (Q53) and the videos.
+
+### Q53 · How much speed does a board lose in chop like the videos' against flat water?
+Why it matters: the game's sea costs 8 to 10 % on a beam reach (26 November), and the game's sea is not real chop; your number sets the target for the waves' cost (E01.S20 T3, E02.S09 T3).
+Options: a number or a range, per wind.
+Recommendation: a rough range from your own sailing is enough to start.
+Answer (Max, 26 November 2026): "if you fly it in the good rhythm and absorb well in chop you can almost lose no speed, but in big swells and chop it can lower speeds a lot. In Sotavento this is really noticeable: going into the waves (going outside) max speeds are 50-55 on a downwind reach, going inside they are 65+". In km/h (Max confirmed, 26 November: "yes, my mistake"; 65 km/h is 35 kn, the videos' 30-35 kn): going out against the swell about 27-30 kn, coming in with it 35+ kn, so about 15-25 % slower going out; in small chop with good timing almost nothing.
+
+### Q54 · When does the fin lift the nose, and is the board heeled with the windward rail down then?
+Why it matters: in the game the fin pushes the tail up (126 to 132 N) and so the nose down; a vertical force at the tail can only lift the nose if it pulls down (the windward rail down) or the rider hangs back further (Documentation/reports/reality_fixes/PROGRESS.md; the Claude Doc's tab "The sailor's forces").
+Options: with more speed, a bigger fin, a gust; the heel at that moment.
+Recommendation: a short description of when you feel it.
+Answer (Max, 26 November 2026): "mostly pulling towards you with the front foot, and in combination with more side pressure on the fin you can fully lift the nose up 20+ degrees or more". The heel was not named. In the game the front foot's pull is held at 150 N (88.5 N m through the straps' 0.59 m, `sailor_default.tres`) and as a couple between the feet it cannot change the board's trim with the weight standing still (`SailorConfig.front_foot_pull_held_n`); a nose lifted 20 degrees is far outside what the game can do (E01.S08 T10, for Michiel with Q55). 27 November: in the lake's chop the game's sailor did not move back at all (the chop's pitching read as the board's bounce), so the bent fin's push held the tail up; the sailor now lifts a low nose in a bounce below 12.3 m/s (SailorConfig.trim_aft_when_spearing), Documentation/reports/reality_fixes/PROGRESS.md, "The fin lifting the tail".
+
+### Q55 · Michiel: why does the game hold a straight course with 17 degrees of rake where real boards hold 31, and why does the hull porpoise at 3 to 4 degrees of trim?
+Why it matters: both block copying the real technique from the videos (E01.S08 T8 and T9): the board on its tail porpoises and the rig will not rake back like the real ones; rake-first steering for the player waits for it (E07.S12 T8).
+Options: the side load's path (the feet at the back strap against the fin, the mast foot about 0), the fin's and the hull's lateral centres, the strips' damping at higher trim.
+Recommendation: the pitch budget runs in Documentation/reports/reality_fixes/PROGRESS.md reproduce both.
+Answer:
+
+### Q56 · Which fin does a racer use with which board, sail and wind?
+Why it matters: on the 117 l board with the 8.0 sail the game's 38 cm fin is never clearly the best (27 November 2026, push check in gusts and waves: the 46 cm wins at 12 kt, the three sizes tie at 18 kt, the 34 cm wins at 24 kt); a right game makes the fin racers choose the best one in its wind (E01.S03 T6).
+Options: a chart of board width, sail and fin by wind for Max's weight.
+Recommendation: Max's own choices, as an approximation.
+Answer (Max, 27 November 2026, "approximation!", at 90 kg): up to 18 kn a 44 cm fin, a board 80+ cm wide, an 8.0+ sail; 18 to 22 kn 37 to 38 cm, 72 cm wide, 7.5 sail; 20 to 25 kn 36 cm, 72 cm wide, 6.7 to 7.0 sail; 22 to 27 kn 33 to 34 cm, 63 cm wide, 6.7 to 7.0 sail; 25+ kn 32 to 33 cm, 62 cm wide, 5.7 sail.

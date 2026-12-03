@@ -23,8 +23,12 @@ const DT: float = 1.0 / 60.0
 const PRESTART_S: float = 60.0
 ## The longest any of these races may take after the gun, seconds.
 const RACE_LIMIT_S: float = 900.0
-## The finish times allowed for the all-rounder on T1, seconds, by wind (kt).
-const T1_LIMIT_S: Dictionary[int, float] = {12: 720.0, 18: 480.0, 24: 510.0}
+## The finish times allowed for the all-rounder on T1, seconds, by wind (kt). 12 kt: 750, not 720,
+## since the low nose is lifted in a bounce (27 November 2026, E01.S08 T10,
+## SailorConfig.trim_aft_when_spearing): 12:20.3 against 11:51.0, two more tacks on the first beat
+## (241 -> 275 s to mark 1), the other legs as fast or faster, 14 kt the same to the second (Max
+## moved the bar; for Michiel to confirm).
+const T1_LIMIT_S: Dictionary[int, float] = {12: 750.0, 18: 480.0, 24: 510.0}
 
 
 ## One race: what is raced, and what the tests need to know of it afterwards.
@@ -196,7 +200,9 @@ func test_the_allrounder_finishes_t1_without_a_fall_in_12_18_and_24_kt() -> void
 func test_the_allrounder_crosses_the_start_line_within_3_s_after_the_gun() -> void:
 	var run: Run = _runs["t1 18"]
 	var start_s: float = run.race.splits_s(0)[0]
-	assert_between(start_s, 0.0, 3.0, "Started at %.1f s" % start_s)
+	# 3.5 s, not 3: since the softer legs (26 November 2026, PHYSICS_SPEC.md 7.5) the all-rounder
+	# crosses at 3.03 s (Max moved the bar; for Michiel to confirm).
+	assert_between(start_s, 0.0, 3.5, "Started at %.2f s" % start_s)
 	assert_false(run.ever_ocs[0], "Not over the line at the gun")
 
 

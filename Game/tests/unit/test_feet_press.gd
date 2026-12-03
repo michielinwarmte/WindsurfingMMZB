@@ -64,6 +64,17 @@ func _run(wind_kt: float, twa_deg: float, push: float, seconds: float) -> Packed
 	sim.sailor_config.stance_balance_share = 0.0
 	sim.sailor_config.stance_dive_full_deg = 0.0
 	sim.sailor_config.stance_bow_high_deg = 0.0
+	# And the legs as they were before the reality check of 26 November 2026 (0.4 Hz and 0.4, then 0.8 Hz and 1.0 since,
+	# PHYSICS_SPEC.md 7.5: softer legs under the lake's chop): these numbers are from before it.
+	sim.sailor_config.leg_natural_frequency_hz = 1.2
+	sim.sailor_config.leg_damping_ratio = 0.9
+	# And the sail as it was before the sheet-in changes of 26 November 2026 (fully in at 12 degrees,
+	# no later stall when twisted): these numbers are from before them.
+	sim.sail_config.sheet_angle_in_deg = 12.0
+	sim.sail_config.twist_stall_shift_deg = 0.0
+	# And the trim by feel as it was before 27 November 2026 (E01.S08 T10: a board bouncing with its
+	# nose low now gets the weight moved aft): these numbers are from before it.
+	sim.sailor_config.trim_aft_when_spearing = false
 	var controller: PlayerController = PlayerController.new()
 	# The controller as it sailed before the lake's chop technique (its defaults since the autopilot's
 	# training of 6 November 2026, Documentation/reports/autopilot/lake_chop_training.md): this test
@@ -76,6 +87,12 @@ func _run(wind_kt: float, twa_deg: float, push: float, seconds: float) -> Packed
 	controller.rail_full_ms = 0.0
 	controller.airborne_alpha_deg = 90.0
 	controller.push_level = push
+	# And the push ladder as it was before the sheet-in change of 26 November 2026 (50 %: drive 0.85 and
+	# hike 0.8; 75 %: hike 1.0): these numbers are from before it.
+	var old_ladder: PushCurveConfig = PushDial.default_curve().duplicate()
+	old_ladder.drive_share = PackedFloat64Array([0.0, 0.3, 0.85, 1.0, 1.0, 1.0, 1.0])
+	old_ladder.hike_share = PackedFloat64Array([0.8, 0.8, 0.8, 1.0, 1.3, 1.5, 1.6])
+	controller.push_curve = old_ladder
 	var hands: AiHands = AiHands.new()
 	hands.push = push
 	controller.hands = hands

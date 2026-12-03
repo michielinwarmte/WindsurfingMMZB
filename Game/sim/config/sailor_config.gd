@@ -153,6 +153,26 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## a second. 1.7 deg/s is a bounce of 0.15 deg SD at 1.8 Hz, half the steadiness the team set
 ## for a planing board (pitch SD 0.3 deg, U1 Stop 1).
 @export var bounce_tolerance_dps: float = 1.7
+## A board bouncing with its nose low gets the weight moved aft (E01.S08 T10, 27 November 2026).
+## The bounce eases the rider forward only where forward helps: a board porpoising at or above
+## the trim aimed for. Riding below it, the further below, the less the bounce holds the rider
+## back, and a band (trim_press_band_deg) or more below it the weight keeps going aft at the
+## trimming rate: the nose is low, and a low nose is lifted with the weight back and the front
+## foot's pull (Max, Q54), bumps or not. Only at the slow speeds' trim: the rule fades out with
+## the trim aim, from running_trim_fast_speed_ms to running_trim_fastest_speed_ms, and from there
+## the bounce holds the rider as before. Why: in chop the waves alone pitch the board 1.3 to 2 deg
+## SD, far over bounce_tolerance_dps, so a rider who froze at every bounce never moved back on the
+## lake's chop, and the bent fin's push at the tail (100 to 135 N) left the tail up and the nose in
+## the water (Max's play-test, 26 November 2026: "it is lifted at the fin and nose is in the
+## water"). Measured on the lake's chop (12:00, 14:30, 17:00): the pitch 0.17/0.70/0.18 ->
+## 1.58/1.57/0.84 deg, the wet front 1.50/1.52/1.53 -> 1.18/1.31/1.35 m from the tail, 3 to 6 %
+## faster, no falls, the bounce no larger; the bent fin then costs the trim 0.09/0.20/0.49 deg
+## against a stiff fin instead of 0.81/0.80/0.40. Without the speed fade, the open sea's broad
+## reaches at 24 and 30 kt fell up to 8 times in 300 s (none before): the nose lifted at 16 to 17
+## m/s launched the board off the waves. Documentation/reports/reality_fixes/PROGRESS.md, "The fin
+## lifting the tail". For Michiel to confirm. false: PH16 step 17's rule exactly (a band or more
+## below the aim the bounce stops the creep aft and the press holds).
+@export var trim_aft_when_spearing: bool = true
 ## Off the plane (or stepping round the mast), or with the nose riding above the trim aimed for,
 ## the rider steps off the tail at once, not at the slow trimming rate: metres a second (0.3:
 ## the weight comes off the tail in about a second).
@@ -182,9 +202,24 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## absorbs actively, softer and far more damped. With 2 Hz legs the body bounced against a
 ## porpoising hull at 1 Hz (near resonance, the body moved more than the stern) and the
 ## foot force pumped the board right out of the water in the gybes; at 1.2 Hz and 0.9 the
-## body rides over it (Session 37's matrix: no falls in the beam gybes at 12 to 24 kt).
-@export var leg_natural_frequency_hz: float = 1.2
-@export var leg_damping_ratio: float = 0.9
+## body rode over it (Session 37's matrix: no falls in the beam gybes at 12 to 24 kt).
+## The reality check (25 November 2026, Documentation/reports/reality_fixes/PROGRESS.md)
+## found 1.2 Hz still too close: the lake's chop comes at 0.8 to 1.25 Hz, the body moved
+## 1.1 to 1.3 times the board and the board pitched 1.2 to 3.2 degrees. 0.4 Hz with 0.4
+## (26 November) was tuned to a 5 cm of knee work that turned out to be the board's
+## pitching nose; the body tracker (tools/video/pose_track.py, every frame of video 07)
+## measured the real legs: they work 1.6 to 3.0 cm, and the body moves 0.71 of the board at
+## the feet, in step with it (correlation 0.58). At 0.4 Hz and 0.4 the knees worked 4.5 to
+## 5.6 cm and the body bobbed against the board (correlation -0.3 to -0.6); of the ten
+## settings swept, 0.8 Hz at full damping fits best: knees 2.3 to 3.3 cm, the body 0.90 to
+## 1.13 of the board, correlation 0.58 to 0.81, the lake pitch 1.1 to 2.7 degrees, all 54
+## manoeuvres at 12, 18 and 24 kt (flat and waves) without a fall on the default gear, and
+## on race gear at 24 and 30 kt 2 gybes of 6 fall (1 at 1.2 Hz, 4 at 0.4 Hz): the spring
+## carries the posture's own height step at the gybe's entry. Left for the gybe's work
+## (PHYSICS_SPEC.md 7.5, backlog E01.S09 T5; Documentation/reports/reality_fixes/PROGRESS.md,
+## "The body tracker").
+@export var leg_natural_frequency_hz: float = 0.8
+@export var leg_damping_ratio: float = 1.0
 ## How far the knees can flex either way from the normal stance before the legs reach a stop.
 @export var leg_travel_m: float = 0.25
 ## Across the deck the body goes where the posture puts it and rides the hull: loaded legs

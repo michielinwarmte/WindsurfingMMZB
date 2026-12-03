@@ -206,6 +206,11 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 	if luff_from_sail and sail != null and sail != _luff_sail:
 		_luff_sail = sail
 		alpha_luff_deg = sail.config.alpha_luff_deg
+	# The sheet's range is the sail's own (SailConfig), so the boom angle asked for and the one
+	# the sail model makes of the sheet agree (the default sail's stop fully in: 10 degrees; 8 rolled the board over in the overpowered catapult test, test_windsurfer_sim).
+	if sail != null:
+		sheet_angle_in_deg = sail.config.sheet_angle_in_deg
+		sheet_angle_out_deg = sail.config.sheet_angle_out_deg
 	feel_the_sea(telemetry, dt)
 	# The pilot's own course hold adds the rail for the sea to the controls it steers (the
 	# player's controller adds it itself, after the slider: PlayerController._move_the_slider).
