@@ -106,7 +106,7 @@ extends Resource
 ## those loads. A straight stiff fin in steady flow carries exactly what the whole-fin model carries.
 ## Off: the whole-fin model (one slip at the centre of pressure, the load spread in a fixed elliptic
 ## shape, the bend never changing the flow), exactly as before.
-@export var strip_loads: bool = false
+@export var strip_loads: bool = true
 ## The blade's rake: how far its quarter-chord line leans back from straight down (deg). The pieces
 ## sit further aft with depth (the centre of pressure's fore-aft place kept at cop_span_fraction), and a
 ## raked blade that bends turns its sections to a smaller angle to the flow, most at the tip (wash-out:
