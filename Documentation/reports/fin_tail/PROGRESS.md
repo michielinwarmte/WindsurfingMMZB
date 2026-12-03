@@ -43,8 +43,7 @@ pool block, so the PC works on while the chat waits.
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
       reading, the pitch budget (`Game/dev/pitch_terms.gd`); MARK = LB (bit 9 of pad_buttons) when the tail lifts
-- [ ] When Max has recorded: read each file (the LB marks, the pitch drops, the sheet asked vs applied, which pitch term
-      grows); replay his inputs in the probe if needed
+- [x] 22:15 Max's 4 recordings read (`python -I tools/fin_tail/recording.py <files>`): state block 22:15
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
@@ -174,6 +173,24 @@ pool block, so the PC works on while the chat waits.
   `twist_stall_shift_deg` 11, not yet approved). So the last bit of sheet adds much force: in the 18 kt trace the side
   force went 591 -> 807 N for sheet 0.93 -> 0.98. The gamepad build (the old sail, stall at 18 deg) crashed 5-10
   points less (block 1).
+
+### 22:15 Max's recordings (`source/WindsurfingMMZB-play-3dec2026-record/recording-20261203-*.csv`)
+- Max (22:10): "somethimes im a bit late with triggering the mark button and sometimes it false"; "i see now that the
+  purposing is likely caused by the fin lifting the tail up" (his reading; checked against the data below, not logged as
+  a decision).
+- Planing 32/36/15/25 s; falls 1/0/1/1 (fell off); **the bounce while planing: pitch swing RMS 1.9 / 3.8 / 3.9 / 2.7 deg at
+  1.5 / 0.9 / 0.9 / 1.1 Hz, mean pitch 2.0 / 3.8 / 4.7 / 3.9 deg**. **LT (pad_body) was 1.00 at every mark**: the weight
+  fully back keeps the nose at 3-5 deg, the tail-riding state the hull cannot hold (block 5): the porpoise is what he sees.
+- **At the marks** (clearest c2 24.8-25.9 s): RT 0.57 -> 1.00, sheet 0.57 -> 0.96, speed 9 -> 14.5 m/s, then the board
+  **heels to leeward -6 to -25 deg**, the fin's up-push 20-50 -> 160-400 N, pitch +5 -> -3 deg, the wet front 0.9 -> 2.3 m
+  (to the nose), pb_m_fin -17 -> -405 N m.
+- **What feeds the bounce** (power into the pitch oscillation, W): the feet's force on the deck +14 / +40 / +50 / +45
+  (the legs' spring, 0.8 Hz since 26 Nov, ringing with the board's ~1 Hz pitch), the sail +4 / +27 / +15 / +12, the
+  fin +0.6 / +1.7 / -0.1 / +1.7, the feet's moment -3 / -1 / -18 / -8 (damps), the air -0.5 to -3.4 (damps). The fin's
+  push against the nose-down rate: correlation +0.14 / +0.17 / +0.46 / +0.42 (it pushes up most while the tail rises).
+- So Max is partly right: the fin feeds the bounce and, heeled by the roll at full sheet (lift x sin(heel): ~150 N at
+  15 deg alone), it flicks the tail up at his marks; the biggest pump in his play is the legs, then the sail.
+- Note: the recorder writes per rendered frame (dt 0.013-0.016 s), with the sim time in time_s.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
