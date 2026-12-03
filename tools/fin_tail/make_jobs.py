@@ -160,7 +160,43 @@ def block8():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8}
+## Max's own chart of fin, board and sail by wind (Q56, 27 Nov 2026, 90 kg), as the game's nearest gear: the sail he
+## sails fully powered at that wind, so a real sailor holds it at full sheet. (wind kt, board, sail, fin)
+MAX_CHART = [
+    (18, "pj_new_sealand_slalom_125", "nielstrots_slalom_8_2", "m_fins_slalom_44"),
+    (20, "pj_new_sealand_slalom_117", "nielstrots_slalom_7_4", "m_fins_slalom_38"),
+    (23, "pj_new_sealand_slalom_117", "gg_sails_slalom_6_7", "m_fins_slalom_36"),
+    (25, "pj_new_sealand_slalom_97", "gg_sails_slalom_6_7", "m_fins_slalom_34"),
+    (28, "pj_new_sealand_slalom_97", "gg_sails_slalom_5_7", "m_fins_slalom_32"),
+]
+
+
+def block9():
+    """Block 9: Max's chart as the real-world test of the sail's force at full sheet. On his chart's gear at its wind a
+    real sailor holds the sail fully sheeted, so the full-sheet sweep should not crash. The game now, and the sail's
+    peak recovery off / half / off without the stall shift / off with the strip fin. Frozen tail_a41fdf7."""
+    arms = {
+        "chart": [],
+        "charttps100": ["--sail.twist_peak_share=1.0"],
+        "charttps75": ["--sail.twist_peak_share=0.75"],
+        "charttps100s0": ["--sail.twist_peak_share=1.0", "--sail.twist_stall_shift_deg=0"],
+        "charttps100strip": ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        for wind, board, sail, fin in MAX_CHART:
+            gear = ["--gear_board=" + board, "--gear_sail=" + sail, "--gear_fin=" + fin]
+            for twa in (90, 110, 130):
+                for water, water_sets in WATER.items():
+                    for i, water_args in enumerate(water_sets):
+                        label = "%s_autopilot-auto_chart%d_%s%d_w%d_t%d" % (name, wind, water, i, wind, twa)
+                        args = ["--mode=autopilot", "--body=auto", "--wind=%d" % wind, "--twa=%d" % twa, "--tag=" + name] + gear + water_args + COMMON + extra
+                        args.append("--out=@OUT@/%s.csv" % label)
+                        lines.append(label + " " + " ".join(args))
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

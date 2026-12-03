@@ -37,11 +37,12 @@ pool block, so the PC works on while the chat waits.
 - [x] 21:25-21:45 Block 5 (`b5_ride`, 540 jobs): riding on the tail porpoises in every arm; state block 21:55
 - [x] 21:46-21:49 Block 6 (`b6_porpoise`, 36 pitch-budget runs): state block 21:55b
 - [x] 21:53-22:27 Block 7 (`b7_cross`, 1 728 jobs): state block 22:30
-- [ ] 22:25 Block 8 queued after block 7 (`b8_sail`, 432 jobs): the sail's peak recovery `twist_peak_share` 1.0 / 0.75 (now
-      0.45, ONE tunnel point at 39 Pa), 1.0 + no stall shift, 1.0 + strip fin; paired table at the end. Next: if the full-sheet
-      crash and the tail lift shrink with no recovery, look for real high-wind sail data (max lift vs wind, twisted sails)
-      before choosing; Max went to bed 22:25 ("i expect the fix tomorrow morning"; "not immediately empty the 5 hour window":
-      pace the windows, the CPU does the heavy work)
+- [x] 22:27-22:36 Block 8 (`b8_sail`): state block 22:40. Max went to bed 22:25 ("i expect the fix tomorrow morning";
+      "not immediately empty the 5 hour window": pace the windows, the CPU does the heavy work)
+- [ ] 22:42 Block 9 running (`b9_chart`, 300 jobs): Max's chart (Q56) as the real-world test: his gear at its wind (18 kt
+      125/8.2/44, 20 117/7.4/38, 23 117/6.7/36, 25 97/6.7/34, 28 97/5.7/32), the full-sheet sweep should not crash (he sails
+      them fully powered); the game now vs peak recovery off / half / off + no stall shift / off + strip fin. Next: the
+      variant that makes his chart holdable at full sheet without a speed loss is the sourced candidate
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
@@ -219,6 +220,16 @@ pool block, so the PC works on while the chat waits.
   video's 0.8 Hz). Stiff fin: the falls the same. Riding: always slower, more falls, porpoise 1.7-3.3 deg.
 - No combination of the four brings the full-sheet falls below ~60 %: the crash at full sheet is robust to all of them.
   Left: the sail's peak recovery (block 8) and the sailor's sideways hold.
+
+### 22:40 Block 8 read (the sail's peak recovery) and the tunnel paper
+- No peak recovery (`twist_peak_share` 1.0): full-sheet falls flat 67 -> 41 %, sea 69 -> 43 %, speed 0 to -0.6 m/s, the nose
+  +1-2 deg at the own sheet; + no stall shift: sea 25 %, -1.0 to -1.2 m/s; + strip fin: flat 30 %, sea 28 %, -0.5 m/s;
+  half (0.75): 56-58 %. **The sail's behaviour near full sheet in strong wind is the biggest single driver of the
+  full-sheet crash found tonight**, and taking it out also lifts the nose.
+- The paper (Documentation/Science/2501.13254v1.pdf, §4, Fig. 8): "A higher wind speed leads to a higher twist of the sail,
+  a smaller local AOA and thus a smaller CL"; "The sail twist also induces a stall delay, from around 17 deg for the
+  twist-free rigid sail model, to 20 deg for our case". The peak recovery (0.88 vs 0.75) is this paper's 4 -> 8 m/s data;
+  beyond 39 Pa nothing is measured. So the paper cannot choose the strong-wind behaviour: Max's chart can (block 9).
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
