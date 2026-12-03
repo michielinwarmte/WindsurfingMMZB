@@ -42,9 +42,11 @@ pool block, so the PC works on while the chat waits.
 - [x] 22:36-22:45 Block 9 (`b9_chart`, Max's chart as the real-world test): state block 22:50
 - [x] 22:55 Built `SailConfig.twist_peak_hold_from_pa` (off by default; 39 = the tunnel's top): the peak's recovery held at its
       measured size beyond the tunnel; `test_sail_peak_hold.gd` 5, all 60 sail tests pass; committed 4b3151f; frozen tail_4b3151f
-- [ ] 22:57 Block 10 running (`b10_hold`, 336 jobs): hold 39 alone and + strip fin, on Max's chart and the base cases; paired at
-      the end. Next: if it holds his chart at full sheet without a speed loss and no regressions: the candidate; then the
-      spec text, validation, the report, the play folder (A/B launchers + the 4 record launchers)
+- [x] 22:57-23:07 Block 10 (`b10_hold`): the held recovery is not enough (state block 23:10)
+- [ ] 23:12 Candidate B on branch `physics/tail-lift-3dec-candidate`: every sail `twist_peak_share` 1.0 (no recovery: the
+      outhaul-on data's own behaviour; the recovery was the eased sail's) + `FinConfig.strip_loads` on (rake 0: geometry only);
+      `tools/test_parallel.sh all` for Michiel's list; release -> `source/WindsurfingMMZB-play-4dec2026-tail-B` with the same
+      4 record launchers (A = `...-3dec2026-record`)
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
@@ -241,6 +243,19 @@ pool block, so the PC works on while the chat waits.
 - Sourced form (the stall shift's own design, `twist_stall_shift_from_pa`): the curve as measured up to the tunnel's 39 Pa,
   the recovery's size held beyond (not grown as a share): at 180 Pa the peak's share 0.41 + 0.13 = 0.54 (now 0.73, none
   0.41). Built as `twist_peak_hold_from_pa` (block 10).
+
+### 23:10 Block 10 read, and the candidate at the same sheet
+- The held recovery (`twist_peak_hold_from_pa` 39): Max's chart falls flat 80 -> 73 % (+ strip 67 %), sea 60 -> 42 %; base
+  67 -> 59 %, 69 -> 56 %. Not enough: his chart needs the peak depowered as much as the linear part (no recovery: 13 %).
+- The source for no recovery: the recovery was read off the EASED sail's 20 deg points; the model's curve is the
+  outhaul-on sail's (the flat race trim), whose own data "fall by about the same share at every angle below the stall"
+  and have no points past 16.5 deg (sail_config.gd). For a race-trimmed sail the tunnel shows no recovery; Max's chart
+  agrees.
+- At the same sheet the candidate (tps 1.0, + strip fin) is slower (-1.6 to -3.7 m/s flat at 0.85-0.95) and wetter
+  (+0.12 to +0.29 m): the sail pulls less. Sheeting in still drops the nose a little (18 kt 90: +1.3 -> +0.7 deg, no
+  catapult); race gear 5.7 at 24-30 kt still swings wildly at full sheet, now often nose up (+8 to +34 deg). So B removes
+  the over-powered catapult his chart says is wrong, sourced, but not the whole tail lift: the pitch balance (the drive
+  couple over a small water load, the long-wet friction loop) stays.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
