@@ -32,8 +32,7 @@ pool block, so the PC works on while the chat waits.
 - [x] 20:12 The load-driven fin built: `FinConfig.strip_loads` (off by default), `strip_rake_deg`, `strip_bend_twist_share`;
       `test_fin_strips.gd` 8 tests, all 39 fin tests pass; committed 1b7c155. First look in the state block
 - [x] 20:31-20:50 Block 2 (`b2_strip`, 1 080 jobs): the new fin's settings; read in the state block 20:55
-- [ ] 20:52 Block 3 running (`b3_roll`, 540 jobs): the feet's roll limit 200/300/500 with the old fin, 300 with
-      strip 15x100 and 20x50
+- [x] 20:52-21:13 Block 3 (`b3_roll`, 540 jobs): read in the state block 21:20
 - [ ] Block 4 queued to start when block 3 ends (`b4_budget`, 648 jobs, the background command waits for block 3's
       POOL_DONE): the hull's push at Savitsky's centre, suction 1, front foot 300 N, air x2, CE 0.35, mixA; the paired
       table (`tools/fin_tail/paired.py`) of blocks 3 and 4 against the old game prints at the end
@@ -111,6 +110,17 @@ pool block, so the PC works on while the chat waits.
   ~90, so the hull's push centre (PH28: the game's push sits 0.1-0.25 m forward of Savitsky's centre, a switch
   waiting for Michiel), the sailor's weight further aft (the 26 Nov body analysis), the air, the sail's centre are
   measured in block 4.
+
+### 21:20 Block 3 read (paired against the old game)
+- **Stronger feet do not fix the crash**: falls in the sweep flat 67 % -> 56-63 %, sea 69 % -> 48-59 %, and the board is
+  slower (-0.3 to -2.9 m/s) on more wet length (+0.07 to +0.26 m). The feet's roll limit is not the answer by itself.
+- Best so far: the new fin (rake 20, half wash-out) with feet 300: sea falls 69 -> 38 %, the highest sheet 0.82 ->
+  0.91, -0.8 m/s; flat the new fin alone is better (41 %).
+- **A numerical blow-up (for Michiel)**: 4 runs went NaN, all race gear in waves at 24-30 kt, two of them the old game
+  unchanged (block 1 base fixed): the first error is in `SimRigidBody.integrate` (sim_rigid_body.gd:317, "the axis
+  Vector3 (0, 0, 0) must be normalized"): the angular velocity went infinite, so its axis is 0/inf. Something before
+  it made a huge torque (likely the nose buried in a wave). Not caused by the new fin. The probe now stops a case at
+  the blow-up (`_blown_up`, marked nan) instead of crawling to the 600 s timeout.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;

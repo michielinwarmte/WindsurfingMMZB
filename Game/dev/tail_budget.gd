@@ -45,6 +45,8 @@ var _sums: Dictionary[String, float] = {}
 var _count: int = 0
 var _fell: bool = false
 var _fall_kind: String = ""
+## Set once the state has blown up (_blown_up); never reset: the case stops.
+var _blew_up: bool = false
 var _nan: bool = false
 
 
@@ -98,6 +100,8 @@ func _initialize() -> void:
 		scenario.update(sim, DT)
 		sim.step(DT, scenario.controls)
 		_trace(sim, scenario.controls, i)
+		if _blown_up(sim):
+			break
 		if i >= steps - int(measure_s / DT):
 			_sample(sim, scenario.controls)
 			settled_count += 1
@@ -124,6 +128,8 @@ func _initialize() -> void:
 	var sheet_now: float = settled.sheet
 	var sheet_rate: float = _options.get("sheet_rate", "0.05").to_float()
 	for level: float in levels:
+		if _blew_up:
+			break
 		_reset_sums()
 		var level_steps: int = int(hold_s / DT)
 		for i: int in level_steps:
@@ -135,9 +141,13 @@ func _initialize() -> void:
 				scenario.controls.feet_pitch_press = 1.0
 			sim.step(DT, scenario.controls)
 			_trace(sim, scenario.controls, step_index)
+			if _blown_up(sim):
+				break
 			if i >= level_steps - int(measure_s / DT):
 				_sample(sim, scenario.controls)
 		rows.append(case_text + ",%.2f," % level + _row_text())
+		if _blew_up:
+			break
 
 	_write(header, rows)
 	if _trace_file != null:
@@ -147,6 +157,18 @@ func _initialize() -> void:
 		print(row)
 	print("TAIL_BUDGET_OK")
 	quit(0)
+
+
+## True once the board's state is no longer finite (a numerical blow-up: an infinite spin, seen on race gear in
+## waves at 24-30 kt with the old fin too, sim_rigid_body.gd integrate). The case stops there, marked nan,
+## instead of crawling on with a warning every step until the pool's timeout (3 Dec night, blocks 1 and 3).
+func _blown_up(sim: WindsurferSim) -> bool:
+	var spin: float = sim.body.angular_velocity.length()
+	var blown: bool = is_nan(spin) or is_inf(spin) or is_nan(sim.body.position.y) or is_inf(sim.body.position.y)
+	if blown:
+		_nan = true
+		_blew_up = true
+	return blown
 
 
 ## The fixed mode's sailor: the feet's trim press held where it is and the stance held (SailorConfig's rates
