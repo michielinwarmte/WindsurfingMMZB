@@ -215,6 +215,10 @@ then the AI races.
   finishes and the report follows.
 - Honest limit: a heartbeat across a real usage limit is untested; the queued work finishes regardless, and
   the report says where it stopped.
+- **Max, 3 Dec 22:20: "the physics still needs to be like real physics!"** A change goes in only with a real-world source
+  (a measurement, a paper, a test against measured data). A setting that only calms the symptom (stiffer legs than the
+  video measured, a wash-out the sources do not support) is a diagnosis, never the fix. The morning's play folder holds
+  only sourced changes, or none.
 - Max's standing rules: ~80 % CPU (never touch sc-tuner); measure, don't guess; tuning chosen from data, never
   asked of Max; change approach when the data says so; nothing deleted; play folders in `source`; English only;
   `^ERROR` counted with `SCRIPT ERROR`; no agents tonight (Max: "none").

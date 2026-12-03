@@ -192,6 +192,13 @@ pool block, so the PC works on while the chat waits.
   15 deg alone), it flicks the tail up at his marks; the biggest pump in his play is the legs, then the sail.
 - Note: the recorder writes per rendered frame (dt 0.013-0.016 s), with the sim time in time_s.
 
+### 22:20 Max: "the physics still needs to be like real physics!"
+- Rule for the rest of the night (plan section 7): only sourced changes; the legs stay at the video's 0.8 Hz; the strip
+  fin's geometry (cos tilt, the up/down flow) is physics, its strong wash-out is dropped; the sail's stall shift with
+  twist (26 Nov, the tunnel's 8 m/s extrapolated) needs a source check; **the hull's porpoise at 3-5 deg is first tested
+  against Savitsky's measured porpoising limit** (a lightly loaded board may truly sit near it; then a real board's
+  steadiness comes from the rider's control: feet and mast-foot pressure).
+
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
   the research tests both until he answers)
