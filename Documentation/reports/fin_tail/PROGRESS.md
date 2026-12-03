@@ -76,9 +76,10 @@ pool block, so the PC works on while the chat waits.
       better in strong wind (gamepad 30 kt: A falls in every beam/broad case, B 28.6 / 35.5 kt; falls 62 -> 8)
 - [x] 00:55 Candidate C's switch `SailConfig.twist_peak_fade_to_pa` (272b167): the give-back as measured up to 39 Pa (the eased
       sail, light-wind trim), faded to none by 100 Pa (fitted to Max's chart's lightest row); 4 tests, 64 sail tests pass
-- [ ] 00:57 Block 15 running (`b15_C`, 268 jobs on the working tree's Game: chart, base, polar) + the gamepad bench C at 12-30 kt
-      (`.sim_output/pad/tail_padC`). Next: if C holds the chart like B and keeps A's light-wind planing, C replaces B on the
-      candidate branch and in the B play folder (rebuild), REPORT.md updated, push
+- [x] 00:57-01:20 Block 15 (candidate C): chart falls 27 / 27 % (B 13 / 33), base 33 / 32 %, faster than B; light wind still
+      costs (12 kt beam 9.6 m/s vs A 11.4, B 8.2; gamepad 12 kt 4.8 kt): planing makes the apparent wind strong, so a fade
+      by pressure cannot separate light from strong wind; what differs is the rig's TRIM (eased: give-back; flat: none):
+      the clean fix is the trim as a setup (Max and Michiel to decide). The play folder stays B. In REPORT.md
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
