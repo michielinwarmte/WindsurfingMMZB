@@ -61,7 +61,44 @@ def block2():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2}
+def block3():
+    """Block 3: the roll at full sheet. The feet's largest roll moment (feet_moment_max_nm, 120 N m, an
+    estimate) raised to 200/300/500 with the old fin, and 300 with two settings of the load-driven fin
+    (rake 15 full wash-out, rake 20 half), on block 2's cases (frozen tail_1b7c155)."""
+    arms = {
+        "feet200": ["--sailor.feet_moment_max_nm=200"],
+        "feet300": ["--sailor.feet_moment_max_nm=300"],
+        "feet500": ["--sailor.feet_moment_max_nm=500"],
+        "s15x100f300": ["--sailor.feet_moment_max_nm=300", "--fin.strip_loads=1", "--fin.strip_rake_deg=15", "--fin.strip_bend_twist_share=1.0"],
+        "s20x50f300": ["--sailor.feet_moment_max_nm=300", "--fin.strip_loads=1", "--fin.strip_rake_deg=20", "--fin.strip_bend_twist_share=0.5"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+    return lines
+
+
+def block4():
+    """Block 4: the pitch budget's other pieces, one at a time with the old fin, then mixed: the hull's push at
+    Savitsky's measured centre (PH28 switch, waiting for Michiel), the strips allowed to pull (A-05), the front
+    foot's pull at 300 N (Q54: the front foot lifts the nose; the source's range tops at 250), the air under the
+    bottom doubled (a what-if), the sail's centre of effort lower (a what-if), and the mix with the new fin and
+    the stronger feet (frozen tail_1b7c155)."""
+    arms = {
+        "savitsky": ["--board.push_at_savitsky_centre=1"],
+        "suction1": ["--board.strip_suction_heads=1"],
+        "ffoot300": ["--sailor.front_foot_pull_held_n=300"],
+        "air2": ["--board.air_lift_slope_factor=2"],
+        "ce35": ["--sail.ce_height_fraction=0.35"],
+        "mixA": ["--board.push_at_savitsky_centre=1", "--sailor.feet_moment_max_nm=300", "--fin.strip_loads=1", "--fin.strip_rake_deg=20", "--fin.strip_bend_twist_share=0.5"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

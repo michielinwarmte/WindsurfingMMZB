@@ -31,11 +31,12 @@ pool block, so the PC works on while the chat waits.
       done (1 186 cases): see the state block 20:35
 - [x] 20:12 The load-driven fin built: `FinConfig.strip_loads` (off by default), `strip_rake_deg`, `strip_bend_twist_share`;
       `test_fin_strips.gd` 8 tests, all 39 fin tests pass; committed 1b7c155. First look in the state block
-- [ ] 20:31 Block 2 running (`b2_strip`, 1 080 jobs on frozen `tail_1b7c155`, ~28 min): the new fin, no rake and rake
-      10/15/20 x wash-out share 0.25/0.5/1, autopilot, winds 18/24/30, TWA 90/110/130, 3 gears, flat + 3 sea starts;
-      the summary prints against block 1. Next: pick the fin setting (least tail lift, speed kept)
-- [ ] Block 3: the roll at full sheet: `--sailor.feet_moment_max_nm` 120 (now) / 200 / 300 x the old fin and the best
-      strip setting; the source of 120 N m is an estimate (sailor_config.gd: 75 N m from the toes at full weight)
+- [x] 20:31-20:50 Block 2 (`b2_strip`, 1 080 jobs): the new fin's settings; read in the state block 20:55
+- [ ] 20:52 Block 3 running (`b3_roll`, 540 jobs): the feet's roll limit 200/300/500 with the old fin, 300 with
+      strip 15x100 and 20x50
+- [ ] Block 4 queued to start when block 3 ends (`b4_budget`, 648 jobs, the background command waits for block 3's
+      POOL_DONE): the hull's push at Savitsky's centre, suction 1, front foot 300 N, air x2, CE 0.35, mixA; the paired
+      table (`tools/fin_tail/paired.py`) of blocks 3 and 4 against the old game prints at the end
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
@@ -96,6 +97,20 @@ pool block, so the PC works on while the chat waits.
   (the body tips); at 1.00 the heel runs -1.9 -> -6.6 -> -26 deg in 2 s: catapult. Two things grow with the sheet:
   the fin's push (pitch) and the fin's roll moment on the hull that the feet cannot hold (roll). The catapult check
   fires on the leeward heel (`_check_balance`).
+
+### 20:55 Block 2 read, paired case by case against the old fin (`python -I tools/fin_tail/paired.py`)
+- At the autopilot's own sheet the new fin's settings cut the fin's up-push by 30-100 N and its nose-down moment by
+  15-75 N m, but **the board barely moves**: the push 2-9 cm aft, the wet length at most 5 cm shorter. The fin is
+  about a tenth of the nose-down budget; the sail is the big term (-470 to -780 N m) against the sailor's weight.
+- Falls in the sheet-in sweep, flat: 67 % old -> 41-63 % (best rake 20 x half wash-out 41 %); sea 69 % -> 53-63 %. The
+  highest sheet reached without a fall 0.76 -> 0.85-0.92 (flat).
+- Speed at the own sheet: full wash-out costs 1.2-1.7 m/s flat (0.3-0.7 sea); a quarter or half costs 0-0.5 (half
+  at rake 15-20: 0.9-1.3 flat). Rake 20 x half is the best trade so far.
+- The budget arithmetic: moving the push aft by dx needs dx times the water's load (about 700 N) of extra nose-up;
+  0.95 m -> 0.6 m wet (push about 0.80 -> 0.45 m) needs some 250 N m. No single piece gives that: the fin up to
+  ~90, so the hull's push centre (PH28: the game's push sits 0.1-0.25 m forward of Savitsky's centre, a switch
+  waiting for Michiel), the sailor's weight further aft (the 26 Nov body analysis), the air, the sail's centre are
+  measured in block 4.
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
