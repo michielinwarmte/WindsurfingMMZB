@@ -39,6 +39,12 @@ pool block, so the PC works on while the chat waits.
 - [ ] 21:53 Block 7 running (`b7_cross`, 1 728 jobs, ~45 min, frozen `tail_a41fdf7`): sail stall shift 11/0 x legs
       0.8/1.2 Hz x fin bending/stiff x trim normal/riding; paired table at the end. Next: read it; then the report
       draft (REPORT.md) and the morning's play folder; before the 00:09 reset queue a long block
+- [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
+      physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
+      4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
+      reading, the pitch budget (`Game/dev/pitch_terms.gd`); MARK = LB (bit 9 of pad_buttons) when the tail lifts
+- [ ] When Max has recorded: read each file (the LB marks, the pitch drops, the sheet asked vs applied, which pitch term
+      grows); replay his inputs in the probe if needed
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
