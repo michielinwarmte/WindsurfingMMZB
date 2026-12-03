@@ -70,6 +70,23 @@ control (the next phase).
 | Speed at the autopilot's own sheet, chart / base | | +0.4 / -1.0 m/s | block 11 |
 | Nose angle at the own sheet | | +0.9 deg | block 11 |
 
+**Through the gamepad controller itself** (`run_pad.gd`'s trim job: RT and LT held at 0.6-1.0 and 0-1 through the real
+controller, the game's open water with waves and gust patches, 18 and 24 kt, beam and broad reach; 48 cases each):
+
+| | A | B |
+|---|---|---|
+| Falls | 6 (all at 24 kt with RT 0.9-1.0) | **1** |
+| 24 kt beam reach, RT fully in | catapult / tipped over / fell off in every LT setting | **no fall, 23-24 kt** |
+| Broad reach (120 deg), RT 0.9-1.0 | still 25 kt | **2.7-3.9 kt: the sail stalls** |
+| Mean end speed | 20.2 kt | 17.7 kt |
+
+The broad-reach line is the sail behaving as a real one: at that angle a boom pulled fully in meets the wind 40-60 deg
+past its best angle; the sail stalls, the board slows, the apparent wind moves aft and the stall deepens, off the plane.
+In A the sail kept driving harder all the way to full sheet even there (18 kt, 130 deg: 10.6 m/s at the autopilot's
+sheet, 16.0 m/s fully in). So in B the sheet has a right amount: too little is slow, too much stalls, and full sheet on a
+beam reach in strong wind no longer throws you. That is the "push right = faster, push wrong = slower" Max asked for on 1
+December, from the physics. On the water: don't pull RT all the way in on a broad reach.
+
 What else was tested and did **not** fix it (paired case by case against today's game):
 
 | Tried | Result |
