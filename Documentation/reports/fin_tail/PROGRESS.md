@@ -43,10 +43,34 @@ pool block, so the PC works on while the chat waits.
 - [x] 22:55 Built `SailConfig.twist_peak_hold_from_pa` (off by default; 39 = the tunnel's top): the peak's recovery held at its
       measured size beyond the tunnel; `test_sail_peak_hold.gd` 5, all 60 sail tests pass; committed 4b3151f; frozen tail_4b3151f
 - [x] 22:57-23:07 Block 10 (`b10_hold`): the held recovery is not enough (state block 23:10)
-- [ ] 23:12 Candidate B on branch `physics/tail-lift-3dec-candidate`: every sail `twist_peak_share` 1.0 (no recovery: the
-      outhaul-on data's own behaviour; the recovery was the eased sail's) + `FinConfig.strip_loads` on (rake 0: geometry only);
-      `tools/test_parallel.sh all` for Michiel's list; release -> `source/WindsurfingMMZB-play-4dec2026-tail-B` with the same
-      4 record launchers (A = `...-3dec2026-record`)
+- [x] 23:20 Candidate B: branch `physics/tail-lift-3dec-candidate` dc5bbeb (37 sails twist_peak_share 1.0, strip fin on);
+      tests 1209, 19 failing (`.sim_output/fin_tail/tests_candidate_B.log`): by design (the fin's/sail's unit tests assume the old
+      defaults; test_feet_press's recorded numbers), known reds (polar speeds/onset/top speed, push warning) and the AI's race
+      checks (later); play folder `source/WindsurfingMMZB-play-4dec2026-tail-B` (same 4 record launchers; starts and records)
+- [x] 23:22-23:31 The baseline suite on the research branch (switches off): 1209 tests, the 5 known reds
+      (`.sim_output/fin_tail/tests_branch.log`); candidate B's 19 = these 5 + 14 from its two changes
+- [x] 23:20-23:26 Block 11 (`b11_robust`): A vs B on 6 new sea starts: base falls 73 -> 36 %, chart 57 -> 30 %, chart reach
+      0.89 -> 0.98, speed chart +0.4 / base -1.0 m/s
+- [x] 23:35 REPORT.md written (the morning report; refine with any later block)
+- [x] 23:20-23:44 Block 12 (`b12_hold`, diagnosis under B): the feet's sideways hold limits B's remaining falls in waves:
+      feet 200 / 300 N m: chart sea 33 -> 16 / 7 %, base sea 28 -> 25 / 17 % (-0.3 to -0.9 m/s); the body's reach (lean 1.2):
+      no effect. 120 N m is an estimate (toe pressure only, sailor_config.gd); next: a source for the ankles' and the feet's
+      roll moment in straps (biomechanics: ankle inversion/eversion torque)
+- [x] 23:50 The feet's hold: ankle strength sourced (SOURCES.md: ~33-37 N m per ankle, men); the board's roll through the
+      feet argued (load x heel-toe shift + the ankles + the legs): 120 N m plausible to low, 200-300 not sourced: left for
+      Michiel, the default unchanged
+- [x] 23:52 Block 13 first run INVALID for B: `run_pad.gd` named --sail./--fin. in its header but never applied them (A and B
+      identical; kept as `.sim_output/pad/tail_padB_invalid_no_overrides`). Fixed: `_apply_physics_overrides` (sail, fin,
+      sailor on the board's own configs). Smoke: 24 kt TWA 90 RT 1.0 LT 0: A catapult (4 kt), B no fall 24.1 kt
+- [x] 00:13 Block 13 B rerun: falls A 6 / B 1 of 48; 24 kt beam RT 1.0: A falls in every LT, B none (23-24 kt); broad reach
+      RT 0.9-1.0: B 2.7-3.9 kt (the sail stalls: over-sheeted at AWA 50-70; A kept 25 kt, its give-back driving even there:
+      probe 18 kt 130 deg A 10.6 -> 16.0 m/s fully in, B 9.5 -> 4.2); mean end speed A 20.2 / B 17.7 kt. In REPORT.md
+- [x] 00:16-00:30 The standard manoeuvre checks, A vs B (`tools/fin_tail/matrix_ab.sh`, `.sim_output/fin_tail/matrix_ab/`):
+      matrix flat 27/27 and waves 27/27 no fall, no NaN, all done, for both; the lake: no fall; A 1 manoeuvre unfinished
+      (known), B none. (The script's switch back failed on a regenerated .uid; fixed by hand.)
+- [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
+      windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
+      roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's

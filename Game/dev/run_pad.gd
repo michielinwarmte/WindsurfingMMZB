@@ -376,7 +376,26 @@ func _make_sim(wind_kt: float) -> WindsurferSim:
 	wind.gust_period_s = 8.0
 	wind.shifts_enabled = false
 	sim.wind = WindField.new(wind)
+	_apply_physics_overrides(sim)
 	return sim
+
+
+## --sail.<field>=, --fin.<field>= and --sailor.<field>= set on this board's own config copies (the models copy their
+## configs every tick). Until 4 December 2026 the header named them but nothing applied them: a run with them sailed the
+## defaults (the tail-lift night's block 13 came out identical for A and B).
+func _apply_physics_overrides(sim: WindsurferSim) -> void:
+	var targets: Dictionary = {"sail": sim.sail_config, "fin": sim.fin_config, "sailor": sim.sailor_config}
+	for key: String in _options:
+		var parts: PackedStringArray = key.split(".", true, 1)
+		if parts.size() != 2 or not targets.has(parts[0]):
+			continue
+		var target: Object = targets[parts[0]]
+		if not (parts[1] in target):
+			push_error("No field '%s' to override." % key)
+			continue
+		var current: Variant = target.get(parts[1])
+		var number: float = _options[key].to_float()
+		target.set(parts[1], (number != 0.0) if current is bool else (int(number) if current is int else number))
 
 
 func _format(c: PadCase, r: PadResult) -> String:

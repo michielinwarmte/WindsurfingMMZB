@@ -221,7 +221,39 @@ def block10():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10}
+def block11():
+    """Block 11: the old game (A) against candidate B (no sail peak recovery + the strip fin) on six NEW sea start times,
+    on the base cases and on Max's chart, to firm up the report's numbers (frozen tail_4b3151f)."""
+    global WATER
+    saved = WATER
+    WATER = {"sea": [["--water=sea", "--wave_time_s=%d" % t] for t in (13, 59, 113, 167, 211, 263)]}
+    b = ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"]
+    lines = case_lines("rA", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["sea"], [])
+    lines += case_lines("rB", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["sea"], b)
+    lines += chart_lines("rcA", []) + chart_lines("rcB", b)
+    WATER = saved
+    return lines
+
+
+def block12():
+    """Block 12 (diagnosis, not a fix): what limits candidate B's remaining full-sheet falls: the feet's sideways hold
+    (feet_moment_max_nm 120, an estimate) at 200/300, or the body's reach out (lean_max_m 1.08) at 1.2. Base cases
+    and Max's chart, the first three sea starts and flat (frozen tail_4b3151f)."""
+    b = ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"]
+    arms = {
+        "dB": b,
+        "dBfeet200": b + ["--sailor.feet_moment_max_nm=200"],
+        "dBfeet300": b + ["--sailor.feet_moment_max_nm=300"],
+        "dBlean12": b + ["--sailor.lean_max_m=1.2"],
+    }
+    lines = []
+    for name, extra in arms.items():
+        lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+        lines += chart_lines("c" + name, extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10, "block11": block11, "block12": block12}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]
