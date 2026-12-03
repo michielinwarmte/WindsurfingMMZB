@@ -98,6 +98,25 @@ extends Resource
 @export var cd_plate_post_stall: bool = false
 @export var cd_plate_blend_deg: float = 6.0
 
+@export_group("Strip loads: the fin answers the forces on it (E01.S22)")
+## Max, 3 December 2026: "the fin needs to react to the forces actually on it, not only by speed".
+## On: each of the fin's pieces (FinModel.BEND_STRIPS) meets the water with its own flow (the board's
+## speed, roll, pitch and heave at that piece, less the water's own motion at its depth) and at its own
+## angle (its bend's tilt, its twist, the board's rail), and pushes square to itself; the bend follows
+## those loads. A straight stiff fin in steady flow carries exactly what the whole-fin model carries.
+## Off: the whole-fin model (one slip at the centre of pressure, the load spread in a fixed elliptic
+## shape, the bend never changing the flow), exactly as before.
+@export var strip_loads: bool = false
+## The blade's rake: how far its quarter-chord line leans back from straight down (deg). The pieces
+## sit further aft with depth (the centre of pressure's fore-aft place kept at cop_span_fraction), and a
+## raked blade that bends turns its sections to a smaller angle to the flow, most at the tip (wash-out:
+## the swept-wing result, the streamwise twist is the bend's slope times sin(rake)). ESTIMATE: 0 = no
+## rake, the straight beam of before; slalom fins are raked, the value is to be measured from outlines.
+@export var strip_rake_deg: float = 0.0
+## The share of that geometric wash-out the blade takes (1 = all of it). The material's own twist, on
+## which the sources disagree (PHYSICS_SPEC.md section 14, "U2"), is left out.
+@export var strip_bend_twist_share: float = 1.0
+
 @export_group("Ventilation: the spin-out (PH6, E01.S03)")
 ## Air drawn down the fin's low-pressure side from the surface: the fin lets go suddenly and comes
 ## back only when it is nearly unloaded (PHYSICS_SPEC.md section 4, "Ventilation"; the model and its

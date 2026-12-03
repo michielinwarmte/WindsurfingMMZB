@@ -24,6 +24,10 @@ extends RefCounted
 const BEND_STRIPS: int = 20
 ## Gravity for the submergence Froude number of the ventilation's washout (m/s^2).
 const GRAVITY_MS2: float = 9.81
+## The strip loads: how far each strip's bend moves toward the bend its loads ask for, per step. The fin's
+## own bending is tens of hertz, far faster than the board, so it follows in a few substeps; the half step
+## keeps the loop load -> bend -> twist -> load from ringing.
+const STRIP_BEND_RELAX: float = 0.5
 
 var config: FinConfig
 
@@ -44,6 +48,19 @@ var _vent_inception_chords: float = 0.0
 var _vent_washout_chords: float = 0.0
 var _vent_washout_cl_fn2: float = 0.0
 var _mean_chord_m: float = 0.0
+# The strip loads (E01.S22, FinConfig.strip_loads) and the lift curve's numbers they read 20 times a step.
+var _strip_loads: bool = false
+var _rake_rad: float = 0.0
+var _bend_twist_share: float = 1.0
+var _cop_span_fraction: float = 0.4
+var _cl_slope: float = 0.0
+var _cl_linear_end_deg: float = 0.0
+var _cl_bump: float = 0.0
+var _cl_drop_end_deg: float = 0.0
+var _cl_post_fraction: float = 0.0
+var _cl_deep_deg: float = 0.0
+var _cl_deep: float = 0.0
+var _cl_min: float = 0.0
 
 # The beam, worked out once in _prepare_bend().
 ## S in EI(y) = S * c(y)^4: the fin's bending stiffness is this scale times the chord to the
@@ -56,6 +73,15 @@ var strip_slope_per_n: PackedFloat64Array = PackedFloat64Array()
 ## The tip's slope and its sideways movement per newton of lift (rad/N and m/N).
 var tip_slope_per_n: float = 0.0
 var tip_deflection_per_n: float = 0.0
+## The beam's bending stiffness at each strip edge (N m^2; _prepare_bend), for the bend under the strips' loads.
+var _edge_stiffness: PackedFloat64Array = PackedFloat64Array()
+var _edge_moments: PackedFloat64Array = PackedFloat64Array()
+## The strip loads' state (FinConfig.strip_loads): each strip's bend tilt (rad, toward the load side, 0 or
+## more), its sideways movement (m), and its lift along its own normal (N, + toward the load side). The tilt
+## and the movement carry from one step to the next: the bend follows the loads (STRIP_BEND_RELAX).
+var strip_theta: PackedFloat64Array = PackedFloat64Array()
+var strip_deflection_m: PackedFloat64Array = PackedFloat64Array()
+var strip_lift_n: PackedFloat64Array = PackedFloat64Array()
 
 # Results of the last compute().
 var slip_rad: float = 0.0
@@ -108,6 +134,18 @@ func copy_config() -> void:
 	_vent_washout_chords = config.vent_washout_chords
 	_vent_washout_cl_fn2 = config.vent_washout_cl_fn2
 	_mean_chord_m = config.area_m2 / config.span_m if config.span_m > 0.0 else 0.0
+	_strip_loads = config.strip_loads
+	_rake_rad = deg_to_rad(config.strip_rake_deg)
+	_bend_twist_share = config.strip_bend_twist_share
+	_cop_span_fraction = config.cop_span_fraction
+	_cl_slope = lift_slope_per_rad()
+	_cl_linear_end_deg = config.stall_linear_end_deg
+	_cl_bump = config.stall_bump_cl
+	_cl_drop_end_deg = config.stall_drop_end_deg
+	_cl_post_fraction = config.post_stall_fraction
+	_cl_deep_deg = config.deep_stall_deg
+	_cl_deep = config.deep_stall_cl
+	_cl_min = config.min_cl
 
 
 ## dt: the substep, for the ventilation's spreading (0: the ventilated share stays where it is).
@@ -145,8 +183,11 @@ func compute(body: SimRigidBody, surface: WaterSurface, time_s: float, rho_water
 	cl = cl_wetted * (1.0 - ventilated_share * (1.0 - _vent_lift_ratio))
 
 	var q: float = 0.5 * rho_water * speed * speed
-	lift_n = q * _area_m2 * immersed_fraction * absf(cl)
 	drag_n = q * _area_m2 * immersed_fraction * cd
+	if _strip_loads:
+		_strip_forces(body, surface, time_s, rho_water, root_world, root_depth, v_plane / speed, q)
+		return
+	lift_n = q * _area_m2 * immersed_fraction * absf(cl)
 
 	# Drag along the flow; lift perpendicular to it, against the slip. A stiff fin's lift lies
 	# in the board's plane; the bent fin turns a part of it up toward the deck (_bend).
@@ -156,6 +197,134 @@ func compute(body: SimRigidBody, surface: WaterSurface, time_s: float, rho_water
 	var force_body: Vector3 = lift_dir * (lift_n * side_share) + Vector3.UP * (lift_n * up_share) - flow_dir * drag_n
 	force_world = body.to_world(force_body)
 	body.add_force_at(cop_world, force_world)
+
+
+# --- Strip loads: the fin answers the forces on it (E01.S22, FinConfig.strip_loads) -----------------
+#
+# Max, 3 December 2026: "the fin needs to react to the forces actually on it, not only by speed". The
+# whole-fin model works the lift out once, from one slip at the centre of pressure, spreads it over the span
+# in a fixed elliptic shape, and the bend that follows never changes the flow. Here each strip meets the
+# water on its own: the board's speed and its roll, pitch and heave at that strip, less the water's own
+# motion at its depth. Its angle to that flow is measured square to the strip as it is bent (a strip tilted
+# by theta sees cos(theta) of the sideways flow, and sin(theta) of any up or down flow: a tail rising
+# through the water unloads a bent fin, a tail dropping loads it), less the wash-out of a raked blade's bend.
+# Each strip carries its elliptic share of what the whole fin would carry at that angle (so a straight stiff
+# fin in steady flow carries exactly the whole-fin model's lift), pushes square to itself, and the beam bends
+# under those loads, carried to the next step.
+
+
+## The strips' forces on the hull, the drag at the centre of pressure as the whole-fin model has it, and the
+## bend under the loads. flow_dir: the fin's motion in its plane at the centre of pressure (unit, body
+## axes); q_cop: the dynamic pressure there (for the telemetry's lift coefficient).
+func _strip_forces(body: SimRigidBody, surface: WaterSurface, time_s: float, rho_water: float, root_world: Vector3, root_depth: float, flow_dir: Vector3, q_cop: float) -> void:
+	var span: float = _span_m
+	var step: float = span / BEND_STRIPS
+	# The load side: where the water pushes the fin at its centre of pressure (the whole-fin model's lift).
+	var side: float = signf(slip_rad) * -1.0 if slip_rad != 0.0 else 1.0
+	# The water's own motion at the root, the middle and the tip, read once and blended along the span
+	# (a wave sum for every strip would be twenty).
+	var mid_world: Vector3 = body.point_world(_root_local + Vector3(0.0, -0.5 * span, 0.0))
+	var tip_world: Vector3 = body.point_world(_root_local + Vector3(0.0, -span, 0.0))
+	var water_root: Vector3 = surface.velocity_below(root_world.x, root_world.z, maxf(root_depth, 0.0), time_s)
+	var water_mid: Vector3 = surface.velocity_below(mid_world.x, mid_world.z, maxf(root_depth + 0.5 * span, 0.0), time_s)
+	var water_tip: Vector3 = surface.velocity_below(tip_world.x, tip_world.z, maxf(root_depth + span, 0.0), time_s)
+	var vent_factor: float = 1.0 - ventilated_share * (1.0 - _vent_lift_ratio)
+	var sin_rake: float = sin(_rake_rad)
+	var tan_rake: float = tan(_rake_rad)
+	var body_position: Vector3 = body.position
+	var force_body: Vector3 = Vector3.ZERO
+	var torque_world: Vector3 = Vector3.ZERO
+	var total: float = 0.0
+	var side_sum: float = 0.0
+	var up_sum: float = 0.0
+	var weighted_point: Vector3 = Vector3.ZERO
+	for i: int in BEND_STRIPS:
+		var s: float = (float(i) + 0.5) / BEND_STRIPS
+		var y: float = s * span
+		strip_lift_n[i] = 0.0
+		if root_depth + y <= 0.0:
+			continue  # this strip is out of the water
+		var theta: float = strip_theta[i]
+		# The strip's normal toward the load side, tilted up by its bend (on either side the up part points
+		# to the deck: the fin bends toward its load).
+		var normal: Vector3 = Vector3(side * cos(theta), sin(theta), 0.0)
+		var point_body: Vector3 = _root_local + Vector3(side * strip_deflection_m[i], -y, (y - _cop_span_fraction * span) * tan_rake)
+		var point: Vector3 = body.point_world(point_body)
+		var water: Vector3 = water_root.lerp(water_mid, 2.0 * s) if s < 0.5 else water_mid.lerp(water_tip, 2.0 * s - 1.0)
+		var meets: Vector3 = body.to_body(water - body.point_velocity(point))  # the water as this strip meets it
+		var square: float = meets.dot(normal)
+		var along: float = maxf(absf(meets.z), 0.01)
+		var alpha: float = atan2(square, along) - _bend_twist_share * theta * sin_rake
+		var q: float = 0.5 * rho_water * (square * square + meets.z * meets.z)
+		var lift: float = q * _area_m2 * strip_share[i] * _strip_cl(alpha) * vent_factor
+		strip_lift_n[i] = lift
+		var force_strip: Vector3 = normal * lift
+		force_body += force_strip
+		torque_world += (point - body_position).cross(body.to_world(force_strip))
+		total += absf(lift)
+		side_sum += lift * cos(theta)
+		up_sum += lift * sin(theta)
+		weighted_point += point * absf(lift)
+	var drag_world: Vector3 = body.to_world(-flow_dir * drag_n)
+	torque_world += (cop_world - body_position).cross(drag_world)
+	force_world = body.to_world(force_body) + drag_world
+	body.add_force_at(body_position, force_world)  # at the centre of mass: no moment from this call
+	body.add_torque(torque_world)
+	lift_n = total
+	side_share = side_sum / total if total > 0.0 else 1.0
+	up_share = up_sum / total if total > 0.0 else 0.0
+	if total > 0.0:
+		cop_world = weighted_point / total
+	cl = total / (q_cop * _area_m2) if q_cop > 0.0 else 0.0
+	_bend_from_strips(step)
+
+
+## The beam under the strips' loads: the bending moment at each strip edge is each strip beyond it, its lift
+## times its distance from the edge; the slopes and the movement as for the whole-fin bend; each strip's tilt
+## moves STRIP_BEND_RELAX of the way there, capped where the linear beam stops being right.
+func _bend_from_strips(step: float) -> void:
+	if not _bends or _edge_stiffness.is_empty():
+		strip_theta.fill(0.0)
+		strip_deflection_m.fill(0.0)
+		bend_tip_rad = 0.0
+		bend_tip_m = 0.0
+		return
+	for j: int in BEND_STRIPS + 1:
+		var edge_y: float = j * step
+		var moment: float = 0.0
+		for i: int in range(j, BEND_STRIPS):
+			moment += strip_lift_n[i] * ((float(i) + 0.5) * step - edge_y)
+		_edge_moments[j] = moment
+	var slopes: PackedFloat64Array = beam_slopes(_edge_moments, _edge_stiffness, step)
+	var deflections: PackedFloat64Array = beam_deflections(slopes, step)
+	var cap: float = deg_to_rad(_max_bend_deg)
+	for i: int in BEND_STRIPS:
+		var wanted: float = clampf(0.5 * (slopes[i] + slopes[i + 1]), 0.0, cap)
+		strip_theta[i] = lerpf(strip_theta[i], wanted, STRIP_BEND_RELAX)
+		var moved: float = maxf(0.5 * (deflections[i] + deflections[i + 1]), 0.0)
+		strip_deflection_m[i] = lerpf(strip_deflection_m[i], moved, STRIP_BEND_RELAX)
+	bend_tip_rad = strip_theta[BEND_STRIPS - 1]
+	bend_tip_m = strip_deflection_m[BEND_STRIPS - 1]
+
+
+## lift_coefficient() from this model's own copies of the curve's numbers (copy_config()), for the strips:
+## the same curve, without twenty reads of the config a step (each a global engine lock on a worker thread).
+func _strip_cl(slip: float) -> float:
+	var a_deg: float = rad_to_deg(absf(slip))
+	var cl_linear_end: float = _cl_slope * deg_to_rad(_cl_linear_end_deg)
+	var cl_max: float = cl_linear_end + _cl_bump
+	var value: float
+	if a_deg < _cl_linear_end_deg:
+		value = _cl_slope * absf(slip)
+	elif a_deg < _stall_peak_deg:
+		value = cl_linear_end + _cl_bump * (a_deg - _cl_linear_end_deg) / (_stall_peak_deg - _cl_linear_end_deg)
+	elif a_deg < _cl_drop_end_deg:
+		value = lerpf(cl_max, _cl_post_fraction * cl_max, (a_deg - _stall_peak_deg) / (_cl_drop_end_deg - _stall_peak_deg))
+	elif a_deg < _cl_deep_deg:
+		value = lerpf(_cl_post_fraction * cl_max, _cl_deep, (a_deg - _cl_drop_end_deg) / (_cl_deep_deg - _cl_drop_end_deg))
+	else:
+		value = maxf(_cl_deep * cos(deg_to_rad(2.0 * (a_deg - _cl_deep_deg))), _cl_min)
+	return value * signf(slip)
 
 
 # --- Ventilation: the spin-out (PH6, PHYSICS_SPEC.md section 4, "Ventilation") ----------------
@@ -230,6 +399,9 @@ func _clear() -> void:
 	force_world = Vector3.ZERO
 	is_stalled = false
 	_bend(0.0)
+	strip_theta.fill(0.0)
+	strip_deflection_m.fill(0.0)
+	strip_lift_n.fill(0.0)
 
 
 ## Lift per radian for a finite wing: 2 pi AR / (AR + 2), with the hull acting as an end plate.
@@ -316,11 +488,21 @@ func _prepare_bend() -> void:
 	strip_share = elliptic_shares(BEND_STRIPS)
 	strip_slope_per_n.resize(BEND_STRIPS)
 	strip_slope_per_n.fill(0.0)
+	strip_theta.resize(BEND_STRIPS)
+	strip_theta.fill(0.0)
+	strip_deflection_m.resize(BEND_STRIPS)
+	strip_deflection_m.fill(0.0)
+	strip_lift_n.resize(BEND_STRIPS)
+	strip_lift_n.fill(0.0)
+	_edge_moments.resize(BEND_STRIPS + 1)
+	_edge_moments.fill(0.0)
+	_edge_stiffness = PackedFloat64Array()
 	if not config.bends:
 		return
 	stiffness_scale = calibrated_stiffness_scale()
 	var step: float = config.span_m / BEND_STRIPS
 	var stiffness: PackedFloat64Array = edge_stiffness(config.span_m, config.root_chord_m(), stiffness_scale)
+	_edge_stiffness = stiffness
 	var slopes: PackedFloat64Array = beam_slopes(elliptic_moments_per_n(config.span_m), stiffness, step)
 	var deflections: PackedFloat64Array = beam_deflections(slopes, step)
 	for i: int in BEND_STRIPS:
