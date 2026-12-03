@@ -140,6 +140,16 @@ extends Resource
 ## 8 m/s where the linear part fell to 0.75); the rest of the fit is the outhaul-on sail,
 ## which has no points past 16.5 degrees. A mixed source.
 @export var twist_peak_share: float = 0.45
+## The pressure beyond which the peak's recovery is held at the size measured there (Pa; 0 = off: the share above
+## applies at every pressure, as before). The share was read off the tunnel's 4 -> 8 m/s points (39 Pa at the top);
+## applied as a share far beyond, the twist that takes the linear part to 0.41 at 180 Pa gives most of it back at
+## the peak (0.73), and sheeting from the linear end to the peak multiplies the lift 1.8x, where nothing was measured.
+## With this at 39 Pa the curve stands as measured up to the tunnel's top speed, and beyond it the twisted top gives
+## back no more than it did there (the recovery's size held), while the twist keeps depowering the rest as the
+## paper finds: "a higher wind speed leads to a higher twist of the sail, a smaller local AOA and thus a smaller CL"
+## (Documentation/Science/2501.13254v1.pdf, section 4). Checked against Max's own chart of the sail he sails fully
+## powered at each wind (Q56): the tail-lift research of 3 December 2026 (Documentation/reports/fin_tail/).
+@export var twist_peak_hold_from_pa: float = 0.0
 ## The twisted top meets the wind at a smaller angle than the boom, so the sail stalls later when
 ## it twists open under load: the lift curve's linear end, peak and stall end each move to higher
 ## angles of attack by this many degrees times (1 - twist_factor()). 0 = off (the stall stays at
