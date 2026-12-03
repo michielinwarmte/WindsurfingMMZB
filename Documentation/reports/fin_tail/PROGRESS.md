@@ -49,9 +49,12 @@ pool block, so the PC works on while the chat waits.
       checks (later); play folder `source/WindsurfingMMZB-play-4dec2026-tail-B` (same 4 record launchers; starts and records)
 - [x] 23:22-23:31 The baseline suite on the research branch (switches off): 1209 tests, the 5 known reds
       (`.sim_output/fin_tail/tests_branch.log`); candidate B's 19 = these 5 + 14 from its two changes
-- [ ] 23:33 Block 11 running (`b11_robust`, ~500 jobs): A vs B on 6 new sea starts, base cases and Max's chart. Next (the
-      00:09-05:09 window): read it; write REPORT.md (plain language for Max, a section for Michiel); in the last window
-      (05:09-10:09): the progress log, roadmap, backlog E01.S22, push both branches, CronDelete the heartbeat
+- [x] 23:20-23:26 Block 11 (`b11_robust`): A vs B on 6 new sea starts: base falls 73 -> 36 %, chart 57 -> 30 %, chart reach
+      0.89 -> 0.98, speed chart +0.4 / base -1.0 m/s
+- [x] 23:35 REPORT.md written (the morning report; refine with any later block)
+- [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
+      windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
+      roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
