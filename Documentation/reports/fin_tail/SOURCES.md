@@ -31,7 +31,6 @@ tonight; "spec" = taken from PHYSICS_SPEC.md's own sources tables (read earlier 
 | What | Value | Source | Quality |
 |---|---|---|---|
 | The feet's largest roll moment (`feet_moment_max_nm`) | 120 N m: "pressing the toes or the heels moves the foot's pressure about 0.1 m either way from the ankle ... 75 Nm at the body's weight; the straps and the second foot add some" | `sailor_config.gd` comment (U1) | estimate; the game's feet carry only ~40 % of the weight hooked in (the harness the rest) |
-
 | Ankle strength (for the feet's hold) | maximum torque, healthy active adults (200 ankles, Biodex 3, isokinetic): eversion 33.4 +- 9.9 N m (men), 22.3 +- 6.6 (women); inversion 37.0 +- 11.6 (men), 30.1 +- 10.0 (women) | the Biodex normative study as summarised by the search (Acta Ortopedica Brasileira / PMC; the full paper not read; units printed "N/m") | measured, isokinetic; per ankle |
 | How it bears on the board's roll (reasoning, not a measurement) | the feet stand across the board in the straps: the roll moment they pass is the load on the feet times the pressure's shift between heel and toes (about +-0.12 m) plus what each foot twists against its strap (bounded by the ankle's torques above) plus the legs. With ~40 % of the weight on the feet (hooked in, the game) the first part is ~40 N m; the ankles add up to ~70; so 120 N m is plausible to low, 200-300 not sourced | the night's reasoning | an argument for Michiel, not a value |
 

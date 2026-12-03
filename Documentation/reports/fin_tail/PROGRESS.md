@@ -59,8 +59,10 @@ pool block, so the PC works on while the chat waits.
 - [x] 23:50 The feet's hold: ankle strength sourced (SOURCES.md: ~33-37 N m per ankle, men); the board's roll through the
       feet argued (load x heel-toe shift + the ankles + the legs): 120 N m plausible to low, 200-300 not sourced: left for
       Michiel, the default unchanged
-- [ ] 23:52 Block 13 running: the gamepad's trim job (`run_pad.gd`, RT 0.6/0.8/0.9/1.0 x LT 0/0.5/1, 18/24 kt, TWA 90/120,
-      waves and gusts, the real controller), A (`.sim_output/pad/tail_padA`) vs B (`tail_padB`): what Max will feel
+- [x] 23:52 Block 13 first run INVALID for B: `run_pad.gd` named --sail./--fin. in its header but never applied them (A and B
+      identical; kept as `.sim_output/pad/tail_padB_invalid_no_overrides`). Fixed: `_apply_physics_overrides` (sail, fin,
+      sailor on the board's own configs). Smoke: 24 kt TWA 90 RT 1.0 LT 0: A catapult (4 kt), B no fall 24.1 kt
+- [ ] 00:15 Block 13 B rerun (`tail_padB`) with the overrides applied; A = `tail_padA` (6 falls in 48, all at 24 kt RT 0.9-1.0)
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)
