@@ -253,7 +253,44 @@ def block12():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10, "block11": block11, "block12": block12}
+def block14():
+    """Block 14: the polar, A against B: the autopilot's own sailing only (--levels= empty: no sheet sweep), 8-24 kt x TWA
+    45-150, the default gear, flat and three sea starts (frozen tail_4b3151f; B by overrides)."""
+    b = ["--sail.twist_peak_share=1.0", "--fin.strip_loads=1"]
+    lines = []
+    for name, extra in (("pA", []), ("pB", b)):
+        for wind in (8, 12, 16, 20, 24):
+            for twa in (45, 60, 90, 120, 150):
+                for water, water_sets in WATER.items():
+                    for i, water_args in enumerate(water_sets):
+                        label = "%s_autopilot-auto_default_%s%d_w%d_t%d" % (name, water, i, wind, twa)
+                        args = ["--mode=autopilot", "--body=auto", "--wind=%d" % wind, "--twa=%d" % twa, "--tag=" + name, "--settle=40", "--measure=10", "--levels="] + water_args + extra
+                        args.append("--out=@OUT@/%s.csv" % label)
+                        lines.append(label + " " + " ".join(args))
+    return lines
+
+
+C_ARGS = ["--sail.twist_peak_hold_from_pa=39", "--sail.twist_peak_fade_to_pa=100", "--fin.strip_loads=1"]
+
+
+def block15():
+    """Block 15: candidate C (the give-back as measured up to 39 Pa, faded to none by 100 Pa, + the strip fin) on Max's
+    chart, the polar and the base cases; compared with A (blocks 9, 14, 1). The working tree's Game (Game unchanged during
+    the run)."""
+    lines = chart_lines("chartC", C_ARGS)
+    lines += case_lines("baseC", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], C_ARGS)
+    for wind in (8, 12, 16, 20, 24):
+        for twa in (45, 60, 90, 120, 150):
+            for water, water_sets in WATER.items():
+                for i, water_args in enumerate(water_sets):
+                    label = "pC_autopilot-auto_default_%s%d_w%d_t%d" % (water, i, wind, twa)
+                    args = ["--mode=autopilot", "--body=auto", "--wind=%d" % wind, "--twa=%d" % twa, "--tag=pC", "--settle=40", "--measure=10", "--levels="] + water_args + C_ARGS
+                    args.append("--out=@OUT@/%s.csv" % label)
+                    lines.append(label + " " + " ".join(args))
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10, "block11": block11, "block12": block12, "block14": block14, "block15": block15}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

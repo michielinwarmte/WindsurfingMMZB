@@ -68,6 +68,18 @@ pool block, so the PC works on while the chat waits.
 - [x] 00:16-00:30 The standard manoeuvre checks, A vs B (`tools/fin_tail/matrix_ab.sh`, `.sim_output/fin_tail/matrix_ab/`):
       matrix flat 27/27 and waves 27/27 no fall, no NaN, all done, for both; the lake: no fall; A 1 manoeuvre unfinished
       (known), B none. (The script's switch back failed on a regenerated .uid; fixed by hand.)
+- [x] 00:33 Docs: PROGRESS_LOG entry, backlog E01.S22 (T1 done, T2 candidate B in review, T3-T6), the dashboard; the candidate
+      branch merged up to the research branch (B = research + its two switches on); **both branches pushed** (origin
+      `physics/tail-lift-3dec`, `physics/tail-lift-3dec-candidate`)
+- [x] 00:36-00:50 Block 14 (the polar A vs B) and the gamepad at 12/30 kt: **B costs light-wind planing** (12 kt beam 11.4 ->
+      8.2 m/s, 16 kt 120 deg 14.6 -> 10.3; upwind -0.8 to -0.9 at 16-24 kt; gamepad 12 kt beam best 12.5 -> 4.4 kt) and is far
+      better in strong wind (gamepad 30 kt: A falls in every beam/broad case, B 28.6 / 35.5 kt; falls 62 -> 8)
+- [x] 00:55 Candidate C's switch `SailConfig.twist_peak_fade_to_pa` (272b167): the give-back as measured up to 39 Pa (the eased
+      sail, light-wind trim), faded to none by 100 Pa (fitted to Max's chart's lightest row); 4 tests, 64 sail tests pass
+- [x] 00:57-01:20 Block 15 (candidate C): chart falls 27 / 27 % (B 13 / 33), base 33 / 32 %, faster than B; light wind still
+      costs (12 kt beam 9.6 m/s vs A 11.4, B 8.2; gamepad 12 kt 4.8 kt): planing makes the apparent wind strong, so a fade
+      by pressure cannot separate light from strong wind; what differs is the rig's TRIM (eased: give-back; flat: none):
+      the clean fix is the trim as a setup (Max and Michiel to decide). The play folder stays B. In REPORT.md
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)

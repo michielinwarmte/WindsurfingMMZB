@@ -150,6 +150,14 @@ extends Resource
 ## (Documentation/Science/2501.13254v1.pdf, section 4). Checked against Max's own chart of the sail he sails fully
 ## powered at each wind (Q56): the tail-lift research of 3 December 2026 (Documentation/reports/fin_tail/).
 @export var twist_peak_hold_from_pa: float = 0.0
+## The pressure by which the give-back near the peak has faded out entirely (Pa; 0 = off). With this above
+## twist_peak_hold_from_pa, the give-back is used as measured up to twist_peak_hold_from_pa (the tunnel's top, 39 Pa: the
+## eased sail's points, the trim a sailor uses in light wind) and fades linearly to none at this pressure (no give-back:
+## the outhaul-on sail's own data, the flat trim of strong wind, whose lift "falls by about the same share at every angle
+## below the stall"), instead of being held. FITTED, not measured: 100 Pa is about the apparent wind of the lightest row
+## of Max's chart (18 kt on 125 l / 8.2), the sails he holds fully sheeted (Q56); below the tunnel's top nothing changes.
+## The tail-lift research of 4 December 2026 (Documentation/reports/fin_tail/: candidate C).
+@export var twist_peak_fade_to_pa: float = 0.0
 ## The twisted top meets the wind at a smaller angle than the boom, so the sail stalls later when
 ## it twists open under load: the lift curve's linear end, peak and stall end each move to higher
 ## angles of attack by this many degrees times (1 - twist_factor()). 0 = off (the stall stays at

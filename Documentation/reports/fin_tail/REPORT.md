@@ -105,6 +105,24 @@ What else was tested and did **not** fix it (paired case by case against today's
 | Riding on the tail (trim aim 4 deg, front foot 450 N) | shorter wet length but a 2-3 deg porpoise, much slower, more falls: Savitsky's limit |
 | The sail's give-back held at its measured size above 8 m/s | not enough (chart falls 80 -> 73 %) |
 
+## B's cost in light wind, candidate C, and what it means: the rig's trim
+
+B takes the give-back out at every wind, and the polar (block 14: the autopilot's own sailing, 8-24 kt, 45-150 deg)
+shows the price in the planing range: 12 kt beam reach 11.4 -> 8.2 m/s, 16 kt broad reach 14.6 -> 10.3, upwind 0.8-0.9
+m/s slower at 16-24 kt; on the gamepad at 12 kt the board no longer planes (best 12.5 -> 4.4 kt). Candidate C keeps the
+give-back as the tunnel measured it up to its top pressure (39 Pa) and fades it to none by 100 Pa (switch
+`twist_peak_fade_to_pa`, the end fitted to your chart's lightest row): full-sheet falls on your chart 27 % flat and in
+waves (B 13 / 33 %, A 80 / 60 %), the base cases 33 / 32 %, faster than B, but still 12 kt beam 9.6 m/s and gamepad 12
+kt 4.8 kt.
+
+Why a fade by wind pressure cannot do it: **once the board planes, the sail meets a strong apparent wind even in light
+true wind** (12 kt true on a beam reach at 11 m/s is about 100 Pa at the sail). What really differs between light and
+strong wind is **how the sailor trims the rig**: full and eased in light wind (the tunnel's eased sail, which has the
+give-back), flat with the outhaul on in strong wind (the outhaul-on data, no give-back; your chart). So the clean fix is
+**the rig's trim as part of the setup**, as on the beach (outhaul / downhaul for the day's wind, or by the sail size
+chosen), with the give-back belonging to the eased trim only. A design decision for Max and Michiel; not built tonight.
+The play folder B shows the strong-wind side, which is the complaint; in light wind, expect B to plane later than A.
+
 ## What is not fixed, and why
 
 1. **The wet length** (1.0-1.6 m against 0.5-0.7). The board's balance puts the water's push where the sail's drive
@@ -149,7 +167,7 @@ unchanged) went NaN: the first error is in `SimRigidBody.integrate` (sim_rigid_b
 infinite, so its axis is 0/inf); something before it makes a huge torque (likely the nose buried in a wave). The probe
 now stops a case there.
 
-**Questions for you.** (1) B's give-back change: accept for all sails? (2) The strip fin with rake 0 as the default fin?
+**Questions for you.** (1) The give-back: B removes it at every wind (light-wind planing suffers), C fades it by pressure (still suffers: planing makes the apparent wind strong); the clean way is the rig's trim as a setup (eased: give-back, flat: none). Which? (2) The strip fin with rake 0 as the default fin?
 (3) The porpoise beyond Savitsky's limit: agree it is physics and the rider's control is the next step? (4) The
 sailor's sideways hold (120 N m, an estimate).
 

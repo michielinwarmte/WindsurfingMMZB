@@ -306,12 +306,17 @@ func lift_coefficient(alpha: float, q_pa: float = 0.0) -> float:
 	if share < 1.0:
 		var toward_peak: float = clampf((a_deg - linear_end_deg) / (peak_deg - linear_end_deg), 0.0, 1.0)
 		var peak_share: float = 1.0 - (1.0 - share) * _twist_peak_share
-		# Beyond the tunnel (SailConfig.twist_peak_hold_from_pa): the recovery near the peak held at the size it
-		# had at that pressure, so the twisted top gives back no more than was measured.
+		# Beyond the tunnel (SailConfig.twist_peak_hold_from_pa): the give-back near the peak faded out by
+		# twist_peak_fade_to_pa (candidate C), or else held at the size it had at the tunnel's top.
 		var hold_pa: float = config.twist_peak_hold_from_pa
+		var fade_to_pa: float = config.twist_peak_fade_to_pa
 		if hold_pa > 0.0 and q_pa > hold_pa:
-			var share_held: float = twist_factor(hold_pa)
-			peak_share = share + (1.0 - (1.0 - share_held) * _twist_peak_share) - share_held
+			if fade_to_pa > hold_pa:
+				var faded: float = lerpf(_twist_peak_share, 1.0, clampf((q_pa - hold_pa) / (fade_to_pa - hold_pa), 0.0, 1.0))
+				peak_share = 1.0 - (1.0 - share) * faded
+			else:
+				var share_held: float = twist_factor(hold_pa)
+				peak_share = share + (1.0 - (1.0 - share_held) * _twist_peak_share) - share_held
 		share = lerpf(share, peak_share, toward_peak)
 	return value * luff_factor(alpha) * backwinded * share
 
