@@ -48,7 +48,20 @@ def block1():
     return lines
 
 
-BLOCKS = {"block1": block1}
+def block2():
+    """Block 2: the load-driven fin (FinConfig.strip_loads, 1b7c155) on the game's own sailing: no rake, and
+    the blade raked 10/15/20 deg with a quarter, half or all of the geometric wash-out, across wind, angle,
+    gear and water (the same cases as block 1's arms, so the old fin is block 1's base autopilot rows)."""
+    lines = case_lines("strip0", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], ["--fin.strip_loads=1"])
+    for rake in (10, 15, 20):
+        for share in (0.25, 0.5, 1.0):
+            name = "strip%dx%02d" % (rake, int(share * 100))
+            extra = ["--fin.strip_loads=1", "--fin.strip_rake_deg=%d" % rake, "--fin.strip_bend_twist_share=%.2f" % share]
+            lines += case_lines(name, [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], extra)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

@@ -20,16 +20,22 @@ pool block, so the PC works on while the chat waits.
       water.bat", "5 RECORD - Gamepad on Lake Silvaplana.bat" (pad.cfg = 24 kt, no gusts, waves on); the file lands
       there as `recording-<yyyymmdd-hhmmss>-open|lake.csv`. Max says in chat when he has recorded: then replay it
       (block 1) and read where the tail lifts (pitch, wet front, ctl_sheet, ctl_back_foot)
-- [x] 20:55 The probe `Game/dev/tail_budget.gd` (committed 469cd6d): settles on the autopilot, then sweeps the
+- [x] 19:58 The probe `Game/dev/tail_budget.gd` (committed 469cd6d): settles on the autopilot, then sweeps the
       sheet from the autopilot's own to fully in; modes fixed (feet's press + stance held; --body=back = all on
       the back strap) and autopilot (trim by feel free); the autopilot steers in both (see the state block)
-- [x] 21:00 `tools/fin_tail/make_jobs.py` (blocks), `run_block.sh` (pool, 12 jobs), `summary.py` (one table,
+- [x] 19:59 `tools/fin_tail/make_jobs.py` (blocks), `run_block.sh` (pool, 12 jobs), `summary.py` (one table,
       `--wait`), `show.py` (rows of one run); frozen copy `.sim_output/frozen/tail_469cd6d/Game`; the probe copied
       untracked into `WindsurfingMMZB-gamepad/Game/dev/` (the build Max played)
-- [ ] 21:00 Block 1 running (background; ~30 min): `b1_tail` 756 jobs (base 3 modes x 4 winds x 3 TWA x 3 gear x
+- [x] 19:59-20:30 Block 1: `b1_tail` 756 jobs (base 3 modes x 4 winds x 3 TWA x 3 gear x
       flat + 3 sea starts; arms finstiff / bank0 / bankwind2), then `b1_gamepad` 432 base jobs; summary at the end.
-      Next: read the summary; the literature part 1 meanwhile
-- [ ] Block 2: the load-driven fin (switch), its unit tests; the pool runs H2-H6
+      done (1 186 cases): see the state block 20:35
+- [x] 20:12 The load-driven fin built: `FinConfig.strip_loads` (off by default), `strip_rake_deg`, `strip_bend_twist_share`;
+      `test_fin_strips.gd` 8 tests, all 39 fin tests pass; committed 1b7c155. First look in the state block
+- [ ] 20:31 Block 2 running (`b2_strip`, 1 080 jobs on frozen `tail_1b7c155`, ~28 min): the new fin, no rake and rake
+      10/15/20 x wash-out share 0.25/0.5/1, autopilot, winds 18/24/30, TWA 90/110/130, 3 gears, flat + 3 sea starts;
+      the summary prints against block 1. Next: pick the fin setting (least tail lift, speed kept)
+- [ ] Block 3: the roll at full sheet: `--sailor.feet_moment_max_nm` 120 (now) / 200 / 300 x the old fin and the best
+      strip setting; the source of 120 N m is an estimate (sailor_config.gd: 75 N m from the toes at full weight)
 - [ ] Block 3: the new fin on the sweep; Max's two real-world tests (nose wants up; Q54)
 - [ ] Block 4: checks, REPORT.md, play folder `WindsurfingMMZB-play-4dec2026-tail`, log/roadmap/backlog, commit, push
 - [ ] After the report: delete the heartbeat (CronDelete)
@@ -43,7 +49,7 @@ pool block, so the PC works on while the chat waits.
 - The merge of `physics/reality-fixes`: code clean; conflicts only in PROGRESS_LOG.md, BOARD.md and the generated
   dashboard (both sides kept, the dashboard regenerated).
 
-### 20:15-21:00 The probe's smoke runs (24 kt, TWA 100, flat; `.sim_output/fin_tail/smoke*`)
+### 19:50-19:58 The probe's smoke runs (times before 20:03 were first written as estimates an hour late; corrected) (24 kt, TWA 100, flat; `.sim_output/fin_tail/smoke*`)
 - **Reproduced** (default gear, the game's own sailing): sheet 0.82 (the autopilot's own) -> 0.87: pitch +1.06 ->
   -0.06 deg, wet 0.95 -> 1.21 m, the push 0.80 -> 0.99 m from the tail, the fin's up-push 149 -> 193 N, the
   sail's moment -761 -> -936 N m, the fin's -94 -> -160; at 0.91 a **catapult** (the fin's push 190 -> 510 N, the
@@ -62,6 +68,34 @@ pool block, so the PC works on while the chat waits.
 - Probe lessons: an unsteered board yaws off in 0.5 s (so the autopilot steers in both modes); the hand-made
   freeze let the press snap to its reach clamp (`trim_press_max_m` times the planing share); the game's
   `freeze_fore_aft` froze the hang-back too (a statue), which fell off.
+
+### 20:10 The load-driven fin, first look (24 kt, TWA 100, flat, autopilot; `.sim_output/fin_tail/strip_smoke`)
+- No rake: the same as the old fin (expected: in steady sailing the same physics); tail lift and the crash at 0.91.
+- Rake 20 deg, full wash-out: the up-push 149 -> 12 N (default gear), -38 N on race gear; the first sheet-in step
+  keeps the nose up (pitch 1.31 -> 1.09 deg against 1.06 -> -0.06 old); but the fin needs more slip (lift 690 ->
+  900 N, race 1445 N) and the board is ~10 % slower; full sheet still crashes. Full wash-out (6.8 deg at the tip
+  for 20 deg of bend) is more than Saldanha's "up to half": shares 0.25-0.5 next.
+- **The crash at full sheet is the roll first**: the old trace heels the board to leeward 2 -> 4 -> 9 -> 17 -> 28 -> 44
+  deg over 2.5 s (the hiked-out sailor cannot hold the extra heeling moment), then the fin's push (190 -> 510 N)
+  and the nose dive, then the catapult. On the default gear (8.0 m2 at 24 kt) that is real too (Max's chart: 5.7
+  there); on the race gear it should not happen.
+- Gourlay 2011 read (SOURCES.md): the rig's bow-down moment is the drive times the CE height (150 N x 1.8 m at
+  12 kn upwind); the game's sail term per newton of drive is the same; the extra in the game is the sail's lift and
+  the fin's push acting at the tail, 0.7-0.8 m behind the push, and the levers growing as the wet length grows.
+
+### 20:35 Block 1 read (`b1_tail`, `b1_gamepad`; `python -I tools/fin_tail/summary.py`, `cases.py`)
+- **Wet length 1.2-1.6 m in the means, never below ~0.95 m when planing** (real 0.5-0.7); pitch tops out near +2 deg.
+- **Sheeting to full crashes 35-62 % of the cases with the autopilot**, 49-69 % with the feet held: the autopilot is not
+  the cause, it helps a little. The gamepad build Max played: the same picture (crashes 31-52 % with the autopilot).
+- **Race gear (97 l + 5.7) falls at its own sheet at 24 kt TWA 90 and at 30 kt**, the winds it is made for.
+- Stiff fin (`fin.bends=0`): up-push 85-88 -> 16-19 N, wet length 0.1-0.25 m shorter, the push 6-17 cm aft; the crashes
+  stay. Bank 0 or 2 deg to windward: no clear gain (more crashes in the means; the arms lack 12 kt, not comparable).
+- **The chain, traced (18 kt, TWA 90, default gear, `.sim_output/fin_tail/trace18`)**: sheet 0.93 -> 0.95 -> 0.96 -> 0.98:
+  pitch +1.37 -> +1.05 -> -0.2 -> -0.8 deg, wet 0.96 -> 1.01 -> 1.25 -> 1.25 m, fin up-push 100 -> 190 -> 205 -> 235 N
+  (the tail lifts), and **the feet's roll moment beyond their 120 N m limit 0 -> 80-107 -> 205-244 -> 280-297 N m**
+  (the body tips); at 1.00 the heel runs -1.9 -> -6.6 -> -26 deg in 2 s: catapult. Two things grow with the sheet:
+  the fin's push (pitch) and the fin's roll moment on the hull that the feet cannot hold (roll). The catapult check
+  fires on the leeward heel (`_check_balance`).
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
