@@ -196,7 +196,32 @@ def block9():
     return lines
 
 
-BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9}
+def chart_lines(name, extra):
+    lines = []
+    for wind, board, sail, fin in MAX_CHART:
+        gear = ["--gear_board=" + board, "--gear_sail=" + sail, "--gear_fin=" + fin]
+        for twa in (90, 110, 130):
+            for water, water_sets in WATER.items():
+                for i, water_args in enumerate(water_sets):
+                    label = "%s_autopilot-auto_chart%d_%s%d_w%d_t%d" % (name, wind, water, i, wind, twa)
+                    args = ["--mode=autopilot", "--body=auto", "--wind=%d" % wind, "--twa=%d" % twa, "--tag=" + name] + gear + water_args + COMMON + extra
+                    args.append("--out=@OUT@/%s.csv" % label)
+                    lines.append(label + " " + " ".join(args))
+    return lines
+
+
+def block10():
+    """Block 10: the sourced candidate, the sail's peak recovery held beyond the tunnel (twist_peak_hold_from_pa 39,
+    4b3151f), alone and with the strip fin's geometry, on Max's chart and on the base cases (frozen tail_4b3151f)."""
+    hold = ["--sail.twist_peak_hold_from_pa=39"]
+    strip = ["--fin.strip_loads=1"]
+    lines = chart_lines("charthold", hold) + chart_lines("chartholdstrip", hold + strip)
+    lines += case_lines("hold", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], hold)
+    lines += case_lines("holdstrip", [("autopilot", "auto")], [18, 24, 30], [90, 110, 130], ["default", "mid", "race"], ["flat", "sea"], hold + strip)
+    return lines
+
+
+BLOCKS = {"block1": block1, "block2": block2, "block3": block3, "block4": block4, "block5": block5, "block7": block7, "block8": block8, "block9": block9, "block10": block10}
 
 if __name__ == "__main__":
     block, out = sys.argv[1], sys.argv[2]

@@ -39,10 +39,12 @@ pool block, so the PC works on while the chat waits.
 - [x] 21:53-22:27 Block 7 (`b7_cross`, 1 728 jobs): state block 22:30
 - [x] 22:27-22:36 Block 8 (`b8_sail`): state block 22:40. Max went to bed 22:25 ("i expect the fix tomorrow morning";
       "not immediately empty the 5 hour window": pace the windows, the CPU does the heavy work)
-- [ ] 22:42 Block 9 running (`b9_chart`, 300 jobs): Max's chart (Q56) as the real-world test: his gear at its wind (18 kt
-      125/8.2/44, 20 117/7.4/38, 23 117/6.7/36, 25 97/6.7/34, 28 97/5.7/32), the full-sheet sweep should not crash (he sails
-      them fully powered); the game now vs peak recovery off / half / off + no stall shift / off + strip fin. Next: the
-      variant that makes his chart holdable at full sheet without a speed loss is the sourced candidate
+- [x] 22:36-22:45 Block 9 (`b9_chart`, Max's chart as the real-world test): state block 22:50
+- [x] 22:55 Built `SailConfig.twist_peak_hold_from_pa` (off by default; 39 = the tunnel's top): the peak's recovery held at its
+      measured size beyond the tunnel; `test_sail_peak_hold.gd` 5, all 60 sail tests pass; committed 4b3151f; frozen tail_4b3151f
+- [ ] 22:57 Block 10 running (`b10_hold`, 336 jobs): hold 39 alone and + strip fin, on Max's chart and the base cases; paired at
+      the end. Next: if it holds his chart at full sheet without a speed loss and no regressions: the candidate; then the
+      spec text, validation, the report, the play folder (A/B launchers + the 4 record launchers)
 - [x] 22:03 Max's recording folder `source/WindsurfingMMZB-play-3dec2026-record` (release of 3f6039f: gamepad + the 26-27 Nov
       physics, new fin off): 4 conditions (1 18 kt flat mid gear, 2 24 kt waves his 97/7.7/32, 3 the lake mid gear 36 fin,
       4 30 kt gusts waves race gear); the recorder logs every tick (60 Hz): raw sticks/triggers/buttons, the controller's
@@ -230,6 +232,15 @@ pool block, so the PC works on while the chat waits.
   a smaller local AOA and thus a smaller CL"; "The sail twist also induces a stall delay, from around 17 deg for the
   twist-free rigid sail model, to 20 deg for our case". The peak recovery (0.88 vs 0.75) is this paper's 4 -> 8 m/s data;
   beyond 39 Pa nothing is measured. So the paper cannot choose the strong-wind behaviour: Max's chart can (block 9).
+
+### 22:50 Block 9: Max's chart (Q56) as the real-world test of the sail at full sheet
+- On his chart's gear at its wind (he sails these fully powered) the game falls in the full-sheet sweep in **80 % of the
+  flat cases and 60 % in waves**: the game's full-sheet force is wrong against a real sailor.
+- No peak recovery: 13 % / 31 % (-0.7 / +0.3 m/s); + strip fin 13 / 33 %; + no stall shift 20 / 20 % (-1.5 / -0.1 m/s);
+  half 73 / 47 %. By row: no recovery brings 18-23 kt to 8-17 %; the falls left are mostly 25-28 kt in waves.
+- Sourced form (the stall shift's own design, `twist_stall_shift_from_pa`): the curve as measured up to the tunnel's 39 Pa,
+  the recovery's size held beyond (not grown as a share): at 180 Pa the peak's share 0.41 + 0.13 = 0.54 (now 0.73, none
+  0.41). Built as `twist_peak_hold_from_pa` (block 10).
 
 ## Open question to Max
 - Which rail is lower when "railed a bit" at speed: the windward one he stands on, or the leeward one? (asked 3 Dec;
