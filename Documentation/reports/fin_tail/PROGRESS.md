@@ -52,6 +52,10 @@ pool block, so the PC works on while the chat waits.
 - [x] 23:20-23:26 Block 11 (`b11_robust`): A vs B on 6 new sea starts: base falls 73 -> 36 %, chart 57 -> 30 %, chart reach
       0.89 -> 0.98, speed chart +0.4 / base -1.0 m/s
 - [x] 23:35 REPORT.md written (the morning report; refine with any later block)
+- [x] 23:20-23:44 Block 12 (`b12_hold`, diagnosis under B): the feet's sideways hold limits B's remaining falls in waves:
+      feet 200 / 300 N m: chart sea 33 -> 16 / 7 %, base sea 28 -> 25 / 17 % (-0.3 to -0.9 m/s); the body's reach (lean 1.2):
+      no effect. 120 N m is an estimate (toe pressure only, sailor_config.gd); next: a source for the ankles' and the feet's
+      roll moment in straps (biomechanics: ankle inversion/eversion torque)
 - [ ] Remaining night (00:09-05:09 window): useful research only (no tuning): e.g. the sailor's sideways hold and the rig's
       windward tilt at full sheet against sources; real strong-wind sail data. Last window (05:09-10:09): the progress log,
       roadmap, backlog E01.S22 + new stories, push both branches, the chat summary, CronDelete the heartbeat (131b0c99)

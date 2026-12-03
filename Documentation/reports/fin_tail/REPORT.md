@@ -90,9 +90,10 @@ What else was tested and did **not** fix it (paired case by case against today's
    couple, divided by the small load the water carries, says. The short-wet state exists in the game (it rode on 0.44 m
    on 26 Nov) but it is beyond Savitsky's porpoising limit, so it needs a rider who holds it. **That is the control
    phase**: the sailor's active pitch control (front foot, mast-foot pressure), measured against your recordings.
-2. **The roll at full sheet in the strongest cases** (race gear at 24-30 kt in waves still falls in about a third of the
-   cases). The sailor's sideways hold (`feet_moment_max_nm` 120, an estimate) and the rig's windward tilt are the next
-   physics questions; there is no measured footstrap data (none found tonight).
+2. **The roll at full sheet in waves** (with B a third of the wave cases still fall). Block 12 shows what limits it: the
+   feet's sideways hold (`feet_moment_max_nm` 120 N m, an estimate from toe pressure alone): at 200 / 300 N m your chart
+   in waves falls 16 / 7 % instead of 33 % (0.3-0.9 m/s slower); the body's reach does nothing. A foot in a strap can also
+   pull up, so 120 may well be low, but no measured footstrap data was found: this needs a source before it changes.
 3. **The sail above 8 m/s** is still an extrapolation of the tunnel (the twist law, the stall shift). B takes out the one
    part your chart contradicts. Real strong-wind sail force data would settle the rest.
 
