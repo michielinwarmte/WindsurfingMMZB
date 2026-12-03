@@ -209,7 +209,11 @@ Done when: it is known why a board on starboard in the north-east of Silvaplana 
 Notes: found 8 Nov 2026 evening by the start-from-anywhere suite (three boards trapped; Bruno fell 12 times on I2). On open water port and starboard are equal (upwind 6.99 against 6.92 m/s, the fin slip 6.5 against 6.2 degrees). Report: `Documentation/reports/racing/heads_8nov/RESTART.md` on `ai/skipper-heads-8nov`.
 
 ### E01.S22 · Sheeting in lifts the tail and slows the board
-Status: todo | Size: M | Owner: Michiel | Milestone: M2 | Needs: the gamepad build (`gp/gamepad-1dec`, RT sheets directly) | Roadmap: GP5
+Status: review | Size: M | Owner: Michiel | Milestone: M2 | Needs: the gamepad build (`gp/gamepad-1dec`, RT sheets directly) | Roadmap: GP5
 Done when: sheeting in toward the trim that drives the most is faster, not slower, on a planing reach, and the tail stays down; measured with `tools/pad_check.sh --tasks=trim`.
-- [ ] T1 Max, 1 December 2026, playing the gamepad's direct sheet (RT): "more sheet in is slower because than tail lifts uo". Find why the sail's pull lifts the tail (the rig's pitch moment, the mast foot's force, the feet's trim) and what a real board does
-- [ ] T2 The fix, with Michiel's OK, the spec and `tools/test.sh validation`
+- [x] T1 Max, 1 December 2026, playing the gamepad's direct sheet (RT): "more sheet in is slower because than tail lifts uo". Find why the sail's pull lifts the tail (the rig's pitch moment, the mast foot's force, the feet's trim) and what a real board does. Done the night of 3-4 Dec 2026: the chain (full sheet -> the sail's force jumps -> the board rolls to leeward -> the heeled, bent fin flicks the tail up -> the nose drops), on a pitch balance that rides on 1.0-1.6 m of wet bottom; Max's chart (Q56) as the real-world test; `Documentation/reports/fin_tail/REPORT.md`
+- [ ] T2 The fix, with Michiel's OK, the spec and `tools/test.sh validation`: candidate B on `physics/tail-lift-3dec-candidate` (no sail give-back near full sheet in all 37 sails: `twist_peak_share` 1.0; the strip-by-strip fin on): Max's chart's full-sheet falls 57-80 % -> 13-30 %, the gamepad's trim job 6 -> 1 falls, the matrices clean; 14 tests to re-pin (REPORT.md "For Michiel")
+- [ ] T3 Max's play-test of A (`source/WindsurfingMMZB-play-3dec2026-record`) against B (`...-4dec2026-tail-B`), recorded (LB marks the tail lift)
+- [ ] T4 The rider's active pitch control (front foot, mast-foot pressure) so the board can ride on its tail beyond Savitsky's porpoising limit, as a real sailor holds it (the control phase, Max: "first the physics than the control of the physics")
+- [ ] T5 The feet's sideways hold (`feet_moment_max_nm` 120 N m, an estimate) from a source: it limits B's remaining falls in waves (200 / 300 N m: Max's chart in waves 33 -> 16 / 7 %)
+- [ ] T6 The numerical blow-up on race gear in waves at 24-30 kt (old physics too): `SimRigidBody.integrate` with an infinite spin (sim_rigid_body.gd:317)
