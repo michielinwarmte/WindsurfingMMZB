@@ -1,6 +1,6 @@
 # The board: where we stand, and the current sprint
 
-Updated: 6 November 2026, 23:15 (the lead, Claude Fable 5.1), from the audit of the whole project and the team's answers of the evening; the sprint part on 8 November 2026, 00:30 (the lead, Claude Opus 5.5), after the 7 November work, and since by every session (last: 12 November 2026, 23:15). Every session updates the sprint part at its start and its end; the "where we stand" part is rewritten at every release.
+Updated: 6 November 2026, 23:15 (the lead, Claude Fable 5.1), from the audit of the whole project and the team's answers of the evening; the sprint part on 8 November 2026, 00:30 (the lead, Claude Opus 5.5), after the 7 November work, and since by every session (last: 4 December 2026). Every session updates the sprint part at its start and its end; the "where we stand" part is rewritten at every release.
 
 ## Where we stand, 6 November 2026
 
@@ -36,7 +36,7 @@ Updated: 6 November 2026, 23:15 (the lead, Claude Fable 5.1), from the audit of 
 **Sprint goal:** the 6 November work checked, OK'd and merged into main; 0.2 released; the rest of the 1.0 questions answered.
 
 ### Now (doing)
-- E04.S12 Fuerteventura, Sotavento (with E04.S01 and E04.S02 started): P2's first version sails on `spot/sotavento`; next P3, the sea's realistic waves and swell (the lead, Claude Opus 5.5; the plan `Documentation/reports/spots/sotavento/PLAN.md`)
+- E04.S12 Fuerteventura, Sotavento (with E04.S01 and E04.S02 started): P2's first version sails on `spot/sotavento`; P3's sea built on `spot/sotavento-swell` (4 Dec, for Max's feel and Michiel's review); next the frame, the shader and the draw distance (E17.S11, E16.S08, E16.S09), P5's day types (the lead, Claude Opus 5.5; the plan `Documentation/reports/spots/sotavento/PLAN.md`)
 - E09.S19 The new training method: baseline_A (300 random races, phase A) running; the viewer `.sim_output/suite/viewer.html` on `ai/skipper-heads-8nov` (the lead)
 - E18.S03 The backlog adopted: CLAUDE.md, ROADMAP.md and the document map point here; committed on `docs/backlog-1.0` and pushed (the lead)
 - E09.S01 The night run read (the lead, when it finishes; parts A to F)
@@ -59,7 +59,7 @@ Updated: 6 November 2026, 23:15 (the lead, Claude Fable 5.1), from the audit of 
 - E01.S05 The dive after a crest against video: no video yet (Max)
 
 ### Waiting on whom
-- **Michiel:** E01.S01 (the four OKs), E02.S01 (the seven wave decisions), Q7, Q9, Q10; from 7 November: E01.S19 (the two switches on `physics/realism-7nov`), E01.S17 (downwind), E01.S18 (the start's spin), E01.S20 (twist, legs, waves' cost); from 8 November: E01.S21 (the lake's north-east corner); from 13 November: E01.S04 (the shadow along the apparent wind, 20 m: PH15)
+- **Michiel:** E01.S01 (the four OKs), E02.S01 (the seven wave decisions), Q7, Q9, Q10; from 7 November: E01.S19 (the two switches on `physics/realism-7nov`), E01.S17 (downwind), E01.S18 (the start's spin), E01.S20 (twist, legs, waves' cost); from 8 November: E01.S21 (the lake's north-east corner); from 13 November: E01.S04 (the shadow along the apparent wind, 20 m: PH15); from 4 December: PHYSICS_SPEC 9.21 to 9.28 on `spot/sotavento-swell` (E04.S12 T5: Sotavento's swell and chop)
 - **Max:** E04.S12 P2's Stop (sail Sotavento: the shore, the lagoon, the scale; `tools/play.sh sotavento`) and D4 (who knows Sotavento's water), E09.S23 T7 and E01.S04 T4 (the roundings and the new dirty wind of 13 November: play folder `WindsurfingMMZB-play-13nov2026-roundings`), E11.S11 T6 and E11.S12 T5 (the TV camera, the open water's square and the smart leaderboard: play folder `WindsurfingMMZB-play-12nov2026-tv`), the commit of `watch/tv-camera-12nov` (local, uncommitted), E09.S25 T8 and E11.S10 T5 (the new starts and the course maker's "Start" choice: play folder `WindsurfingMMZB-play-12nov2026-starts6b`), Q47 and Q48 (12 November), the push of `ai/starts-fleet-10nov` (local), E11.S09 T4 (the watch mode on his screen: play folder `WindsurfingMMZB-play-10nov2026-watch`), E09.S21 (the AI's starts in play folder `WindsurfingMMZB-play-10nov2026-starts`), E09.S24 T1 (the menu choices of the race that did not race), the message for the next play folder (none without it), E09.S18 T4 (R in the play folder `WindsurfingMMZB-play-8nov2026-restart`), E09.S22 (the OK for the AI's carve), the merge of `ai/skipper-heads-8nov` (pushed 8 November), E07.S12 (the low-speed control and the push: the sign-off), the eight checks above, the open questions, the SWAN DLLs, the videos, the folders' fate; Q49 and Q50 (the head's plan from the real race, `Documentation/reports/real_races/HEAD_PLAN.md`)
 - **The lead:** the night run, the merge, the release, the roadmap rows and the progress log for the 6 November work
 
@@ -80,6 +80,7 @@ Updated: 6 November 2026, 23:15 (the lead, Claude Fable 5.1), from the audit of 
 - 13 Nov evening (`ph15/wind-tunnel`, pushed): the wind shadow measured in a GPU wind tunnel (E01.S04 T1 done, PH15): about 5 % at 5 m instead of the game's 30 %; the config and the thresholds that read it set to it on Michiel's OK
 - 13 Nov evening (`docs/real-races`, pushed): real races as the head's yardstick (E09.S27, review; RA34): Metasail's iQFOiL tracks (foil, not fin), the U17 final of the Youth & Junior Europeans 2026 read with Max, virtual marks and fixed criteria (`tools/real_races/`), the head measured by the same criteria on its runs, the plan (`Documentation/reports/real_races/HEAD_PLAN.md`); E09.S28 (the timed run flat out), E09.S22 T3/T4, E09.S23 T9, Q49, Q50
 - 20 Nov (`spot/sotavento`, local): Fuerteventura, Sotavento in the game (E04.S12 T1, T2 done, T3 built): the dossier from the SIMAR wave climate and the barrier's geomorphology, the open data probed, the plan with packages P0 to P6; `tools/map/spot_build.py` (the generic sea-spot build, E04.S02), `HeightTerrain` (the terrain drawn from the grid on the graphics card, no Blender), the `Spot` resource and `SpotSailing` (E04.S01's start), the water level per session (`EnvironmentConfig.water_level_m`, for Michiel), the menu's Sotavento button
+- 4 Dec (`spot/sotavento-swell`, pushed): Sotavento's swell and chop like the real spot (E04.S12 T5, review): the swell bent by the bottom, sized from the wave model and Max's "about 0.7 m", growing with the wind; the chop's trains, riding on the swell, short-crested; the swell rearing up, leaning forward and rolling in at the beach, its white water redrawn (PHYSICS_SPEC 9.21 to 9.28, for Michiel); the pictures at 15 to 40 kt; Max's evening notes became E17.S11 (the frame), E16.S08 (the shader) and E16.S09 (the draw distance)
 
 ## The sprints before this one
 

@@ -21,6 +21,15 @@ Done when: a race of fifty boards with the full lake waves runs at 60 fps on Max
 - [x] T6 The budget table in `Documentation/reports/racing/fleet_frame.md` (13 November 2026, with three speed-ups that leave the race the same: 17 AI boards at 60 fps on the lake instead of 15, 23 at 33 fps instead of 8)
 - [ ] T7 From 32 to 50: the sea's cost per board, the snapshot and telemetry per board, the render of fifty rigs; the measured maximum written in 1.0.md if 50 is out of reach
 
+### E17.S11 · Sotavento's frame after the sea of 4 December
+Status: todo | Size: M | Owner: the lead, Michiel for the physics | Milestone: M11 | Needs: — | Roadmap: TE9
+Done when: Sotavento with the 4 December sea runs at least as fast as before it (`d70a529`) on Max's laptop, or the cost of each part is measured and Max accepts it: the frame with the player alone and with a fleet, 1280 by 720, the release build.
+- [ ] T1 Measure before (`d70a529`) and after (`a1e590e`): the frame, the graphics card's water, the physics a tick (`tools/sea_bench.sh --spot=res://maps/sotavento/spot.tres --crest_parts=1|3`, the frame's `--measure`)
+- [ ] T2 The physics: 14 wave trains a query since the short crests (a board's physics +35 % a tick, eight on threads +6 %, 4 Dec), the swell's field lookups and the nearshore shape; cheaper sums or caching, the same answer for every board (rule 7); the C++ sea (E17.S01 T4)
+- [ ] T3 The shader: the crest parts, the swell field's samples, the nearshore shape and the surf per pixel; fewer parts far from the camera (the picture only), a quality setting
+- [ ] T4 Max's check on his laptop
+Notes: 4 Dec 2026, Max: "the performance have been hit", after the day's sea work on `spot/sotavento-swell` (PHYSICS_SPEC 9.21 to 9.28). Which part costs it is not measured yet.
+
 ### E17.S02 · The minimum machine and the fps gate
 Status: todo | Size: S | Owner: Max for the machine, the lead | Milestone: M11 | Needs: Q8 | Roadmap: —
 Done when: a minimum machine is named (Max's laptop?), its numbers (20 boards at 60 fps, 1280 by 720) are the gate in the night run, and the settings' presets (Low, Normal, High) are set for it.

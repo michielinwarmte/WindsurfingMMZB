@@ -59,3 +59,19 @@ Status: todo | Size: S | Owner: the lead | Milestone: M2 | Needs: E08.S01 | Road
 Done when: the figure shows the push and the body (GR3), the catapult's warning (the nose lifting and the round-up in the last half second) is visible, the board model has its flat tail and the 44 cm fin looks right (GR5).
 - [ ] T1 GR3 and the catapult's warning
 - [ ] T2 GR5: the board's rebuild and the fin's look
+
+### E16.S08 · The water shader nicer
+Status: todo | Size: M | Owner: the lead, Max's eye | Milestone: M3 | Needs: E17.S11 | Roadmap: GR15
+Done when: Max finds the water nicer at Sotavento and on the lake, side by side with the pictures of 4 December (`.screenshots/sotavento_wind/`, 15 to 40 kt), from the follow camera and from a drone, within the water's graphics budget (E02.S07 T4).
+- [ ] T1 Max names what looks wrong or plain (the colour, the reflections, the foam, the crests, the far water), with a screenshot each
+- [ ] T2 Research and a short plan: what good real-time sea shaders draw that ours does not (ideas to check: light through the crests, the sky's reflection by roughness, foam that lives and fades, finer detail close by), each with its cost in ms
+- [ ] T3 Build the chosen ones; before-and-after pictures at 15, 25 and 35 kt
+Notes: 4 Dec 2026, Max after the 15 to 40 kt pictures of Sotavento: "i think the quality of the shader can be nicer and better for the graphics". The sea's specific effects stay in E02.S07 and E16.S04; this story is the shader's general quality.
+
+### E16.S09 · The draw and render distance at the sea spots
+Status: todo | Size: M | Owner: the lead, Max's eye | Milestone: M3 | Needs: — | Roadmap: GR16
+Done when: from the sailing camera and a drone at Sotavento, the waves' shape, the terrain, the buildings and the far coast reach as far as Max wants at the Normal step, Far and Very far add more, and the cost of each step is measured (with E17.S11).
+- [ ] T1 Max says what ends too soon (the waves' shape, the land's detail, the buildings, the far coast), with a screenshot
+- [ ] T2 Find each limit at Sotavento (to check: the camera's far plane, 35 km at Normal; the wave mesh, which `DrawDistance` leaves alone on lake-type water (240 m); the terrain's grids, near 12 km at 5 m and far 48 km at 30 m, and their detail; the buildings' and props' visibility; the fog)
+- [ ] T3 Let the sea spots follow the draw-distance setting (the wave mesh's size, the detail threshold); raise Normal where it is cheap; the cost per step
+Notes: 4 Dec 2026, Max: "the render distance and draw distance are low". The setting (GR13, 6 Nov) was built for the open water and the lake; the sea spots came after it.
