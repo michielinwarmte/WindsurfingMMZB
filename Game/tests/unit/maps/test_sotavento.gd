@@ -495,7 +495,8 @@ func test_the_swell_rears_up_towards_the_beach() -> void:
 	# Max: "the swell grows when getting closer to the beach". In nearly no wind (so the chop does not hide
 	# it), over three minutes of sets, the highest the water rises at 5, 3.5 and 2 m of depth out from the
 	# judges' tower: the swell's crests rise towards the beach (shoaling in the last metres, Stokes' second
-	# harmonic, the breaker index 0.9 rather than the random sea's 0.6), its crests closer together. And
+	# harmonic, Kweon and Goda's nonlinear shoaling in the last metres, the breaker index 0.9 rather than the
+	# random sea's 0.6), its crests closer together. And
 	# its orbits there are flat ellipses: it moves sideways a / tanh(kh).
 	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
 	environment.water_level_m = _spot.water_level_m
@@ -525,6 +526,38 @@ func test_the_swell_rears_up_towards_the_beach() -> void:
 	for line: String in lines:
 		gut.p(line)
 	assert_gt(crests[2], crests[0], "the crests rise towards the beach")
+
+
+func test_the_swell_gains_height_in_the_last_metres() -> void:
+	# Kweon and Goda's nonlinear shoaling (9.25): at the grid's nodes 0.8 to 1.6 m deep near the event beach
+	# where the swell has not broken there, the swell is taller than linear theory alone (the grid's 32 m cells hold this strip in about one cell, so the nodes are measured).
+	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
+	environment.water_level_m = _spot.water_level_m
+	var calm: WindConfig = WindConfig.new()
+	calm.speed_kt = 2.0
+	calm.from_bearing_deg = 25.0
+	var sea: LakeWaves = environment.lake_waves_for(null, calm)
+	var field: SwellRefraction = sea.swell_field
+	var deep_length: float = TAU * 9.81 / (field.omega[0] * field.omega[0])
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var gains: Array[float] = []
+	for i: int in field.columns * field.rows:
+		var depth: float = sea.map.depth_m[i]
+		var at: Vector2 = Vector2(field.x0_m + (i % field.columns) * field.cell_m, field.z0_m + int(i / float(field.columns)) * field.cell_m)
+		if depth < 0.8 or depth > 1.6 or at.distance_to(Vector2(tower.x, tower.z)) > 700.0 or field.breaking[0][i] >= 1.0:
+			continue
+		var refracted: float = 0.7 / 4.0 * sqrt(field.squeeze[0][i])
+		if refracted <= 0.0 or field.amplitude[0][i] <= 0.0:
+			continue
+		var linear: float = SwellRefraction.shoaling(field.omega[0], SwellRefraction.wave_number(field.omega[0], depth), depth)
+		gains.append(field.amplitude[0][i] / (refracted * linear))
+	assert_gt(gains.size(), 3, "nodes in the strip")
+	gains.sort()
+	# Some lie behind a shallower spot where the swell already broke (less energy carried on): the middle one.
+	assert_gt(gains[gains.size() / 2], 1.05, "taller than linear theory alone")
+	assert_gt(gains.back(), 1.15, "up to well above it")
+	gut.p("%d nodes 0.8 to 1.6 m deep, not yet broken: the swell %.0f to %.0f %% taller than linear shoaling alone (the middle %.0f %%)" % [
+		gains.size(), 100.0 * (gains[0] - 1.0), 100.0 * (gains.back() - 1.0), 100.0 * (gains[gains.size() / 2] - 1.0)])
 
 
 ## The chop's correlation along the crests of its strongest train at the start, `distances_m` away

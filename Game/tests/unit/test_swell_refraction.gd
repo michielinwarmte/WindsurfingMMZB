@@ -52,6 +52,30 @@ func test_the_wave_number_solves_the_dispersion_relation() -> void:
 		assert_almost_eq(SwellRefraction.shoaling(omega, k, depth), LakeWaves.shoaling_coefficient(PERIOD_S, depth), 1e-9)
 
 
+func test_nonlinear_shoaling_is_kweon_and_godas() -> void:
+	# Ks = Ks_linear + 0.0015 (h / L0)^-2.87 (H0' / L0)^1.27 (Kweon and Goda 1996): at h / L0 = 0.02 and
+	# H0' / L0 = 0.01 the nonlinear part is 0.0015 x 75170 x 0.002885 = 0.325 (worked by hand); in deep
+	# water nothing; growing fast in the last metres.
+	assert_almost_eq(SwellRefraction.nonlinear_shoaling(1.2, 1.0, 50.0, 0.5), 1.2 + 0.0015 * pow(0.02, -2.87) * pow(0.01, 1.27), 1e-12)
+	assert_almost_eq(SwellRefraction.nonlinear_shoaling(1.2, 1.0, 50.0, 0.5) - 1.2, 0.325, 0.002, "by hand")
+	assert_almost_eq(SwellRefraction.nonlinear_shoaling(1.0, 30.0, 50.0, 0.5), 1.0, 1e-4, "deep water: linear theory's")
+	assert_eq(SwellRefraction.nonlinear_shoaling(1.0, 1.0, 50.0, 0.0), 1.0, "no wave: nothing")
+	# The breaking's inverse: the refracted amplitude that shoals to a given height.
+	var r: float = SwellRefraction.refracted_for_height(0.2, 1.2, 1.0, 50.0)
+	assert_almost_eq(r * SwellRefraction.nonlinear_shoaling(1.2, 1.0, 50.0, 4.0 * r), 0.2, 1e-9, "r shoals to the height asked")
+	var omega: float = TAU / 5.6
+	var deep_length: float = TAU * G / (omega * omega)
+	var gain: Array[float] = []
+	for depth: float in [4.0, 2.0, 1.5, 1.0]:
+		var k: float = SwellRefraction.wave_number(omega, depth)
+		var linear: float = SwellRefraction.shoaling(omega, k, depth)
+		gain.append(SwellRefraction.nonlinear_shoaling(linear, depth, deep_length, 0.42) / linear)
+	assert_lt(gain[0], 1.01, "4 m: within a per cent of linear theory")
+	assert_gt(gain[3], 1.15, "1 m: well above it")
+	gut.p("Sotavento's swell (5.6 s, H0' 0.42 m): the nonlinear part adds %.1f, %.1f, %.1f and %.1f %% at 4, 2, 1.5 and 1 m" % [
+		100.0 * (gain[0] - 1.0), 100.0 * (gain[1] - 1.0), 100.0 * (gain[2] - 1.0), 100.0 * (gain[3] - 1.0)])
+
+
 func test_the_second_harmonic_is_stokes() -> void:
 	# Stokes' second order: in deep water a2 = k a² / 2; in shallow water it grows fast (the crests rise
 	# and the troughs lift), held at a / 4.
@@ -108,7 +132,9 @@ func test_on_a_straight_beach_the_swell_turns_by_snells_law() -> void:
 			var kz: float = field.waves[0][3 * i + 2]
 			var angle: float = _angle_off_normal_deg(kx, kz)
 			var squeeze_exact: float = cos(deg_to_rad(45.0)) / cos(theta)
-			var amplitude_exact: float = 0.05 * SwellRefraction.shoaling(omega, k, depth) * sqrt(squeeze_exact)
+			var shoaled: float = SwellRefraction.nonlinear_shoaling(SwellRefraction.shoaling(omega, k, depth), depth, TAU / k0,
+				4.0 * 0.05 * sqrt(squeeze_exact))
+			var amplitude_exact: float = 0.05 * shoaled * sqrt(squeeze_exact)
 			assert_almost_eq(angle, rad_to_deg(theta), 2.0, "%d m cells, %.1f m deep: the crests turned by Snell's law" % [cell, depth])
 			var s: PackedFloat64Array = field.waves[0]
 			var slope: Vector2 = Vector2(s[3 * (i + 1)] - s[3 * (i - 1)], s[3 * (i + map.columns)] - s[3 * (i - map.columns)]) / (2.0 * cell)

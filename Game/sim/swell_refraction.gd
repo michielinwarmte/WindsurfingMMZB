@@ -33,7 +33,8 @@ extends RefCounted
 ##      diffraction keeps a real swell finite).
 ##   4. The height carried along the rays: the share of the open ocean's swell that the island lets
 ##      through (SwellExposure) at the deep-water node a ray starts from, then at each node
-##      a = Hs0 / 4 * sqrt(share * Kr^2) * Ks, at most the breaker index * h / 4 (a set's wave,
+##      a = Hs0 / 4 * sqrt(share * Kr^2) * Ks (Ks with Kweon and Goda's nonlinear part in the last
+##      metres, nonlinear_shoaling(), 9.25), at most the breaker index * h / 4 (a set's wave,
 ##      crest to trough 4 a for the two trains, breaks at the breaker index times the depth: McCowan's
 ##      0.78, the swell's own, 9.24). A wave that broke has lost that
 ##      energy: the share it carries on is lowered, so behind the bar the swell stays small and does
@@ -163,6 +164,50 @@ static func shoaling(omega_rad_s: float, k: float, depth_m: float) -> float:
 		return 1.0
 	var group: float = 0.5 * (1.0 + 2.0 * kh / sinh(2.0 * kh)) * omega_rad_s / k
 	return minf(sqrt(G / (2.0 * omega_rad_s) / group), 2.0)
+
+
+## Nonlinear shoaling (9.25): in the last metres before breaking a real wave grows faster than linear
+## theory says (Shuto 1974's cnoidal theory, three regimes by the Ursell number). Kweon and Goda (1996)
+## fitted Shuto's theory to laboratory measurements on mild slopes in one formula (as Mendes 2023, eq. 16,
+## prints it for the steepness, here for the height): Ks = Ks_linear + 0.0015 (h / L0)^-2.87 (H0' / L0)^1.27,
+## with L0 the deep-water wavelength and H0' the equivalent deep-water height (refracted, unshoaled). It is
+## linear theory's to within a per cent for k0 h above about 0.25 ("Numerical study on regular wave shoaling",
+## J. Marine Science and Engineering 8, 334, 2020, which also found it a little low below k0 h = 0.2) and
+## grows fast below. Shuto's own curve was found above the measurements (ICCE 1982); this is its refit.
+const NONLINEAR_SHOALING_COEFFICIENT: float = 0.0015
+const NONLINEAR_SHOALING_DEPTH_POWER: float = -2.87
+const NONLINEAR_SHOALING_STEEPNESS_POWER: float = 1.27
+
+
+## The shoaling coefficient with Kweon and Goda's nonlinear part (see above): `linear` linear theory's,
+## in depth_m, for a wave of deep-water length deep_length_m and equivalent deep-water height
+## deep_height_m.
+static func nonlinear_shoaling(linear: float, depth_m: float, deep_length_m: float, deep_height_m: float) -> float:
+	if depth_m <= 0.0 or deep_height_m <= 0.0 or deep_length_m <= 0.0:
+		return linear
+	return linear + NONLINEAR_SHOALING_COEFFICIENT * pow(depth_m / deep_length_m, NONLINEAR_SHOALING_DEPTH_POWER) \
+		* pow(deep_height_m / deep_length_m, NONLINEAR_SHOALING_STEEPNESS_POWER)
+
+
+## The refracted, unshoaled amplitude r (m) a train needs to be `height_m` high (amplitude) in depth_m with
+## the nonlinear shoaling (nonlinear_shoaling() of linear theory's `linear`): r (Ks_linear + c (4 r)^1.27)
+## = height_m, c = 0.0015 (h / L0)^-2.87 / L0^1.27; it grows with r, so Newton from r = height_m / Ks_linear
+## (the answer without the nonlinear part, never smaller) converges in a few steps.
+static func refracted_for_height(height_m: float, linear: float, depth_m: float, deep_length_m: float) -> float:
+	if height_m <= 0.0 or linear <= 0.0:
+		return 0.0
+	var c: float = NONLINEAR_SHOALING_COEFFICIENT * pow(depth_m / deep_length_m, NONLINEAR_SHOALING_DEPTH_POWER) \
+		* pow(4.0 / deep_length_m, NONLINEAR_SHOALING_STEEPNESS_POWER)
+	var power: float = NONLINEAR_SHOALING_STEEPNESS_POWER
+	var r: float = height_m / linear
+	for step: int in 30:
+		var f: float = r * linear + c * pow(r, 1.0 + power) - height_m
+		var df: float = linear + (1.0 + power) * c * pow(r, power)
+		var next: float = maxf(r - f / df, 0.0)
+		if absf(next - r) < 1e-12:
+			return next
+		r = next
+	return r
 
 
 ## The amplitude (m) of a wave's bound second harmonic, Stokes' second order (Dean and Dalrymple 1991,
@@ -569,6 +614,7 @@ func _carry_heights(map: FetchMap, order: PackedInt32Array, active: PackedInt32A
 	var share: PackedFloat64Array = PackedFloat64Array()
 	share.resize(_nodes + 1)
 	share.fill(0.0)
+	var deep_length_m: float = TAU * G / (w * w)
 	var done: PackedByteArray = fixed.duplicate()
 	for i: int in _nodes:
 		if fixed[i] == 0:
@@ -587,8 +633,21 @@ func _carry_heights(map: FetchMap, order: PackedInt32Array, active: PackedInt32A
 			share[i] = _any_done_neighbour(i, done, share)
 		done[i] = 1
 		var depth: float = map.depth_m[i]
-		var unbroken: float = offshore_amplitude_m * sqrt(share[i] * squeezes[i]) * SwellRefraction.shoaling(w, k_node[i], depth)
-		_set_height(i, unbroken, breaking_ratio * depth / 4.0, share, amplitudes, breakings)
+		# Refracted but not yet shoaled: the train's amplitude as if in deep water, and its swell's
+		# equivalent deep-water height H0' (the two trains, 4 a), for the nonlinear shoaling (9.25).
+		var refracted: float = offshore_amplitude_m * sqrt(share[i] * squeezes[i])
+		var linear: float = SwellRefraction.shoaling(w, k_node[i], depth)
+		var unbroken: float = refracted * SwellRefraction.nonlinear_shoaling(linear, depth, deep_length_m, 4.0 * refracted)
+		var cap: float = breaking_ratio * depth / 4.0
+		breakings[i] = unbroken / cap if cap > 0.0 else 0.0
+		if unbroken <= cap:
+			amplitudes[i] = unbroken
+			continue
+		# It breaks: the energy it carries on is what leaves it exactly at the most the depth holds. The
+		# nonlinear shoaling grows with the height itself, so that is solved for, not scaled.
+		amplitudes[i] = cap
+		var held: float = SwellRefraction.refracted_for_height(cap, linear, depth, deep_length_m)
+		share[i] *= (held / refracted) * (held / refracted) if refracted > 0.0 else 0.0
 
 
 ## A node's height: the unbroken one, or the most the depth holds (cap) when it is more; then the
