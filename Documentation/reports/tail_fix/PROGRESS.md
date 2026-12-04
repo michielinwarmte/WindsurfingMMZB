@@ -18,7 +18,11 @@ Read this list first after any stop. Do the first unticked step.
       search the web when needed; agents kept within half of a 5-hour window and 85 % of the week, my own use kept low)
 - [x] Phase 0: the preview (`tools/play_tail_preview.sh`, `Game/dev/physics_overrides.gd`); the yardstick
       (`tools/tail_fix/yardstick.sh`) and today's baseline `base_s03`; the table of the base's unapproved changes (below)
-- [ ] Phase 1: the step map; **the mechanism (found in part: the feet's roll reflex, below)**; the fix; the guard test
+- [x] Phase 1: the mechanism (the feet's roll reflex), the fix behind `SimConfig.implicit_damping` (off), the guard
+      test, the spec's 17.15, the checks with the switch on (below)
+- [ ] **Michiel's OK on the switch** (on by default or not; the one band to move; the gamepad bench's result below)
+- [ ] Phase 1, left open: the start in 30 kt on a sail too big for it (still depends on the step)
+- [ ] Phase 2 (the sail at full sheet) and phase 3 (the rider's hold): wait for Michiel's go
 
 ## How to run things here (Linux)
 
@@ -146,6 +150,85 @@ scene reads this PC's own saved settings, where the body on the mouse is on).
   31 kg m2, a push at the feet meets 20 kg). The three-part model built from them (hull heave, hull pitch, sailor on the
   legs) does not match the game (it grows slowly at every step, where the game is steady from 8): the sailor's and the
   rig's answers are missing from it. Kept as a tool; not used as evidence.
+
+## Phase 1: the fix and its checks (4 December)
+
+**The fix.** `SimConfig.implicit_damping` (off by default): the feet's roll reflex worked out from the heel and the
+roll rate the hull will have at the end of the substep, with the other torques of the substep
+(`WindsurferSim.implicit_spring_damper_nm`, `SimRigidBody.inertia_about`; PHYSICS_SPEC.md 17.15 and a tuning-log row).
+The hull's roll inertia measured: 0.59 kg m2 on the tail (0.44 m wet), 1.82 on the game's 0.97 m; the old form's
+damper x step / inertia is 5.7 and 1.8 (it overshoots above 2: at about 0.9 m of wet length, the shortest the game
+ever rode).
+
+**Convergence** (`conv_imp2`: 30 runs; `python -I tools/tail_fix/conv_table.py .sim_output/tail_fix/conv_imp2`): with
+the switch on, the game's own trim and tail-riding give the same numbers at 3, 6 and 12 substeps on all ten flat cases
+(the plan's table). The first form of the fix (`conv_imp1`: without the other torques) made the game worse at 3
+substeps: the damper has to see what the fin and the water are about to do within the step.
+
+**The yardstick** (`imp_s03`, `imp_s12`, `base_s12`; 204 cases each):
+
+```
+                         old calculation (base)            new calculation (imp)
+set    water wind     n   3 substeps      12 substeps       3 substeps      12 substeps
+                          ownfall held    ownfall held      ownfall held    ownfall held
+chart  flat          15      0      2        0      4          1      3        1      4
+chart  sea           45      5     20        1     21          0     27        0     22
+gear   flat  12 kt    9      0      9        0      9          0      9        0      9
+gear   flat  18+ kt  27      3      8        0      9          1      9        1      9
+gear   sea   12 kt   27      0     27        0     27          0     27        0     27
+gear   sea   18+ kt  81      6     24        4     31          4     27        2     26
+```
+
+3 against 12 substeps (`yardstick.py compare`): flat cases differing by more than 2 % in speed or wet length 26 of 48
+(old) -> 10 of 49 (new); outcomes differing (flat) 6 -> 1 of 51, (sea) 35 -> 18 of 153. No NaN in any run.
+What still differs, scanned over 3 to 24 substeps (`scan1`, 48 runs): mid gear at 30 kt, 110 degrees: ploughs at 7 m/s
+at 3 to 8 substeps, planes at 20.6 m/s from 12; default gear at 30 kt: erratic to 8, settled from 12 (both: the start
+with the nose under at 5 to 7 m/s, the feet's pitch moment running to its strap limit: `birth/start_mid30_*`); race
+gear at 24 kt and the chart's 25 kt row on a beam reach: still settling when the yardstick's 25 s end (the two steps do
+the same a second apart).
+
+**The standard checks, switch off and on** (`.sim_output/tail_fix/checks/`):
+
+| | Switch off | Switch on |
+|---|---|---|
+| All tests (`tools/test_parallel.sh all`, 1226) | 8 failing: the 5 validation reds of the roadmap (the polar's speeds, the onset, the top speed, the push warning, the lake fleet start), `test_feet_press` (numbers recorded on Windows), `test_mouse_body` and `test_push_on_mouse` (this PC's saved settings) | the same 8, and one band: `test_polar_sweep` "fin side force 660 N" against 100 to 650 (`test_off_by_default` also fails while the default is flipped for the check, as it should) |
+| `tools/matrix.sh` flat, 27 cases | 0 falls, 0 NaN, all done | the same; the numbers move by about 1 % |
+| `tools/matrix.sh --waves=1`, 27 | 0 falls, 0 NaN, all done | the same |
+| `tools/lake_matrix.sh` | 0 falls, 1 manoeuvre unfinished (known) | the same |
+| `tools/lake_matrix.sh --lake_waves=1` | 0 falls, all done | the same |
+| The gamepad bench, trim job, waves and gusts, 48 cases | 5 falls (all 24 kt, RT 1.0), mean end speed 20.6 kt | 8 falls (5 at RT 1.0; 3 with LT 1.0 at RT 0.8 to 0.9), 19.3 kt |
+
+The gamepad bench on four other starts of the sea and the gusts (`--seed_offset`, which the bench named and never read
+until today; `.sim_output/pad/seed*`), with the first: 240 cases each.
+
+| | Falls | Mean end speed | 18 kt | 24 kt (the 8.0, too big for it by Max's chart) |
+|---|---|---|---|---|
+| Switch off | 32 | 20.4 kt | no falls | 32 falls (17 at RT 1.0) |
+| Switch on | 35 | 20.2 kt | no falls, the same speeds | 35 falls (20 at RT 1.0) |
+
+Per start the falls were 5/8, 5/7, 5/6, 12/9 and 4/5 (off/on): the first start's 8 against 5 is scatter. Through the
+gamepad in waves and gusts the switch is neutral.
+
+**The preview's settings at the game's 3 substeps** (the switch on, the night's sail, 250 N and aim 3; the yardstick's
+204 cases, `preview_s03`, beside today's game):
+
+```
+set    water wind       n ownfall  held  nan |   wet  speed  pitch  p_sd  faster  minpit   | today: held  wet  speed
+chart  flat            15       0    14    0 |  0.85  16.91   1.51  0.09     46%    0.96   |           2  1.14  15.74
+chart  sea             45       0    24    0 |  1.13  13.71   1.31  1.41     31%    0.38   |          20  1.31  13.25
+gear   flat  12 kt      9       0     8    0 |  1.70   5.59   3.31  0.88     17%   -1.43   |           9  1.67   6.71
+gear   flat  18+ kt    27       0    19    0 |  0.93  15.91   1.42  0.47     57%    1.02   |           8  1.18  14.57
+gear   sea   12 kt     27       0    27    0 |  1.69   5.58   2.98  1.36     19%   -2.09   |          27  1.71   6.79
+gear   sea   18+ kt    81       4    42    0 |  1.13  13.22   1.79  1.64     29%   -0.01   |          24  1.33  14.10
+```
+
+Read: full sheet held 14 of 15 on Max's chart (2 today), the wet length 0.85 m (1.14), 1.2 m/s faster, the nose up
+through the whole sheet-in (lowest pitch +0.96 degrees against -0.66). The costs: 12 kt is 17 % slower (the night's
+sail, B's known cost), in waves at 18 kt and up it is 6 % slower, and the last steps of sheet-in add speed in fewer
+cases (the sail stalls near full sheet, as B's does). `tools/play_tail_preview.sh` now sails these settings.
+
+**The guard**: `Game/tests/validation/test_time_step.gd` (2 tests, switch on inside the test): riding on the tail
+16.03 m/s on 0.44 m at 3 substeps against 16.02 on 0.44 at 12; the game's own trim 15.35 on 0.99 at both.
 
 ## Phase 0: what the base carries beyond `main` (physics that still waits for Michiel's OK)
 

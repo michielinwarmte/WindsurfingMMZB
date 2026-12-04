@@ -115,6 +115,9 @@ func _measure(sim: WindsurferSim, lift_m: float) -> void:
 		"wet_m": wet_m, "planing_lift_n": lift_n, "push_from_tail_m": push_from_tail_m,
 		"hull_kg": body.mass_kg, "hull_inertia_kgm2": sim._hull_inertia_body.x.x,
 		"mass_kg": mass_kg, "inertia_kgm2": inertia_kgm2, "mass_at_feet_kg": mass_at_feet_kg,
+		# The roll inertia a torque about the hull's long axis meets, with the water of the wet part (what the feet's
+		# roll reflex has to stop: PHYSICS_SPEC.md 17.15).
+		"roll_inertia_kgm2": sim._hull_inertia_body.z.z + sim.hull.roll_added_inertia_kgm2, "hull_roll_inertia_kgm2": sim._hull_inertia_body.z.z,
 		"force_up_n": here[0], "moment_nm": here[1],
 		# [heave row: per m, per rad], [pitch row: per m, per rad]: the force the water takes away.
 		"k": [[-(higher[0] - lower[0]) / (2.0 * NUDGE_HEIGHT_M), -(bow_up[0] - bow_down[0]) / (2.0 * NUDGE_PITCH_RAD)],

@@ -1,8 +1,10 @@
 # The tail that lifts: the plan to really fix it (4 December 2026)
 
 For Michiel (the physics is his) and Max (he feels whether it is right). Written by the lead of Michiel's session of
-4 December 2026, on his Linux PC. Status: **a plan, waiting for Michiel's go.** Nothing in the game is changed: the
-work so far is reading, and 708 measuring runs through the game's own physics with settings passed on the command line.
+4 December 2026, on his Linux PC. Status: **Michiel's go for phases 0 and 1 (4 December); phase 0 done, phase 1's fix
+built behind a switch that is off (see "Phase 1: the result" below); the next stop is Michiel's OK on that switch.**
+The plan itself rests on reading and on 708 measuring runs through the game's own physics with settings passed on the
+command line; what was built since is in [PROGRESS.md](PROGRESS.md).
 
 - Every piece of feedback and every real-world statement: [DOSSIER_FEEDBACK.md](DOSSIER_FEEDBACK.md).
 - How the board's pitch balance is computed today, every cap and tuned number in it, and everything that was tried
@@ -44,7 +46,7 @@ not hold), the open sea (28 of 45 hold; 1.14 m wet), and the last stretch to 0.5
 
 | Layer | What is wrong | The fix |
 |---|---|---|
-| 1. The calculation | 3 steps per frame cannot hold the short-wet state | Find which force overshoots and work it out in a way that cannot overshoot, at a cost the AI fleet can afford; a permanent test that the answer does not depend on the step |
+| 1. The calculation | 3 steps per frame cannot hold the short-wet state | Find which force overshoots and work it out in a way that cannot overshoot, at a cost the AI fleet can afford; a permanent test that the answer does not depend on the step. **Found and built on 4 December: it was one term, the feet's roll reflex; with it worked out the new way 3 steps give the fine step's answer, at no cost** |
 | 2. The sail at full sheet | Its force above the wind tunnel's top speed is a guess | The sail's force anchored on Max's gear chart and on data; the rig's trim as a setup if the data say so; light-wind planing kept |
 | 3. The rider's hold | Rules set to dodge the bounce keep the nose down; a moment the straps cannot hold is thrown away; the sideways hold is an estimate | The rider's numbers from Max's answers and the videos; the dodging rules removed one at a time; first flat water, then waves |
 
@@ -278,6 +280,30 @@ wrong:** if no cheap form converges, the fine step becomes the reference for the
 the fleet's cost becomes a decision for the team (fewer steps for boards far away would break rule 7, so it is asked,
 not assumed).
 
+**Phase 1: the result (4 December 2026).** It was one term. The reflex with which the feet hold the board level in
+roll is a strong damper (600 N m per rad/s, up to the feet's 120 N m). Riding on its tail the hull has 0.59 kg m2 of
+roll inertia (measured: 0.35 of its own and the water of the wet part), and a damper that strong, worked out from the
+roll rate of the step before, throws it back and forth by up to 1.1 rad/s every step: the fin's tip sways with it, the
+fin's force flips, and within four frames the board is out of the water. On the game's usual 0.97 m of wet length the
+same sum is just under its limit (1.8 against 2), and the limit is reached at about 0.9 m: the shortest the game ever
+rode. That is the floor every attempt to ride shorter ran into. The term is now worked out from the rate the hull will have at the end of the step
+(`SimConfig.implicit_damping`, off by default; `WindsurferSim.implicit_spring_damper_nm`; spec 17.15). With it on:
+
+| Flat water, beam reach | Old calculation, 3 steps | Old, 12 steps | New, 3 steps | New, 12 steps |
+|---|---|---|---|---|
+| The game, default gear 18 kt | 15.51 m/s on 0.95 m | 15.35 on 0.99 | 15.35 on 0.99 | 15.35 on 0.99 |
+| The game, race gear 24 kt | 19.29 on 1.01 | 19.76 on 0.87 | 19.77 on 0.87 | 19.75 on 0.87 |
+| Tail-riding, default 18 kt | falls (pitch swing 8.2) | 16.02 on 0.44 | 16.03 on 0.44 | 16.02 on 0.44 |
+| Tail-riding, mid 24 kt | falls (4.0) | 18.55 on 0.42 | 18.58 on 0.42 | 18.55 on 0.42 |
+| Tail-riding, race 24 kt | 11.2 m/s (2.0) | 20.98 on 0.28 | 20.65 on 0.27 | 20.59 on 0.26 |
+
+On the yardstick's 204 cases, 3 against 12 steps: the flat cases that differ by more than 2 % went from 26 of 48 to 10 of
+49, and those that end differently (a fall, or full sheet held) from 6 to 1 of 51. What still depends on the step:
+starting in 30 kt on a sail too big for it (the nose is under water at 5 to 7 m/s; at 3 to 8 steps the board stays
+ploughing, from 12 it gets out: the known "start's nose under", left open), and transients that had not settled in the
+yardstick's 25 seconds. No extra steps are needed, so the fleet pays nothing. The checks with the switch on, and the
+tests that pin old numbers, are in PROGRESS.md.
+
 ### Phase 2. The sail at full sheet
 
 1. The night's chain and its blocks 8 to 15 re-run on the converged calculation (today's 3.6 is the first look).
@@ -387,8 +413,7 @@ About five to seven working days of sessions, spread so that no window goes over
 
 - The fine step may show a real bounce underneath in some states (19 October's). Then phase 3 treats it with the
   rider's reflexes, sourced, on a calculation that is at least exact.
-- A converged calculation may cost more than the fleet can pay in GDScript. The C++ test of 13 November is the way
-  out; it is a separate piece of work.
+- (Settled on 4 December: the calculation's fix costs nothing; it was one term, not the step size.)
 - A board that rides free is faster: the race gear did 40 kn at 24 kt in today's runs. Row 8 guards it, and phase 2's
   sail law is the likely cure, but the AI's speed table, the time trial and the tests that pin speeds all move.
 - The AI fleet and the autopilot were trained and tuned on the old board. Phase 5 re-measures; the trained brains may

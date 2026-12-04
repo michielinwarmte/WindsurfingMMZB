@@ -75,6 +75,9 @@ def main():
               % (case["lift_mm"], case["speed_ms"], case["pitch_deg"], case["wet_m"], case["planing_lift_n"], case["push_from_tail_m"]))
         print("  the hull %.1f kg and %.1f kg m2; with the water it takes along %.1f kg and %.1f kg m2; a push at the feet meets %.1f kg"
               % (case["hull_kg"], case["hull_inertia_kgm2"], case["mass_kg"], case["inertia_kgm2"], case["mass_at_feet_kg"]))
+        if "roll_inertia_kgm2" in case:
+            print("  in roll: the hull %.2f kg m2, with its water %.2f kg m2; the feet's 600 N m s/rad damper x a step of 1/180 s / that = %.1f (it overshoots above 2)"
+                  % (case["hull_roll_inertia_kgm2"], case["roll_inertia_kgm2"], 600.0 / 180.0 / case["roll_inertia_kgm2"]))
         kw = np.array(case["k"])
         cw = np.array(case["c"])
         print("  the water's stiffness: heave %.0f N/m, pitch %.0f N m/rad (cross %.0f N/rad, %.0f N m/m)" % (kw[0, 0], kw[1, 1], kw[0, 1], kw[1, 0]))

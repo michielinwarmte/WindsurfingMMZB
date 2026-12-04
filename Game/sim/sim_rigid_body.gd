@@ -271,6 +271,13 @@ func mobility(of: Vector3, at: Vector3, u: Vector3, v: Vector3) -> float:
 	return translational + (of - position).cross(u).dot(_inertia_world_inv * ((at - position).cross(v)))
 
 
+## The inertia a torque about a world axis through the centre of mass meets (kg m2), with the water the body takes
+## along: 1 / (n . I^-1 n). What a damper on that turn has to stop (WindsurferSim.implicit_spring_damper_nm).
+func inertia_about(axis: Vector3) -> float:
+	_update_world_inertia()
+	return 1.0 / maxf(axis.dot(_inertia_world_inv * axis), 1e-9)
+
+
 ## A force (world frame) acting at a world point. The torque about the centre of mass
 ## follows from the lever arm; nothing else decides which way the body turns.
 ## The torque collected so far this step (world), about the centre of mass.

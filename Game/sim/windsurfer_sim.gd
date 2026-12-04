@@ -274,6 +274,8 @@ var _fall_back_heel_deg: float = 0.0
 var _fall_feel_time_s: float = 0.0
 var _feet_moment_max_nm: float = 0.0
 var _feet_roll_damping_nms_per_rad: float = 0.0
+## SimConfig.implicit_damping: the dampers that cannot overshoot (implicit_spring_damper_nm).
+var _implicit_damping: bool = false
 var _feet_roll_stiffness_nm_per_rad: float = 0.0
 var _fin_load_bank_deg: float = 0.0
 var _fin_load_twa_fade_deg: float = 0.0
@@ -644,6 +646,7 @@ func _copy_configs() -> void:
 	sail.copy_config()
 	wind.copy_config()
 	_gravity_ms2 = sim_config.gravity_ms2
+	_implicit_damping = sim_config.implicit_damping
 	_board_length_m = board_config.length_m
 	_board_width_m = board_config.width_m
 	_board_thickness_m = board_config.thickness_m
@@ -1996,6 +1999,14 @@ func _apply_leg_forces(dt: float) -> void:
 	var feet_max: float = _feet_moment_max_nm
 	var residual: float = moment_to_deck.dot(roll_axis)
 	var residual_passed: float = clampf(residual, -feet_max, feet_max)
+	if _implicit_damping:
+		# Worked out from the heel and the roll rate the hull will have at the end of the step: on its tail the hull
+		# has under 1 kg m2 of roll inertia, and the plain form's 600 N m s/rad threw it back and forth each step.
+		# What else rolls the hull this step: the water, the fin and the rig so far, the legs' force at the feet and
+		# the body's balance through them. A torque about the aft axis lifts the starboard rail: less heel.
+		var others_nm: float = body.torque_sum().dot(roll_axis) + residual_passed + (feet_world - body.position).cross(-legs_force).dot(roll_axis)
+		reflex = implicit_spring_damper_nm(_feet_roll_stiffness_nm_per_rad, _feet_roll_damping_nms_per_rad, heel_error, heel_rate,
+			-others_nm, body.inertia_about(roll_axis), dt)
 	feet_moment_excess_nm = residual - residual_passed
 	var roll_passed: float = residual_passed + clampf(reflex, -feet_max - residual_passed, feet_max - residual_passed)
 	# In pitch the feet pass what the straps hold (PH28; until then all of it).
@@ -2148,6 +2159,21 @@ func _ride_the_hull(dt: float) -> void:
 	_offset_prev_valid = true
 	var v_target: Vector3 = SimMath.horizontal(body.point_velocity(feet_world)) + offset_rate
 	sailor.ride(target_world.x, target_world.z, v_target.x, v_target.z)
+
+
+## A spring and a damper on one of the hull's turns (k newton metres per radian away from where it should be, c per
+## radian per second), worked out from the angle and the rate the hull will have at the end of the step instead of
+## the ones it has now (a linearly implicit step, SimConfig.implicit_damping). The rate at the end of the step, with
+## I the inertia the torque meets and others_nm what else turns the hull this step (positive the way the angle grows):
+##   rate' = (rate + dt (others - k angle) / I) / (1 + (c dt + k dt^2) / I)
+##   torque = k (angle + dt rate') + c rate'
+## With a fine step this is the plain k angle + c rate. With a damper that is strong for the inertia it is what holds
+## the turn still against the other torques within the step and no more, so the hull cannot be thrown past rest and
+## back (the exact result for a damper integrated implicitly, as _damper_force has it for the legs).
+static func implicit_spring_damper_nm(k: float, c: float, angle: float, rate: float, others_nm: float, inertia: float, dt: float) -> float:
+	var i: float = maxf(inertia, 1e-9)
+	var rate_then: float = (rate + dt * (others_nm - k * angle) / i) / (1.0 + (c * dt + k * dt * dt) / i)
+	return k * (angle + dt * rate_then) + c * rate_then
 
 
 ## A damper's force c v along a direction, held to what would bring the sailor and the

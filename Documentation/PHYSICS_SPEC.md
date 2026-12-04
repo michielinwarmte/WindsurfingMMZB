@@ -6924,6 +6924,7 @@ How to add a row: date, session, the config file and field (or the section and f
 
 | Date | Session | Where | Old | New | Motivated by | Why this value | Fudge ID |
 |---|---|---|---|---|---|---|---|
+| 4 Dec 2026 | tail fix, phase 1 (`physics/tail-fix`, for Michiel's OK) | section 17.15; `sim_config.gd`: `implicit_damping` (new); `windsurfer_sim.gd`: `implicit_spring_damper_nm` (new), `_apply_leg_forces`; `sim_rigid_body.gd`: `inertia_about` (new) | the feet's roll reflex worked out from the roll rate of the substep before: k heel + c rate | **a switch, off by default**: the reflex worked out from the heel and the rate at the end of the substep, with the other torques of the substep (17.15's formula) | A board riding on its tail (0.44 m wet) fell at 3 substeps and was steady from 8 (`.sim_output/tail_fix/conv1`); with the roll damper at 0 it was steady at 3 (`roll1`) | No number is tuned: the hull's roll inertia there (0.59 kg m2 with its water) makes the 600 N m s/rad reflex overshoot at 1/180 s (c dt / I = 5.7; 1.8 on the game's usual 0.97 m of wet length); the implicit form is the plain one at a fine step. With it 3 substeps give the 12-substep answer (18 kt: 15.35 m/s on 0.99 m both; tail-riding 16.03 / 16.02 m/s on 0.44 m) | - |
 | 3 Dec 2026 | tail lift (`physics/tail-lift-3dec`, for Michiel's OK) | section 4 "Strip loads"; `fin_config.gd`: `strip_loads`, `strip_rake_deg`, `strip_bend_twist_share` (new); `fin_model.gd`: `_strip_forces`, `_bend_from_strips`, `_strip_cl` | the whole-fin model only | **a switch, off by default**: the strip-by-strip fin | Max, 3 Dec 2026: the tail lifts when planing and sheeting in; "the fin needs to react to the forces actually on it, not only by speed" | off = bit for bit the old fin; the rake and the wash-out's share are swept by the night's research (`Documentation/reports/fin_tail/`) before a default is chosen | |
 | 26 Nov 2026 | reality fixes, the sail (`physics/reality-fixes`, for Michiel's OK) | section 2; `sail_config.gd`: `twist_stall_shift_deg`, `twist_stall_shift_from_pa` (new, 0 = off); `sail_model.gd`: `lift_coefficient` (the corners moved); every sail (`sail_default.tres`, `sail_6_5.tres`, the 35 gear sails via `tools/gear/make_catalogue.py`): 11 and 39 Pa, `sheet_angle_in_deg`; `autopilot.gd`: the sheet's range from its sail | the stall at `cl_peak_deg` 18° at every pressure; fully in at 12° | **the corners up by 11 × max(f(39 Pa) − f(q), 0); fully in at 10°** | Max: the sail not sheeted in enough at full push (the auto-sheet held the boom at AWA − 18°, 15 to 24° off the centreline); video 07's measured twist | 11 from the measured head twist of about 20° (7 to 16, section 2); 39 Pa keeps the tunnel's points (`test_sail`); 10° because 5 and 8 rolled the board over after the overpowered catapult (`test_windsurfer_sim`). A first form (12 from 0 Pa, stop 5, the autopilot's alpha scans to 30°) was replaced the same evening: the scans to 30 let the pull limit land in the deep stall. Worked examples keep 12° (`test_sail._legacy_sail`); `test_feet_press` keeps the old sail. All tests: 6 known reds plus the old T1 fleet start (one board of 16 late) | |
 | 26 Nov 2026 | reality fixes, the push ladder (gameplay; `physics/reality-fixes`) | section 10; `push_curve_default.tres`: `drive_share` at 50 %, `hike_share` at 50 % and 75 % | 0.85; 0.8 and 1.0 | **1.0; 1.0 and 1.2** | Max: "not sheeted in enough" (his drone photo of a sail fully in): below full push the auto-sheet eased the boom 20 to 39° off the centreline | the sail stays fully in once planing and eases only in a gust; push check in gusts and waves: no falls, faster. `test_push_dial`; the learned skipper's start level moves to 62.5 % (`test_learned_skipper`, `test_train_bridge`); `test_feet_press` keeps the old ladder | |
@@ -7418,3 +7419,78 @@ Not completed (no fall): the 24 kt turn on a run on the sea and the chop (it tur
 | Falls, NaN, aground | 0 | 0 | 0 |
 
 Learnt on the way: the 1.4 to 1.7 Hz yaw wag of the beginner's heading hold on a close reach (map-wind agent; `--wind=steady --air=1.225 --water=1025 --kt=18 --from=207`) is the porpoising (Open, above) seen in yaw. In the same 0.67 s cycle the pitch swings from 0.6 to 4.2 degrees, the hull heaves 7 cm, the wetted length from 0.7 to 2.0 m, the planing lift from 70 to 1400 N, the heel from 0.5 to 3.9 degrees, and the yaw rate by 7 deg/s with the water's yaw moment (25 N m); the helm follows. It should go when the porpoising does.
+
+### 17.15 4 December 2026: the step that cannot overshoot (the feet's roll reflex; a switch, off by default)
+
+The tail fix, phase 1 ([reports/tail_fix/FIX_PLAN.md](reports/tail_fix/FIX_PLAN.md)). For Michiel's OK: nothing changes
+until `SimConfig.implicit_damping` is switched on.
+
+**What was found.** A board riding short on its tail (0.4 to 0.6 m wet, the state real slalom boards sail in) was
+steady with the physics worked out 8 or more times per tick and fell with the game's 3. Every attempt since October to
+make the board ride shorter met this as "the hull porpoises" (17.12 to 17.14, section 5 F22, the tuning log's rows
+on the trim aim and the bounce). A steady tail-riding board switched from 12 to 3 substeps is out of the water within
+four ticks, and the first signals to flip from one tick to the next are the fin's side force and the legs' force:
+sideways first. With the feet's roll damper set to 0 the same board is steady at 3 substeps and lands on the fine
+step's numbers exactly (`.sim_output/tail_fix/roll1`).
+
+**Why.** The feet's roll reflex (7.5; `feet_roll_stiffness_nm_per_rad` 1500, `feet_roll_damping_nms_per_rad` 600,
+within `feet_moment_max_nm` 120) is a torque on the hull, and the hull alone is the moving body. Its roll inertia is
+0.35 kg m2 of its own plus the water it takes along, which goes with the wet length: 0.59 kg m2 in all on 0.44 m,
+1.82 on 0.97 m (measured with `Game/dev/step_stability.gd`). A damper c on an inertia I that is worked out from the
+rate of the step before reverses the rate when c dt / I passes 1 and makes it grow when it passes 2. On the tail
+600 x (1/180) / 0.59 = 5.7. The feet's limit bounds the torque, so the hull is thrown back and forth by up to
+120 x (1/180) / 0.59 = 1.1 rad/s each substep instead of running away; the fin's tip sways with it (0.2 m below the
+hull: 0.2 m/s, a third of the fin's steady slip), the fin's force flips, and the planing lift with it. At 12 substeps
+the same flip is 0.3 rad/s and the board stays steady. On the game's usual 0.97 m of wet length c dt / I is 1.8: just
+under the limit, which is why the game sailed, a few per cent off its own fine-step answer (18 kt beam reach 15.51 m/s
+on 0.95 m at 3 substeps, 15.35 on 0.99 at 12). The limit of 2 is reached at about 0.9 m of wet length: the shortest
+this board ever rode ("never below about 0.95 m when planing", the night of 3 December's first block).
+
+**The change.** The reflex is worked out from the heel and the roll rate the hull will have at the end of the substep (a
+linearly implicit step for this one spring and damper; `WindsurferSim.implicit_spring_damper_nm`, used in
+`_apply_leg_forces`):
+
+```
+rate'  = (rate + dt (others - k heel) / I) / (1 + (c dt + k dt^2) / I)
+reflex = k (heel + dt rate') + c rate'
+```
+
+with heel the heel away from the bank wanted, rate its rate, I the hull's roll inertia with its water
+(`SimRigidBody.inertia_about`), and `others` what else rolls the hull this substep: the water, the fin and the rig
+collected so far, the legs' force at the feet and the body's balance through them. The feet's limit is applied after, as
+before. With a fine step, or on a heavy body, the form is the plain k heel + c rate; with a damper that is strong for
+the inertia it is the torque that holds the roll still against the other torques within the step and no more. It is
+the same idea as the legs' damper (`_damper_force`), the buoyancy's stopping force and the rail's grip already use.
+The cost is one small product per substep.
+
+**What it does** (flat water, a beam reach at 100 degrees, the probe `Game/dev/tail_budget.gd`; speed in m/s on the wet
+length in m; "ride" is the trim aim at 4 degrees and the front foot at 450 N):
+
+| | old, 3 substeps | old, 12 | new, 3 | new, 12 |
+|---|---|---|---|---|
+| the game, default gear 18 kt | 15.51 on 0.95 | 15.35 on 0.99 | 15.35 on 0.99 | 15.35 on 0.99 |
+| the game, race gear 24 kt | 19.29 on 1.01 | 19.76 on 0.87 | 19.77 on 0.87 | 19.75 on 0.87 |
+| ride, default gear 18 kt | falls | 16.02 on 0.44 | 16.03 on 0.44 | 16.02 on 0.44 |
+| ride, mid gear 24 kt | falls | 18.55 on 0.42 | 18.58 on 0.42 | 18.55 on 0.42 |
+| ride, race gear 24 kt | 11.2, bouncing | 20.98 on 0.28 | 20.65 on 0.27 | 20.59 on 0.26 |
+
+On the yardstick's 204 cases (`tools/tail_fix/yardstick.sh`), 3 against 12 substeps on flat water: the cases that differ
+by more than 2 % in speed or wet length went from 26 of 48 to 10 of 49, those that end differently from 6 to 1 of 51.
+
+**What it does not do.** The game as it is still rides on about 1 m and still drops its nose when the sheet comes in:
+that is the rider's rules and the sail's force (the plan's layers 2 and 3). Starting in 30 kt on a sail too big for it
+still depends on the step (the nose is under water at 5 to 7 m/s; the board stays ploughing at 3 to 8 substeps and gets
+out from 12): not this term, left open. No other spring or damper was changed; `implicit_damping` is the switch for any
+further piece that turns out to need the same treatment.
+
+**Checked with the switch on** (4 December 2026, Michiel's PC): `tools/matrix.sh` flat and `--waves=1` 27 + 27 cases and
+`tools/lake_matrix.sh` with and without the lake's waves: no fall, no NaN, the one unfinished lake manoeuvre that is
+there without it. All tests: the reds that are there without it, and one band to move: `test_polar_sweep`'s
+"fin side force" on the 18 kt beam reach, 660 N against 100 to 650. The gamepad bench in waves and gusts is in
+[reports/tail_fix/PROGRESS.md](reports/tail_fix/PROGRESS.md).
+
+**Tests.** `test_implicit_damping.gd` (8): off by default; the plain form at a fine step and on a heavy body; the plain
+damper throws a tail-riding hull back and forth and the new one brings it to rest; it holds against the other torques;
+3 and 24 substeps end at the same heel; the body's inertia about an axis. `validation/test_time_step.gd` (2), the
+guard: riding on the tail, and the game's own trim, sail the same at 3 substeps as at 12 (within 2 % in speed and wet
+length, no fall, steady).

@@ -25,7 +25,7 @@ extends SceneTree
 ##   [--schemes=keys,stick] [--winds=12,18,24]  (keys: the keyboard, A/D, Shift and Space; stick: the
 ##      gamepad's left stick, RB and A)
 ##   [--jobs=hold,up45,away45,short,tack,gybe] [--trim_arms=0.3,0.5,0.7,0.9] [--trim_body=0,0.5,1]
-##   [--trim_twas=60,120] [--waves=1] [--gusts=1] [--seed_offset=0]
+##   [--trim_twas=60,120] [--waves=1] [--gusts=1] [--seed_offset=0] (another start on the same sea and gusts)
 ##   [--slice=<i>/<n>] [--out=<csv>] [--label=<text>]
 
 const DT: float = 1.0 / 60.0
@@ -156,6 +156,13 @@ func _run_case(case: PadCase) -> PadResult:
 	var controls: SimControls = SimControls.new()
 	controller.reset_controls(controls)
 	sim.reset(Vector3.ZERO, deg_to_rad(_heading_for(case.twa_deg, 1.0)))
+	# --seed_offset=<n>: another part of the same sea and of the same gust patches (the water's and the wind's clocks
+	# start n x 37 s and n x 53 s on), so a case can be sailed more than once (4 December 2026: the header named the
+	# option, nothing read it).
+	var seed_offset: float = _options.get("seed_offset", "0").to_float()
+	if seed_offset != 0.0:
+		sim.time_s = 37.0 * seed_offset
+		sim.wind.time_s = 53.0 * seed_offset
 	# The pad's LT (the weight to the back) acts through the body, which the game gives a board with a pad.
 	if pad.connected:
 		controller.body = MouseBody.new()
