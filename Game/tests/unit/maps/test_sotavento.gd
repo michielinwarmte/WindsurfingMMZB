@@ -438,7 +438,7 @@ func test_the_bent_swell_in_the_physics_is_the_one_in_the_picture() -> void:
 		var t: float = 40.0 + i * 0.7
 		var height: float = field.height_at(x, z, t)
 		var rest: Vector2 = field.rest_point_at(x, z, t)
-		field.amplitudes_for(rest.x, rest.y)
+		field.waves_at(rest.x, rest.y, t)  # as the shader at the vertex: the chop on the swell there too
 		var at_rest: Vector3 = field.displacement_at(rest.x, rest.y, t)
 		var landed: Vector2 = rest + Vector2(at_rest.x, at_rest.z)
 		assert_almost_eq(landed.x, x, 0.002, "the vertex lands on the asked point")
@@ -452,6 +452,43 @@ func test_the_bent_swell_in_the_physics_is_the_one_in_the_picture() -> void:
 			assert_eq(WaterSurface.sample_normal(samples, 0), field.normal_at(x, z, t), "and its normal as normal_at's")
 	assert_gt(tallest, 0.05, "there are waves here")
 	assert_lt(worst, 0.001, "worst height difference %.5f m" % worst)
+
+
+func test_the_chop_rides_on_the_swell() -> void:
+	# A short wave on a long one is higher on the long wave's crest and lower in its trough (Longuet-Higgins
+	# and Stewart 1960): each wind train's amplitude times 1 + sum A K sin(theta) over the swell's trains.
+	# At the start, over two minutes (a dozen sets): the factor is exactly that, it is above 1 on the
+	# swell's crests and below in its troughs, and a set's crests carry visibly more chop than its troughs.
+	var field: LakeWaveField = LakeWaveField.new(_sea_for(25.0, true))
+	var start: Vector3 = _spot.start_position()
+	var least: float = INF
+	var most: float = 0.0
+	var on_crests: float = 0.0
+	var in_troughs: float = 0.0
+	for step: int in 2400:
+		var t: float = step * 0.05
+		field.amplitudes_for(start.x, start.z)
+		var own: float = field.amplitude[0]
+		var expected: float = 1.0
+		var swell_height: float = 0.0
+		for s: int in field.lake.swell_count:
+			var i: int = field.lake.wind_band_count + s
+			var theta: float = field.k[i] * (field.dir_x[i] * start.x + field.dir_z[i] * start.z) + field.phase[i] - field.omega[i] * t
+			expected += field.amplitude[i] * field.k[i] * sin(theta)
+			swell_height += field.amplitude[i] * sin(theta)
+		field.waves_at(start.x, start.z, t)
+		var factor: float = field.amplitude[0] / own
+		assert_almost_eq(factor, expected, 1e-9, "1 + sum A K sin(theta)")
+		least = minf(least, factor)
+		most = maxf(most, factor)
+		if swell_height > 0.15:
+			on_crests += 1.0 if factor > 1.0 else 0.0
+		elif swell_height < -0.15:
+			in_troughs += 1.0 if factor < 1.0 else 0.0
+	assert_gt(on_crests, 0.0, "the swell's crests come by")
+	assert_gt(in_troughs, 0.0, "and its troughs")
+	assert_gt(most / least, 1.05, "a set's crests carry visibly more chop than its troughs")
+	gut.p("the chop at the start on the swell: from %.3f to %.3f times its own (crest to trough %.2f)" % [least, most, most / least])
 
 
 func test_the_bent_swell_has_no_steps() -> void:

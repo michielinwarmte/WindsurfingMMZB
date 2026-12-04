@@ -191,6 +191,25 @@ void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 d
 	total_steepness += s;
 }
 
+// The chop riding on the swell (PHYSICS_SPEC.md 9.22; LakeWaveField._chop_on_swell()): the factor on the
+// wind trains' amplitudes where the two swell trains are `here_a` and `here_b` (lake_swell_train()), at
+// time t: 1 + A K sin(theta) for each, higher on the swell's crests, lower in its troughs (Longuet-Higgins
+// and Stewart 1960), held between 0.5 and 1.5.
+float lake_chop_on_swell(vec4 here_a, vec4 here_b, float t) {
+	float factor = 1.0;
+	factor += here_a.w * length(here_a.yz) * sin(here_a.x + swell_phase0.x - swell_omega.x * t);
+	factor += here_b.w * length(here_b.yz) * sin(here_b.x + swell_phase0.y - swell_omega.y * t);
+	return clamp(factor, 0.5, 1.5);
+}
+
+// The same at a world (x, z) now: 1 without a swell.
+float lake_chop_factor(vec2 rest) {
+	if (!lake_swell_on) {
+		return 1.0;
+	}
+	return lake_chop_on_swell(lake_swell_train(lake_swell_a, rest), lake_swell_train(lake_swell_b, rest), water_time_s);
+}
+
 // The lake's four trains at a rest point, each scaled by its weight (vec4(1.0): all of it).
 void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 tangent_x, out vec3 tangent_z, out float crest, out float total_steepness) {
 	displacement = vec3(0.0);
@@ -199,26 +218,23 @@ void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 
 	crest = 0.0;
 	total_steepness = 0.0;
 	vec4 amplitudes = lake_amplitudes(rest);
+	// A sea spot's swell (long enough for any of the mesh's cells, so always all of it), and the chop
+	// riding on it.
+	vec4 swell_here_a = vec4(0.0);
+	vec4 swell_here_b = vec4(0.0);
+	if (lake_swell_on) {
+		swell_here_a = lake_swell_train(lake_swell_a, rest);
+		swell_here_b = lake_swell_train(lake_swell_b, rest);
+		amplitudes *= lake_chop_on_swell(swell_here_a, swell_here_b, water_time_s);
+	}
 	gerstner_lake(wave_a, amplitudes.x, weights.x, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	gerstner_lake(wave_b, amplitudes.y, weights.y, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	gerstner_lake(wave_c, amplitudes.z, weights.z, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	gerstner_lake(wave_d, amplitudes.w, weights.w, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
-	// A sea spot's swell: long enough for any of the mesh's cells, so always all of it.
 	if (lake_swell_on) {
-		gerstner_swell(lake_swell_train(lake_swell_a, rest), swell_omega.x, swell_phase0.x, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
-		gerstner_swell(lake_swell_train(lake_swell_b, rest), swell_omega.y, swell_phase0.y, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		gerstner_swell(swell_here_a, swell_omega.x, swell_phase0.x, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		gerstner_swell(swell_here_b, swell_omega.y, swell_phase0.y, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	}
-}
-
-// The swell's slopes added to a surface's (the water's per-pixel normal, which the four wind-sea trains
-// make on their own).
-void lake_swell_slopes(vec2 rest, inout vec3 tangent_x, inout vec3 tangent_z, inout float crest, inout float total_steepness) {
-	if (!lake_swell_on) {
-		return;
-	}
-	vec3 unused = vec3(0.0);
-	gerstner_swell(lake_swell_train(lake_swell_a, rest), swell_omega.x, swell_phase0.x, water_time_s, unused, tangent_x, tangent_z, crest, total_steepness);
-	gerstner_swell(lake_swell_train(lake_swell_b, rest), swell_omega.y, swell_phase0.y, water_time_s, unused, tangent_x, tangent_z, crest, total_steepness);
 }
 
 // 1 for each lake train that moves the surface (the physics' trains), 0 for the others.

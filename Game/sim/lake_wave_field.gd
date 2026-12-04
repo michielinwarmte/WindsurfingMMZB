@@ -23,6 +23,9 @@ extends WaveField
 ##      phase field itself by about 1e-4 rad (k changes over hundreds of metres). The hull's
 ##      footprint factor keeps the deep-water wave number (the swell is 20 m long at the least, a
 ##      factor above 0.97).
+##   7. On a sea spot the chop rides on the swell (9.22, _chop_on_swell()): the wind trains are higher
+##      on the swell's crests and lower in its troughs, so every query that knows its time reads the
+##      trains through waves_at(x, z, t).
 ## The heights change slowly next to a wavelength (nodes 16 m apart), so within one query the
 ## amplitudes of the asked point are used for the whole solve for the rest point and for the
 ## answers: the rest point lies at most the sum of the amplitudes (about 0.1 m) away, where the
@@ -63,6 +66,11 @@ var _swell_trains: int = 0
 var _swell_waves: Array[PackedFloat64Array] = []
 var _swell_phase0: PackedFloat64Array = PackedFloat64Array()
 var _cell_m: float = 1.0
+
+## The chop's amplitude on the swell is held within these times its own (9.22): far beyond what the
+## swell's steepness gives (A K is at most pi/7 for one train), only a guard.
+const CHOP_ON_SWELL_LEAST: float = 0.5
+const CHOP_ON_SWELL_MOST: float = 1.5
 
 
 func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
@@ -193,10 +201,39 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 	_theta_time = NAN
 
 
+## The trains at a point and a moment: their amplitudes there (amplitudes_for()), and on a sea spot
+## the chop riding on the swell (_chop_on_swell()). Every query that knows its time starts here.
+func waves_at(x: float, z: float, t: float) -> void:
+	amplitudes_for(x, z)
+	if _swell_trains > 0:
+		_chop_on_swell(x, z, t)
+
+
+## The chop riding on the swell (9.22): a short wave on a long one is higher on the long wave's crest and
+## lower in its trough, a = a0 (1 + A K sin(theta)) for each long train of amplitude A, wave number K
+## and phase theta (its surface A sin(theta)): the long wave's strain does work on the short one
+## (Longuet-Higgins and Stewart 1960, the radiation stress). The other half of their result, the short
+## waves squeezed shorter on the long crest, is the Gerstner sum's own: the swell moves the chop's rest
+## points with its orbits. Each wind train's amplitude times the factor (held between 0.5 and 1.5), its
+## steepness k a with it. The swell's amplitude is the water's, not the hull's view of it.
+func _chop_on_swell(x: float, z: float, t: float) -> void:
+	var factor: float = 1.0
+	for s: int in _swell_trains:
+		var i: int = _swell_first + s
+		if footprint_factor[i] <= 0.0:
+			continue
+		var swell_amplitude: float = amplitude[i] / footprint_factor[i]
+		factor += swell_amplitude * k[i] * sin(k[i] * (dir_x[i] * x + dir_z[i] * z) + phase[i] - omega[i] * t)
+	factor = clampf(factor, CHOP_ON_SWELL_LEAST, CHOP_ON_SWELL_MOST)
+	for i: int in _swell_first:
+		amplitude[i] *= factor
+		steepness[i] = minf(k[i] * amplitude[i], LakeWaves.MAX_STEEPNESS)
+
+
 # height_at, normal_at and velocity_at as WaveField's, with the amplitudes read once (WaveField's
 # would read them again through rest_point_at()).
 func height_at(x: float, z: float, t: float) -> float:
-	amplitudes_for(x, z)
+	waves_at(x, z, t)
 	if count == 0:
 		return base_height_m
 	var rest: Vector2 = rest_point_from(x, z, t, Vector2(x, z))
@@ -206,12 +243,12 @@ func height_at(x: float, z: float, t: float) -> float:
 ## The rest point of the surface point at (x, z), with the amplitudes there (so the _rest functions
 ## that follow answer for this point).
 func rest_point_at(x: float, z: float, t: float) -> Vector2:
-	amplitudes_for(x, z)
+	waves_at(x, z, t)
 	return super(x, z, t)
 
 
 func normal_at(x: float, z: float, t: float) -> Vector3:
-	amplitudes_for(x, z)
+	waves_at(x, z, t)
 	if count == 0:
 		return Vector3.UP
 	var rest: Vector2 = rest_point_from(x, z, t, Vector2(x, z))
@@ -219,7 +256,7 @@ func normal_at(x: float, z: float, t: float) -> Vector3:
 
 
 func velocity_at(x: float, z: float, t: float) -> Vector3:
-	amplitudes_for(x, z)
+	waves_at(x, z, t)
 	if count == 0:
 		return Vector3.ZERO
 	var rest: Vector2 = rest_point_from(x, z, t, Vector2(x, z))
@@ -230,7 +267,7 @@ func velocity_at(x: float, z: float, t: float) -> Vector3:
 ## same answers to the last bit): the hull asks this about fifty times a substep, and every function
 ## call costs GDScript about as much as a train's arithmetic.
 func sample_at(x: float, z: float, time_s: float, samples: PackedFloat64Array, index: int) -> void:
-	amplitudes_for(x, z)
+	waves_at(x, z, time_s)
 	var at: int = index * SAMPLE_SIZE
 	var rest: Vector2 = Vector2(x, z)
 	if samples[at + SAMPLE_IS_SET] > 0.5:

@@ -202,6 +202,8 @@ On the course it is 0.44 to 0.54 m (in the sets up to about twice that, crest to
 
 Pictures: `board_chop.png` and `drone_chop.png` (the default 18 kt: more relief and many small whitecaps). The law itself (the wind at 10 m as it is) stays as it is for all water, an open item for Michiel.
 
+**The chop riding on the swell (the evening).** Max: "combine chop with swell", then "chop rides on the swell" (PHYSICS_SPEC.md 9.22). A short wave on a long one is squeezed shorter and made higher on the long wave's crest (Longuet-Higgins and Stewart 1960). The squeeze was already in the Gerstner sum (the swell moves the chop with its orbits); now the height too: each wind train times 1 + A K sin(theta) of the swell's trains, in the physics and the picture. At the start over two minutes of sets: 0.956 to 1.044 times its own height (9 % more on a set's crests than in its troughs, about 13 % steeper with the squeeze): the theory's size for a swell this gentle (each train about 2 % steep). Also found and fixed: since 23 November the picture took the swell's slopes twice (the swell looked twice as steep as the physics has it); `drone_chop_on_swell.png` is the corrected look.
+
 ## 7. Progress log
 
 - 20 November 2026 (Claude Opus 5.5, Max's PC): P0. The dossier from two papers (the Jandía beaches' erosion study with the SIMAR wave climate, the barrier's geomorphology); the data probed (IGN MDT05 by WCS: 5 m but whole metres, the sea empty; PNOA photos by WMS: good on land and the shallows; EMODnet: 115 m with the island's land); the design of the water; the packages. Branch `spot/sotavento` from main 19ec1cc. The probe scripts stay in the session's scratchpad until P2 turns them into the adapters.

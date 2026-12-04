@@ -349,7 +349,10 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	vec4 exact_weights = shown * sqrt(near_shape);
 	vec3 displacement;
 	lake_wave_surface(rest, exact_weights, displacement, tangent_x, tangent_z, crest, total_steepness);
-	vec4 amplitudes = lake_amplitudes(rest);
+	// The chop riding on a sea spot's swell (lake_chop_factor(), 9.22): the shading's trains and the short
+	// train as lake_wave_surface()'s.
+	float chop_factor = lake_chop_factor(rest);
+	vec4 amplitudes = lake_amplitudes(rest) * chop_factor;
 	vec4 slopes = amplitudes * 2.0 * PI / lengths;
 	vec4 steepness = min(slopes, vec4(PI / 7.0));
 	faded_slope2 = dot((vec4(1.0) - shown * shown) * near_shape * slopes * slopes, vec4(0.5));
@@ -382,7 +385,7 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	vec2 t = f - vec2(node);
 	vec4 look = mix(mix(texelFetch(lake_look_data, node, 0), texelFetch(lake_look_data, node + ivec2(1, 0), 0), t.x),
 		mix(texelFetch(lake_look_data, node + ivec2(0, 1), 0), texelFetch(lake_look_data, node + ivec2(1, 1), 0), t.x), t.y);
-	float a = look.r * pow(max(wind_recent_ratio(rest), 0.0), look.g);
+	float a = look.r * pow(max(wind_recent_ratio(rest), 0.0), look.g) * chop_factor;
 	peak_period_s = look.a;
 	lake_spread_train(4, lake_look_band.z, a, pixel_m, rest, tangent_x, tangent_z, faded_slope2, breaking, lag_a, lag_b);
 	float look_slope = a * 2.0 * PI / lake_look_band.w;
@@ -487,9 +490,8 @@ void fragment() {
 		float peak_period_s;
 		vec4 lag_a;
 		vec4 lag_b;
+		// (A sea spot's swell is in it: lake_wave_surface() draws it with the chop riding on it, 9.20 to 9.22.)
 		lake_pixel_surface(rest_xz, pixel_m, tangent_x, tangent_z, crest, total_steepness, waves_faded_slope2, breaking, breaking_full, trains_mss, peak_period_s, lag_a, lag_b);
-		// A sea spot's swell: its slopes on top of the wind sea's (PHYSICS_SPEC.md 9.20).
-		lake_swell_slopes(rest_xz, tangent_x, tangent_z, crest, total_steepness);
 		// The wind of this moment here: the short waves' slope (Cox and Munk, in wind rows) and the
 		// whitecaps' share (whitecap_cover(), with the lake's own waves here).
 		float wind_here = wind_ratio_here(world_position.xz);
