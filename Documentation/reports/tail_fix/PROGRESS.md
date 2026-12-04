@@ -20,9 +20,13 @@ Read this list first after any stop. Do the first unticked step.
       (`tools/tail_fix/yardstick.sh`) and today's baseline `base_s03`; the table of the base's unapproved changes (below)
 - [x] Phase 1: the mechanism (the feet's roll reflex), the fix behind `SimConfig.implicit_damping` (off), the guard
       test, the spec's 17.15, the checks with the switch on (below)
-- [ ] **Michiel's OK on the switch** (on by default or not; the one band to move; the gamepad bench's result below)
+- [x] 4 Dec: **Michiel's OK on the switch and the band** ("both yes"): `implicit_damping` on by default (the class and
+      `sim_default.tres`), `test_polar_sweep`'s fin side force band 650 -> 700 N; all tests 1228: the 8 known reds
+- [x] 4 Dec: **Michiel's go for phases 2 and 3** ("Go, light wind is not a prio right now. Please move through the
+      phases by yourself with the parameters we put"): work on through the phases, commit to the branch, agents sparingly
 - [ ] Phase 1, left open: the start in 30 kt on a sail too big for it (still depends on the step)
-- [ ] Phase 2 (the sail at full sheet) and phase 3 (the rider's hold): wait for Michiel's go
+- [ ] Phase 2: the sail at full sheet (first: Max's chart with the wind as the game applies it, below)
+- [ ] Phase 3: the rider's hold
 
 ## How to run things here (Linux)
 

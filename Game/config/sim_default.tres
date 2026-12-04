@@ -6,3 +6,4 @@
 script = ExtResource("1")
 substeps = 3
 gravity_ms2 = 9.81
+implicit_damping = true

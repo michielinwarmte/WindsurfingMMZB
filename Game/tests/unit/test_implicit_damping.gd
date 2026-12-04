@@ -1,7 +1,8 @@
 extends GutTest
 ## SimConfig.implicit_damping (the tail fix, 4 December 2026; Documentation/reports/tail_fix/FIX_PLAN.md, phase 1): a
 ## strong damper on a hull with next to no inertia, worked out from the rate the hull will have at the end of the
-## step, so it cannot throw the hull past rest and back. Off by default; with a fine step it is the plain damper.
+## step, so it cannot throw the hull past rest and back. On by default since 4 December 2026 (Michiel's OK); with a
+## fine step it is the plain damper.
 
 ## The feet's roll reflex as the game has it, on a hull riding on its tail.
 const K_NM_PER_RAD: float = 1500.0
@@ -11,9 +12,9 @@ const TAIL_RIDING_ROLL_INERTIA_KGM2: float = 0.59
 const GAME_STEP_S: float = 1.0 / 180.0
 
 
-func test_off_by_default() -> void:
-	assert_false(SimConfig.new().implicit_damping, "the class: off")
-	assert_false((load("res://config/sim_default.tres") as SimConfig).implicit_damping, "the game's settings: off")
+func test_on_by_default() -> void:
+	assert_true(SimConfig.new().implicit_damping, "the class: on")
+	assert_true((load("res://config/sim_default.tres") as SimConfig).implicit_damping, "the game's settings: on")
 
 
 func test_with_a_fine_step_it_is_the_plain_spring_and_damper() -> void:

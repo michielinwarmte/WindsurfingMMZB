@@ -1,8 +1,9 @@
 # The tail that lifts: the plan to really fix it (4 December 2026)
 
 For Michiel (the physics is his) and Max (he feels whether it is right). Written by the lead of Michiel's session of
-4 December 2026, on his Linux PC. Status: **Michiel's go for phases 0 and 1 (4 December); phase 0 done, phase 1's fix
-built behind a switch that is off (see "Phase 1: the result" below); the next stop is Michiel's OK on that switch.**
+4 December 2026, on his Linux PC. Status: **phases 0 and 1 done; the calculation's fix is on by default since
+4 December (Michiel's OK); Michiel's go for phases 2 and 3 the same day, light wind not a priority; where the work
+stands is the "To continue" list of [PROGRESS.md](PROGRESS.md).**
 The plan itself rests on reading and on 708 measuring runs through the game's own physics with settings passed on the
 command line; what was built since is in [PROGRESS.md](PROGRESS.md).
 

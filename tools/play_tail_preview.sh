@@ -15,7 +15,7 @@
 # Usage: tools/play_tail_preview.sh [lake] [--old=1] [--part=step|sail|rider] [--fine=1] [game options]
 #   (nothing)     the open water (the wind, the waves and the gusts from the game's settings)
 #   lake          Lake Silvaplana
-#   --old=1       today's game with nothing switched on, to compare
+#   --old=1       the game as it was on 3 December (the old calculation, nothing else switched on), to compare
 #   --part=step   only the calculation; --part=sail the calculation and the sail; --part=rider the calculation and the rider
 #   --fine=1      12 steps per frame with the old calculation, instead of the new calculation at 3
 #   anything else goes to the game, for example --record=my_run.csv --record_label=preview (the session recorder)
@@ -37,17 +37,18 @@ for a in "$@"; do
 	esac
 done
 
-step=(--sim.implicit_damping=1)
-if [[ "$fine" == "1" ]]; then step=(--sim.substeps=12); fi
+# The calculation that cannot overshoot is the game's own since 4 December 2026 (Michiel's OK).
+step=()
+if [[ "$fine" == "1" ]]; then step=(--sim.implicit_damping=0 --sim.substeps=12); fi
 sail=(--sail.twist_peak_share=1.0)
 rider=(--sailor.front_foot_pull_held_n=250 --sailor.running_trim_deg=3 --sailor.running_trim_fast_deg=3)
-preview=()
+preview=(--sim.implicit_damping=0)
 if [[ "$old" != "1" ]]; then
 	case "$part" in
-		step) preview=("${step[@]}") ;;
-		sail) preview=("${step[@]}" "${sail[@]}") ;;
-		rider) preview=("${step[@]}" "${rider[@]}") ;;
-		*) preview=("${step[@]}" "${sail[@]}" "${rider[@]}") ;;
+		step) preview=(${step[@]+"${step[@]}"}) ;;
+		sail) preview=(${step[@]+"${step[@]}"} "${sail[@]}") ;;
+		rider) preview=(${step[@]+"${step[@]}"} "${rider[@]}") ;;
+		*) preview=(${step[@]+"${step[@]}"} "${sail[@]}" "${rider[@]}") ;;
 	esac
 fi
 

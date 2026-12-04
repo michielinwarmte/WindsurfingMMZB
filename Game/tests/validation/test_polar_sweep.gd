@@ -187,7 +187,9 @@ func test_force_sanity_on_the_beam_reach() -> void:
 	assert_between(sail_force, 300.0, 800.0, "total sail force %.0f N" % sail_force)
 	# With the harness lift helping the balance the sailor holds a little more sail than
 	# the one-body model did; the fin carries it (Session 37).
-	assert_between(t.fin_lift_n, 100.0, 650.0, "fin side force %.0f N" % t.fin_lift_n)
+	# 650 until 4 December 2026: with the step that cannot overshoot (SimConfig.implicit_damping) the board no
+	# longer rocks from step to step and the fin carries 660 N here (Michiel's OK on the band).
+	assert_between(t.fin_lift_n, 100.0, 700.0, "fin side force %.0f N" % t.fin_lift_n)
 	assert_between(absf(t.leeway_deg), 1.0, 8.0, "leeway %.1f degrees" % t.leeway_deg)
 
 

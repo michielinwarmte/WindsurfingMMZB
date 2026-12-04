@@ -12,7 +12,7 @@ extends Resource
 ## Gravity.
 @export var gravity_ms2: float = 9.81
 ## The step that cannot overshoot (the tail fix, 4 December 2026; Documentation/reports/tail_fix/FIX_PLAN.md,
-## phase 1). false = the calculation exactly as before. Riding on its tail, only the last half metre wet, the hull
+## phase 1). On since 4 December 2026 (Michiel's OK); false = the calculation exactly as before. Riding on its tail, only the last half metre wet, the hull
 ## has next to no inertia of its own (0.59 kg m2 in roll with the water it takes along), and a strong damper on
 ## it that is worked out from the speed the hull had a step ago pushes it past rest and back: at 3 substeps the board
 ## is thrown out of the water within four frames, at 12 it is steady. With this on, each such damper is worked out
@@ -20,4 +20,4 @@ extends Resource
 ## implicit_spring_damper_nm): it can slow the motion to nothing within the step and no further, and with a fine
 ## step it is the same force as before. The pieces it covers are listed in PHYSICS_SPEC.md 17.15 (so far one: the
 ## feet's roll reflex).
-@export var implicit_damping: bool = false
+@export var implicit_damping: bool = true
