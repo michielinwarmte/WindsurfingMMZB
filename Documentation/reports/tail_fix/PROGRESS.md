@@ -68,8 +68,10 @@ Max's gear chart, his 90 kg, the wind at 10 m, 60 s settled, then the sheet swep
    lock", which reads the waves' own shaking as the board starting to porpoise (the section "Waves" below). A
    candidate that lifts the nose in chop is built and **off**: on gear that fits it rides at +0.9 to +1.5 degrees with
    no falls, but the gamepad's overpowered rider at 24 kt falls 27 times instead of 17. Try it with `--waves=1`.
-   Underneath sits the next piece of real physics: in the air off a crest the fin rolls the board and only the
-   feet's 120 N m hold it.
+   Underneath: at 25 kt and up the nose-up board is launched off the crests, and in the air the fin rolls it.
+   Measured: a stronger sideways hold from the feet changes nothing; the fin letting go when its root comes out (the
+   ventilation model of 27 November, off) takes most of those falls away on gear that fits, but makes the
+   overpowered gamepad rider fall far more. No clean cure yet; nothing of it is switched on.
 2. **Speed.** Flat-water speeds are at the top of what sailors report: 27 to 29 kn in 18 kt, 35 to 39 kn in 25 kt,
    39 to 44 kn in 28 kt (reports: mid-20s sustained and 30 kn peaks in 18 to 20, a 39 kn peak in 25 on very flat
    water). The game was fast before the fix too (`test_polar_sweep`, red on `main`: 30 % over its reference; the fix
@@ -131,8 +133,9 @@ Read this list first after any stop. Do the first unticked step.
       `rough_lift_fade_from_ms` / `_to_ms` built, measured and left **off** (spec 17.17)
 - [ ] **Michiel reviews** the report at the top; **Max sails** `tools/play_tail_preview.sh` against `--old=1`, and
       `--waves=1` in chop
-- [ ] Phase 3, step 4: the board's roll in the air (the fin's couple against the feet's 120 N m; the legs' mass that
-      rolls with the board; the fin letting go when its root comes out): the real cure for waves at 25 kt and up
+- [ ] Phase 3, step 4: the board in the air off a crest (measured: the feet's hold is not the lever, the fin's
+      ventilation and the legs' damping are; "Waves", the two tables): Michiel reviews the ventilation model on its
+      own; the nose-up ride in waves needs a rider who eases when overpowered
 - [ ] Phase 1, left open: the start in 30 kt on a sail too big for it (still depends on the step)
 - [ ] Phase 4: the air under the nose in a cross wind (the GPU tunnel, `tools/cfd`), the rake on a straight course
       (11 degrees against the videos' 31), the speeds on flat water (a source for any drag first)
