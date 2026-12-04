@@ -7625,9 +7625,11 @@ without (16 against 7 on the broad reach): an overpowered board in waves is safe
 **What is underneath** (open, for Michiel): the roll in the air. In a traced fall a slam pitches the nose to +7
 degrees, the hull is out of the water for 0.2 to 0.3 s, and the fin (half immersed, 400 to 1100 N) with the rider's
 sideways push at the deck rolls the hull with 150 to 320 N m against `feet_moment_max_nm` 120: 30 to 50 degrees in
-0.3 s. Candidates with a source to look for: the lower legs' mass rolling with the board (about 0.5 kg m2 against the
-hull's 0.35), the second foot, the fin's ventilation when the root comes out (4, "Ventilation", starts at 12 to 15
-degrees of slip; the launch's fin is at about 6).
+0.3 s. Measured on the 25 and 28 kt gear with the low nose lifted at every speed (18 runs an arm): 7 falls; with
+`feet_moment_max_nm` 200 or 300, 7 and 6 (the sideways hold is not the lever); with `leg_damping_ratio` 0.5, 3; with
+the fin's ventilation on (section 4, "Ventilation"), 2. On the gamepad bench ventilation alone is neutral (16 falls
+against 17), but with the switch of this section it is worse (42 against 27): an overpowered board with its nose up
+spins out. No combination is switched on.
 
 **Tests.** `test_trim_by_feel.gd`: off in the shipped sailor; with the band a fast board's low nose is lifted in
 rough water and a very fast one is still held; the share by speed and roughness.

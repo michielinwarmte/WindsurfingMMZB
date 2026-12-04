@@ -502,11 +502,35 @@ slam (the planing lift three times the weight) pitches the nose to +7 degrees, t
 a couple of 150 to 320 N m that rolls the leeward rail down, against the feet's 120 N m: 30 to 50 degrees of heel
 in 0.3 s, and the rider is off. With the nose up the 25 and 28 kt gear is in the air 12 to 27 % of the time at 17 to
 18.5 m/s; nose-down it is launched as often, but the long wet length keeps the hull's roll steady (heel swing 1.1 to
-1.5 degrees against 2.9 to 4.7). A real board at those speeds in chop skips too and does not roll over. What the game
-is likely missing: the legs' mass that rolls with the board (two lower legs at 0.22 m are 0.5 kg m2, more than the
-hull's own 0.35), the second foot, and the fin letting go when its root comes out (the ventilation model exists,
-`FinConfig.ventilates`, off: it starts at 12 to 15 degrees of slip, the launch's fin is at about 6). This is the plan's
-phase 3, step 4 ("the roll"), and it is the next piece of physics for Michiel, not a rider's rule.
+1.5 degrees against 2.9 to 4.7). A real board at those speeds in chop skips too and does not roll over.
+
+**Which lever it is, measured** (the 25 and 28 kt gear with the low nose lifted at every speed, 18 runs an arm;
+then the gamepad bench, 144 runs; `sea_trace/v8`, `v9`):
+
+| Arm | Falls in 18 (25 and 28 kt, nose up) | Read |
+|---|---|---|
+| Nothing else | 7 | |
+| The feet's sideways hold 200 N m (120 in the game) | 7 | **not the lever**; the pitch swings more (2.6 degrees against 1.7) |
+| The feet's sideways hold 300 N m | 6 | the same |
+| The legs' damping halved (`leg_damping_ratio` 0.5) | 3 | the legs pass less of a slam to the body |
+| The fin's ventilation on (`FinConfig.ventilates`, PH6, off in the game) | 2 | the fin lets go when its root comes out |
+| Ventilation and the legs' damping halved | 4 (in 45: the other rows too) | no better than ventilation alone |
+
+| The gamepad bench (waves and gusts, RT and LT held) | Falls in 144 | At 24 kt on the 8.0 |
+|---|---|---|
+| The game | 17 | 17 |
+| Ventilation on | 16 | 15 |
+| The waves' candidate (15 to 17 m/s) | 27 | 27 |
+| Ventilation and the candidate | 42 | 40 |
+
+So the night of 3 December's reading ("the sideways hold limits the falls in waves") does not hold on this board:
+more hold changes nothing. On gear that fits, the fin letting go when the hull is in the air takes most of the falls
+away (7 -> 2), which says the fin's force on an airborne hull is what rolls it. But an overpowered rider with the
+nose up and a fin that ventilates falls far more (42): the spin-out. Ventilation alone, with the nose down as the
+game sails, is neutral (16 against 17, the open sea's 45 runs unchanged). No combination is a clean cure, so nothing
+is switched on. What it points to for Michiel: the ventilation model is worth his review on its own (it costs
+nothing as the game is), and the nose-up ride in waves needs a rider who eases when overpowered, which is the
+controls' work as much as the physics.
 
 **A warning about the probe** (it cost an hour): its hold and sweep phases freeze the sheet. Boards fell there that
 the autopilot, easing the sail, keeps upright (13 of the first scan's 15 falls came after the sheet was frozen). Falls are judged with the autopilot on
