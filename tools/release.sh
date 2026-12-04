@@ -22,9 +22,10 @@
 # The commentary's voice (Documentation/reports/broadcast/commentary_voice.md): the build also copies
 # the speech program and its voice into .release/tts/ (piper/ and voices/), where the game looks for
 # them beside its executable; a play folder made from .release keeps that tts/ folder next to wsim.exe.
-# They come from MMZB_TTS_DIR, else from ../pwa_broadcast/tts beside the repository (Max's PC; fetch
-# them with python -I tools/tts/fetch_tts.py <folder>). Without them the game shows the commentary as
-# subtitles only.
+# They come from MMZB_TTS_DIR, else from ../pwa_broadcast/tts beside the repository; when they are
+# not there yet, the build fetches them into that folder itself (python -I tools/tts/fetch_tts.py,
+# about 85 MB, from their makers; not in git: the voice's licence forbids passing it on). Without
+# them (no internet, no Python) the game shows the commentary as subtitles only.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
@@ -54,9 +55,15 @@ build() {
 # The commentary's speech program and voice into .release/tts/ (see the top of this script).
 copy_speech_program() {
 	local source="${MMZB_TTS_DIR:-$REPO_ROOT/../pwa_broadcast/tts}"
+	# Not on this PC yet: fetch it. The program and the voice are not in git on purpose (the voice's
+	# licence forbids passing it on, and the repository is public), so every PC downloads them from
+	# their makers, each file checked against its SHA-256 (tools/tts/fetch_tts.py).
 	if [[ ! -f "$source/piper/piper.exe" || ! -d "$source/voices" ]]; then
-		echo "No speech program in $source: the commentary will be subtitles only (python -I tools/tts/fetch_tts.py <folder>, then MMZB_TTS_DIR=<folder>)."
-		return 0
+		echo "No speech program in $source yet: fetching it (about 85 MB)."
+		if ! python -I "$REPO_ROOT/tools/tts/fetch_tts.py" "$source"; then
+			echo "Could not fetch the speech program: the commentary will be subtitles only (try python -I tools/tts/fetch_tts.py <folder>, then MMZB_TTS_DIR=<folder>)."
+			return 0
+		fi
 	fi
 	mkdir -p "$out/tts"
 	cp -r "$source/piper" "$source/voices" "$out/tts/"
