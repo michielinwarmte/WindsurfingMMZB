@@ -30,14 +30,14 @@ func before_all() -> void:
 func before_each() -> void:
 	# The tests use their own settings and never write the player's settings file.
 	_saved_values = GameSettings.values
-	_saved_path = GameSettings.settings_path
+	_saved_path = GameSettings.path
 	GameSettings.values = SettingsValues.new()
-	GameSettings.settings_path = "user://test_sotavento_settings.cfg"
+	GameSettings.path = "user://test_sotavento_settings.cfg"
 
 
 func after_each() -> void:
 	GameSettings.values = _saved_values
-	GameSettings.settings_path = _saved_path
+	GameSettings.path = _saved_path
 
 
 func _height(grid: TerrainGrid, east_north: Vector2) -> float:
@@ -269,8 +269,8 @@ func test_shoaling_follows_linear_theory() -> void:
 
 
 func test_the_trade_winds_swell_reaches_the_spot_sheltered() -> void:
-	# The default: the NE trade swell of a windy summer day, 0.8 m at 7.1 s from 36 degrees out in the
-	# channel (PLAN.md section 6). Off the bar (SIMAR 10's point) it arrives partly sheltered.
+	# The default: the NE trade swell of a windy summer day, 0.8 m from 36 degrees out in the
+	# channel, 6.5 s at the spot (PLAN.md section 6). Off the bar (SIMAR 10's point) it arrives partly sheltered.
 	var sea: LakeWaves = _sea_for(25.0, true)
 	assert_eq(sea.swell_count, 2, "two trains: their beat makes the sets")
 	assert_eq(sea.physics_count, 6, "the physics floats on the swell and the four wind trains")
@@ -282,7 +282,7 @@ func test_the_trade_winds_swell_reaches_the_spot_sheltered() -> void:
 		periods.append(sqrt(TAU * sea.wavelength_m[sea.wind_band_count + k] / 9.81))
 	var set_waves: float = (periods[0] + periods[1]) / 2.0 / absf(periods[1] - periods[0])
 	assert_between(set_waves, 8.0, 12.0, "about ten waves a set")
-	gut.p("the trade swell (0.8 m, 7.1 s, from 36 deg out at sea) off the bar: Hs %.2f m; the wind sea there %.2f m; sets of %.0f waves" % [
+	gut.p("the trade swell (0.8 m, 6.5 s, from 36 deg out at sea) off the bar: Hs %.2f m; the wind sea there %.2f m; sets of %.0f waves" % [
 		swell_hs, sea.sea_at(simar_10.x, simar_10.y).x, set_waves])
 
 
@@ -297,3 +297,132 @@ func test_the_north_atlantic_swell_does_not_reach_the_spot() -> void:
 	wind.from_bearing_deg = 25.0
 	var sea: LakeWaves = environment.lake_waves_for(null, wind)
 	assert_lt(sea.swell_height_at(-970.0, 5632.0), 0.05, "the NW swell blocked by the island")
+
+
+# ---------------------------------------------------------------- the swell bent by the bottom (9.21)
+
+## The judges' tower on the beach (the frame's metres east and north) and the beach's normal out to sea
+## there: the beach runs 013/193 degrees (PLAN.md section 6).
+const TOWER: Vector2 = Vector2(574470.0, 3112700.0)
+const OUT_TO_SEA_DEG: float = 103.0
+
+
+## The direction (degrees, FROM, as the wind) a wave vector (x, z) comes from.
+func _from_deg(kx: float, kz: float) -> float:
+	return fposmod(rad_to_deg(atan2(-kx, kz)), 360.0)
+
+
+## How far (degrees) a swell from `from_deg` comes in off the beach's normal at the tower.
+func _off_the_normal_deg(from_deg: float) -> float:
+	return absf(rad_to_deg(angle_difference(deg_to_rad(from_deg), deg_to_rad(OUT_TO_SEA_DEG))))
+
+
+func test_the_trade_swell_arrives_from_the_ene() -> void:
+	# The island hides the middle of the trade swell's spread (from 36 degrees in the channel): only its
+	# eastern side gets through, so it arrives from the ENE, as the coastal study's model finds the waves
+	# at Sotavento (from the ENE and NE; spot_sea.py --check: 70 degrees off the bar).
+	var started_ms: int = Time.get_ticks_msec()
+	var sea: LakeWaves = _sea_for(25.0, true)
+	var built_ms: int = Time.get_ticks_msec() - started_ms
+	assert_between(sea.swell_arrival_from_deg, 55.0, 85.0, "from the ENE")
+	gut.p("the trade swell from 36 deg in the channel arrives from %.0f deg; the sea built in %d ms (the swell's phase in %d and %d sweeping rounds)" % [
+		sea.swell_arrival_from_deg, built_ms, sea.swell_field.rounds[0], sea.swell_field.rounds[1]])
+
+
+func test_near_the_event_beach_the_swell_runs_in_towards_it() -> void:
+	# A rider on the PWA course: "out into the swell and in to the beach over the back of a swell". From
+	# the judges' tower straight out to sea: in deep water the swell comes from the ENE, about 30 degrees
+	# off the beach's normal; in the shallows the bottom has turned it to come in nearly straight, and its
+	# crests are closer together (the wavelength of its period in that depth).
+	var sea: LakeWaves = _sea_for(25.0, true)
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var out_to_sea: Vector2 = WaveField.direction_for_bearing(OUT_TO_SEA_DEG)
+	var wave: PackedFloat64Array = PackedFloat64Array()
+	var deep_length: float = sea.wavelength_m[sea.wind_band_count]
+	var checked_shallow: int = 0
+	for distance: float in [100.0, 150.0, 200.0, 300.0, 450.0, 700.0, 1000.0, 1500.0, 2500.0, 4000.0]:
+		var x: float = tower.x + out_to_sea.x * distance
+		var z: float = tower.z + out_to_sea.y * distance
+		var depth: float = sea.map.value_at(sea.map.depth_m, x, z)
+		sea.swell_field.local_wave(0, x, z, wave)
+		var length: float = TAU / Vector2(wave[1], wave[2]).length()
+		var from: float = _from_deg(wave[1], wave[2])
+		var off: float = _off_the_normal_deg(from)
+		var surf: float = sea.map.value_at(sea.swell_surf, x, z)
+		gut.p("%5.0f m out, %5.1f m deep: from %3.0f deg (%2.0f off the normal), crests %3.0f m apart, swell Hs %.2f m, breaking %.2f" % [
+			distance, depth, from, off, length, sea.swell_height_at(x, z), surf])
+		if depth > 1.0 and depth < 6.0:
+			assert_lt(off, 20.0, "%.0f m out (%.1f m deep): turned to come in nearly straight" % [distance, depth])
+			assert_lt(length, 0.75 * deep_length, "and its crests closer together than in deep water")
+			var in_this_depth: float = TAU / SwellRefraction.wave_number(sea.swell_omega[0], depth)
+			assert_almost_eq(length, in_this_depth, 0.05 * in_this_depth, "as far apart as its period's waves are in this depth")
+			checked_shallow += 1
+		if depth > 60.0:
+			assert_gt(off, 20.0, "%.0f m out (%.0f m deep): from the ENE, at an angle to the beach" % [distance, depth])
+	assert_gt(checked_shallow, 0, "the line crosses the shallows")
+
+
+func test_the_lagoon_is_sheltered_from_the_swell() -> void:
+	# At high water the lagoon is one sheet of water behind the bar: the swell breaks on the bar's outer
+	# face and what comes through the openings spreads out, so the lagoon stays flat (the freestyle's
+	# water at the PWA).
+	var sea: LakeWaves = _sea_for(25.0, true)
+	var flats: Vector3 = _spot.map_config.lv95_to_game(LAGOON_FLATS.x, LAGOON_FLATS.y, 0.0)
+	var outside: Vector3 = _spot.start_position()
+	var in_lagoon: float = sea.swell_height_at(flats.x, flats.z)
+	assert_lt(in_lagoon, 0.06, "next to nothing in the lagoon")
+	assert_gt(sea.swell_height_at(outside.x, outside.z), in_lagoon + 0.03, "more outside the bar, at the start")
+	gut.p("swell Hs in the lagoon %.3f m, at the start %.3f m" % [in_lagoon, sea.swell_height_at(outside.x, outside.z)])
+
+
+func test_the_bent_swell_in_the_physics_is_the_one_in_the_picture() -> void:
+	# The shader evaluates the swell at a vertex's rest point from the grid; the physics at the asked
+	# point takes the local plane wave there. Near the beach, where the swell turns most: the point the
+	# vertex lands on is the asked point, and the heights agree within a millimetre. And sample_at answers
+	# as the three queries do.
+	var field: LakeWaveField = LakeWaveField.new(_sea_for(25.0, true))
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var out_to_sea: Vector2 = WaveField.direction_for_bearing(OUT_TO_SEA_DEG)
+	var along: Vector2 = WaveField.direction_for_bearing(13.0)
+	var samples: PackedFloat64Array = WaterSurface.new_samples(1)
+	var worst: float = 0.0
+	var tallest: float = 0.0
+	for i: int in 300:
+		var x: float = tower.x + out_to_sea.x * (120.0 + i * 1.7) + along.x * (i * 2.3 - 300.0)
+		var z: float = tower.z + out_to_sea.y * (120.0 + i * 1.7) + along.y * (i * 2.3 - 300.0)
+		var t: float = 40.0 + i * 0.7
+		var height: float = field.height_at(x, z, t)
+		var rest: Vector2 = field.rest_point_at(x, z, t)
+		field.amplitudes_for(rest.x, rest.y)
+		var at_rest: Vector3 = field.displacement_at(rest.x, rest.y, t)
+		var landed: Vector2 = rest + Vector2(at_rest.x, at_rest.z)
+		assert_almost_eq(landed.x, x, 0.002, "the vertex lands on the asked point")
+		assert_almost_eq(landed.y, z, 0.002)
+		worst = maxf(worst, absf(at_rest.y - height))
+		tallest = maxf(tallest, absf(height - field.base_height_m))
+		if i % 30 == 0:
+			WaterSurface.forget_samples(samples)
+			field.sample_at(x, z, t, samples, 0)
+			assert_eq(WaterSurface.sample_height(samples, 0), field.height_at(x, z, t), "sample_at's height as height_at's")
+			assert_eq(WaterSurface.sample_normal(samples, 0), field.normal_at(x, z, t), "and its normal as normal_at's")
+	assert_gt(tallest, 0.05, "there are waves here")
+	assert_lt(worst, 0.001, "worst height difference %.5f m" % worst)
+
+
+func test_the_bent_swell_has_no_steps() -> void:
+	# The surface across the shallows, every 0.25 m at one moment: no jump between two neighbours bigger
+	# than the steepest slope there allows (the phase and the heights run on across the grid's cells).
+	var field: LakeWaveField = LakeWaveField.new(_sea_for(25.0, true))
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var out_to_sea: Vector2 = WaveField.direction_for_bearing(OUT_TO_SEA_DEG)
+	var before: float = field.height_at(tower.x + out_to_sea.x * 100.0, tower.z + out_to_sea.y * 100.0, 30.0)
+	var worst_step: float = 0.0
+	for i: int in range(1, 3200):
+		var distance: float = 100.0 + i * 0.25
+		var height: float = field.height_at(tower.x + out_to_sea.x * distance, tower.z + out_to_sea.y * distance, 30.0)
+		worst_step = maxf(worst_step, absf(height - before))
+		before = height
+	# The steepest a wave is allowed to be is k a = pi / 7, a slope of 0.45 for each train: six trains
+	# at most 2.7, 0.67 m over a 0.25 m step; a real step (a crest torn apart) would show as a jump of a
+	# good part of the waves' height between two points.
+	assert_lt(worst_step, 0.08, "the largest change over 0.25 m: %.3f m" % worst_step)

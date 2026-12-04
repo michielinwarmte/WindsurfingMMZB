@@ -15,6 +15,14 @@ extends WaveField
 ##      height averaged over the hull's wet bottom (9.18), so a planing hull bridges the chop
 ##      shorter than its wet length, as a real one does. The fin, the picture and the telemetry
 ##      take the lake's own view (no footprint: every factor 1).
+##   6. A sea spot's swell trains are bent by the bottom (9.21, SwellRefraction): at the asked point
+##      each is the local plane wave of its phase field, its wave vector there (direction and wave
+##      number: shorter in the shallows) and its phase there, phase = S(x0) + k(x0) . (x - x0) +
+##      phase0 - omega t, with omega its own (2 pi / its period) rather than the lake's dispersion.
+##      The rest point lies at most about 0.3 m from the asked point, where this differs from the
+##      phase field itself by about 1e-4 rad (k changes over hundreds of metres). The hull's
+##      footprint factor keeps the deep-water wave number (the swell is 20 m long at the least, a
+##      factor above 0.97).
 ## The heights change slowly next to a wavelength (nodes 16 m apart), so within one query the
 ## amplitudes of the asked point are used for the whole solve for the rest point and for the
 ## answers: the rest point lies at most the sum of the amplitudes (about 0.1 m) away, where the
@@ -47,6 +55,14 @@ var footprint_factor: PackedFloat64Array = PackedFloat64Array()
 ## query's passes and answers add only k (d . x) to it. Every sample of a substep asks at one time.
 var _theta: PackedFloat64Array = PackedFloat64Array()
 var _theta_time: float = NAN
+## A sea spot's swell (9.21): which of the trains it is (the first index, how many), each train's
+## phase field over the grid (SwellRefraction.waves: the phase without the time, the wave vector x and
+## z, three values a node) and its own phase at time 0.
+var _swell_first: int = 0
+var _swell_trains: int = 0
+var _swell_waves: Array[PackedFloat64Array] = []
+var _swell_phase0: PackedFloat64Array = PackedFloat64Array()
+var _cell_m: float = 1.0
 
 
 func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
@@ -57,6 +73,8 @@ func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 	for i: int in count:
 		var wave_k: float = lake.wave_number[i]
 		var wave_omega: float = WaveField.angular_frequency(wave_k, lake.reference_depth_m)
+		if i >= lake.wind_band_count:
+			wave_omega = lake.swell_omega[i - lake.wind_band_count]  # its period, in any depth
 		k.append(wave_k)
 		c.append(wave_omega / wave_k)
 		omega.append(wave_omega)
@@ -79,6 +97,13 @@ func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 	_per_cell = 1.0 / lake.map.cell_m
 	_grid = lake.amplitudes
 	_stride = lake.band_count
+	_cell_m = lake.map.cell_m
+	if lake.swell_field != null:
+		_swell_first = lake.wind_band_count
+		_swell_trains = clampi(count - lake.wind_band_count, 0, lake.swell_count)
+		for s: int in _swell_trains:
+			_swell_waves.append(lake.swell_field.waves[s])
+			_swell_phase0.append(lake.phase0[lake.wind_band_count + s])
 
 
 ## The lake's trains keep the direction they were built with: a new wind direction means new lake
@@ -126,6 +151,46 @@ func amplitudes_for(x: float, z: float) -> void:
 		var wave_a: float = lerpf(top, bottom, tz) * footprint_factor[i]
 		amplitude[i] = wave_a
 		steepness[i] = minf(k[i] * wave_a, LakeWaves.MAX_STEEPNESS)
+	if _swell_trains > 0:
+		_swell_here(x, z, column, row, tx, tz)
+
+
+## A sea spot's swell trains at a point (9.21): each the local plane wave of its phase field, the four
+## nearest nodes' own waves carried to the point (SwellRefraction.local_wave(), written out: the hull
+## asks this about fifty times a substep). Sets the trains' wave number, direction, speed, phase and
+## steepness; the trains' times are worked out again on the next ask.
+func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float) -> void:
+	var w_nw: float = (1.0 - tx) * (1.0 - tz)
+	var w_ne: float = tx * (1.0 - tz)
+	var w_sw: float = (1.0 - tx) * tz
+	var w_se: float = tx * tz
+	var west_m: float = tx * _cell_m          # from the west nodes to the point
+	var east_m: float = (tx - 1.0) * _cell_m  # from the east nodes
+	var north_m: float = tz * _cell_m
+	var south_m: float = (tz - 1.0) * _cell_m
+	var nw: int = (row * _columns + column) * 3
+	var sw: int = nw + _columns * 3
+	for s: int in _swell_trains:
+		var i: int = _swell_first + s
+		var values: PackedFloat64Array = _swell_waves[s]
+		var kx: float = w_nw * values[nw + 1] + w_ne * values[nw + 4] + w_sw * values[sw + 1] + w_se * values[sw + 4]
+		var kz: float = w_nw * values[nw + 2] + w_ne * values[nw + 5] + w_sw * values[sw + 2] + w_se * values[sw + 5]
+		var wave_k: float = sqrt(kx * kx + kz * kz)
+		if wave_k <= 1e-6:
+			amplitude[i] = 0.0
+			steepness[i] = 0.0
+			continue
+		var phase_here: float = (w_nw * (values[nw] + 0.5 * (values[nw + 1] * west_m + values[nw + 2] * north_m))
+			+ w_ne * (values[nw + 3] + 0.5 * (values[nw + 4] * east_m + values[nw + 5] * north_m))
+			+ w_sw * (values[sw] + 0.5 * (values[sw + 1] * west_m + values[sw + 2] * south_m))
+			+ w_se * (values[sw + 3] + 0.5 * (values[sw + 4] * east_m + values[sw + 5] * south_m)))
+		k[i] = wave_k
+		dir_x[i] = kx / wave_k
+		dir_z[i] = kz / wave_k
+		c[i] = omega[i] / wave_k
+		phase[i] = phase_here + _swell_phase0[s] - (kx * x + kz * z)
+		steepness[i] = minf(wave_k * amplitude[i], LakeWaves.MAX_STEEPNESS)
+	_theta_time = NAN
 
 
 # height_at, normal_at and velocity_at as WaveField's, with the amplitudes read once (WaveField's
@@ -355,13 +420,13 @@ func shader_parameters() -> Dictionary[String, Variant]:
 	parameters["lake_grid"] = Vector4(_x0_m, _z0_m, _per_cell, 0.0)
 	parameters["lake_grid_size"] = Vector2i(_columns, _rows)
 	parameters["lake_look_band"] = Vector4(lake.look_dir.x, lake.look_dir.y, lake.look_phase0, lake.config.look_wavelength_m)
-	# A sea spot's swell (9.20): its two trains, their amplitudes in lake_swell_envelope.
+	# A sea spot's swell (9.20, 9.21): its two trains' angular frequencies and phases at time 0; their
+	# phase fields, wave vectors and amplitudes per node in lake_swell_a and lake_swell_b, how far past
+	# breaking in lake_swell_surf.
 	parameters["lake_swell_on"] = lake.swell_count > 0
-	var swell_names: Array[String] = ["swell_a", "swell_b"]
-	for k: int in 2:
-		var band: int = lake.wind_band_count + k
-		parameters[swell_names[k]] = Vector4(lake.dir_x[band], lake.dir_z[band], lake.phase0[band], lake.wavelength_m[band]) \
-			if k < lake.swell_count else Vector4(0.0, -1.0, 0.0, 100.0)
+	if lake.swell_count >= 2:
+		parameters["swell_omega"] = Vector2(lake.swell_omega[0], lake.swell_omega[1])
+		parameters["swell_phase0"] = Vector2(lake.phase0[lake.wind_band_count], lake.phase0[lake.wind_band_count + 1])
 	var textures: Dictionary[String, Texture2D] = lake.textures()
 	for key: String in textures:
 		parameters[key] = textures[key]

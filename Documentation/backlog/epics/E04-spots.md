@@ -193,7 +193,7 @@ Done when: the ten checks pass. The trade wind, the lagoon that fills at high ti
 - [x] T2 Data (20 Nov: IGN MDT05 and MDT25 by WCS, PNOA photos by WMS, EMODnet by WCS, all CC BY 4.0, by `tools/map/spot_build.py`; the lagoon shaped from the photo, the CNIG LiDAR later, D1)
 - [ ] T3 Terrain and water (built 20 Nov: the near and far grids, HeightTerrain, sailable at a fixed high water; waits on Max's look, P2's Stop)
 - [ ] T4 Wind
-- [ ] T5 Waves and tides (realistic waves and swell: the regional fetch, two swell trains with sets, shoaling, breaking on the bar, the tide per session)
+- [ ] T5 Waves and tides (realistic waves and swell: the regional fetch, two swell trains with sets, shoaling, breaking on the bar, the tide per session) (20 to 23 Nov: the far fetch, the swell's two trains, the island's shelter, shoaling, breaking; 4 Dec, `spot/sotavento-swell`: the swell bent by the bottom (refraction: crests turning to the beach and closing up), arriving from the ENE where the island lets it through, losing its energy where it breaks, white water on the bar and the beach, 6.5 s from the channel's hours; waits on Michiel's review and Max's eye, the size on Max's videos)
 - [ ] T6 Beach (20 Nov: the PWA event site from the event's zone map: the judges' tower, grandstand, flags, sails, riders' tent, palms; 363 buildings from OpenStreetMap; the hut, the launch and the people still to do)
 - [ ] T7 Courses (20 Nov: `courses/pwa_slalom_x.json` from the 2026 zone map, racable; Max's check of the layout, the other formats)
 - [ ] T8 Look

@@ -16,11 +16,15 @@ own map, worked out once, offline.
    energy spread over directions as cos^(2s)((theta - theta0) / 2) (Mitsuyasu et al. 1975; s =
    sea.swell_spreading_s, 15 to 25 for swell), each direction open if the line back towards it runs
    over water for sea.open_water_m. Diffraction round the headlands is left out (it would add a
-   little in the lee; the check against the measured climate says how much is missing).
+   little in the lee; the check against the measured climate says how much is missing). Also the
+   direction the energy that gets through comes from, as an offset from the swell's own (where the
+   island hides the middle of the spread, only its sides arrive: the game's swell arrives from there,
+   PHYSICS_SPEC.md 9.21).
 4. --check: the numbers at the coastal study's model points (SIMAR, Marrero-Rodriguez et al. 2021) and
    at Open-Meteo's marine model point, for the plan's section on the sea's realism.
 
-Writes Game/maps/<slug>/sea.json. Needs numpy, scipy, tifffile, pyproj.
+Writes Game/maps/<slug>/sea.json. Needs numpy, scipy, tifffile, pyproj (installed with --user, run the tool
+without -I, which leaves the user's packages out).
 """
 import json
 import math
@@ -184,13 +188,20 @@ def spreading_weights(s: float, step_deg: float) -> tuple[np.ndarray, np.ndarray
 
 def exposure_at(region: Region, east: float, north: float, from_deg: float, sea: dict) -> float:
     """The share of an ocean swell from from_deg that reaches a point over water from the open ocean."""
+    return exposure_and_direction_at(region, east, north, from_deg, sea)[0]
+
+
+def exposure_and_direction_at(region: Region, east: float, north: float, from_deg: float, sea: dict) -> tuple[float, float]:
+    """The share of an ocean swell from from_deg that reaches a point, and the direction (degrees, FROM)
+    the energy that gets through comes from (from_deg itself when none does)."""
     offsets, weights = spreading_weights(sea["swell_spreading_s"], sea["swell_ray_step_deg"])
-    total = 0.0
+    total, turned = 0.0, 0.0
     for off, w in zip(offsets, weights):
         distance, left = region.open_water_m(east, north, from_deg + off, sea["open_water_m"], sea["ray_step_m"])
         if left or distance >= sea["open_water_m"]:
             total += w
-    return total
+            turned += w * off
+    return total, (from_deg + (turned / total if total > 0.0 else 0.0)) % 360.0
 
 
 def exposure_grid(config: dict, region: Region) -> dict:
@@ -214,16 +225,24 @@ def exposure_grid(config: dict, region: Region) -> dict:
     offsets, weights = spreading_weights(sea["swell_spreading_s"], ray_step)
     directions = np.arange(0.0, 360.0, float(sea["exposure_direction_step_deg"]))
     values = np.zeros((len(directions), flat_e.size), dtype=np.uint8)
+    mean_offsets = np.zeros((len(directions), flat_e.size), dtype=np.int16)
     for j, d in enumerate(directions):
         share = np.zeros(flat_e.size)
+        turned = np.zeros(flat_e.size)
         for off, w in zip(offsets, weights):
             k = int(round(((d + off) % 360.0) / ray_step)) % len(bearings)
             share += w * open_by_bearing[k]
+            turned += w * off * open_by_bearing[k]
         values[j] = np.round(255 * np.clip(share, 0.0, 1.0)).astype(np.uint8)
+        # The direction the energy that gets through comes from, as an offset (degrees) from the swell's
+        # own: where the island hides the swell's middle, only its sides arrive (at Sotavento the trade
+        # swell from 36 degrees arrives from the ENE). The offsets are within +-90, so a plain mean.
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mean_offsets[j] = np.round(np.where(share > 1e-6, turned / np.maximum(share, 1e-12), 0.0)).astype(np.int16)
     origin_e, origin_n = config["origin_east_m"], config["origin_north_m"]
     return {"cell_m": cell, "x0_m": float(easts[0] - origin_e), "z0_m": float(-(norths[0] - origin_n)),
             "columns": len(easts), "rows": len(norths), "direction_step_deg": float(sea["exposure_direction_step_deg"]),
-            "exposure_255": values.tolist()}
+            "exposure_255": values.tolist(), "mean_offset_deg": mean_offsets.tolist()}
 
 
 # ---------------------------------------------------------------- the checks
@@ -267,6 +286,14 @@ def check(config: dict, region: Region) -> None:
         e, n = to_frame.transform(point["lon"], point["lat"])
         values = [f"{d:3d}: {exposure_at(region, e, n, d, sea):.2f}" for d in range(0, 360, 30)]
         print(f"  {point['name']}: " + ", ".join(values))
+    print("\nWhere the swell that gets through comes from (share, then the direction FROM, degrees):")
+    for point in sea["checkpoints"]:
+        e, n = to_frame.transform(point["lon"], point["lat"])
+        values = []
+        for d in (20, 36, 45, 60, 200, 225):
+            share, arrives = exposure_and_direction_at(region, e, n, d, sea)
+            values.append(f"{d:3d} -> {share:.2f} from {arrives:3.0f}")
+        print(f"  {point['name']}: " + ", ".join(values))
 
 
 def main() -> None:
@@ -282,7 +309,8 @@ def main() -> None:
         return
     out = {"about": f"{config['name']}: the sea from its region, written by tools/map/spot_sea.py: don't edit. far_fetch: the open water upwind "
                     "(m) along each bearing the wind comes from, at points (game x, z) along the near grid's edges; swell_exposure: the share "
-                    "(of 255) of an ocean swell from each direction reaching each node of a coarse grid over the near box.",
+                    "(of 255) of an ocean swell from each direction reaching each node of a coarse grid over the near box, and "
+                    "(mean_offset_deg) how many degrees from that direction the energy that gets through comes from.",
            "far_fetch": far_fetch(config, region),
            "swell_exposure": exposure_grid(config, region)}
     path = REPO / "Game" / "maps" / config["slug"] / "sea.json"

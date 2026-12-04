@@ -417,6 +417,52 @@ float grid_line(vec2 p, float cell, float width) {
 	return 1.0 - smoothstep(width * 0.5, width * 0.5 + soft, d);
 }
 
+// White water where a sea spot's swell breaks (PHYSICS_SPEC.md 9.21; the picture only): a wave breaks
+// where its height, crest to trough, reaches about surf_breaker_index of the water's depth (McCowan
+// 1894: 0.78; the coastal study measured Hb / d = 0.87 to 0.95 at Sotavento), so on the bar's outer face
+// and at the beach, the bigger waves of a set first and furthest out. The two swell trains' sum is one
+// wave whose height changes with the set (their beat) and whose crest is where its phase is a quarter
+// turn; a breaking wave is white on its face and leaves foam behind its crest that thins out over a
+// part of the wave. depth_here_m: the water's depth under the pixel (the swell's own rise and fall is
+// taken off it). The swell's heights come from the grid, already held where the depth cannot carry
+// them and lowered behind where they broke (SwellRefraction). Only where the grid's own bottom is
+// shallow (below surf_deepest_m) or the physics has the swell breaking: the depth under a pixel is
+// whatever is drawn behind the water, and a board's hull just under the surface is no shallows.
+uniform float surf_breaker_index = 0.78;
+uniform float surf_deepest_m = 3.0;
+uniform float surf_foam_strength : hint_range(0.0, 1.0) = 0.9;
+// How far behind its crest a broken wave's foam reaches before it has thinned to a third (a share of
+// the wavelength).
+uniform float surf_foam_trail = 0.12;
+
+float swell_surf_foam(vec2 rest, float pixel_m, float depth_here_m) {
+	vec2 grid = lake_swell_surf_at(rest);
+	float shallows = max(1.0 - smoothstep(0.5 * surf_deepest_m, surf_deepest_m, grid.x), smoothstep(0.7, 1.0, grid.y));
+	if (shallows <= 0.0) {
+		return 0.0;
+	}
+	vec4 a = lake_swell_train(lake_swell_a, rest);
+	vec4 b = lake_swell_train(lake_swell_b, rest);
+	if (a.w + b.w <= 0.0) {
+		return 0.0;
+	}
+	float pa = a.x + swell_phase0.x - swell_omega.x * water_time_s;
+	float pb = b.x + swell_phase0.y - swell_omega.y * water_time_s;
+	vec2 sum = a.w * vec2(cos(pa), sin(pa)) + b.w * vec2(cos(pb), sin(pb));
+	float height = 2.0 * length(sum);
+	float still_depth = max(depth_here_m - sum.y, 0.02);
+	float breaking = smoothstep(0.8, 1.0, height / (surf_breaker_index * still_depth));
+	if (breaking <= 0.0) {
+		return 0.0;
+	}
+	// How far behind the crest this point is, as a share of the wave (the wave runs towards a growing
+	// phase, so behind the crest the phase is less than a quarter turn).
+	float behind = fract((0.5 * PI - atan(sum.y, sum.x)) / (2.0 * PI));
+	float foam = max(smoothstep(0.9, 1.0, behind), exp(-behind / surf_foam_trail)) * breaking * shallows;
+	vec2 fray = lake_whitecap_fray(rest * 0.7, pixel_m);
+	return smoothstep(0.3, 0.8, foam + 0.3 * fray.x) * surf_foam_strength;
+}
+
 void fragment() {
 	float distance_m = length(VERTEX);
 	float near = clamp(1.0 - distance_m / ripple_fade_m, 0.0, 1.0);
@@ -564,6 +610,11 @@ void fragment() {
 	// On a lake, the whitecaps of its wind (lake_whitecap()).
 	// On the open sea in a known wind, its whitecaps by the law (sea_foam); without one, the steep crests.
 	float foam = lake_waves_on ? lake_foam : (sea_foam >= 0.0 ? sea_foam : smoothstep(foam_threshold, foam_threshold + 0.15, pixel_crest_steepness) * 0.7);
+	// A sea spot's swell breaking on the bar and the beach (swell_surf_foam()).
+	if (lake_waves_on && lake_swell_on) {
+		vec2 pixel_size = fwidth(rest_xz);
+		foam = max(foam, swell_surf_foam(rest_xz, max(pixel_size.x, pixel_size.y), world_position.y - bed.y));
+	}
 	albedo = mix(albedo, foam_color, foam);
 	emission = (emission + sky_fill_color * mirrored) * (1.0 - foam);
 	float distance_fade = clamp(1.0 - distance_m / grid_fade_distance_m, 0.0, 1.0);

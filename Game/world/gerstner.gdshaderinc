@@ -81,14 +81,19 @@ uniform sampler2D lake_envelope : filter_nearest, repeat_disable;
 uniform vec4 lake_grid = vec4(0.0, 0.0, 1.0, 0.0);
 uniform ivec2 lake_grid_size = ivec2(0);
 
-// A sea spot's swell (PHYSICS_SPEC.md 9.20; LakeWaves): two long trains after the wind sea's, as
-// (direction x, direction z, phase at the origin, wavelength), their amplitudes per node in
-// lake_swell_envelope (red and green). Off on every lake (lake_swell_on false), so a lake's water is
-// what it was.
+// A sea spot's swell bent by the bottom (PHYSICS_SPEC.md 9.20, 9.21; LakeWaves, SwellRefraction): two
+// long trains after the wind sea's. Each node holds a train's phase without the time (rad), its wave
+// vector there (x, z, rad/m: it turns towards the beach and gets longer in the shallows) and its
+// amplitude (m), in lake_swell_a and lake_swell_b (RGBA); each node's depth (red) and how far past
+// breaking the swell is there (green) in lake_swell_surf. swell_omega: each train's angular frequency
+// (rad/s), swell_phase0 its phase at time 0. Off on every lake (lake_swell_on false), so a lake's water
+// is what it was.
 uniform bool lake_swell_on = false;
-uniform vec4 swell_a = vec4(0.0, -1.0, 0.0, 100.0);
-uniform vec4 swell_b = vec4(0.0, -1.0, 0.0, 100.0);
-uniform sampler2D lake_swell_envelope : filter_nearest, repeat_disable;
+uniform vec2 swell_omega = vec2(1.0);
+uniform vec2 swell_phase0 = vec2(0.0);
+uniform sampler2D lake_swell_a : filter_nearest, repeat_disable;
+uniform sampler2D lake_swell_b : filter_nearest, repeat_disable;
+uniform sampler2D lake_swell_surf : filter_nearest, repeat_disable;
 
 // The four trains' amplitudes at a world (x, z): bilinear between the four nearest nodes, 0 off the
 // grid (LakeWaveField.amplitudes_for()).
@@ -104,16 +109,41 @@ vec4 lake_amplitudes(vec2 xz) {
 	return mix(north, south, t.y);
 }
 
-// The swell's two trains' amplitudes at a world (x, z), the same way (0 off the grid).
-vec2 lake_swell_amplitudes(vec2 xz) {
+// One swell train at a world (x, z): (its phase without the time, its wave vector x and z, its
+// amplitude), 0 off the grid. The phase is the four nearest nodes' own waves carried to the point,
+// each node's phase plus half its wave vector times the way from the node (exact for a phase that
+// bends evenly); the wave vector and the amplitude mixed bilinearly; as LakeWaveField._swell_here().
+vec4 lake_swell_train(sampler2D train, vec2 xz) {
 	vec2 f = (xz - lake_grid.xy) * lake_grid.z;
 	if (f.x < 0.0 || f.y < 0.0 || f.x >= float(lake_grid_size.x - 1) || f.y >= float(lake_grid_size.y - 1)) {
-		return vec2(0.0);
+		return vec4(0.0);
 	}
 	ivec2 node = ivec2(f);
 	vec2 t = f - vec2(node);
-	vec2 north = mix(texelFetch(lake_swell_envelope, node, 0).rg, texelFetch(lake_swell_envelope, node + ivec2(1, 0), 0).rg, t.x);
-	vec2 south = mix(texelFetch(lake_swell_envelope, node + ivec2(0, 1), 0).rg, texelFetch(lake_swell_envelope, node + ivec2(1, 1), 0).rg, t.x);
+	vec2 from_nw = t / lake_grid.z;          // the way from the north-west node to the point, m
+	vec2 from_se = (t - 1.0) / lake_grid.z;  // and from the south-east node
+	vec4 nw = texelFetch(train, node, 0);
+	vec4 ne = texelFetch(train, node + ivec2(1, 0), 0);
+	vec4 sw = texelFetch(train, node + ivec2(0, 1), 0);
+	vec4 se = texelFetch(train, node + ivec2(1, 1), 0);
+	nw.x += 0.5 * dot(nw.yz, from_nw);
+	ne.x += 0.5 * dot(ne.yz, vec2(from_se.x, from_nw.y));
+	sw.x += 0.5 * dot(sw.yz, vec2(from_nw.x, from_se.y));
+	se.x += 0.5 * dot(se.yz, from_se);
+	return mix(mix(nw, ne, t.x), mix(sw, se, t.x), t.y);
+}
+
+// The grid's depth (x, m; land 0 or less) and how far past breaking the swell is (y) at a world (x, z),
+// bilinear; deep water (1000 m) off the grid.
+vec2 lake_swell_surf_at(vec2 xz) {
+	vec2 f = (xz - lake_grid.xy) * lake_grid.z;
+	if (f.x < 0.0 || f.y < 0.0 || f.x >= float(lake_grid_size.x - 1) || f.y >= float(lake_grid_size.y - 1)) {
+		return vec2(1000.0, 0.0);
+	}
+	ivec2 node = ivec2(f);
+	vec2 t = f - vec2(node);
+	vec2 north = mix(texelFetch(lake_swell_surf, node, 0).rg, texelFetch(lake_swell_surf, node + ivec2(1, 0), 0).rg, t.x);
+	vec2 south = mix(texelFetch(lake_swell_surf, node + ivec2(0, 1), 0).rg, texelFetch(lake_swell_surf, node + ivec2(1, 1), 0).rg, t.x);
 	return mix(north, south, t.y);
 }
 
@@ -140,6 +170,27 @@ void gerstner_lake(vec4 wave, float amplitude, float weight, vec2 rest, float t,
 	total_steepness += s;
 }
 
+// One swell train (lake_swell_train()) as a Gerstner wave: the local plane wave of its phase field, with
+// the physical steepness k a (at most pi/7), its own angular frequency and phase at time 0.
+void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 displacement, inout vec3 tangent_x, inout vec3 tangent_z, inout float crest, inout float total_steepness) {
+	float a = train.w;
+	float k = length(train.yz);
+	if (a <= 0.0 || k <= 1e-6) {
+		return;
+	}
+	vec2 d = train.yz / k;
+	float s = min(k * a, PI / 7.0);
+	float phase = train.x + phase0 - omega * t;
+	float sp = sin(phase);
+	float cp = cos(phase);
+	float horizontal = s / k * cp;
+	displacement += vec3(d.x * horizontal, a * sp, d.y * horizontal);
+	tangent_x += vec3(-d.x * d.x * s * sp, a * k * d.x * cp, -d.x * d.y * s * sp);
+	tangent_z += vec3(-d.x * d.y * s * sp, a * k * d.y * cp, -d.y * d.y * s * sp);
+	crest += s * sp;
+	total_steepness += s;
+}
+
 // The lake's four trains at a rest point, each scaled by its weight (vec4(1.0): all of it).
 void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 tangent_x, out vec3 tangent_z, out float crest, out float total_steepness) {
 	displacement = vec3(0.0);
@@ -154,9 +205,8 @@ void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 
 	gerstner_lake(wave_d, amplitudes.w, weights.w, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	// A sea spot's swell: long enough for any of the mesh's cells, so always all of it.
 	if (lake_swell_on) {
-		vec2 swell = lake_swell_amplitudes(rest);
-		gerstner_lake(swell_a, swell.x, 1.0, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
-		gerstner_lake(swell_b, swell.y, 1.0, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		gerstner_swell(lake_swell_train(lake_swell_a, rest), swell_omega.x, swell_phase0.x, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		gerstner_swell(lake_swell_train(lake_swell_b, rest), swell_omega.y, swell_phase0.y, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	}
 }
 
@@ -167,9 +217,8 @@ void lake_swell_slopes(vec2 rest, inout vec3 tangent_x, inout vec3 tangent_z, in
 		return;
 	}
 	vec3 unused = vec3(0.0);
-	vec2 swell = lake_swell_amplitudes(rest);
-	gerstner_lake(swell_a, swell.x, 1.0, rest, water_time_s, unused, tangent_x, tangent_z, crest, total_steepness);
-	gerstner_lake(swell_b, swell.y, 1.0, rest, water_time_s, unused, tangent_x, tangent_z, crest, total_steepness);
+	gerstner_swell(lake_swell_train(lake_swell_a, rest), swell_omega.x, swell_phase0.x, water_time_s, unused, tangent_x, tangent_z, crest, total_steepness);
+	gerstner_swell(lake_swell_train(lake_swell_b, rest), swell_omega.y, swell_phase0.y, water_time_s, unused, tangent_x, tangent_z, crest, total_steepness);
 }
 
 // 1 for each lake train that moves the surface (the physics' trains), 0 for the others.

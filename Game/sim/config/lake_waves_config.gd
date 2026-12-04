@@ -65,13 +65,15 @@ enum GrowthLaw { SPM, CEM }
 @export var depth_limited_height_ratio: float = 0.6
 
 @export_group("Swell")
-## A sea spot's swell (PHYSICS_SPEC.md 9.20): waves raised far away that arrive at the spot, here as
-## two trains of nearly the same period whose beat makes the sets. Its significant height out at sea,
-## before the island's shelter and the bottom (m); 0: no swell (every lake). At a node the swell is
-## this times the square root of the share that reaches it (the spot's swell exposure, sea.json),
-## times shoaling over the depth, then breaks with the wind sea where the total passes the depth limit.
+## A sea spot's swell (PHYSICS_SPEC.md 9.20, 9.21): waves raised far away that arrive at the spot, here
+## as two trains of nearly the same period whose beat makes the sets. Its significant height out at
+## sea, before the island's shelter and the bottom (m); 0: no swell (every lake). It arrives from where
+## the island lets it through (the spot's swell exposure, sea.json), with the share of its energy that
+## gets through, and is bent, shoaled and broken by the bottom from the deep water in (SwellRefraction);
+## then it breaks with the wind sea where the total passes the depth limit.
 @export var swell_hs_m: float = 0.0
-## The swell's peak period (s) and the direction it comes FROM (degrees, like the wind).
+## The swell's peak period (s; the period of what reaches the spot) and the direction it comes FROM out
+## at sea (degrees, like the wind).
 @export var swell_period_s: float = 7.0
 @export var swell_from_deg: float = 0.0
 ## The two trains' periods are the peak period times (1 - spread / 2) and (1 + spread / 2): their beat
