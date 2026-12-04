@@ -494,8 +494,8 @@ func test_the_chop_rides_on_the_swell() -> void:
 func test_the_swell_rears_up_towards_the_beach() -> void:
 	# Max: "the swell grows when getting closer to the beach". In nearly no wind (so the chop does not hide
 	# it), over three minutes of sets, the highest the water rises at 5, 3.5 and 2 m of depth out from the
-	# judges' tower: the swell's crests rise towards the beach (shoaling in the last metres, Stokes' second
-	# harmonic, Kweon and Goda's nonlinear shoaling in the last metres, the breaker index 0.9 rather than the
+	# judges' tower: the swell's crests rise towards the beach (shoaling in the last metres, its nearshore
+	# shape's peaked crests, Kweon and Goda's nonlinear shoaling in the last metres, the breaker index 0.9 rather than the
 	# random sea's 0.6), its crests closer together. And
 	# its orbits there are flat ellipses: it moves sideways a / tanh(kh).
 	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
@@ -507,6 +507,7 @@ func test_the_swell_rears_up_towards_the_beach() -> void:
 	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
 	var out_to_sea: Vector2 = WaveField.direction_for_bearing(OUT_TO_SEA_DEG)
 	var crests: Array[float] = []
+	var shapes: Array[Vector2] = []
 	var lines: Array[String] = []
 	for distance: float in [200.0, 100.0, 45.0]:
 		var x: float = tower.x + out_to_sea.x * distance
@@ -520,12 +521,17 @@ func test_the_swell_rears_up_towards_the_beach() -> void:
 		var i: int = field.swell_train(0)
 		var tanh_kh: float = field.omega[i] * field.omega[i] / (9.81 * field.k[i])
 		assert_almost_eq(field.steepness[i] / field.k[i], field.amplitude[i] / tanh_kh, 1e-9, "%.0f m out: it moves sideways a / tanh(kh)" % distance)
-		var harmonic: float = field.amplitude[i + field.lake.swell_count] / maxf(field.amplitude[i], 1e-9)
-		lines.append("%.0f m out, %.1f m deep: the highest crest %.2f m above the still water, crests %.0f m apart, sideways %.1f times, the second harmonic %.0f %% of the wave" % [
-			distance, depth, highest, field.wavelength[i] * 0.0 + TAU / field.k[i], 1.0 / tanh_kh, 100.0 * harmonic])
+		var hs: float = field.lake.swell_height_at(x, z)
+		var nonlinear: Vector2 = NearshoreWaveShape.ruessink(NearshoreWaveShape.ursell(hs, field.k[i], tanh_kh))
+		shapes.append(nonlinear)
+		lines.append("%.0f m out, %.1f m deep: the highest crest %.2f m above the still water, crests %.0f m apart, sideways %.1f times, skewness %.2f, asymmetry %.2f (the front face steep below 0)" % [
+			distance, depth, highest, TAU / field.k[i], 1.0 / tanh_kh, nonlinear.x * cos(nonlinear.y), nonlinear.x * sin(nonlinear.y)])
 	for line: String in lines:
 		gut.p(line)
 	assert_gt(crests[2], crests[0], "the crests rise towards the beach")
+	# Its nearshore shape (9.27): 2 m deep its crests peak (skewness, B cos(psi)); it leans forward only in
+	# the last metre or so (test_the_swell_gains_height_in_the_last_metres()).
+	assert_gt(shapes[2].x * cos(shapes[2].y), shapes[0].x * cos(shapes[0].y) + 0.2, "its crests peaked near the beach")
 
 
 func test_the_swell_gains_height_in_the_last_metres() -> void:
@@ -541,6 +547,7 @@ func test_the_swell_gains_height_in_the_last_metres() -> void:
 	var deep_length: float = TAU * 9.81 / (field.omega[0] * field.omega[0])
 	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
 	var gains: Array[float] = []
+	var leans: Array[float] = []
 	for i: int in field.columns * field.rows:
 		var depth: float = sea.map.depth_m[i]
 		var at: Vector2 = Vector2(field.x0_m + (i % field.columns) * field.cell_m, field.z0_m + int(i / float(field.columns)) * field.cell_m)
@@ -549,13 +556,21 @@ func test_the_swell_gains_height_in_the_last_metres() -> void:
 		var refracted: float = 0.7 / 4.0 * sqrt(field.squeeze[0][i])
 		if refracted <= 0.0 or field.amplitude[0][i] <= 0.0:
 			continue
-		var linear: float = SwellRefraction.shoaling(field.omega[0], SwellRefraction.wave_number(field.omega[0], depth), depth)
+		var k: float = SwellRefraction.wave_number(field.omega[0], depth)
+		var linear: float = SwellRefraction.shoaling(field.omega[0], k, depth)
 		gains.append(field.amplitude[0][i] / (refracted * linear))
+		# Its shape there (9.27): Ruessink's asymmetry, B sin(psi), from the swell's Hs and the Ursell number.
+		var hs: float = 4.0 * sqrt(0.5 * (field.amplitude[0][i] * field.amplitude[0][i] + field.amplitude[1][i] * field.amplitude[1][i]))
+		var nonlinear: Vector2 = NearshoreWaveShape.ruessink(NearshoreWaveShape.ursell(hs, k, tanh(k * depth)))
+		leans.append(nonlinear.x * sin(nonlinear.y))
 	assert_gt(gains.size(), 3, "nodes in the strip")
 	gains.sort()
 	# Some lie behind a shallower spot where the swell already broke (less energy carried on): the middle one.
 	assert_gt(gains[gains.size() / 2], 1.05, "taller than linear theory alone")
 	assert_gt(gains.back(), 1.15, "up to well above it")
+	leans.sort()
+	assert_lt(leans[leans.size() / 2], -0.15, "and leaning forward there: its front face steep (9.27)")
+	gut.p("its asymmetry there %.2f to %.2f (the middle %.2f; 0 a symmetric wave, -0.82 a bore)" % [leans[0], leans.back(), leans[leans.size() / 2]])
 	gut.p("%d nodes 0.8 to 1.6 m deep, not yet broken: the swell %.0f to %.0f %% taller than linear shoaling alone (the middle %.0f %%)" % [
 		gains.size(), 100.0 * (gains[0] - 1.0), 100.0 * (gains.back() - 1.0), 100.0 * (gains[gains.size() / 2] - 1.0)])
 
@@ -593,7 +608,7 @@ func test_the_chop_has_short_crests() -> void:
 	var sea: LakeWaves = _sea_for(25.0, true)
 	assert_eq(sea.crest_parts, 3)
 	var field: LakeWaveField = LakeWaveField.new(sea)
-	assert_eq(field.count, 4 * 3 + 2 + 2, "four trains of three parts, the swell's two and their second harmonics")
+	assert_eq(field.count, 4 * 3 + 2, "four trains of three parts, and the swell's two")
 	var start: Vector3 = _spot.start_position()
 	field.amplitudes_for(start.x, start.z)
 	var bands: PackedFloat64Array = PackedFloat64Array()

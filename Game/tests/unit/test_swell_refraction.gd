@@ -76,23 +76,6 @@ func test_nonlinear_shoaling_is_kweon_and_godas() -> void:
 		100.0 * (gain[0] - 1.0), 100.0 * (gain[1] - 1.0), 100.0 * (gain[2] - 1.0), 100.0 * (gain[3] - 1.0)])
 
 
-func test_the_second_harmonic_is_stokes() -> void:
-	# Stokes' second order: in deep water a2 = k a² / 2; in shallow water it grows fast (the crests rise
-	# and the troughs lift), held at a / 4.
-	var omega: float = TAU / 5.6
-	var a: float = 0.2
-	var deep_k: float = omega * omega / G
-	assert_almost_eq(SwellRefraction.second_harmonic_m(deep_k, a, 1.0), deep_k * a * a / 2.0, 0.001 * deep_k * a * a, "deep water: k a² / 2")
-	var before: float = 0.0
-	for depth: float in [20.0, 8.0, 4.0, 2.0]:
-		var k: float = SwellRefraction.wave_number(omega, depth)
-		var a2: float = SwellRefraction.second_harmonic_m(k, a, tanh(k * depth))
-		assert_gt(a2, before, "%.0f m: bigger in shallower water" % depth)
-		before = a2
-	var k_1m: float = SwellRefraction.wave_number(omega, 0.5)
-	assert_almost_eq(SwellRefraction.second_harmonic_m(k_1m, a, tanh(k_1m * 0.5)), a / 4.0, 1e-12, "held at a / 4")
-
-
 func test_over_a_flat_deep_bottom_the_swell_stays_a_plane_wave() -> void:
 	var map: FetchMap = _beach(32.0, 0.0, 0.0)
 	map.depth_m.fill(200.0)

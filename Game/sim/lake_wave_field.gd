@@ -70,6 +70,9 @@ var _cell_m: float = 1.0
 ## (a crest part 1 / sqrt(crest_parts), 9.23; else 1).
 var _band_of: PackedInt32Array = PackedInt32Array()
 var _part_scale: PackedFloat64Array = PackedFloat64Array()
+## Per train, its shape in shallow water at the point last asked (9.27): Abreu's r (0: the sine) and phi.
+var _shape_r: PackedFloat64Array = PackedFloat64Array()
+var _shape_phi: PackedFloat64Array = PackedFloat64Array()
 
 ## The chop's amplitude on the swell is held within these times its own (9.22): far beyond what the
 ## swell's steepness gives (A K is at most pi/7 for one train), only a guard.
@@ -95,14 +98,13 @@ func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 		var swell: int = band - lake.wind_band_count
 		_add_train(lake.wave_number[band], lake.swell_omega[swell], lake.dir_x[band], lake.dir_z[band],  # its period, in any depth
 			lake.wavelength_m[band], lake.phase0[band], band, 1.0)
-	# Each swell train's bound second harmonic (9.24, Stokes' second order): twice its wave number and
-	# frequency, so it travels with it; up and down only; its height and phase set where it is asked
-	# (_swell_here()).
-	for band: int in range(wind_bands, lake.physics_count):
-		var swell: int = band - lake.wind_band_count
-		_add_train(2.0 * lake.wave_number[band], 2.0 * lake.swell_omega[swell], lake.dir_x[band], lake.dir_z[band],
-			0.5 * lake.wavelength_m[band], 2.0 * lake.phase0[band] - PI / 2.0, band, 0.0)
 	count = k.size()
+	# The swell trains' shape in shallow water (9.27, NearshoreWaveShape): Abreu's r and phi per train, set
+	# where it is asked (_swell_here()); r = 0 (every other train): the sine.
+	_shape_r.resize(count)
+	_shape_r.fill(0.0)
+	_shape_phi.resize(count)
+	_shape_phi.fill(0.0)
 	amplitude.resize(count)
 	amplitude.fill(0.0)
 	steepness.resize(count)
@@ -216,9 +218,9 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 	var south_m: float = (tz - 1.0) * _cell_m
 	var nw: int = (row * _columns + column) * 3
 	var sw: int = nw + _columns * 3
+	var swell_variance: float = 0.0  # of the water's swell here (not the hull's view), for its shape
 	for s: int in _swell_trains:
 		var i: int = _swell_first + s
-		var h: int = i + _swell_trains  # its bound harmonic
 		var values: PackedFloat64Array = _swell_waves[s]
 		var kx: float = w_nw * values[nw + 1] + w_ne * values[nw + 4] + w_sw * values[sw + 1] + w_se * values[sw + 4]
 		var kz: float = w_nw * values[nw + 2] + w_ne * values[nw + 5] + w_sw * values[sw + 2] + w_se * values[sw + 5]
@@ -226,7 +228,6 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 		if wave_k <= 1e-6:
 			amplitude[i] = 0.0
 			steepness[i] = 0.0
-			amplitude[h] = 0.0
 			continue
 		var phase_here: float = (w_nw * (values[nw] + 0.5 * (values[nw + 1] * west_m + values[nw + 2] * north_m))
 			+ w_ne * (values[nw + 3] + 0.5 * (values[nw + 4] * east_m + values[nw + 5] * north_m))
@@ -242,18 +243,21 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 		# wave number says how shallow it is.
 		var tanh_kh: float = minf(omega[i] * omega[i] / (G * wave_k), 1.0)
 		steepness[i] = minf(wave_k * amplitude[i] / tanh_kh, LakeWaves.MAX_STEEPNESS)
-		# Its bound second harmonic: -a2 cos(2 theta), a2 = (k a² / 4) cosh(kh) (2 + cosh(2 kh)) / sinh³(kh)
-		# (Stokes' second order, Dean and Dalrymple 1991, ch. 11), at most a / 4 (more and the wave would
-		# show a second crest in its trough, past Stokes' theory). As a train it is sin(2 theta - pi / 2),
-		# twice the wave number in the same direction, the same speed, up and down only.
+		_shape_r[i] = tanh_kh  # held here until the swell's Hs is known (below)
 		var water_a: float = amplitude[i] / footprint_factor[i] if footprint_factor[i] > 0.0 else 0.0
-		k[h] = 2.0 * wave_k
-		dir_x[h] = dir_x[i]
-		dir_z[h] = dir_z[i]
-		c[h] = c[i]
-		phase[h] = 2.0 * phase[i] - PI / 2.0
-		amplitude[h] = SwellRefraction.second_harmonic_m(wave_k, water_a, tanh_kh) * footprint_factor[h]
-		steepness[h] = 0.0
+		swell_variance += water_a * water_a / 2.0
+	# Its shape in shallow water (9.27): peaked crests, then the front face steep, from the swell's Ursell
+	# number here (Hs the two trains', each its own wave number and depth's tanh(kh)).
+	var swell_hs: float = 4.0 * sqrt(swell_variance)
+	for s: int in _swell_trains:
+		var i: int = _swell_first + s
+		var tanh_kh: float = _shape_r[i]
+		_shape_r[i] = 0.0
+		_shape_phi[i] = 0.0
+		if swell_hs > 0.0 and tanh_kh > 0.0 and amplitude[i] > 0.0:
+			var r_phi: Vector2 = NearshoreWaveShape.r_phi_for(swell_hs, k[i], tanh_kh)
+			_shape_r[i] = r_phi.x
+			_shape_phi[i] = r_phi.y
 	_theta_time = NAN
 
 
@@ -412,7 +416,10 @@ func displacement_at(rest_x: float, rest_z: float, t: float) -> Vector3:
 		var horizontal: float = steepness[i] / k[i] * cos(wave_phase)
 		displacement.x += dir_x[i] * horizontal
 		displacement.z += dir_z[i] * horizontal
-		displacement.y += amplitude[i] * sin(wave_phase)
+		var rise: float = sin(wave_phase)
+		if _shape_r[i] > 0.0:  # a swell train's shape in shallow water (9.27)
+			rise = NearshoreWaveShape.at(wave_phase, _shape_r[i], _shape_phi[i]).x
+		displacement.y += amplitude[i] * rise
 	return displacement
 
 
@@ -429,11 +436,14 @@ func normal_at_rest(rest_x: float, rest_z: float, t: float) -> Vector3:
 		var wave_phase: float = k[i] * (dir_x[i] * rest_x + dir_z[i] * rest_z) + _theta[i]
 		var sin_phase: float = sin(wave_phase)
 		var cos_phase: float = cos(wave_phase)
+		var rise_slope: float = cos_phase  # d(rise) / d(phase): the sine's cosine, or the shape's (9.27)
+		if _shape_r[i] > 0.0:
+			rise_slope = NearshoreWaveShape.at(wave_phase, _shape_r[i], _shape_phi[i]).y
 		tangent_x.x -= dir_x[i] * dir_x[i] * steepness[i] * sin_phase
-		tangent_x.y += amplitude[i] * k[i] * dir_x[i] * cos_phase
+		tangent_x.y += amplitude[i] * k[i] * dir_x[i] * rise_slope
 		tangent_x.z -= dir_x[i] * dir_z[i] * steepness[i] * sin_phase
 		tangent_z.x -= dir_x[i] * dir_z[i] * steepness[i] * sin_phase
-		tangent_z.y += amplitude[i] * k[i] * dir_z[i] * cos_phase
+		tangent_z.y += amplitude[i] * k[i] * dir_z[i] * rise_slope
 		tangent_z.z -= dir_z[i] * dir_z[i] * steepness[i] * sin_phase
 	return tangent_z.cross(tangent_x).normalized()
 
@@ -446,7 +456,10 @@ func velocity_at_rest(rest_x: float, rest_z: float, t: float) -> Vector3:
 		var forward: float = steepness[i] * c[i] * sin(wave_phase)
 		velocity.x += dir_x[i] * forward
 		velocity.z += dir_z[i] * forward
-		velocity.y -= amplitude[i] * omega[i] * cos(wave_phase)
+		var rise_slope: float = cos(wave_phase)
+		if _shape_r[i] > 0.0:  # 9.27
+			rise_slope = NearshoreWaveShape.at(wave_phase, _shape_r[i], _shape_phi[i]).y
+		velocity.y -= amplitude[i] * omega[i] * rise_slope
 	return velocity
 
 
@@ -469,20 +482,44 @@ func _answers_at_rest(x: float, z: float, t: float, rest: Vector2, samples: Pack
 		var wave_phase: float = wave_k * (wave_x * rest_x + wave_z * rest_z) + _theta[i]
 		var sin_phase: float = sin(wave_phase)
 		var cos_phase: float = cos(wave_phase)
-		displacement.y += wave_a * sin_phase
+		# The rise and fall: the sine, or a swell train's shape in shallow water (9.27).
+		var rise: float = sin_phase
+		var rise_slope: float = cos_phase
+		if _shape_r[i] > 0.0:
+			var shaped: Vector2 = NearshoreWaveShape.at(wave_phase, _shape_r[i], _shape_phi[i])
+			rise = shaped.x
+			rise_slope = shaped.y
+		displacement.y += wave_a * rise
 		var cross_term: float = wave_x * wave_z * wave_s * sin_phase
 		tangent_x.x -= wave_x * wave_x * wave_s * sin_phase
-		tangent_x.y += wave_a * wave_k * wave_x * cos_phase
+		tangent_x.y += wave_a * wave_k * wave_x * rise_slope
 		tangent_x.z -= cross_term
 		tangent_z.x -= cross_term
-		tangent_z.y += wave_a * wave_k * wave_z * cos_phase
+		tangent_z.y += wave_a * wave_k * wave_z * rise_slope
 		tangent_z.z -= wave_z * wave_z * wave_s * sin_phase
 		var forward: float = wave_s * c[i] * sin_phase
 		velocity.x += wave_x * forward
 		velocity.z += wave_z * forward
-		velocity.y -= wave_a * wave_omega * cos_phase
+		velocity.y -= wave_a * wave_omega * rise_slope
 	var normal: Vector3 = tangent_z.cross(tangent_x).normalized()
 	write_sample(samples, index, x, z, t, rest, base_height_m + displacement.y, normal, velocity)
+
+
+## WaveField._velocity_at_rest_below (the fin's water) with a swell train's shape in shallow water (9.27).
+func _velocity_at_rest_below(rest_x: float, rest_z: float, t: float, depth_m: float) -> Vector3:
+	_thetas_at(t)
+	var velocity: Vector3 = Vector3.ZERO
+	for i: int in count:
+		var wave_phase: float = k[i] * (dir_x[i] * rest_x + dir_z[i] * rest_z) + _theta[i]
+		var fade: float = exp(-k[i] * depth_m)
+		var forward: float = steepness[i] * c[i] * sin(wave_phase) * fade
+		velocity.x += dir_x[i] * forward
+		velocity.z += dir_z[i] * forward
+		var rise_slope: float = cos(wave_phase)
+		if _shape_r[i] > 0.0:
+			rise_slope = NearshoreWaveShape.at(wave_phase, _shape_r[i], _shape_phi[i]).y
+		velocity.y -= amplitude[i] * omega[i] * rise_slope * fade
+	return velocity
 
 
 ## The highest crest the lake can have anywhere.

@@ -193,13 +193,38 @@ void gerstner_lake(vec4 wave, float amplitude, float weight, vec2 rest, float t,
 	total_steepness += s;
 }
 
+// A wave's shape in shallow water (PHYSICS_SPEC.md 9.27; NearshoreWaveShape, which explains it): Abreu et
+// al.'s (2010) r and phi from the Ursell number (3/8) Hs k / (kh)³ by Ruessink et al.'s (2012) fit.
+vec2 nearshore_r_phi(float hs, float k, float tanh_kh) {
+	float kh = atanh(clamp(tanh_kh, 1e-6, 0.9999));
+	float ur = 0.375 * hs * k / (kh * kh * kh);
+	if (ur <= 0.0) {
+		return vec2(0.0);
+	}
+	float b_total = 0.857 / (1.0 + exp((-0.471 - log(ur) / log(10.0)) / 0.297));
+	float psi = radians(-90.0 + 90.0 * tanh(0.815 / pow(ur, 0.672)));
+	float b = sqrt(2.0) * b_total / sqrt(2.0 * b_total * b_total + 9.0);
+	return vec2(2.0 * b / (1.0 + b * b), -psi - 0.5 * PI);
+}
+
+// The shape at phase theta (the sine's own: crest at pi/2 for r = 0): (f, df / dtheta), f(theta) = A(pi -
+// theta) with Abreu's A(x).
+vec2 nearshore_shape(float theta, float r, float phi) {
+	float x = PI - theta;
+	float root = sqrt(1.0 - r * r);
+	float lift = r * sin(phi) / (1.0 + root);
+	float below = 1.0 - r * cos(x + phi);
+	float top = sin(x) + lift;
+	return vec2(root * top / below, -root * (cos(x) * below - top * r * sin(x + phi)) / (below * below));
+}
+
 // One swell train (lake_swell_train()) as a Gerstner wave: the local plane wave of its phase field, its
-// own angular frequency and phase at time 0. In shallow water (PHYSICS_SPEC.md 9.24) its orbits are flat
-// ellipses, the water moving sideways a / tanh(kh) (tanh(kh) = omega² / (g k): the train's own wave
-// number says how shallow it is), so its steepness for the sideways motion is k a / tanh(kh), at most
-// pi/7; and its bound second harmonic -a2 cos(2 phase) raises its crests and lifts its troughs (Stokes'
-// second order, SwellRefraction.second_harmonic_m(): at most a / 4). As LakeWaveField._swell_here().
-void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 displacement, inout vec3 tangent_x, inout vec3 tangent_z, inout float crest, inout float total_steepness) {
+// own angular frequency and phase at time 0. In shallow water (9.24) its orbits are flat ellipses, the
+// water moving sideways a / tanh(kh) (tanh(kh) = omega² / (g k): the train's own wave number says how
+// shallow it is), so its steepness for the sideways motion is k a / tanh(kh), at most pi/7; and (9.27)
+// it rises and falls by the nearshore shape for the swell's Hs here (swell_hs): peaked crests, then its
+// front face steep, then the bore's sawtooth. As LakeWaveField.
+void gerstner_swell(vec4 train, float omega, float phase0, float t, float swell_hs, inout vec3 displacement, inout vec3 tangent_x, inout vec3 tangent_z, inout float crest, inout float total_steepness) {
 	float a = train.w;
 	float k = length(train.yz);
 	if (a <= 0.0 || k <= 1e-6) {
@@ -211,20 +236,17 @@ void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 d
 	float phase = train.x + phase0 - omega * t;
 	float sp = sin(phase);
 	float cp = cos(phase);
+	vec2 shape = vec2(sp, cp);
+	vec2 r_phi = nearshore_r_phi(swell_hs, k, tanh_kh);
+	if (r_phi.x > 0.0) {
+		shape = nearshore_shape(phase, r_phi.x, r_phi.y);
+	}
 	float horizontal = s / k * cp;
-	displacement += vec3(d.x * horizontal, a * sp, d.y * horizontal);
-	tangent_x += vec3(-d.x * d.x * s * sp, a * k * d.x * cp, -d.x * d.y * s * sp);
-	tangent_z += vec3(-d.x * d.y * s * sp, a * k * d.y * cp, -d.y * d.y * s * sp);
+	displacement += vec3(d.x * horizontal, a * shape.x, d.y * horizontal);
+	tangent_x += vec3(-d.x * d.x * s * sp, a * k * d.x * shape.y, -d.x * d.y * s * sp);
+	tangent_z += vec3(-d.x * d.y * s * sp, a * k * d.y * shape.y, -d.y * d.y * s * sp);
 	crest += s * sp;
 	total_steepness += s;
-	// The bound second harmonic: twice the wave number, up and down only.
-	float kh = atanh(clamp(tanh_kh, 1e-6, 0.9999));
-	float sinh_kh = sinh(kh);
-	float a2 = min(0.25 * k * a * a * cosh(kh) * (2.0 + cosh(2.0 * kh)) / (sinh_kh * sinh_kh * sinh_kh), 0.25 * a);
-	float s2 = sin(2.0 * phase);
-	displacement.y -= a2 * cos(2.0 * phase);
-	tangent_x.y += 2.0 * a2 * k * d.x * s2;
-	tangent_z.y += 2.0 * a2 * k * d.y * s2;
 }
 
 // The chop riding on the swell (PHYSICS_SPEC.md 9.22; LakeWaveField._chop_on_swell()): the factor on the
@@ -284,8 +306,9 @@ void lake_wave_surface_parts(vec2 rest, vec4 weights, out vec3 displacement, out
 	gerstner_lake(wave_d, amplitudes.w, weights.w, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	if (lake_swell_on) {
 		float before_swell = crest;
-		gerstner_swell(swell_here_a, swell_omega.x, swell_phase0.x, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
-		gerstner_swell(swell_here_b, swell_omega.y, swell_phase0.y, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		float swell_hs = 4.0 * sqrt(0.5 * (swell_here_a.w * swell_here_a.w + swell_here_b.w * swell_here_b.w));
+		gerstner_swell(swell_here_a, swell_omega.x, swell_phase0.x, water_time_s, swell_hs, displacement, tangent_x, tangent_z, crest, total_steepness);
+		gerstner_swell(swell_here_b, swell_omega.y, swell_phase0.y, water_time_s, swell_hs, displacement, tangent_x, tangent_z, crest, total_steepness);
 		swell_crest = crest - before_swell;
 	}
 }

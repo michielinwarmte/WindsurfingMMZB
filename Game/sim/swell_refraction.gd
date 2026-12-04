@@ -210,19 +210,6 @@ static func refracted_for_height(height_m: float, linear: float, depth_m: float,
 	return r
 
 
-## The amplitude (m) of a wave's bound second harmonic, Stokes' second order (Dean and Dalrymple 1991,
-## ch. 11): a2 = (k a² / 4) cosh(kh) (2 + cosh(2 kh)) / sinh³(kh) for a wave of wave number k and
-## amplitude a in water where tanh(kh) = tanh_kh (k a² / 2 in deep water; growing fast as the water
-## gets shallow), at most a / 4: beyond it the wave would show a second crest in its trough, which a
-## real wave there does not (it is past Stokes' theory, a cnoidal wave).
-static func second_harmonic_m(k: float, a: float, tanh_kh: float) -> float:
-	if a <= 0.0 or k <= 0.0:
-		return 0.0
-	var kh: float = atanh(clampf(tanh_kh, 1e-6, 0.9999))
-	var shape: float = cosh(kh) * (2.0 + cosh(2.0 * kh)) / pow(sinh(kh), 3.0)
-	return minf(0.25 * k * a * a * shape, 0.25 * a)
-
-
 ## One train's phase, wave vector and wave number at a game position, into out (3 values: the phase
 ## without the time, rad; the wave vector's x and z, rad/m): the four nearest nodes' own waves carried
 ## to the point (see the top of this file). Zeros off the grid.
