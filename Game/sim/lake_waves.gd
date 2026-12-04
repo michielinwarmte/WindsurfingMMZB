@@ -66,6 +66,8 @@ var swell_count: int = 0
 ## vector and height over the grid (SwellRefraction). The swell trains' wavelength_m, wave_number and
 ## dir_x, dir_z are deep water's, from the arrival direction.
 var swell_arrival_from_deg: float = 0.0
+## The swell's significant height out at sea (or off the spot) for this wind (swell_height_for(), 9.28), m.
+var swell_hs_offshore_m: float = 0.0
 var swell_omega: PackedFloat64Array = PackedFloat64Array()
 var swell_field: SwellRefraction = null
 ## Per node: how far the swell is past breaking there (1 where it breaks; SwellRefraction.breaking, the
@@ -365,7 +367,15 @@ func _set_up_swell(phases: RandomNumberGenerator) -> void:
 	band_count += swell_count
 	if physics_count == wind_band_count:
 		physics_count = band_count
-	swell_field = SwellRefraction.build(map, periods, froms, config.swell_hs_m, _swell_share_at, config.swell_breaker_index)
+	swell_hs_offshore_m = swell_height_for(config, wind_10m_ms)
+	swell_field = SwellRefraction.build(map, periods, froms, swell_hs_offshore_m, _swell_share_at, config.swell_breaker_index)
+
+
+## The swell's significant height out at sea (or off the spot) for a wind of wind_ms at 10 m (9.28):
+## swell_hs_m at swell_reference_kt, swell_hs_per_kt more for each knot more, at least a fifth of it.
+static func swell_height_for(swell_config: LakeWavesConfig, wind_ms: float) -> float:
+	var grown: float = swell_config.swell_hs_m + swell_config.swell_hs_per_kt * (wind_ms / SimMath.KNOT_MS - swell_config.swell_reference_kt)
+	return maxf(grown, 0.2 * swell_config.swell_hs_m)
 
 
 ## The share of the swell out at sea that reaches a deep-water point (the island's shelter, 9.20); all

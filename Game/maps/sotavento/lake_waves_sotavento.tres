@@ -25,6 +25,9 @@
 ; false) gave only 0.1 to 0.2 m here: too small to see, and smaller than the wave model and Max.
 ; The swell's waves break at 0.9 times the depth (PHYSICS_SPEC.md 9.24): the coastal study measured the
 ; breaker index at Sotavento's beach 0.87 to 0.95 (Marrero-Rodriguez et al. 2021, table 4).
+; The swell grows with the wind (PHYSICS_SPEC.md 9.28): over the summer trade hours of 2024-2025 the wave
+; model's swell 12 km off the bar grows 0.033 m a knot, 0.70 m at 17 kt (the 0.7 m above), 0.97 m at 25 kt,
+; 1.13 m at 30 kt (10-14 kt 0.57 m, 18-22 kt 0.80 m), its period about 5.5 to 6 s at any of them.
 
 [resource]
 script = ExtResource("1")
@@ -50,3 +53,5 @@ swell_period_spread = 0.1
 swell_direction_spread_deg = 4.0
 swell_at_spot = true
 swell_breaker_index = 0.9
+swell_hs_per_kt = 0.033
+swell_reference_kt = 17.0

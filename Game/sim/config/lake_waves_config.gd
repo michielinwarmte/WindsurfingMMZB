@@ -86,6 +86,13 @@ enum GrowthLaw { SPM, CEM }
 ## exposure neither lowers nor turns it; the bottom still bends, shoals and breaks it (9.21). false:
 ## they are the open ocean's, and the exposure shelters and turns it (9.20).
 @export var swell_at_spot: bool = false
+## How much the swell grows with the wind (9.28): swell_hs_m is the swell at swell_reference_kt, and
+## each knot of the sea's wind more (or less) adds (or takes) this many metres (0: the same in any
+## wind); never below a fifth of swell_hs_m. A sea spot's swell given off the spot is mostly the trade
+## wind's own long waves from upwind, so it grows with the wind: at Sotavento 0.033 m a knot (the wave
+## model 12 km off the bar, the summer trade hours of 2024-2025).
+@export var swell_hs_per_kt: float = 0.0
+@export var swell_reference_kt: float = 17.0
 ## The swell's breaker index (9.24): a wave of the swell breaks when its height, crest to trough, reaches
 ## this times the depth. The swell is two regular trains, so a set's wave is as high as its Hs, and
 ## breaks by the single wave's rule: McCowan's (1894) 0.78 on a flat bottom, more on a sloping beach

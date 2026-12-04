@@ -292,7 +292,8 @@ func test_shoaling_follows_linear_theory() -> void:
 
 func test_the_swell_off_the_spot_is_the_wave_models() -> void:
 	# The default (swell_at_spot): the longer waves the wave model has in the deep water off the spot on
-	# windy summer trade days, Hs 0.7 m at 5.6 s from 60 degrees (Max: "about 0.7 m" on the PWA course).
+	# windy summer trade days, Hs 0.7 m at 17 kt (Max: "about 0.7 m" on the PWA course) growing 0.033 m a
+	# knot (9.28), at 5.6 s from 60 degrees.
 	# Out from the judges' tower in deep water it is that; at the start, bent and shoaled, about the same.
 	var sea: LakeWaves = _sea_for(25.0, true)
 	assert_eq(sea.swell_count, 2, "two trains: their beat makes the sets")
@@ -302,7 +303,8 @@ func test_the_swell_off_the_spot_is_the_wave_models() -> void:
 	var deep: Vector2 = Vector2(tower.x, tower.z) + out_to_sea * 2500.0
 	var start: Vector3 = _spot.start_position()
 	var simar_10: Vector2 = Vector2(-970.0, 5632.0)
-	assert_almost_eq(sea.swell_height_at(deep.x, deep.y), 0.7, 0.03, "off the event site, in deep water: the wave model's")
+	# 20 kt: 0.70 m at 17 kt and 0.033 m a knot more (9.28): 0.80 m.
+	assert_almost_eq(sea.swell_height_at(deep.x, deep.y), 0.80, 0.03, "off the event site, in deep water: the wave model's for 20 kt")
 	# At the start, 5 m deep, the bottom has turned it some 30 degrees: its crests spread along the beach
 	# (Kr about 0.85) and it is in the shallow-but-not-yet-steepening depths (Ks about 0.93).
 	assert_between(sea.swell_height_at(start.x, start.z), 0.4, 0.75, "at the start: bent and shoaled")
@@ -314,6 +316,26 @@ func test_the_swell_off_the_spot_is_the_wave_models() -> void:
 	gut.p("the swell off the spot (0.7 m, 5.6 s, from 60 deg): off the event site %.2f m, at the start %.2f m, off the bar %.2f m (the wind sea there %.2f m); sets of %.0f waves" % [
 		sea.swell_height_at(deep.x, deep.y), sea.swell_height_at(start.x, start.z), sea.swell_height_at(simar_10.x, simar_10.y),
 		sea.sea_at(simar_10.x, simar_10.y).x, set_waves])
+
+
+func test_the_swell_grows_with_the_wind() -> void:
+	# Max: "the chop and swell seem still a bit low for 25 knots". The wave model 12 km off the bar over the
+	# summer trade hours of 2024-2025: the swell 0.57 m at 10-14 kt, 0.68 m at 14-18, 0.80 m at 18-22, 0.90 m
+	# at 22-28; 0.033 m a knot through them (9.28). Off the event site in deep water at 12, 17 and 25 kt.
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var deep: Vector2 = Vector2(tower.x, tower.z) + WaveField.direction_for_bearing(OUT_TO_SEA_DEG) * 2500.0
+	var expected: Dictionary = {12.0: 0.535, 17.0: 0.70, 25.0: 0.964}
+	for kt: float in expected:
+		var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
+		environment.water_level_m = _spot.water_level_m
+		var wind: WindConfig = WindConfig.new()
+		wind.speed_kt = kt
+		wind.from_bearing_deg = 25.0
+		var sea: LakeWaves = environment.lake_waves_for(null, wind)
+		assert_almost_eq(sea.swell_hs_offshore_m, expected[kt], 0.002, "%.0f kt off the spot" % kt)
+		assert_almost_eq(sea.swell_height_at(deep.x, deep.y), expected[kt], 0.03, "and in deep water off the event site")
+		gut.p("%.0f kt: the swell off the spot %.2f m, at the start %.2f m" % [kt, sea.swell_hs_offshore_m,
+			sea.swell_height_at(_spot.start_position().x, _spot.start_position().z)])
 
 
 ## The sea with an open ocean's swell (swell_at_spot false: the island's exposure shelters and turns it,
@@ -500,6 +522,8 @@ func test_the_swell_rears_up_towards_the_beach() -> void:
 	# its orbits there are flat ellipses: it moves sideways a / tanh(kh).
 	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
 	environment.water_level_m = _spot.water_level_m
+	environment.lake_waves = environment.lake_waves.duplicate() as LakeWavesConfig
+	environment.lake_waves.swell_hs_per_kt = 0.0  # the swell at its 0.7 m: these look at its shape, not the wind's growth
 	var calm: WindConfig = WindConfig.new()
 	calm.speed_kt = 2.0
 	calm.from_bearing_deg = 25.0
@@ -539,6 +563,8 @@ func test_the_swell_gains_height_in_the_last_metres() -> void:
 	# where the swell has not broken there, the swell is taller than linear theory alone (the grid's 32 m cells hold this strip in about one cell, so the nodes are measured).
 	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
 	environment.water_level_m = _spot.water_level_m
+	environment.lake_waves = environment.lake_waves.duplicate() as LakeWavesConfig
+	environment.lake_waves.swell_hs_per_kt = 0.0  # the swell at its 0.7 m: these look at its shape, not the wind's growth
 	var calm: WindConfig = WindConfig.new()
 	calm.speed_kt = 2.0
 	calm.from_bearing_deg = 25.0
