@@ -8,12 +8,16 @@
 #
 # What to look for on flat water or small chop at 16 to 25 kt, on gear that fits the wind (Max's chart):
 #   the board rides shorter (the nose up, less of the bottom wet), pulling the sail in makes it faster, and the tail
-#   stays down at full sheet. In the open sea's waves the board is trimmed down as on 3 December.
+#   stays down at full sheet. In the open sea's waves the board is trimmed down as on 3 December, unless --waves=1.
 #
-# Usage: tools/play_tail_preview.sh [lake] [--old=1] [game options]
+# Usage: tools/play_tail_preview.sh [lake] [--old=1] [--waves=1] [game options]
 #   (nothing)     the open water (the wind, the waves and the gusts from the game's settings)
 #   lake          Lake Silvaplana
 #   --old=1       the game as it was on 3 December, to compare
+#   --waves=1     the candidate for waves, which is off in the game: in rough water the rider lifts a low nose up to
+#                 15 to 17 m/s instead of staying forward where the start left them. On gear that fits the wind the
+#                 board then rides nose-up in chop too; overpowered with the triggers held it falls more (27 against
+#                 17 falls in 72 runs of the gamepad bench at 24 kt on the 8.0). For Max to feel.
 #   anything else goes to the game, for example --record=my_run.csv --record_label=new (the session recorder)
 # On Windows the same options go after "--" in a play folder's launcher.
 set -euo pipefail
@@ -26,6 +30,7 @@ for a in "$@"; do
 	case "$a" in
 		lake) scene="lake" ;;
 		--old=1) old=1 ;;
+		--waves=1) game_options+=(--sailor.rough_lift_fade_from_ms=15 --sailor.rough_lift_fade_to_ms=17) ;;
 		*) game_options+=("$a") ;;
 	esac
 done

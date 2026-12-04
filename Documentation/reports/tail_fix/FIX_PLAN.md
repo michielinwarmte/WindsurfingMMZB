@@ -1,9 +1,11 @@
 # The tail that lifts: the plan to really fix it (4 December 2026)
 
 For Michiel (the physics is his) and Max (he feels whether it is right). Written by the lead of Michiel's session of
-4 December 2026, on his Linux PC. Status: **phases 0 and 1 done; the calculation's fix is on by default since
-4 December (Michiel's OK); Michiel's go for phases 2 and 3 the same day, light wind not a priority; where the work
-stands is the "To continue" list of [PROGRESS.md](PROGRESS.md).**
+4 December 2026, on his Linux PC. Status: **phases 0 to 3 built and committed on `physics/tail-fix` (4 December, with
+Michiel's go: "move through the phases by yourself"); on flat water the board rides on its tail; what is fixed, what
+is not and what Michiel has to review is the report at the top of [PROGRESS.md](PROGRESS.md). Layer 2 turned out
+differently from this plan: not the sail, but the wind's height in the measurements and a fin that was half as stiff
+as the fin that was measured (section 6, "Phases 2 and 3: the result").**
 The plan itself rests on reading and on 708 measuring runs through the game's own physics with settings passed on the
 command line; what was built since is in [PROGRESS.md](PROGRESS.md).
 
@@ -48,8 +50,8 @@ not hold), the open sea (28 of 45 hold; 1.14 m wet), and the last stretch to 0.5
 | Layer | What is wrong | The fix |
 |---|---|---|
 | 1. The calculation | 3 steps per frame cannot hold the short-wet state | Find which force overshoots and work it out in a way that cannot overshoot, at a cost the AI fleet can afford; a permanent test that the answer does not depend on the step. **Found and built on 4 December: it was one term, the feet's roll reflex; with it worked out the new way 3 steps give the fine step's answer, at no cost** |
-| 2. The sail at full sheet | Its force above the wind tunnel's top speed is a guess | The sail's force anchored on Max's gear chart and on data; the rig's trim as a setup if the data say so; light-wind planing kept |
-| 3. The rider's hold | Rules set to dodge the bounce keep the nose down; a moment the straps cannot hold is thrown away; the sideways hold is an estimate | The rider's numbers from Max's answers and the videos; the dodging rules removed one at a time; first flat water, then waves |
+| 2. The sail at full sheet | Its force above the wind tunnel's top speed is a guess | The sail's force anchored on Max's gear chart and on data; the rig's trim as a setup if the data say so; light-wind planing kept. **Found on 4 December: the sail is right (the tunnel's own figure shows the give-back for the race trim too). The measurements pressed the chart's wind onto the sail a quarter too hard (the wind's height), and the brands' fins were half as stiff as the measured fin, lifting the tail. Fixed: the fin** |
+| 3. The rider's hold | Rules set to dodge the bounce keep the nose down; a moment the straps cannot hold is thrown away; the sideways hold is an estimate | The rider's numbers from Max's answers and the videos; the dodging rules removed one at a time; first flat water, then waves. **Built on 4 December: the front foot at 250 N, the nose let up at speed; flat water rides on 0.6 to 0.85 m. Waves: see PROGRESS.md** |
 
 Then the smaller sourced terms (the air under the nose, the rake's upward force), the controls (autopilot, gamepad, the
 AI's speeds) and the hand-over.
@@ -343,6 +345,37 @@ wrong:** if no data above 8 m/s exists, the chart anchor stands alone and is lab
 play folder each, the recorder on, the same four launchers as on 3 December). **If it goes wrong:** if the sourced
 pull leaves the board on 0.8 to 0.9 m (today's first look says 0.85 m at 250 N), the missing nose-up moment is looked
 for in phase 4's terms before any number is raised beyond its source.
+
+**Phases 2 and 3: the result (4 December 2026).** The numbers and the runs are in [PROGRESS.md](PROGRESS.md); in
+short:
+
+- **Phase 2 found something else than this plan expected.** The sail is right: the tunnel's own figure shows the
+  give-back near the stall for the race trim too, so candidate B would contradict it. What made the chart cases fail
+  at full sheet was (a) the measurements themselves, which pressed the chart's 10 m wind straight onto the sail (the
+  game applies about 0.87 of it: a quarter less force), and (b) the fin: the one measured flex (a 37 cm fin with
+  300 cm2) had been attributed to the game's wider default fin, so every brand's race fin came out half as stiff as
+  the fin it is, bent 146 mm and pushed the tail up with 347 N. Fixed at the source (`FinConfig.flex_test_span_m`,
+  `flex_test_area_m2`).
+- **Phase 3, flat water.** The front foot at Max's 250 N, and a fast board let onto its tail (the aim 3 degrees from
+  10.5 m/s; 1.5 in rough water). Section 5's rows on Max's chart, flat water, the hold-out half in brackets:
+
+  | Row | Target | 3 December | Now |
+  |---|---|---|---|
+  | 1 the step | 3 substeps within 2 % of 12 | no (26 of 48 cases differ) | yes on the guard's cases (10 of 49 still differ: transients, the 30 kt start) |
+  | 2 wet length | 0.5 to 0.8 m flat | 1.26 m (1.23) | 0.81 m (0.77); 0.62 at 28 kt, 0.85 at 18 kt |
+  | 3 the nose rises when left alone | never drops by itself | pitch -0.19 (-0.83) | +1.75 (+1.58) |
+  | 4 sheeting in is faster, pitch never under 0.5 | every step | 65 % of steps, lowest pitch -0.66 | 90 % (97 %), lowest +1.43 (+1.26) |
+  | 5 full sheet held | 9 of 10 flat, 8 of 10 in waves | 9 of 15 (6 of 10); waves 32 of 45 | 14 of 15 (9 of 10); waves 28 of 45 (13 of 20) |
+  | 6 light wind | within 3 % | - | the sail is unchanged; the board starts to plane at 11.6 kn of its own speed (12.7 before) |
+  | 7 steady flat, lively in chop | swing under 0.3 flat | 0.58 | 0.03 |
+  | 8 speeds | no gear faster than a real one | at the top of the reports | 2 to 20 % faster still: open |
+  | 9 no broken physics | no NaN | none | none |
+  | 10 the game still runs | 17 boards at 60 fps | - | no extra steps; not re-measured on a release build |
+  | 11 Max, on his own screen | "the tail behaves" | - | not played yet |
+
+- **Phase 3, waves: not fixed, but understood.** In chop the rider is frozen forward by the bounce lock, and above
+  it sits the board's roll in the air off a crest. A candidate is built and off (spec 17.17); steps 1 (the moment
+  that is thrown away), 4 (the roll) and 6 are not done.
 
 ### Phase 4. The remaining terms, each against a source
 

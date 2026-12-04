@@ -102,13 +102,65 @@ func test_a_bouncing_board_just_below_its_aim_is_held() -> void:
 
 
 func test_fast_the_bounce_holds_a_low_nose_as_before() -> void:
-	# From running_trim_fastest_speed_ms (13.5 m/s) the rule has faded out: on the open sea's
-	# waves at 24 to 30 kt the nose lifted with the weight back launched the board and it fell.
+	# From running_trim_fastest_speed_ms (10.5 m/s since 4 December 2026; 13.5 before) the rule has faded out: on the
+	# open sea's waves at 24 to 30 kt the nose lifted with the weight back launched the board and it fell.
 	var sim: WindsurferSim = _sim()
 	sim.trim_press_m = 0.2
 	_hold(sim, 0.5, 10.0)  # riding low and bouncing hard
 	_feel(sim, 5.0, true, 14.0)
 	assert_between(sim.trim_press_m, 0.2, 0.21, "held, as PH16 step 17's rule")
+
+
+## A sim with the rough water's own band switched on (SailorConfig.rough_lift_fade_from_ms and _to_ms: the
+## candidate of 4 December 2026, off in the shipped sailor).
+func _sim_with_the_rough_band() -> WindsurferSim:
+	var sim: WindsurferSim = _sim()
+	sim.sailor_config.rough_lift_fade_from_ms = 15.0
+	sim.sailor_config.rough_lift_fade_to_ms = 17.0
+	sim._copy_configs()  # the sim reads its config at the start of a step
+	return sim
+
+
+func test_the_rough_water_band_is_off_in_the_shipped_sailor() -> void:
+	var sim: WindsurferSim = _sim()
+	assert_eq(sim.sailor_config.rough_lift_fade_to_ms, 0.0, "off: for Max to feel and Michiel to decide")
+	sim.felt_bounce_dps = 10.0
+	assert_eq(sim._bounce_holds_share(12.0), 1.0, "so a fast board's bounce holds the rider in rough water too")
+
+
+func test_with_the_rough_water_band_a_fast_board_with_its_nose_low_gets_the_weight_moved_aft() -> void:
+	# Pitching of 10 deg/s is rough water (rough_bounce_full_dps 5), and up to rough_lift_fade_from_ms the low nose
+	# is lifted there, bumps or not. Without the band a board faster than the trim aim's band keeps its rider frozen
+	# where the start left them: nose down in every chop.
+	var sim: WindsurferSim = _sim_with_the_rough_band()
+	sim.trim_press_m = 0.2
+	_hold(sim, 0.0, 10.0)  # the nose low, shaken by the waves
+	sim.felt_bounce_dps = 10.0
+	_feel(sim, 5.0, true, 14.0)
+	assert_almost_eq(sim.trim_press_m, 0.35, 0.01, "aft at the trimming rate, 0.03 m/s for 5 s")
+
+
+func test_with_the_rough_water_band_a_very_fast_board_is_still_held() -> void:
+	# Above rough_lift_fade_to_ms the waves launch the board: there the bounce holds the rider as before.
+	var sim: WindsurferSim = _sim_with_the_rough_band()
+	sim.trim_press_m = 0.2
+	_hold(sim, 0.0, 10.0)
+	sim.felt_bounce_dps = 10.0
+	_feel(sim, 5.0, true, 18.0)
+	assert_between(sim.trim_press_m, 0.2, 0.21, "held")
+
+
+func test_the_bounce_holds_share_by_speed_and_roughness() -> void:
+	var sim: WindsurferSim = _sim_with_the_rough_band()
+	sim.felt_bounce_dps = 0.0
+	assert_eq(sim._bounce_holds_share(8.0), 0.0, "slow and smooth: the low nose is lifted")
+	assert_eq(sim._bounce_holds_share(12.0), 1.0, "fast and smooth: the bounce holds the rider (the trim aim's band)")
+	sim.felt_bounce_dps = 10.0
+	assert_eq(sim._bounce_holds_share(12.0), 0.0, "fast and rough: the low nose is lifted")
+	assert_almost_eq(sim._bounce_holds_share(16.0), 0.5, 0.001, "halfway through the rough water's band")
+	assert_eq(sim._bounce_holds_share(18.0), 1.0, "very fast and rough: held")
+	sim.felt_bounce_dps = 3.5
+	assert_almost_eq(sim._bounce_holds_share(12.0), 0.5, 0.001, "half rough (3.5 deg/s between 2 and 5): half lifted")
 
 
 func test_a_nose_riding_high_gets_the_weight_off_the_tail_quickly() -> void:

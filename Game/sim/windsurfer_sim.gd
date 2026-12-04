@@ -362,6 +362,8 @@ var _trim_press_rate_ms: float = 0.0
 var _trim_feel_time_s: float = 0.0
 var _bounce_tolerance_dps: float = 0.0
 var _trim_aft_when_spearing: bool = false
+var _rough_lift_fade_from_ms: float = 0.0
+var _rough_lift_fade_to_ms: float = 0.0
 var _trim_press_release_ms: float = 0.0
 var _waterstart_time_s: float = 0.0
 var _windage_area_cd_m2: float = 0.0
@@ -759,6 +761,8 @@ func _copy_configs() -> void:
 	_trim_feel_time_s = sailor_config.trim_feel_time_s
 	_bounce_tolerance_dps = sailor_config.bounce_tolerance_dps
 	_trim_aft_when_spearing = sailor_config.trim_aft_when_spearing
+	_rough_lift_fade_from_ms = sailor_config.rough_lift_fade_from_ms
+	_rough_lift_fade_to_ms = sailor_config.rough_lift_fade_to_ms
 	_trim_press_release_ms = sailor_config.trim_press_release_ms
 	_waterstart_time_s = sailor_config.waterstart_time_s
 	_windage_area_cd_m2 = sailor_config.windage_area_cd_m2
@@ -1110,6 +1114,21 @@ func _fast_trim_share(forward_speed: float) -> float:
 	var slow: float = _running_trim_fast_speed_ms
 	var span: float = _running_trim_fastest_speed_ms - slow
 	return clampf((forward_speed - slow) / span, 0.0, 1.0) if span > 0.0 else (1.0 if forward_speed >= slow else 0.0)
+
+
+## How far the bounce holds a rider whose board rides with its nose low (SailorConfig.trim_aft_when_spearing's fade
+## with speed): 0 = the low nose is lifted, bumps or not; 1 = the bounce holds the rider where they stand. On smooth
+## water the fade follows the trim aim's band (_fast_trim_share). In rough water (_rough_share) it runs from
+## rough_lift_fade_from_ms to rough_lift_fade_to_ms instead: there the waves shake the board, not a porpoise, so the
+## low nose is lifted up to the speed where the waves start to launch the board (rough_lift_fade_to_ms 0 = the
+## smooth water's band in rough water too, as before 4 December 2026).
+func _bounce_holds_share(forward_speed: float) -> float:
+	var smooth: float = _fast_trim_share(forward_speed)
+	if _rough_lift_fade_to_ms <= 0.0:
+		return smooth
+	var span: float = _rough_lift_fade_to_ms - _rough_lift_fade_from_ms
+	var rough: float = clampf((forward_speed - _rough_lift_fade_from_ms) / span, 0.0, 1.0) if span > 0.0 else (1.0 if forward_speed >= _rough_lift_fade_to_ms else 0.0)
+	return lerpf(smooth, rough, _rough_share())
 
 
 ## The trim the feet press for: the technique's by speed, plus what the rider asks on top
@@ -1642,7 +1661,7 @@ func _trim_by_feel(trimming: bool, forward_speed: float, dt: float) -> void:
 	# to 30 kt, the nose lifted this way launched the board off the waves and it fell.
 	if _trim_aft_when_spearing and aim > 0.0:
 		var low_nose_push: float = aim - chatter * (1.0 - aim)
-		push = lerpf(low_nose_push, push, _fast_trim_share(forward_speed))
+		push = lerpf(low_nose_push, push, _bounce_holds_share(forward_speed))
 	# The rider's own press (GP2): the technique's search, the chatter's easing off included, stands
 	# aside as far as the rider presses (_feet_pressure_point_m puts the weight where they press).
 	if feet_pitch_press != 0.0:

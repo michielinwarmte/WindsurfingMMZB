@@ -202,6 +202,28 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## speeds and the aim rising from 9 m/s, the close reaches bounced more: test_planing_wet_area, 18 kt at 60 degrees
 ## pitch SD 1.00 against 0.79.)
 @export var trim_aft_when_spearing: bool = true
+## A switch, off (0 and 0): in rough water (the pitching felt, rough_bounce_from_dps to rough_bounce_full_dps) the
+## low nose is lifted up to a higher speed than on smooth water: trim_aft_when_spearing's fade then runs from
+## rough_lift_fade_from_ms to rough_lift_fade_to_ms there, instead of over the trim aim's band. The candidate that
+## was measured is 15 and 17 m/s (4 December 2026, the tail fix: waves; tools/play_tail_preview.sh --waves=1).
+## What it is for: in chop the rider is frozen where the start left them. On the hump the nose rides high and the
+## rider steps forward; once planing the nose drops below the aim, and on smooth water the rider creeps back onto
+## the tail. In chop the waves alone shake the board past bounce_tolerance_dps (a healthy board on Max's 20 kt gear
+## feels 3 deg/s, a nose-down one 6 to 18; the limit is 1.7), the bounce "holds" the rider, and above the trim aim's
+## band nothing lifts the low nose: the board sails the open sea at -0.3 to -1.1 degrees on 1.3 to 1.4 m of wet
+## length with the weight 0.2 m forward (Max's chart, 110 degrees). A real rider rides through about 16 deg/s of
+## pitching on the tail (video 04: 1.7 degrees of swing at about 1.5 Hz).
+## What was measured with 15 to 17 m/s (Max's chart in the open sea, the autopilot on the sheet, 150 s a run): no
+## fall in 45 runs; the 18 and 20 kt gear at +1.5 degrees (+0.5 without), the 23 kt gear +0.9 (-0.1); the manoeuvre
+## matrices and all tests as without it. Lifted at every speed, the 25 and 28 kt gear (17 to 18.5 m/s) was in the
+## air 12 to 27 % of the time and fell 7 times in 18 runs: in the air the fin rolls the hull and the feet's hold is
+## all there is.
+## Why it is off: the gamepad's rider at 24 kt on the 8.0 (too big for that wind, the triggers held, waves and
+## gusts) fell 27 times in 72 runs with it, 17 without (tools/pad_check.sh, three starts): an overpowered board in
+## waves is safer with its nose down, in the game as on the water. For Max to feel and Michiel to decide; the real
+## cure is the board's roll in the air (Documentation/reports/tail_fix/PROGRESS.md, "Waves").
+@export var rough_lift_fade_from_ms: float = 0.0
+@export var rough_lift_fade_to_ms: float = 0.0
 ## Off the plane (or stepping round the mast), or with the nose riding above the trim aimed for,
 ## the rider steps off the tail at once, not at the slow trimming rate: metres a second (0.3:
 ## the weight comes off the tail in about a second).
