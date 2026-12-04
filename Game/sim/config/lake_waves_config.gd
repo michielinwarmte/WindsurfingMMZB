@@ -32,6 +32,11 @@ enum GrowthLaw { SPM, CEM }
 ## against 20.3 kt at the start in the map's 18 kt), the strips meeting every 1 m and 2 m crest as
 ## if the hull were as short as a strip (PH10).
 @export_range(0, 4) var physics_trains: int = 4
+## How many short-crested parts each wind train is made of (9.23): 1, one long-crested wave as before;
+## 3, three parts sharing its energy, turned around its direction by the measured spreading of wind
+## waves (Donelan-Banner, DirectionalSpread) and a little longer and shorter than it, so the chop's
+## crests are short and its waves uneven, as real chop is. The picture and the physics both.
+@export_enum("1:1", "3:3") var crest_parts: int = 1
 ## A shorter train for the picture only (the shader): the physics never sees it.
 @export var look_wavelength_m: float = 0.5
 @export var look_offset_deg: float = 18.0

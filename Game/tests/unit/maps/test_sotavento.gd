@@ -472,7 +472,7 @@ func test_the_chop_rides_on_the_swell() -> void:
 		var expected: float = 1.0
 		var swell_height: float = 0.0
 		for s: int in field.lake.swell_count:
-			var i: int = field.lake.wind_band_count + s
+			var i: int = field.count - field.lake.swell_count + s  # the swell's trains come last
 			var theta: float = field.k[i] * (field.dir_x[i] * start.x + field.dir_z[i] * start.z) + field.phase[i] - field.omega[i] * t
 			expected += field.amplitude[i] * field.k[i] * sin(theta)
 			swell_height += field.amplitude[i] * sin(theta)
@@ -489,6 +489,76 @@ func test_the_chop_rides_on_the_swell() -> void:
 	assert_gt(in_troughs, 0.0, "and its troughs")
 	assert_gt(most / least, 1.05, "a set's crests carry visibly more chop than its troughs")
 	gut.p("the chop at the start on the swell: from %.3f to %.3f times its own (crest to trough %.2f)" % [least, most, most / least])
+
+
+## The chop's correlation along the crests of its strongest train at the start, `distances_m` away
+## (the wind trains' heights' correlation: sum a² cos(k d . s) / sum a², linear theory's for a sum of
+## trains), and the strongest train's length (m).
+func _chop_correlation_along_crests(field: LakeWaveField, distances_m: Array[float]) -> Array[float]:
+	var start: Vector3 = _spot.start_position()
+	field.amplitudes_for(start.x, start.z)
+	var wind: int = field.count - field.lake.swell_count
+	var strongest: int = 0
+	for i: int in wind:
+		if field.amplitude[i] > field.amplitude[strongest]:
+			strongest = i
+	var along_crest: Vector2 = Vector2(-field.dir_z[strongest], field.dir_x[strongest])
+	var correlation: Array[float] = []
+	for distance: float in distances_m:
+		var sum: float = 0.0
+		var energy: float = 0.0
+		for i: int in wind:
+			var a2: float = field.amplitude[i] * field.amplitude[i]
+			sum += a2 * cos(field.k[i] * distance * (field.dir_x[i] * along_crest.x + field.dir_z[i] * along_crest.y))
+			energy += a2
+		correlation.append(sum / energy)
+	correlation.append(field.wavelength[strongest])
+	return correlation
+
+
+func test_the_chop_has_short_crests() -> void:
+	# Real chop has short, broken crests (Max: "long straight crests"): each wind train is three parts
+	# sharing its energy, turned by the measured spreading of wind waves (Donelan-Banner). Along the
+	# crests of the strongest train, a long-crested sea stays the same (correlation 1); the chop's
+	# correlation falls below a half within two of its wavelengths. The energy of every train is kept.
+	var sea: LakeWaves = _sea_for(25.0, true)
+	assert_eq(sea.crest_parts, 3)
+	var field: LakeWaveField = LakeWaveField.new(sea)
+	assert_eq(field.count, 4 * 3 + 2, "four trains of three parts, and the swell's two")
+	var start: Vector3 = _spot.start_position()
+	field.amplitudes_for(start.x, start.z)
+	var bands: PackedFloat64Array = PackedFloat64Array()
+	sea.amplitudes_at(start.x, start.z, bands)
+	for band: int in 4:
+		var energy: float = 0.0
+		for part: int in 3:
+			energy += field.amplitude[band * 3 + part] * field.amplitude[band * 3 + part]
+		assert_almost_eq(energy, bands[band] * bands[band], 1e-9, "train %d's energy shared by its parts" % band)
+	var turns: Array[String] = []
+	for band: int in 4:
+		var side: float = rad_to_deg(absf(sea.part_turn_rad[band * 3 + 1]))
+		assert_between(side, 10.0, 70.0, "train %d's side parts turned by the spreading" % band)
+		turns.append("%.0f m: %.0f deg" % [sea.wavelength_m[band], side])
+	var distances: Array[float] = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
+	var strongest_m: float = _chop_correlation_along_crests(field, [0.0]).back()
+	var lags: Array[float] = []
+	for multiple: float in distances:
+		lags.append(multiple * strongest_m)
+	var with_parts: Array[float] = _chop_correlation_along_crests(field, lags)
+	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
+	environment.water_level_m = _spot.water_level_m
+	environment.lake_waves = environment.lake_waves.duplicate() as LakeWavesConfig
+	environment.lake_waves.crest_parts = 1
+	var wind: WindConfig = WindConfig.new()
+	wind.speed_kt = 20.0
+	wind.from_bearing_deg = 25.0
+	var long_crested: Array[float] = _chop_correlation_along_crests(LakeWaveField.new(environment.lake_waves_for(null, wind)), lags)
+	assert_lt(with_parts[4], 0.5, "the chop's crests broken within two wavelengths")
+	assert_gt(long_crested[4], 0.95, "one part a train: long straight crests")
+	gut.p("the side parts' spread: %s" % ", ".join(turns))
+	gut.p("the chop's correlation along its crests at 0, 0.5, 1, 1.5, 2 and 3 of its %.0f m wavelength: %s (one part a train: %s)" % [
+		strongest_m, ", ".join(with_parts.slice(0, 6).map(func(v: float) -> String: return "%.2f" % v)),
+		", ".join(long_crested.slice(0, 6).map(func(v: float) -> String: return "%.2f" % v))])
 
 
 func test_the_bent_swell_has_no_steps() -> void:

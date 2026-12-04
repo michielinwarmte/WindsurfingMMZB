@@ -76,6 +76,12 @@ void wave_surface(vec2 rest, out vec3 displacement, out vec3 tangent_x, out vec3
 // a millimetre (the heights change over 16 m, a rest point moves about 0.1 m at most).
 uniform bool lake_waves_on = false;
 uniform int lake_shape_trains = 4;
+// The wind trains' short-crested parts (PHYSICS_SPEC.md 9.23; LakeWaves.crest_parts): with 3, wave_a to
+// wave_d are each train's first part (the train itself) and lake_crest_side its two others, two a train
+// in the trains' order, as (direction x, direction z, phase at the origin, wavelength); each part carries
+// 1 / lake_crest_parts of its train's energy. 1: the trains alone, as before.
+uniform int lake_crest_parts = 1;
+uniform vec4 lake_crest_side[8];
 uniform sampler2D lake_envelope : filter_nearest, repeat_disable;
 // x and z of the first node, 1 / the nodes' spacing; the number of nodes west to east, north to south.
 uniform vec4 lake_grid = vec4(0.0, 0.0, 1.0, 0.0);
@@ -226,6 +232,16 @@ void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 
 		swell_here_a = lake_swell_train(lake_swell_a, rest);
 		swell_here_b = lake_swell_train(lake_swell_b, rest);
 		amplitudes *= lake_chop_on_swell(swell_here_a, swell_here_b, water_time_s);
+	}
+	// Each wind train as its short-crested parts (9.23; one part: the train itself).
+	if (lake_crest_parts > 1) {
+		amplitudes *= inversesqrt(float(lake_crest_parts));
+		for (int side = 0; side < 2; side++) {
+			gerstner_lake(lake_crest_side[side], amplitudes.x, weights.x, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+			gerstner_lake(lake_crest_side[2 + side], amplitudes.y, weights.y, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+			gerstner_lake(lake_crest_side[4 + side], amplitudes.z, weights.z, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+			gerstner_lake(lake_crest_side[6 + side], amplitudes.w, weights.w, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		}
 	}
 	gerstner_lake(wave_a, amplitudes.x, weights.x, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	gerstner_lake(wave_b, amplitudes.y, weights.y, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);

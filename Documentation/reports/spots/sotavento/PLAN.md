@@ -204,6 +204,18 @@ Pictures: `board_chop.png` and `drone_chop.png` (the default 18 kt: more relief 
 
 **The chop riding on the swell (the evening).** Max: "combine chop with swell", then "chop rides on the swell" (PHYSICS_SPEC.md 9.22). A short wave on a long one is squeezed shorter and made higher on the long wave's crest (Longuet-Higgins and Stewart 1960). The squeeze was already in the Gerstner sum (the swell moves the chop with its orbits); now the height too: each wind train times 1 + A K sin(theta) of the swell's trains, in the physics and the picture. At the start over two minutes of sets: 0.956 to 1.044 times its own height (9 % more on a set's crests than in its troughs, about 13 % steeper with the squeeze): the theory's size for a swell this gentle (each train about 2 % steep). Also found and fixed: since 23 November the picture took the swell's slopes twice (the swell looked twice as steep as the physics has it); `drone_chop_on_swell.png` is the corrected look.
 
+**Short-crested chop (late evening).** Max: "the waves are really clean. in real life its a bit messier. how we going to tackle this"; asked what looks too clean: "long straight crests, do research yourself", and chose short crests in the physics too (PHYSICS_SPEC.md 9.23). Near the board each chop train was one wave with endless straight crests. Now each is three parts sharing its energy, the train and one each side, turned by the measured spreading of wind waves (Donelan, Hamilton and Hui 1985, with Banner's extension; the picture's distant shading already used it): 42, 27, 21 and 33 degrees for the 32, 16, 8 and 4 m trains, and a little longer and shorter. Along the crests of the strongest chop (4 m) the surface's correlation falls to 0.22 within half a wavelength and 0.02 within one (one part: 1.00 for ever). Pictures: `close_short_crests.png`, `board_short_crests.png`.
+
+| | One part a train | Three parts |
+|---|---|---|
+| Trains the physics floats on | 6 | 14 |
+| A board's physics a tick (editor build) | 2.83 ms | 3.82 ms |
+| Eight boards side by side on threads | 11.6 ms | 12.3 ms |
+| Beam reach heading out, 18 kt (flat: 14.9 m/s) | 12.5 m/s | 10.1 m/s |
+| Broad reach heading out (flat: 12.3 m/s) | 8.5 m/s | 8.3 m/s |
+
+On the beam reach the long-crested chop from 25 degrees ran along the board's track; short-crested, the board crosses chop all the time. How fast a board should go in this chop is the hull's physics: for Max's feel and Michiel's review.
+
 ## 7. Progress log
 
 - 20 November 2026 (Claude Opus 5.5, Max's PC): P0. The dossier from two papers (the Jandía beaches' erosion study with the SIMAR wave climate, the barrier's geomorphology); the data probed (IGN MDT05 by WCS: 5 m but whole metres, the sea empty; PNOA photos by WMS: good on land and the shallows; EMODnet: 115 m with the island's land); the design of the water; the packages. Branch `spot/sotavento` from main 19ec1cc. The probe scripts stay in the session's scratchpad until P2 turns them into the adapters.

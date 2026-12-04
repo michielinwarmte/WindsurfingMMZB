@@ -359,16 +359,28 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	// The exact trains' squeeze is their crest sum (gerstner_lake()).
 	vec4 exact_steepness = steepness * exact_weights;
 	vec4 exact_squared = exact_steepness * exact_steepness;
-	breaking = vec3(crest, 0.5 * dot(exact_squared, vec4(1.0)), dot(exact_squared, exact_squared));
+	// With short-crested parts (9.23) a train's energy is shared by its parts: its variance is the same,
+	// the sum of the fourth powers of their steepness (the whitecaps' kurtosis) a part's share of it.
+	float parts = float(max(lake_crest_parts, 1));
+	breaking = vec3(crest, 0.5 * dot(exact_squared, vec4(1.0)), dot(exact_squared, exact_squared) / parts);
 	full_variance = 0.5 * dot(steepness, steepness);
 	trains_mss = 0.5 * dot(slopes, slopes);
 	peak_period_s = 0.0;
 	lag_a = vec4(0.0);
 	lag_b = vec4(0.0);
-	lake_exact_lags(wave_a, amplitudes.x, exact_weights.x, rest, lag_a, lag_b);
-	lake_exact_lags(wave_b, amplitudes.y, exact_weights.y, rest, lag_a, lag_b);
-	lake_exact_lags(wave_c, amplitudes.z, exact_weights.z, rest, lag_a, lag_b);
-	lake_exact_lags(wave_d, amplitudes.w, exact_weights.w, rest, lag_a, lag_b);
+	vec4 part_amplitudes = lake_crest_parts > 1 ? amplitudes * inversesqrt(parts) : amplitudes;
+	lake_exact_lags(wave_a, part_amplitudes.x, exact_weights.x, rest, lag_a, lag_b);
+	lake_exact_lags(wave_b, part_amplitudes.y, exact_weights.y, rest, lag_a, lag_b);
+	lake_exact_lags(wave_c, part_amplitudes.z, exact_weights.z, rest, lag_a, lag_b);
+	lake_exact_lags(wave_d, part_amplitudes.w, exact_weights.w, rest, lag_a, lag_b);
+	if (lake_crest_parts > 1) {
+		for (int side = 0; side < 2; side++) {
+			lake_exact_lags(lake_crest_side[side], part_amplitudes.x, exact_weights.x, rest, lag_a, lag_b);
+			lake_exact_lags(lake_crest_side[2 + side], part_amplitudes.y, exact_weights.y, rest, lag_a, lag_b);
+			lake_exact_lags(lake_crest_side[4 + side], part_amplitudes.z, exact_weights.z, rest, lag_a, lag_b);
+			lake_exact_lags(lake_crest_side[6 + side], part_amplitudes.w, exact_weights.w, rest, lag_a, lag_b);
+		}
+	}
 	// Written out train by train: a loop indexing the vectors (amplitudes[i]) made the shader compiler log
 	// "OpVectorExtractDynamic is not supported yet" eight times at every start.
 	vec4 elsewhere = sqrt(max(vec4(1.0) - near_shape, vec4(0.0)));

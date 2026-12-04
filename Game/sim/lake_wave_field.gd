@@ -66,6 +66,10 @@ var _swell_trains: int = 0
 var _swell_waves: Array[PackedFloat64Array] = []
 var _swell_phase0: PackedFloat64Array = PackedFloat64Array()
 var _cell_m: float = 1.0
+## Per train: the grid's band its amplitude comes from, and the share of the band's amplitude it carries
+## (a crest part 1 / sqrt(crest_parts), 9.23; else 1).
+var _band_of: PackedInt32Array = PackedInt32Array()
+var _part_scale: PackedFloat64Array = PackedFloat64Array()
 
 ## The chop's amplitude on the swell is held within these times its own (9.22): far beyond what the
 ## swell's steepness gives (A K is at most pi/7 for one train), only a guard.
@@ -76,20 +80,22 @@ const CHOP_ON_SWELL_MOST: float = 1.5
 func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 	super(null, water_config, 0.0)
 	lake = lake_waves
-	count = lake.physics_count
 	fades_with_depth = true
-	for i: int in count:
-		var wave_k: float = lake.wave_number[i]
-		var wave_omega: float = WaveField.angular_frequency(wave_k, lake.reference_depth_m)
-		if i >= lake.wind_band_count:
-			wave_omega = lake.swell_omega[i - lake.wind_band_count]  # its period, in any depth
-		k.append(wave_k)
-		c.append(wave_omega / wave_k)
-		omega.append(wave_omega)
-		dir_x.append(lake.dir_x[i])
-		dir_z.append(lake.dir_z[i])
-		wavelength.append(lake.wavelength_m[i])
-		phase.append(lake.phase0[i])
+	# The wind trains the physics floats on, each as its crest parts (9.23; one part: the train itself),
+	# then a sea spot's swell trains.
+	var wind_bands: int = mini(lake.physics_count, lake.wind_band_count)
+	var parts: int = maxi(lake.crest_parts, 1)
+	var part_scale: float = 1.0 / sqrt(float(parts)) if parts > 1 else 1.0
+	for band: int in wind_bands:
+		for part: int in parts:
+			var p: int = band * parts + part
+			_add_train(TAU / lake.part_wavelength_m[p] if parts > 1 else lake.wave_number[band], -1.0,
+				lake.part_dir_x[p], lake.part_dir_z[p], lake.part_wavelength_m[p], lake.part_phase0[p], band, part_scale)
+	for band: int in range(wind_bands, lake.physics_count):
+		var swell: int = band - lake.wind_band_count
+		_add_train(lake.wave_number[band], lake.swell_omega[swell], lake.dir_x[band], lake.dir_z[band],  # its period, in any depth
+			lake.wavelength_m[band], lake.phase0[band], band, 1.0)
+	count = k.size()
 	amplitude.resize(count)
 	amplitude.fill(0.0)
 	steepness.resize(count)
@@ -107,11 +113,29 @@ func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 	_stride = lake.band_count
 	_cell_m = lake.map.cell_m
 	if lake.swell_field != null:
-		_swell_first = lake.wind_band_count
-		_swell_trains = clampi(count - lake.wind_band_count, 0, lake.swell_count)
+		_swell_first = wind_bands * parts
+		_swell_trains = clampi(lake.physics_count - lake.wind_band_count, 0, lake.swell_count)
 		for s: int in _swell_trains:
 			_swell_waves.append(lake.swell_field.waves[s])
 			_swell_phase0.append(lake.phase0[lake.wind_band_count + s])
+
+
+## One train of the physics: its wave number (rad/m), its angular frequency (rad/s; below 0: the lake's
+## dispersion at its reference depth), direction, length, phase at the origin, the grid's band its
+## amplitude comes from and the share of that band's amplitude it carries.
+func _add_train(wave_k: float, wave_omega: float, direction_x: float, direction_z: float, length_m: float, phase0: float,
+		band: int, scale: float) -> void:
+	if wave_omega < 0.0:
+		wave_omega = WaveField.angular_frequency(wave_k, lake.reference_depth_m)
+	k.append(wave_k)
+	c.append(wave_omega / wave_k)
+	omega.append(wave_omega)
+	dir_x.append(direction_x)
+	dir_z.append(direction_z)
+	wavelength.append(length_m)
+	phase.append(phase0)
+	_band_of.append(band)
+	_part_scale.append(scale)
 
 
 ## The lake's trains keep the direction they were built with: a new wind direction means new lake
@@ -154,9 +178,10 @@ func amplitudes_for(x: float, z: float) -> void:
 	var north: int = (row * _columns + column) * _stride
 	var south: int = north + _columns * _stride
 	for i: int in count:
-		var top: float = lerpf(_grid[north + i], _grid[north + _stride + i], tx)
-		var bottom: float = lerpf(_grid[south + i], _grid[south + _stride + i], tx)
-		var wave_a: float = lerpf(top, bottom, tz) * footprint_factor[i]
+		var band: int = _band_of[i]
+		var top: float = lerpf(_grid[north + band], _grid[north + _stride + band], tx)
+		var bottom: float = lerpf(_grid[south + band], _grid[south + _stride + band], tx)
+		var wave_a: float = lerpf(top, bottom, tz) * _part_scale[i] * footprint_factor[i]
 		amplitude[i] = wave_a
 		steepness[i] = minf(k[i] * wave_a, LakeWaves.MAX_STEEPNESS)
 	if _swell_trains > 0:
@@ -453,7 +478,20 @@ func shader_parameters() -> Dictionary[String, Variant]:
 	parameters["base_height_m"] = base_height_m
 	parameters["wave_depth_m"] = lake.reference_depth_m
 	parameters["lake_waves_on"] = true
-	parameters["lake_shape_trains"] = count
+	parameters["lake_shape_trains"] = lake.physics_count
+	# The wind trains' short-crested parts (9.23): wave_a to wave_d are each train's first part (the
+	# train itself); lake_crest_side its others, two a train, (direction x, direction z, phase at the
+	# origin, wavelength); each part carries 1 / lake_crest_parts of its train's energy.
+	parameters["lake_crest_parts"] = lake.crest_parts
+	var sides: PackedVector4Array = PackedVector4Array()
+	for band: int in WaveSetConfig.MAX_WAVES:
+		for side: int in 2:
+			var p: int = band * lake.crest_parts + 1 + side
+			if lake.crest_parts > 1 and band < lake.wind_band_count:
+				sides.append(Vector4(lake.part_dir_x[p], lake.part_dir_z[p], lake.part_phase0[p], lake.part_wavelength_m[p]))
+			else:
+				sides.append(Vector4(0.0, -1.0, 0.0, 10.0))
+	parameters["lake_crest_side"] = sides
 	parameters["lake_grid"] = Vector4(_x0_m, _z0_m, _per_cell, 0.0)
 	parameters["lake_grid_size"] = Vector2i(_columns, _rows)
 	parameters["lake_look_band"] = Vector4(lake.look_dir.x, lake.look_dir.y, lake.look_phase0, lake.config.look_wavelength_m)

@@ -79,6 +79,17 @@ var phase0: PackedFloat64Array = PackedFloat64Array()
 ## The picture's own shorter train (config.look_wavelength_m): direction (x, z) and phase.
 var look_dir: Vector2 = Vector2(0.0, -1.0)
 var look_phase0: float = 0.0
+## The wind trains' short-crested parts (9.23; config.crest_parts): how many each train is made of, and
+## per part, train by train (the train's first part is the train itself), its direction (x, z), its
+## length (m) and its phase at the origin at time 0 (rad). Each part carries 1 / crest_parts of its
+## train's energy (its amplitude the train's over sqrt(crest_parts)). With 1 part: the trains themselves.
+var crest_parts: int = 1
+var part_dir_x: PackedFloat64Array = PackedFloat64Array()
+var part_dir_z: PackedFloat64Array = PackedFloat64Array()
+var part_wavelength_m: PackedFloat64Array = PackedFloat64Array()
+var part_phase0: PackedFloat64Array = PackedFloat64Array()
+## Each part's spread off its train's direction (radians), for the measurements.
+var part_turn_rad: PackedFloat64Array = PackedFloat64Array()
 
 ## Per node, row by row from the north: the trains' amplitudes (band_count values a node, in the
 ## trains' order), m.
@@ -108,6 +119,16 @@ static var _shape_table_gamma: float = -1.0
 var _textures: Dictionary[String, Texture2D] = {}
 ## The spot's swell exposure while the waves are built (null on a lake: the swell, if any, open).
 var _exposure: SwellExposure = null
+## The seeded generator of the trains' phases while the waves are built (the crest parts draw theirs
+## after every train's, so a sea without them keeps every phase it had).
+var _phases: RandomNumberGenerator = null
+
+## Nodes with less sea than this (Hs, m) are left out of the typical peak (the calm shore band).
+const PEAK_MIN_HS_M: float = 0.01
+## The crest parts (9.23), after the train itself (u = 0): the spreading's quantiles u (the middle of the
+## outer thirds) and how much longer each is than its train (the picture's parts' stretches, LakeLook).
+const CREST_SIDE_QUANTILES: Array[float] = [-2.0 / 3.0, 2.0 / 3.0]
+const CREST_SIDE_STRETCH: Array[float] = [1.15, 0.87]
 
 
 ## Builds a lake's waves. depth_at and speed_factor_at as in FetchMap.build(); area: where to look
@@ -127,8 +148,25 @@ static func build(lake_config: LakeWavesConfig, depth_at: Callable, area: Rect2,
 	lake._exposure = exposure
 	lake._set_up_bands()
 	lake._fill_nodes()
+	lake._set_up_crest_parts()
 	lake.look_response_s = lake.look_response_time_s(wind_ms)
+	lake._phases = null
 	return lake
+
+
+## The typical peak frequency (rad/s): 2 pi / the median peak period over the nodes with some sea (the
+## spreading's reference for the crest parts here and the picture's parts, LakeLook).
+func typical_peak_omega() -> float:
+	var heights: PackedFloat32Array = look_values(2)
+	var periods: PackedFloat32Array = look_values(3)
+	var chosen: PackedFloat32Array = PackedFloat32Array()
+	for i: int in periods.size():
+		if heights[i] >= PEAK_MIN_HS_M and periods[i] > 0.0:
+			chosen.append(periods[i])
+	if chosen.is_empty():
+		return TAU / 1.0
+	chosen.sort()
+	return TAU / chosen[chosen.size() / 2]
 
 
 ## The trains' amplitudes at a game position, between the four nearest nodes (bilinear), into `out`
@@ -250,6 +288,48 @@ func _set_up_bands() -> void:
 	look_phase0 = phases.randf() * TAU
 	wind_band_count = band_count
 	_set_up_swell(phases)
+	_phases = phases
+
+
+## The wind trains' short-crested parts (9.23): the train itself first (its own direction, length and
+## phase), then with 3 parts one turned each way by the measured spreading of wind waves at the
+## spreading's quantiles -2/3 and +2/3 (the middles of the outer thirds of its energy), with the
+## spreading for the part's frequency against the sea's typical peak (Donelan-Banner: about 20 to 25
+## degrees near the peak, wider for longer and shorter waves), a little longer and shorter than the train,
+## their phases the generator's next numbers.
+func _set_up_crest_parts() -> void:
+	crest_parts = 3 if config.crest_parts >= 3 else 1
+	var peak_omega: float = typical_peak_omega() if crest_parts > 1 else 0.0
+	for band: int in wind_band_count:
+		_add_part(band, 0.0, 1.0, phase0[band])
+		for side: int in crest_parts - 1:
+			var length: float = wavelength_m[band] * CREST_SIDE_STRETCH[side]
+			var spread_beta: float = DirectionalSpread.beta(WaveField.angular_frequency(TAU / length, reference_depth_m) / peak_omega)
+			_add_part(band, DirectionalSpread.angle(CREST_SIDE_QUANTILES[side], spread_beta), CREST_SIDE_STRETCH[side], _phases.randf() * TAU)
+	if crest_parts > 1:
+		_highest_crest_with_parts()
+
+
+## The highest crest possible (max_total_amplitude_m) with the crest parts: a train's parts meeting in
+## phase reach sqrt(crest_parts) times the train's amplitude (each carries 1 / sqrt(crest_parts) of it).
+func _highest_crest_with_parts() -> void:
+	var gain: float = sqrt(float(crest_parts))
+	var wind_bands: int = mini(physics_count, wind_band_count)
+	max_total_amplitude_m = 0.0
+	for i: int in map.columns * map.rows:
+		var total: float = 0.0
+		for band: int in physics_count:
+			total += amplitudes[i * band_count + band] * (gain if band < wind_bands else 1.0)
+		max_total_amplitude_m = maxf(max_total_amplitude_m, total)
+
+
+func _add_part(band: int, turn_rad: float, stretch: float, phase: float) -> void:
+	var direction: Vector2 = Vector2(dir_x[band], dir_z[band]).rotated(turn_rad)
+	part_dir_x.append(direction.x if turn_rad != 0.0 else dir_x[band])
+	part_dir_z.append(direction.y if turn_rad != 0.0 else dir_z[band])
+	part_wavelength_m.append(wavelength_m[band] * stretch)
+	part_phase0.append(phase)
+	part_turn_rad.append(turn_rad)
 
 
 ## A sea spot's swell (9.20, 9.21): two trains after the wind sea's, of the periods T (1 -+ spread / 2),
