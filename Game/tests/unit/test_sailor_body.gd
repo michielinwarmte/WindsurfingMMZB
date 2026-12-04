@@ -189,16 +189,35 @@ func test_the_sailor_rails_the_board_across_the_wind_and_keeps_it_flat_off_it() 
 ## U2: the trim by speed. The sailor's wanted trim is running_trim_deg up to
 ## running_trim_fast_speed_ms and falls linearly to running_trim_fast_deg at
 ## running_trim_fastest_speed_ms, held beyond.
-func test_the_trim_aimed_for_falls_with_speed() -> void:
+func test_the_trim_aimed_for_rises_with_speed() -> void:
+	# Since 4 December 2026 (the tail fix): the low aim is for the slow planing speeds, and a fast board is let onto
+	# its tail. Until then the aim fell with the speed, to stay under a tail-walk that was the calculation's own.
 	var sim: WindsurferSim = _sim(15.0)
 	var c: SailorConfig = sim.sailor_config
-	assert_gt(c.running_trim_deg, c.running_trim_fast_deg, "the weight goes forward as the board gets faster")
+	assert_lt(c.running_trim_deg, c.running_trim_fast_deg, "the nose is let up as the board gets faster")
 	assert_almost_eq(sim._running_trim_target_deg(5.0), c.running_trim_deg, 1e-6, "slow: the running trim")
 	assert_almost_eq(sim._running_trim_target_deg(c.running_trim_fast_speed_ms), c.running_trim_deg, 1e-6, "up to the fast speed")
 	var middle_ms: float = 0.5 * (c.running_trim_fast_speed_ms + c.running_trim_fastest_speed_ms)
 	assert_almost_eq(sim._running_trim_target_deg(middle_ms), 0.5 * (c.running_trim_deg + c.running_trim_fast_deg), 1e-6, "halfway: halfway")
 	assert_almost_eq(sim._running_trim_target_deg(c.running_trim_fastest_speed_ms), c.running_trim_fast_deg, 1e-6, "at the fastest speed: the fast trim")
 	assert_almost_eq(sim._running_trim_target_deg(30.0), c.running_trim_fast_deg, 1e-6, "and held beyond")
+
+
+func test_the_fast_trim_is_the_low_one_in_rough_water() -> void:
+	# SailorConfig.running_trim_rough_fast_deg (4 December 2026, the tail fix): a fast board is let onto its tail on
+	# smooth water and trimmed down for control as the rider feels it pitch.
+	var sim: WindsurferSim = _sim(15.0)
+	var c: SailorConfig = sim.sailor_config
+	sim.felt_bounce_dps = 0.0
+	assert_almost_eq(sim._running_trim_target_deg(15.0), c.running_trim_fast_deg, 1e-6, "smooth water: the fast trim")
+	sim.felt_bounce_dps = c.rough_bounce_from_dps
+	assert_almost_eq(sim._running_trim_target_deg(15.0), c.running_trim_fast_deg, 1e-6, "up to the first pitching: still the fast trim")
+	sim.felt_bounce_dps = 0.5 * (c.rough_bounce_from_dps + c.rough_bounce_full_dps)
+	assert_almost_eq(sim._running_trim_target_deg(15.0), 0.5 * (c.running_trim_fast_deg + c.running_trim_rough_fast_deg), 1e-6, "halfway: halfway")
+	sim.felt_bounce_dps = c.rough_bounce_full_dps + 5.0
+	assert_almost_eq(sim._running_trim_target_deg(15.0), c.running_trim_rough_fast_deg, 1e-6, "rough water: the low trim")
+	assert_almost_eq(sim._running_trim_target_deg(5.0), c.running_trim_deg, 1e-6, "slow: the running trim, rough or not")
+	assert_lt(c.running_trim_rough_fast_deg, c.running_trim_fast_deg, "lower in rough water")
 
 
 func test_pressing_the_back_foot_moves_the_weight_aft_with_it() -> void:

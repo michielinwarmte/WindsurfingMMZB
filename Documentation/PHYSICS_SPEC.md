@@ -6926,6 +6926,7 @@ How to add a row: date, session, the config file and field (or the section and f
 
 | Date | Session | Where | Old | New | Motivated by | Why this value | Fudge ID |
 |---|---|---|---|---|---|---|---|
+| 4 Dec 2026 | tail fix, phase 3 (`physics/tail-fix`; Michiel's go for the phases 4 Dec) | section 17.16; `sailor_default.tres` and `sailor_config.gd`: `front_foot_pull_held_n`, `running_trim_fast_deg`, `running_trim_fast_speed_ms`, `running_trim_fastest_speed_ms` | 150 N; 1.5°; 12.3 and 13.5 m/s | 250 N; 3.0°; 9.0 and 10.5 m/s | Max's chart rode nose-down on 1.26 m (the yardstick, `std_3dec`); with the calculation (17.15) and the fin (section 4) fixed the rider's rules were what held the nose down | 250 N is the top of what Max holds (30 Oct); the aim of 3° at speed is the videos' deck angle and Max's "nose flies up"; the band is where `test_planing_wet_area` stays steady upwind. Chart, flat: wet 1.26 → 0.81 m, pitch −0.19 → +1.75°, full sheet held 9 → 14 of 15, 14.3 → 17.1 m/s | - |
 | 4 Dec 2026 | tail fix, phase 2 (`physics/tail-fix`; Michiel's go for the phases 4 Dec) | section 4 "The flex test's own fin"; `fin_config.gd`, `fin_default.tres`, every `Game/gear/fins/*.tres`: `flex_test_span_m`, `flex_test_area_m2` | 0.38 m, 0.0365 m² (the game's default fin standing in for the test fin) | 0.37 m, 0.0300 m² (the measured F-Hot 37 cm fin's own size) | Max's 20 kt chart gear rode nose-down at −0.8° with its 38 cm brand fin bent 146 mm at the tip and pushing 347 N up; twice the stiffness: +1.1° (`.sim_output/tail_fix/finstiff`) | The measured fin's area is 300 cm² (Sutherland et al.: "37² / 300 = 4.56"); given to a 365 cm² fin, the flex made every race fin of the measured fin's own size (311 cm² at 38 cm) half as stiff as the measurement. No number tuned: the test's fin is now the fin that was tested; both of Nascimento's points repeat (20.0 mm, and 1.71 against 1.82 mm). Chart, flat, 15 cases: full sheet held 11 → 15, pitch −0.31 → +0.81° | - |
 | 4 Dec 2026 | tail fix, phase 1 (`physics/tail-fix`; Michiel's OK 4 Dec) | section 17.15; `sim_config.gd`: `implicit_damping` (new); `windsurfer_sim.gd`: `implicit_spring_damper_nm` (new), `_apply_leg_forces`; `sim_rigid_body.gd`: `inertia_about` (new) | the feet's roll reflex worked out from the roll rate of the substep before: k heel + c rate | the reflex worked out from the heel and the rate at the end of the substep, with the other torques of the substep (17.15's formula); `implicit_damping` true (**on since 4 Dec, Michiel's OK**; false = as before); `test_polar_sweep`'s fin side force band 650 -> 700 N | A board riding on its tail (0.44 m wet) fell at 3 substeps and was steady from 8 (`.sim_output/tail_fix/conv1`); with the roll damper at 0 it was steady at 3 (`roll1`) | No number is tuned: the hull's roll inertia there (0.59 kg m2 with its water) makes the 600 N m s/rad reflex overshoot at 1/180 s (c dt / I = 5.7; 1.8 on the game's usual 0.97 m of wet length); the implicit form is the plain one at a fine step. With it 3 substeps give the 12-substep answer (18 kt: 15.35 m/s on 0.99 m both; tail-riding 16.03 / 16.02 m/s on 0.44 m) | - |
 | 3 Dec 2026 | tail lift (`physics/tail-lift-3dec`, for Michiel's OK) | section 4 "Strip loads"; `fin_config.gd`: `strip_loads`, `strip_rake_deg`, `strip_bend_twist_share` (new); `fin_model.gd`: `_strip_forces`, `_bend_from_strips`, `_strip_cl` | the whole-fin model only | **a switch, off by default**: the strip-by-strip fin | Max, 3 Dec 2026: the tail lifts when planing and sheeting in; "the fin needs to react to the forces actually on it, not only by speed" | off = bit for bit the old fin; the rake and the wash-out's share are swept by the night's research (`Documentation/reports/fin_tail/`) before a default is chosen | |
@@ -7498,3 +7499,80 @@ damper throws a tail-riding hull back and forth and the new one brings it to res
 3 and 24 substeps end at the same heel; the body's inertia about an axis. `validation/test_time_step.gd` (2), the
 guard: riding on the tail, and the game's own trim, sail the same at 3 substeps as at 12 (within 2 % in speed and wet
 length, no fall, steady).
+
+### 17.16 4 December 2026: the rider's hold (the front foot's 250 N, the trim aim that rises with the speed)
+
+The tail fix, phase 3 ([reports/tail_fix/FIX_PLAN.md](reports/tail_fix/FIX_PLAN.md)); Michiel's go for the phase on
+4 December ("move through the phases by yourself"), the numbers for his review.
+
+**What changed** (`sailor_default.tres` and the class's defaults):
+
+| Number | Before | Now | From |
+|---|---|---|---|
+| `front_foot_pull_held_n` | 150 N | 250 N | Max, 30 October: the front foot's pull "150 to 250 N held, about 400 N briefly": "correct." The 150 was chosen on 31 October because 200 fell once in waves: the calculation's bounce (17.15) |
+| `running_trim_fast_deg` | 1.5 degrees | 3.0 degrees | the rider lets a fast board's nose come up instead of pressing it down; the 1.5 stayed under a tail-walk that was the calculation's (17.15). Max: "nose flies up if you don't control it"; video 04: the deck about 3 degrees nose-up |
+| `running_trim_fast_speed_ms`, `running_trim_fastest_speed_ms` | 12.3, 13.5 m/s | 9.0, 10.5 m/s | the low aim (`running_trim_deg`, still 2.0) is for the slow planing speeds, upwind and in light wind; the fast reaches get the high one. Chosen by `test_planing_wet_area`: with an aim of 3 at every speed the close reaches bounced more (18 kt at 60 degrees, pitch SD 0.79 -> 1.01); with the rise at 9 to 10.5 m/s all three of its targets pass |
+
+| `running_trim_rough_fast_deg`, `rough_bounce_from_dps`, `rough_bounce_full_dps` (new) | - | 1.5 degrees, 2 and 5 deg/s | in rough water the rider trims the fast board down for control: the fast aim goes from 3.0 to this as the pitching the rider feels (`felt_bounce_dps`) goes from 2 to 5 deg/s (flat water: under 1; the lake's chop 8 to 11; the open sea more). 1.5 is the fast trim of before. From the gamepad bench below: a rider's habit and a stand-in until the rider's wave skill is built (real riders hold the short trim in chop too) |
+
+The nose lifted in a bounce (`trim_aft_when_spearing`) still fades out over the aim's band, so now by 10.5 m/s. Not
+changed, each tested on the yardstick with the rule off: the bounce's veto (`bounce_tolerance_dps`: without it the
+gear in waves fell 15 times at its own sheet against 3), the press's reach (`trim_press_max_m`: not what limits the
+weight), the low-nose rule itself (without it the sea's wet length is 1.30 m against 1.18).
+
+**Why the pull is the lever.** The water's push sits where the whole windsurfer's moments put it. The rider's nose-up
+part is all the weight on the back strap plus the front foot's pull times the straps' spread (0.59 m): 88.5 N m at
+150 N, 147.5 N m at 250 N. On Max's 20 kt gear at 110 degrees the push moves from about 1.0 m to 0.66 m from the tail,
+the friction falls from about 205 to 166 N and the board is about 1 m/s faster (the 150 N run had settled for 25 s,
+the 250 N run for 70 s).
+
+**What it does** (the yardstick, `tools/tail_fix/yardstick.sh`: Max's chart in the game's wind profile at 90 kg, 60 s of
+settling; `std_3dec` is the game of 3 December, `std_now` this one with 17.15 and the fin of section 4):
+
+| Max's chart, flat water, 15 cases | 3 December | now |
+|---|---|---|
+| Wet length | 1.26 m | 0.81 m |
+| Pitch at the rider's own sheet / the lowest through the sheet-in | -0.19 / -0.66 degrees | +1.75 / +1.43 degrees |
+| Full sheet held | 9 | 14 |
+| Sheet-in steps that add speed | 65 % | 86 % |
+| Pitch swing | 0.58 degrees | 0.03 degrees |
+| Speed | 14.3 m/s | 17.1 m/s |
+
+By chart row, at 90 and 110 degrees, the wet length is 0.85 m at 18 kt, 0.83 at 20, 0.77 at 23, 0.73 at 25 and 0.62 m at 28 kt (videos 04 and
+06: 0.5 to 0.7 m; Max: "only wetted from the front leg to the back of the board", the front strap is at 0.83 m).
+
+**The gamepad's rider in waves and gusts** (`tools/pad_check.sh`, the trim job: RT 0.6 to 1.0 and LT 0 to 1 held, beam
+and broad reach, three starts on the sea and the gusts; the default gear, whose 8.0 is too big for 24 kt by Max's
+chart):
+
+| | 18 kt, 72 runs | 24 kt, 72 runs |
+|---|---|---|
+| 3 December | 0 falls | 16 falls, 21.0 kt |
+| An aim of 3 degrees at speed in every sea | 2 falls | 36 falls, 17.2 kt (7 already at RT 0.6) |
+| The aim by the sea state (as built) | 0 falls | 17 falls, 19.2 kt |
+
+Taking one change back at a time at 24 kt: the old aim 17 falls, the old pull 24, the old fin 24, and the old
+calculation with the new rider 56. So the aim at speed is what a rough sea punishes, and the sea-state rule above is
+its answer.
+
+**What it does not do, and what it costs.**
+- In the open sea the board rides as on 3 December: 1.33 m wet on the chart's gear (1.38), full sheet held in 28 of
+  45 cases (32), a little faster (14.1 against 13.5 m/s), no fall at the rider's own sheet (0 of 45, 1 before). The
+  short wet length is a flat-water result so far. With the sheet forced fully in over a crest the hull goes light
+  (a trace: the planing lift falls to 75 N), the fin's 420 to 600 N rolls the board to leeward 35 degrees in 0.4 s
+  and the feet's 120 N m cannot hold it: the rider's wave skill and his sideways hold are the open work.
+- The speeds on flat water are at the top of what sailors report: 27 to 29 kn in 18 kt, 35 to 39 kn in 25 kt, 39 to
+  44 kn in 28 kt (reports: mid-20s in 18 to 20 kn, 30 to 32 in 25+, a 39 kn peak in 25 kn on very flat water). The game
+  of 3 December was already at 1.4 to 1.5 times the wind at 18 to 20 kt. What a real board has and the game may lack
+  (spray, the rig's own parts, the board in the air stream) is not sourced yet: open.
+- The rider's own back foot (the mouse body, the gamepad's LT) has little left to add: the technique already rides
+  with the weight on the back strap (`test_feet_press`: the press no longer lifts the nose by 0.1 degree). What that
+  control should do now is the controls' work.
+
+**Tests re-pinned by this** (each with its reason in the test): `test_front_foot` (250 N, 147.5 N m),
+`test_sailor_body` (the aim rises with the speed), `test_trim_by_feel` (the slow speeds' trim is below 9 m/s; the
+chatter test starts with the trim felt), `test_feet_press` (the back foot does not lower the nose),
+`test_windsurfer_sim` and `test_stay_on_the_board` (the overpowered fall may be "fell off"; the bar on the heel at the
+fall at 10 degrees past the limit), `validation/test_fin_bend` (the stiff fin 1.50 degrees and 624 N),
+`validation/test_rig_lean_and_fin_loading` (the coupled helm's lean 12.75 degrees, the bar at 13). Still red:
+`test_living_skipper_fleet`'s T1 start (one AI board late): the AI is re-measured later.

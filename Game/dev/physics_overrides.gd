@@ -8,7 +8,7 @@ extends RefCounted
 ##   --fin.<field>=<n>     this board's FinConfig
 ##   --sailor.<field>=<n>  this board's SailorConfig
 ## The numbers are set on the simulation's own config objects; the models copy their configs at the start of every
-## tick, so they act from the next tick. The board's own numbers are not offered: the hull's grid is built from
+## tick, so they act from the next tick (the fin is made again, because its bend is worked out when it is made). The board's own numbers are not offered: the hull's grid is built from
 ## them when the simulation is made, so a changed board needs a new simulation (the dev tools do that).
 ##
 ## Careful: a config that boards share (the default sailor, the SimConfig) changes for every board that shares
@@ -34,6 +34,7 @@ static func apply(sim: WindsurferSim, overrides: Dictionary[String, String]) -> 
 	var lines: PackedStringArray = PackedStringArray()
 	if sim == null:
 		return lines
+	var fin_changed: bool = false
 	for key: String in overrides:
 		var parts: PackedStringArray = key.split(".", true, 1)
 		if parts.size() != 2:
@@ -55,7 +56,12 @@ static func apply(sim: WindsurferSim, overrides: Dictionary[String, String]) -> 
 			push_error("'%s' is not a number: it cannot be set from the command line." % key)
 			continue
 		target.set(parts[1], value)
+		fin_changed = fin_changed or parts[0] == "fin"
 		lines.append("%s %s -> %s" % [key, str(current), str(value)])
+	# The fin's beam is worked out once, when the fin is made (FinModel._prepare_bend): a changed fin is made again,
+	# as WindsurferSim.set_fin_stiffness does.
+	if fin_changed:
+		sim.fin = FinModel.new(sim.fin_config)
 	return lines
 
 

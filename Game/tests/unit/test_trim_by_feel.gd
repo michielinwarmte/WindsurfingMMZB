@@ -49,7 +49,12 @@ func test_the_press_stops_at_its_reach() -> void:
 func test_a_board_chattering_at_its_aim_gets_the_weight_moved_forward() -> void:
 	var sim: WindsurferSim = _sim()
 	sim.trim_press_m = 0.2
-	_hold(sim, 1.8, 10.0)  # at the aim of about 1.7 degrees, bouncing hard (10 deg/s against 1.7)
+	# Just above the aim at this speed (3 degrees at 13 m/s since 4 December 2026), bouncing hard (10 deg/s against 1.7).
+	var pitch_deg: float = sim._trim_aim_deg(13.0) + 0.1
+	_hold(sim, pitch_deg, 10.0)
+	# Felt from the start: with the higher aim the feel's own lag (1.5 s from level) would otherwise read "below the
+	# aim" for the first seconds and move the weight aft before the chatter is felt.
+	sim.felt_trim_deg = pitch_deg
 	_feel(sim, 5.0)
 	assert_lt(sim.trim_press_m, 0.2, "the rider eases off the porpoise")
 	assert_gt(sim.felt_bounce_dps, 5.0, "and feels the chatter")
@@ -64,7 +69,7 @@ func test_a_board_chattering_with_its_nose_low_is_not_walked_forward() -> void:
 	sim._copy_configs()  # the sim reads its config at the start of a step
 	sim.trim_press_m = 0.2
 	_hold(sim, 0.5, 10.0)  # riding low and bouncing hard
-	_feel(sim, 5.0, true, 12.0)
+	_feel(sim, 5.0, true, 8.0)
 	assert_between(sim.trim_press_m, 0.2, 0.21, "neither forward nor further onto the tail (a few millimetres before the chatter is felt)")
 	assert_gt(sim.felt_bounce_dps, 5.0, "and feels the chatter")
 
@@ -72,12 +77,12 @@ func test_a_board_chattering_with_its_nose_low_is_not_walked_forward() -> void:
 func test_a_board_bouncing_with_its_nose_low_gets_the_weight_moved_aft() -> void:
 	# E01.S08 T10 (trim_aft_when_spearing, the shipped sailor): a band or more below the aim the
 	# bounce no longer holds the rider; the nose is lifted with the weight back, bumps or not (in
-	# chop the waves alone bounce the board past the tolerance). At 12 m/s: the slow speeds' trim.
+	# chop the waves alone bounce the board past the tolerance). At 8 m/s: the slow speeds' trim (below 9 m/s since 4 December 2026; 12.3 before).
 	var sim: WindsurferSim = _sim()
 	assert_true(sim.sailor_config.trim_aft_when_spearing, "on in sailor_default.tres")
 	sim.trim_press_m = 0.2
 	_hold(sim, 0.5, 10.0)  # riding low and bouncing hard
-	_feel(sim, 5.0, true, 12.0)
+	_feel(sim, 5.0, true, 8.0)
 	assert_almost_eq(sim.trim_press_m, 0.35, 0.01, "aft at the trimming rate, 0.03 m/s for 5 s, as with no bounce")
 	assert_gt(sim.felt_bounce_dps, 5.0, "though it feels the bounce")
 
@@ -86,13 +91,13 @@ func test_a_bouncing_board_just_below_its_aim_is_held() -> void:
 	# Half a band below the aim and bouncing hard: the bounce's say has faded by half, which
 	# leaves aim - chatter * (1 - aim) = 0.5 - 0.5 = nothing: the press holds.
 	var sim: WindsurferSim = _sim()
-	var pitch_deg: float = sim._trim_aim_deg(12.0) - 0.5 * sim.sailor_config.trim_press_band_deg
+	var pitch_deg: float = sim._trim_aim_deg(8.0) - 0.5 * sim.sailor_config.trim_press_band_deg
 	sim.trim_press_m = 0.2
 	_hold(sim, pitch_deg, 10.0)
 	# Felt in full from the start (the feel's own lag would otherwise move it while it builds).
 	sim.felt_trim_deg = pitch_deg
 	sim.felt_bounce_dps = 10.0
-	_feel(sim, 5.0, true, 12.0)
+	_feel(sim, 5.0, true, 8.0)
 	assert_almost_eq(sim.trim_press_m, 0.2, 0.002, "neither forward nor aft once the bounce is felt in full")
 
 

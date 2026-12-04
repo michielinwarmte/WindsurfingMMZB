@@ -315,6 +315,9 @@ var _running_trim_deg: float = 0.0
 var _running_trim_fast_deg: float = 0.0
 var _running_trim_fast_speed_ms: float = 0.0
 var _running_trim_fastest_speed_ms: float = 0.0
+var _running_trim_rough_fast_deg: float = 0.0
+var _rough_bounce_from_dps: float = 0.0
+var _rough_bounce_full_dps: float = 0.0
 var _stance_rate_per_s: float = 0.0
 var _stance_balance_share: float = 0.0
 var _stance_dive_from_deg: float = 0.0
@@ -719,6 +722,9 @@ func _copy_configs() -> void:
 	_running_trim_fast_deg = sailor_config.running_trim_fast_deg
 	_running_trim_fast_speed_ms = sailor_config.running_trim_fast_speed_ms
 	_running_trim_fastest_speed_ms = sailor_config.running_trim_fastest_speed_ms
+	_running_trim_rough_fast_deg = sailor_config.running_trim_rough_fast_deg
+	_rough_bounce_from_dps = sailor_config.rough_bounce_from_dps
+	_rough_bounce_full_dps = sailor_config.rough_bounce_full_dps
 	_stance_rate_per_s = sailor_config.stance_rate_per_s
 	_stance_balance_share = sailor_config.stance_balance_share
 	_stance_dive_from_deg = sailor_config.stance_dive_from_deg
@@ -1082,8 +1088,19 @@ func _felt_true_wind_from() -> Vector3:
 ## much trim: running_trim_deg up to running_trim_fast_speed_ms, falling linearly to
 ## running_trim_fast_deg at running_trim_fastest_speed_ms. The two trims are this hull's
 ## own measured steadiness, less a margin (SailorConfig, PHYSICS_SPEC.md section 14).
+## Since 4 December 2026 the fast board's trim is the high one on smooth water and the low one in rough water
+## (SailorConfig.running_trim_rough_fast_deg, by the pitching the rider feels).
 func _running_trim_target_deg(forward_speed: float) -> float:
-	return lerpf(_running_trim_deg, _running_trim_fast_deg, _fast_trim_share(forward_speed))
+	var fast_deg: float = lerpf(_running_trim_fast_deg, _running_trim_rough_fast_deg, _rough_share())
+	return lerpf(_running_trim_deg, fast_deg, _fast_trim_share(forward_speed))
+
+
+## How rough the ride feels: 0 up to rough_bounce_from_dps of felt pitching, 1 from rough_bounce_full_dps.
+func _rough_share() -> float:
+	var span: float = _rough_bounce_full_dps - _rough_bounce_from_dps
+	if _rough_bounce_full_dps <= 0.0 or span <= 0.0:
+		return 0.0
+	return clampf((felt_bounce_dps - _rough_bounce_from_dps) / span, 0.0, 1.0)
 
 
 ## How far into the fast trim the board is: 0 up to running_trim_fast_speed_ms, 1 from

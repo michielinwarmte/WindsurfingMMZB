@@ -38,10 +38,12 @@ const TWA_DEG: float = 100.0
 ## 30 October 2026: the real HGO 8.0 and the twist following its formula, no floor; the twisted
 ## sail's centre of effort sits lower, so the sailor holds more side force and the fin carries
 ## it: 1.82 degrees, 692 N, 24 N; the reach check's 18 kt beam reach on the same code gives the
-## fin 714 N with the formula and 659 N with the old floor).
-const STIFF_SLIP_DEG: float = 1.82
+## fin 714 N with the formula and 659 N with the old floor). The slip re-pinned on 4 December 2026 (the tail fix:
+## the rider's 250 N front foot lets the board ride shorter and faster, so the fin carries the same lift at a
+## smaller angle: 1.50 degrees and 624 N; the upward part stayed inside its band).
+const STIFF_SLIP_DEG: float = 1.50
 const SLIP_TOLERANCE_DEG: float = 0.25
-const STIFF_LIFT_N: float = 692.0
+const STIFF_LIFT_N: float = 624.0
 ## A share of the lift.
 const LIFT_TOLERANCE: float = 0.05
 const STIFF_UP_N: float = 24.0

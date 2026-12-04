@@ -178,7 +178,9 @@ func test_a_sheeted_sail_at_24_kt_still_throws_the_sailor_with_the_new_bar() -> 
 			fell_at = sim.time_s
 	gut.p("the sheeted sail at 24 kt: %s at %.1f s" % [sim.fall_kind, fell_at])
 	assert_gt(fell_at, 20.0, "the sailor went over")
-	assert_true(sim.fall_kind == "catapult" or sim.fall_kind == "tipped over", "to leeward, over the sail (%s)" % sim.fall_kind)
+	# "fell off" too since 4 December 2026 (the tail fix): with the front foot holding 250 N the overpowered body is
+	# pulled off its feet over the sail before the board has rolled far enough to count as a catapult.
+	assert_true(sim.fall_kind == "catapult" or sim.fall_kind == "tipped over" or sim.fall_kind == "fell off", "to leeward, over the sail (%s)" % sim.fall_kind)
 
 
 # ---------------------------------------------------------------- the reflex

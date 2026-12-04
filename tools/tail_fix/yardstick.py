@@ -4,8 +4,10 @@
     python -I tools/tail_fix/yardstick.py table <run folder> [<baseline run folder>]
     python -I tools/tail_fix/yardstick.py compare <run folder> <finer run folder>           (the step: row 1)
 
-Every case is one run of the probe Game/dev/tail_budget.gd: the autopilot sails a reach in a steady wind, then the sheet is
-swept from its own sheet to fully in, in 4 steps. Two lists that never share a case:
+Every case is one run of the probe Game/dev/tail_budget.gd: the autopilot sails a reach in a steady wind for 60 s, then
+the sheet is swept from its own sheet to fully in, in 4 steps. The wind is the wind at 10 m, as the game's settings and a
+forecast have it (the sail meets about 0.87 of it), and Max's chart is sailed by a rider of 90 kg. (The runs of
+4 December before the fin's correction had the wind at the sail and 25 s of settling: their folders say so.) Two lists that never share a case:
   tune     Max's chart (5 gears at their wind) and the three test gears at 12, 18, 24 and 30 kt, at 90, 110 and 130
            degrees, on flat water and from three starts in the open sea (the night's lists: 204 cases)
   holdout  the same gears and winds at 100 and 120 degrees, flat water and two other sea starts (136 cases): only run
@@ -35,7 +37,12 @@ GEAR = {
     "mid": ["--gear_board=pj_new_sealand_slalom_117", "--gear_sail=nielstrots_slalom_7_4"],
     "race": ["--gear_board=pj_new_sealand_slalom_97", "--gear_sail=gg_sails_slalom_5_7"],
 }
-COMMON = ["--mode=autopilot", "--body=auto", "--settle=25", "--hold=10", "--measure=5", "--steps=4"]
+# The wind as the game applies it (--gradient=1: --wind is the wind at 10 m, the sail meets about 0.87 of it), and a
+# settle of 60 s: the rider's weight creeps aft slowly, and at 25 s the board had not reached its trim (4 December 2026:
+# Max's 20 kt row rode on 0.91 to 0.97 m at 25 s and on 0.84 m from 70 s on, whichever way it got there).
+COMMON = ["--mode=autopilot", "--body=auto", "--settle=60", "--hold=10", "--measure=5", "--steps=4", "--gradient=1"]
+# Max's chart is for a rider of 90 kg with his kit.
+CHART_RIDER = ["--sailor.mass_kg=90"]
 SETS = {
     "tune": {"twas": (90, 110, 130), "sea_starts": (0, 37, 91)},
     "holdout": {"twas": (100, 120), "sea_starts": (53, 71)},
@@ -52,7 +59,7 @@ def job_lines(set_name, extra):
         for twa in chosen["twas"]:
             for water, water_args in waters:
                 label = "chart_c%d_%s_w%d_t%d" % (wind, water, wind, twa)
-                lines.append(label + " " + " ".join(COMMON + ["--wind=%d" % wind, "--twa=%d" % twa, "--tag=chart"] + gear + water_args + extra + ["--out=@OUT@/%s.csv" % label]))
+                lines.append(label + " " + " ".join(COMMON + CHART_RIDER + ["--wind=%d" % wind, "--twa=%d" % twa, "--tag=chart"] + gear + water_args + extra + ["--out=@OUT@/%s.csv" % label]))
     for gear_name, gear in GEAR.items():
         for wind in (12, 18, 24, 30):
             for twa in chosen["twas"]:

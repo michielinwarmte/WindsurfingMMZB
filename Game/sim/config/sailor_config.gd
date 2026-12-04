@@ -113,6 +113,10 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## keeps 0.2 degrees below that. (U1 held 1.5: at 2, once the weight went aft with the
 ## feet, the 18 kt broad reach bounced; the heeled hull's lift and the smaller bank since
 ## then made 2.0 steady.)
+## Kept at 2.0 on 4 December 2026 (the tail fix, phase 3) as the trim of the slow planing speeds: upwind and in
+## light wind (under 12.3 m/s) an aim of 3 with the stronger front foot made the board bounce more (pitch SD at
+## 18 kt 60 degrees 0.79 -> 1.01, at 12 kt 135 degrees 0.30 -> 0.74: test_planing_wet_area). The fast reaches aim
+## higher now: running_trim_fast_deg.
 @export var running_trim_deg: float = 2.0
 ## The trim by speed (U2): a sailor rides the board with the weight back while it is
 ## steady and moves the weight forward as the speed rises, because a planing board at
@@ -129,9 +133,30 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## degrees gave 0.01, because the bending fin's upward push pulses with the gusts at the
 ## tail; with the fast trim reached by 13.5 m/s (26 kn) it pitches 0.02 degrees in gusts
 ## (the lead, Session 49). The sailor rides in gusts, not in a steady wind.
-@export var running_trim_fast_speed_ms: float = 12.3
-@export var running_trim_fastest_speed_ms: float = 13.5
-@export var running_trim_fast_deg: float = 1.5
+## 9.0 and 10.5 m/s since 4 December 2026 (12.3 and 13.5 before, the band where the old calculation's tail-walk
+## began): the low aim is for the slow planing speeds (upwind, light wind), the fast reaches from 10.5 m/s (20 kn)
+## get running_trim_fast_deg. With this band test_planing_wet_area's three targets pass.
+@export var running_trim_fast_speed_ms: float = 9.0
+@export var running_trim_fastest_speed_ms: float = 10.5
+## 3.0 since 4 December 2026 (the tail fix, phase 3; 1.5 before): above running_trim_fastest_speed_ms the rider
+## lets the nose come up instead of pressing it down. The 1.5 dodged a tail-walk at speed that was the
+## calculation's own (the feet's roll reflex overshooting at 3 substeps on a short wet length:
+## SimConfig.implicit_damping, PHYSICS_SPEC.md 17.15), not the hull's. A fast board that flies on its tail is what
+## Max describes ("nose flies up if you don't control it") and what the videos show (the deck about 3 degrees
+## nose-up, video 04). Measured on Max's chart with his 250 N front foot (the game's wind profile, 90 kg, flat):
+## an aim of 2 at every speed rides on 1.11 m, 3 on 0.95 m, 4 on 0.84 m with more falls in waves.
+@export var running_trim_fast_deg: float = 3.0
+## In rough water the rider trims the fast board down for control instead: this aim, as far as the board's own
+## pitching is felt (felt_bounce_dps, the pitch rate the rider feels over trim_feel_time_s): running_trim_fast_deg up
+## to rough_bounce_from_dps, this from rough_bounce_full_dps, linear between. 1.5 is the fast trim of before
+## 4 December 2026. Why: with 3 degrees at speed in the open sea's waves and gusts the gamepad's rider at 24 kt on
+## the 8.0 fell 36 times in 72 runs (16 on 3 December); with 1.5 there, 17 (tools/pad_check.sh, the trim job, three
+## starts). On flat water the felt pitching is under 1 deg/s, in the lake's chop 8 to 11, in the open sea more. A
+## rider's habit, not physics, and a stand-in: real riders hold the short trim in chop too, with their legs and their
+## timing (Documentation/reports/tail_fix/FIX_PLAN.md, phase 3: waves). rough_bounce_full_dps 0 = off.
+@export var running_trim_rough_fast_deg: float = 1.5
+@export var rough_bounce_from_dps: float = 2.0
+@export var rough_bounce_full_dps: float = 5.0
 ## The press is full this many degrees of pitch away from hump_trim_deg, and it moves at
 ## trim_press_rate_ms: slowly, for the running trim, never chasing a bounce (a quick press
 ## lags a 1 Hz bounce by a quarter of a cycle and pumps it; the pitch reflex of the
@@ -172,6 +197,10 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## m/s launched the board off the waves. Documentation/reports/reality_fixes/PROGRESS.md, "The fin
 ## lifting the tail". For Michiel to confirm. false: PH16 step 17's rule exactly (a band or more
 ## below the aim the bounce stops the creep aft and the press holds).
+## (It fades out over the trim aim's band, running_trim_fast_speed_ms to running_trim_fastest_speed_ms: 9.0 to
+## 10.5 m/s since 4 December 2026, 12.3 to 13.5 before. Kept on the aim's band: with the fade left at the old
+## speeds and the aim rising from 9 m/s, the close reaches bounced more: test_planing_wet_area, 18 kt at 60 degrees
+## pitch SD 1.00 against 0.79.)
 @export var trim_aft_when_spearing: bool = true
 ## Off the plane (or stepping round the mast), or with the nose riding above the trim aimed for,
 ## the rider steps off the tail at once, not at the slow trimming rate: metres a second (0.3:
@@ -340,7 +369,11 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## the weight standing still it cannot change the board's trim), and the pitch part of the
 ## feet's moment is capped by it (_feet_pitch_within_straps). The back foot's pull in its
 ## strap, for a nose-down moment, is taken as the same (an estimate). 0 = no pull.
-@export var front_foot_pull_held_n: float = 200.0
+## 250 since 4 December 2026 (the tail fix, phase 3): the top of what Max holds ("150 to 250 N held, about 400 N
+## briefly": "correct.", 30 October). The 150 was chosen on 31 October for a fall in waves that belonged to the
+## calculation's bounce. With the calculation fixed the pull sets the wet length: on Max's chart gear (the game's
+## wind profile, 90 kg, flat water) 150 N rides on 1.25 m, 250 N on 0.95 m and 350 N on 0.83 m, each a little faster.
+@export var front_foot_pull_held_n: float = 250.0
 ## The most the front foot pulls briefly: about 400 N (the same sources; Max: "correct"), for
 ## at most front_foot_pull_brief_s at a time, as the hips hold a body tipped harder than
 ## hip_force_max_n only that long.
