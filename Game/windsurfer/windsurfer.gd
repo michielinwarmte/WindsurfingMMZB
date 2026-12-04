@@ -31,6 +31,9 @@ var gear: GearChoice = null
 ## How much stiffer this board's fin is than the measured one (SettingsValues.fin_stiffness,
 ## FinConfig.stiffness_factor; PH43). 1 = the fin's own numbers.
 var fin_stiffness: float = 1.0
+## Physics numbers set from the command line for a preview or a test (PhysicsOverrides; main.gd hands them over):
+## set on this board's simulation, and again on the new one after a change of gear. Empty in the game.
+var physics_overrides: Dictionary[String, String] = {}
 
 var sim: WindsurferSim
 var controls: SimControls = SimControls.new()
@@ -182,6 +185,7 @@ func change_gear(new_gear: GearChoice) -> void:
 	sim = (new_gear if new_gear != null else GearChoice.defaults()).sim_with(sim)
 	if not is_equal_approx(fin_stiffness, 1.0):
 		sim.set_fin_stiffness(fin_stiffness)
+	PhysicsOverrides.apply(sim, physics_overrides)
 	controller.set_sail(sim.sail, sim.sailor_config, sim.air_density_kg_m3)
 	autopilot.sail = sim.sail
 	autopilot.air_density_kg_m3 = sim.air_density_kg_m3

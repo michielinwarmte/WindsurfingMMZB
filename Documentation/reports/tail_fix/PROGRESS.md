@@ -14,9 +14,11 @@ Read this list first after any stop. Do the first unticked step.
       model, the sailor's feet and the rig read by the lead
 - [x] 4 Dec: the night's key case reproduced; the blocks ride1, conv1, tech_s03, tech1, chart1, layers1 (below)
 - [x] 4 Dec: FIX_PLAN.md written
-- [ ] **Michiel's go** on the plan (its section 9) and how the usage is paced
-- [ ] Phase 0: the yardstick command, the baseline, the table of the 26-27 Nov changes that wait for Michiel's OK
-- [ ] Phase 1: the step map, the mechanism, the fix, the guard test
+- [x] 4 Dec: **Michiel's go** (phases 0 and 1; the preview; always commit to the branch; use what there is from Max,
+      search the web when needed; agents kept within half of a 5-hour window and 85 % of the week, my own use kept low)
+- [x] Phase 0: the preview (`tools/play_tail_preview.sh`, `Game/dev/physics_overrides.gd`); the yardstick
+      (`tools/tail_fix/yardstick.sh`) and today's baseline `base_s03`; the table of the base's unapproved changes (below)
+- [ ] Phase 1: the step map; **the mechanism (found in part: the feet's roll reflex, below)**; the fix; the guard test
 
 ## How to run things here (Linux)
 
@@ -87,6 +89,79 @@ Per chart row, flat, the night's sail + 250 N: 18 / 20 / 23 kt all 3 of 3 held (
 17.4 m/s against the game's 13.6 / 15.3 / 16.8); 25 kt 1 of 3 held; 28 kt 1 of 3 held and 1 own fall. Read: the sail
 stops the falls and leaves the wet length (1.15 m); the rider shortens it; together both, on flat water up to 23 kt.
 Open: 25 to 28 kt, the sea (the fixed stronger pull costs falls there), the last stretch to 0.5 to 0.7 m.
+
+## Phase 0: the preview, the yardstick's baseline, the tests' baseline on this PC
+
+**The preview** (`tools/play_tail_preview.sh [lake] [--old=1] [--part=step|sail|rider]`): the game's own sailing scene
+with `--sim.substeps=12 --sail.twist_peak_share=1.0 --sailor.front_foot_pull_held_n=250 --sailor.running_trim_deg=3
+--sailor.running_trim_fast_deg=3` (read by `Game/dev/physics_overrides.gd`; nothing changes without the options).
+On Max's Windows PC the same options go after `--` in a play folder's launcher. Checked: the options are applied
+(the game prints them), a screenshot at 18 kt on the autopilot, `test_physics_overrides.gd` (5 tests).
+
+The gamepad bench through the real controller in waves and gust patches (`tools/pad_check.sh --tasks=trim`, RT 0.6 to
+1.0 x LT 0 to 1, 18 and 24 kt, beam and broad reach, 48 cases each; `.sim_output/pad/prev_*`):
+
+| | Falls | Mean end speed at RT 1.0 | Read |
+|---|---|---|---|
+| The game (3 steps) | 5 | 15.5 kt | 5 falls of 12 at RT 1.0 |
+| 12 steps | 5 | 17.7 kt | the same falls |
+| 12 steps + the rider (250 N, aim 3) | 17 | 13.5 kt | a fixed stronger pull falls more in waves and gusts |
+| The preview (12 steps + the night's sail + the rider) | 1 | 8.3 kt | no falls, but full RT stalls the sail (as the night's B does), worst on the broad reach |
+
+So the preview shows the direction on flat water or small chop at 16 to 23 kt with the sail near, not at, full sheet;
+in waves and gusts through the gamepad it is not better than today's game. Say so when it is handed to Max.
+
+**The yardstick's baseline** (`tools/tail_fix/yardstick.sh base_s03`; today's game, the 204 tune cases):
+
+```
+set    water wind       n ownfall  held  nan |   wet  speed  pitch  p_sd  faster  minpit
+chart  flat            15       0     2    0 |  1.14  15.74   0.29  0.30     83%   -0.66
+chart  sea             45       5    20    0 |  1.31  13.25   0.35  1.54     53%   -1.30
+gear   flat  12 kt      9       0     9    0 |  1.67   6.71   2.63  0.53     39%   -1.10
+gear   flat  18+ kt    27       3     8    0 |  1.18  14.57  -0.94  0.38     76%   -1.89
+gear   sea   12 kt     27       0    27    0 |  1.71   6.79   2.20  0.86     30%   -1.70
+gear   sea   18+ kt    81       6    24    0 |  1.33  14.10   0.13  1.62     47%   -0.95
+```
+
+**The unit tests on this PC** (`bash tools/test_parallel.sh unit --jobs=8`, 1.8 minutes): 1170 tests, 3 failing, the
+same three without today's changes: `test_feet_press` "exactly as before" (numbers recorded on Max's Windows PC; on
+Linux the same run differs from the eighth number on), and `test_mouse_body` / `test_push_on_mouse` (their sailing
+scene reads this PC's own saved settings, where the body on the mouse is on).
+
+## Phase 1: the mechanism (4 December, first findings)
+
+- **The birth of the bounce** (`.sim_output/tail_fix/birth/`; the probe's new `--levels=own --sweep_substeps=3
+  --trace_every=1`): a steady tail-riding board (12 steps) switched to 3 steps is thrown out of the water within four
+  frames. From the first frame the fin's side force flips (560, 1316, 635, 2955 N) and the legs' force with it (721, 591,
+  1341, 549, 2115 N): a frame-to-frame flip, sideways first, not a slow up-and-down bounce.
+- **The feet's roll reflex is the trigger** (`roll1`, 39 runs; `tools/tail_fix/make_roll_jobs.py`): with the reflex's
+  damper (`feet_roll_damping_nms_per_rad` 600) set to 0, tail-riding at 3 steps is steady and lands on the fine step's
+  numbers exactly (default 18 kt: 16.0 m/s on 0.44 m, pitch swing 0.00; mid 18 kt: 16.9 m/s on 0.40 m, 0.02); with 75 to
+  600 it bounces or falls. At 12 steps it is steady even with 8 times the damping (4800). So it is not the damper's
+  size but its limit: the reflex asks for up to the feet's whole 120 N m at once, and on a hull with about 1 kg m2 of
+  roll inertia (only the tail wet) one step of 1/180 s of that torque is 0.7 rad/s of roll rate, back and forth.
+  mid 24 kt still falls at 3 steps without the damper: there is a second piece to find.
+- **The small-motion test** (`Game/dev/step_stability.gd`, `tools/tail_fix/step_stability.py`): the water's stiffness
+  and damping on the hull measured by nudging it (heave 23 to 48 kN/m, 1.8 kN s/m; the hull with its water 43 kg and
+  31 kg m2, a push at the feet meets 20 kg). The three-part model built from them (hull heave, hull pitch, sailor on the
+  legs) does not match the game (it grows slowly at every step, where the game is steady from 8): the sailor's and the
+  rig's answers are missing from it. Kept as a tool; not used as evidence.
+
+## Phase 0: what the base carries beyond `main` (physics that still waits for Michiel's OK)
+
+`physics/tail-fix` starts from the night's research branch, which holds the gamepad build and the reality fixes of 26
+to 27 November. Six physics changes in it are not on `main` (`git diff main physics/tail-fix -- Game/sim Game/config`).
+Each is re-measured on the converged calculation in the phase named and then kept, replaced or taken out; until then
+they stay as Max played them on 3 December.
+
+| # | Change (date) | Where | The switch back | Its source | Re-measured in |
+|---|---|---|---|---|---|
+| 1 | The legs 1.2 Hz / 0.9 -> 0.8 Hz / 1.0 (26 Nov) | `sailor_default.tres` | `--sailor.leg_natural_frequency_hz=1.2 --sailor.leg_damping_ratio=0.9` | the body tracker on video 07 (legs 1.6 to 3.0 cm, the body 0.71 of the board) | phase 3 |
+| 2 | The nose lifted in a bounce, fading 12.3 to 13.5 m/s (27 Nov) | `trim_aft_when_spearing` | `--sailor.trim_aft_when_spearing=0` | Max: "it is lifted at the fin and nose is in the water"; a rule, with a fade fitted to falls | phase 3 (a dodging rule: likely goes) |
+| 3 | The sail stalls later when it twists: 11 degrees x the twist, from 39 Pa (26 Nov) | `twist_stall_shift_deg`, `twist_stall_shift_from_pa` | `--sail.twist_stall_shift_deg=0` | video 07's head twist (about 20 degrees, 16 to 26); beyond the tunnel an estimate | phase 2 |
+| 4 | The sheet's stop 12 -> 10 degrees (26 Nov) | `sheet_angle_in_deg` in every sail | `--sail.sheet_angle_in_deg=12` | Max's drone photo of a sail fully in; 10 chosen because 5 and 8 rolled the board over in a test | phase 2 |
+| 5 | The push ladder: the sail fully in from 50 % push, the pull held longer (26 Nov) | `push_curve_default.tres` | the file | Max: "not sheeted in enough" (a control, not physics) | phase 5 |
+| 6 | Switches, all off: the strip fin, the fin's ventilation, the sail's give-back held or faded | `FinConfig.strip_loads`, `ventilates`, `SailConfig.twist_peak_hold_from_pa`, `twist_peak_fade_to_pa` | already off | the night's research | phase 2 and 3 |
 
 ## Token ledger
 

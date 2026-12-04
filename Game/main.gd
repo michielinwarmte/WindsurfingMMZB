@@ -15,6 +15,8 @@ extends Node3D
 ## menu opens at that time), --page=settings/<tab>|controls|howto (and that page of it).
 ## --settings=<file.cfg> or --settings=defaults: see ui/game_settings.gd.
 ## --measure=<seconds>: the frame rate and where the frame's time goes, then quits (FrameBudget).
+## --sim.<field>=<n>, --sail.<field>=<n>, --fin.<field>=<n>, --sailor.<field>=<n>: physics numbers for a preview or
+## a test (dev/physics_overrides.gd), for example --sim.substeps=12.
 ## --body=<side>,<back> turns the body on the mouse on (package B) and holds it there by script,
 ## each from -1 to 1 (MouseBody.side and back; the mouse is then not captured); with it --burst=1
 ## holds the push's burst (the left mouse button of "Push on the mouse") by script, for screenshots.
@@ -951,6 +953,11 @@ func _apply_command_line_options() -> void:
 	if options.has("measure"):
 		_measure_frame_rate(options["measure"].to_float())
 	_apply_pilot_options(options)
+	# --sim.<field>=, --sail.<field>=, --fin.<field>=, --sailor.<field>=: physics numbers for a preview or a test
+	# (PhysicsOverrides), on the player's board, kept through a change of gear.
+	_windsurfer.physics_overrides = PhysicsOverrides.pick(options)
+	for line: String in PhysicsOverrides.apply(_windsurfer.sim, _windsurfer.physics_overrides):
+		print("Physics override: ", line)
 	if options.has("pad_fake"):
 		# --pad_fake=<x>,<y>[,<RT>,<LT>]: a pretend gamepad for screenshots and checks (no pad needed): its
 		# buttons along the bottom, the left stick held at x, y (-1 to 1, y down), the triggers pressed so far.

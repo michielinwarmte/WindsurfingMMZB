@@ -22,6 +22,8 @@ extends SceneTree
 ## Options: --wind=18 --twa=100 --water=flat|sea --wave_time_s=0 --mode=fixed|autopilot
 ##   --body=auto|back (back: the rider's whole weight pressed onto the back strap, Max's stance: "almost
 ##   all on the back foot") --levels=0.5,0.6,0.7,0.8,0.9,1.0 --settle=30 --hold=8 --measure=5
+##   --levels=own (the own sheet held for --hold more seconds) --sweep_substeps=<n> (the physics worked out n times
+##   per tick from the sweep on; the settle uses --sim.substeps) --trace=<csv> --trace_every=<ticks> (6)
 ##   --gear_board= --gear_sail= --gear_fin= (gear page ids; none = the default gear) --tag=<text>
 ##   and --sailor.<field>= --pilot.<field>= --sail.<field>= --board.<field>= --fin.<field>= --sim.<field>=
 ## Output: one CSV row per sweep step (--out), and a short table on the screen. Positions are metres
@@ -62,7 +64,7 @@ func _initialize() -> void:
 	# in). Easing below the own sheet drops the power under a hung-out sailor, who falls in to windward
 	# (the smoke runs of 3 Dec), so that is only swept when asked with a list.
 	var levels_text: String = _options.get("levels", "up")
-	var levels: PackedFloat64Array = PackedFloat64Array() if levels_text == "up" else _number_list(levels_text)
+	var levels: PackedFloat64Array = PackedFloat64Array() if levels_text == "up" or levels_text == "own" else _number_list(levels_text)
 
 	var scenario: SimScenario = (load("res://dev/scenarios/beam_reach.gd") as GDScript).new()
 	scenario.wind_kt = wind_kt
@@ -112,6 +114,13 @@ func _initialize() -> void:
 		var step_count: int = maxi(_options.get("steps", "4").to_int(), 1)
 		for k: int in step_count:
 			levels.append(lerpf(settled.sheet, 1.0, float(k + 1) / step_count))
+	elif levels_text == "own":
+		# The autopilot's own sheet held for one more step of --hold seconds (the time-step research: with
+		# --sweep_substeps the calculation's step changes while everything else stays).
+		levels.append(settled.sheet)
+	# --sweep_substeps=<n>: from here on the physics is worked out n times per tick (the settle used --sim.substeps).
+	if _options.has("sweep_substeps"):
+		sim.sim_config.substeps = maxi(_options["sweep_substeps"].to_int(), 1)
 
 	# 2. The sweep. In both modes the autopilot keeps steering (the rake, the rig's tilt, the lean, the back
 	# foot's push): without it the board yawed off within half a second and fell (3 Dec smoke runs; a
@@ -189,12 +198,15 @@ func _freeze_the_feet(sim: WindsurferSim) -> void:
 # --- The trace: the telemetry row ten times a second (--trace=<file.csv>) ---------------------------
 
 var _trace_file: FileAccess = null
+## A trace row every this many ticks (--trace_every=, 6 = ten rows a second; 1 = every tick).
+var _trace_every: int = 6
 
 
 func _open_trace() -> void:
 	var path: String = _options.get("trace", "")
 	if path == "":
 		return
+	_trace_every = maxi(_options.get("trace_every", "6").to_int(), 1)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	_trace_file = FileAccess.open(path, FileAccess.WRITE)
 	if _trace_file != null:
@@ -202,7 +214,7 @@ func _open_trace() -> void:
 
 
 func _trace(sim: WindsurferSim, controls: SimControls, step_index: int) -> void:
-	if _trace_file == null or step_index % 6 != 0:
+	if _trace_file == null or step_index % _trace_every != 0:
 		return
 	_trace_file.store_line(sim.telemetry.to_csv_row() + ",%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f" % [controls.sheet, controls.rake,
 		controls.lean, controls.rig_tilt, controls.back_foot_push, sim.trim_press_m, sim.hang_back_m])
