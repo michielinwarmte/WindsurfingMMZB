@@ -139,6 +139,23 @@ vec4 lake_swell_train(sampler2D train, vec2 xz) {
 	return mix(mix(nw, ne, t.x), mix(sw, se, t.x), t.y);
 }
 
+// The swell arriving at a world (x, z), for the surf (PHYSICS_SPEC.md 9.26): each train's amplitude, the
+// largest of the four nearest nodes'. The grid's last cell before the shore mixes the land's nothing into
+// the bilinear amplitude, which would hide the surf the depth makes; a surf zone begins where the
+// arriving wave is too high for the depth. 0 off the grid.
+vec2 lake_swell_arriving(vec2 xz) {
+	vec2 f = (xz - lake_grid.xy) * lake_grid.z;
+	if (f.x < 0.0 || f.y < 0.0 || f.x >= float(lake_grid_size.x - 1) || f.y >= float(lake_grid_size.y - 1)) {
+		return vec2(0.0);
+	}
+	ivec2 node = ivec2(f);
+	float a = max(max(texelFetch(lake_swell_a, node, 0).w, texelFetch(lake_swell_a, node + ivec2(1, 0), 0).w),
+		max(texelFetch(lake_swell_a, node + ivec2(0, 1), 0).w, texelFetch(lake_swell_a, node + ivec2(1, 1), 0).w));
+	float b = max(max(texelFetch(lake_swell_b, node, 0).w, texelFetch(lake_swell_b, node + ivec2(1, 0), 0).w),
+		max(texelFetch(lake_swell_b, node + ivec2(0, 1), 0).w, texelFetch(lake_swell_b, node + ivec2(1, 1), 0).w));
+	return vec2(a, b);
+}
+
 // The grid's depth (x, m; land 0 or less) and how far past breaking the swell is (y) at a world (x, z),
 // bilinear; deep water (1000 m) off the grid.
 vec2 lake_swell_surf_at(vec2 xz) {
@@ -229,8 +246,13 @@ float lake_chop_factor(vec2 rest) {
 	return lake_chop_on_swell(lake_swell_train(lake_swell_a, rest), lake_swell_train(lake_swell_b, rest), water_time_s);
 }
 
-// The lake's four trains at a rest point, each scaled by its weight (vec4(1.0): all of it).
-void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 tangent_x, out vec3 tangent_z, out float crest, out float total_steepness) {
+// The lake's four trains at a rest point, each scaled by its weight (vec4(1.0): all of it), and the
+// swell's own share of `crest` (its trains' steepness times the sine of their phase): the wind's
+// whitecaps leave it out (PHYSICS_SPEC.md 9.26), since the swell breaks by its own rule (the water
+// shader's surf), and in the shallows its sideways steepness k a / tanh(kh) grows large without the wave
+// breaking. lake_wave_surface() below without that share.
+void lake_wave_surface_parts(vec2 rest, vec4 weights, out vec3 displacement, out vec3 tangent_x, out vec3 tangent_z, out float crest, out float total_steepness, out float swell_crest) {
+	swell_crest = 0.0;
 	displacement = vec3(0.0);
 	tangent_x = vec3(1.0, 0.0, 0.0);
 	tangent_z = vec3(0.0, 0.0, 1.0);
@@ -261,9 +283,17 @@ void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 
 	gerstner_lake(wave_c, amplitudes.z, weights.z, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	gerstner_lake(wave_d, amplitudes.w, weights.w, rest, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 	if (lake_swell_on) {
+		float before_swell = crest;
 		gerstner_swell(swell_here_a, swell_omega.x, swell_phase0.x, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
 		gerstner_swell(swell_here_b, swell_omega.y, swell_phase0.y, water_time_s, displacement, tangent_x, tangent_z, crest, total_steepness);
+		swell_crest = crest - before_swell;
 	}
+}
+
+// The lake's trains at a rest point (lake_wave_surface_parts() without the swell's share of the crest).
+void lake_wave_surface(vec2 rest, vec4 weights, out vec3 displacement, out vec3 tangent_x, out vec3 tangent_z, out float crest, out float total_steepness) {
+	float swell_crest;
+	lake_wave_surface_parts(rest, weights, displacement, tangent_x, tangent_z, crest, total_steepness, swell_crest);
 }
 
 // 1 for each lake train that moves the surface (the physics' trains), 0 for the others.

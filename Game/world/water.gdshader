@@ -348,7 +348,8 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	vec4 near_shape = lake_pixel_exact(rest);
 	vec4 exact_weights = shown * sqrt(near_shape);
 	vec3 displacement;
-	lake_wave_surface(rest, exact_weights, displacement, tangent_x, tangent_z, crest, total_steepness);
+	float swell_crest;
+	lake_wave_surface_parts(rest, exact_weights, displacement, tangent_x, tangent_z, crest, total_steepness, swell_crest);
 	// The chop riding on a sea spot's swell (lake_chop_factor(), 9.22): the shading's trains and the short
 	// train as lake_wave_surface()'s.
 	float chop_factor = lake_chop_factor(rest);
@@ -362,7 +363,8 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	// With short-crested parts (9.23) a train's energy is shared by its parts: its variance is the same,
 	// the sum of the fourth powers of their steepness (the whitecaps' kurtosis) a part's share of it.
 	float parts = float(max(lake_crest_parts, 1));
-	breaking = vec3(crest, 0.5 * dot(exact_squared, vec4(1.0)), dot(exact_squared, exact_squared) / parts);
+	// The whitecaps' squeeze is the wind sea's own: the swell breaks by the surf's rule (9.26).
+	breaking = vec3(crest - swell_crest, 0.5 * dot(exact_squared, vec4(1.0)), dot(exact_squared, exact_squared) / parts);
 	full_variance = 0.5 * dot(steepness, steepness);
 	trains_mss = 0.5 * dot(slopes, slopes);
 	peak_period_s = 0.0;
@@ -432,23 +434,38 @@ float grid_line(vec2 p, float cell, float width) {
 	return 1.0 - smoothstep(width * 0.5, width * 0.5 + soft, d);
 }
 
-// White water where a sea spot's swell breaks (PHYSICS_SPEC.md 9.21; the picture only): a wave breaks
-// where its height, crest to trough, reaches about surf_breaker_index of the water's depth (McCowan
-// 1894: 0.78; the coastal study measured Hb / d = 0.87 to 0.95 at Sotavento), so on the bar's outer face
-// and at the beach, the bigger waves of a set first and furthest out. The two swell trains' sum is one
-// wave whose height changes with the set (their beat) and whose crest is where its phase is a quarter
-// turn; a breaking wave is white on its face and leaves foam behind its crest that thins out over a
-// part of the wave. depth_here_m: the water's depth under the pixel (the swell's own rise and fall is
-// taken off it). The swell's heights come from the grid, already held where the depth cannot carry
-// them and lowered behind where they broke (SwellRefraction). Only where the grid's own bottom is
-// shallow (below surf_deepest_m) or the physics has the swell breaking: the depth under a pixel is
-// whatever is drawn behind the water, and a board's hull just under the surface is no shallows.
+// White water where a sea spot's swell breaks (PHYSICS_SPEC.md 9.21, 9.26; the picture only): a wave
+// breaks where its height, crest to trough, reaches surf_breaker_index of the water's depth (the physics'
+// swell_breaker_index: McCowan's 0.78, Sotavento's measured 0.9), so on the bar's outer face and at the
+// beach, the bigger waves of a set first and furthest out. The two swell trains' sum is one wave whose
+// height changes with the set (their beat) and whose crest is where its phase is a quarter turn. Drawn as
+// real surf is (9.26): a narrow bright roller where the crest is breaking, on the crest and down its front
+// face, about surf_roller_heights wave heights long (a spilling breaker's turbulent roller); behind it the
+// foam it leaves on the water, fading with its age (to 1/e in surf_foam_life_s) and breaking up into lace
+// and streaks as it fades, the water showing through (old foam is a thin network, not a sheet); and the
+// crest breaking in sections where it is only just high enough (the short-crested chop and the two
+// trains make some parts of a crest higher than others: a slow noise along the water stands for that).
+// depth_here_m: the water's depth under the pixel (the swell's own rise and fall is taken off it). The
+// swell's heights come from the grid, already held where the depth cannot carry them and lowered behind
+// where they broke (SwellRefraction). Only where the grid's own bottom is shallow (below surf_deepest_m)
+// or the physics has the swell breaking: the depth under a pixel is whatever is drawn behind the water,
+// and a board's hull just under the surface is no shallows.
 uniform float surf_breaker_index = 0.78;
 uniform float surf_deepest_m = 3.0;
 uniform float surf_foam_strength : hint_range(0.0, 1.0) = 0.9;
-// How far behind its crest a broken wave's foam reaches before it has thinned to a third (a share of
-// the wavelength).
-uniform float surf_foam_trail = 0.12;
+uniform float surf_roller_heights = 1.5;
+uniform float surf_foam_life_s = 3.0;
+// How bright the foam left behind is when it is fresh (the roller is foam_strength).
+uniform float surf_trail_strength : hint_range(0.0, 1.0) = 0.6;
+
+// The foam's lace at a rest point (0 to 1): value noise at 4 m, 1.2 m and 0.4 m (the finest faded where
+// a pixel is too big for it), so fading foam keeps its streaks and holes rather than turning grey.
+float surf_lace(vec2 rest, float pixel_m) {
+	float n = 0.5 * look_noise(rest / 4.0 + vec2(1.3, 7.1)).x;
+	n += 0.3 * look_noise(rest / 1.2 + vec2(4.2, 2.6)).y;
+	n += 0.2 * look_noise(rest / 0.4 + vec2(9.7, 3.3)).x * (1.0 - smoothstep(0.08, 0.3, pixel_m));
+	return clamp(0.5 + 0.6 * n, 0.0, 1.0);
+}
 
 float swell_surf_foam(vec2 rest, float pixel_m, float depth_here_m) {
 	vec2 grid = lake_swell_surf_at(rest);
@@ -458,6 +475,10 @@ float swell_surf_foam(vec2 rest, float pixel_m, float depth_here_m) {
 	}
 	vec4 a = lake_swell_train(lake_swell_a, rest);
 	vec4 b = lake_swell_train(lake_swell_b, rest);
+	// The swell arriving at this cell sets the surf (lake_swell_arriving()); its phase is the grid's.
+	vec2 arriving = lake_swell_arriving(rest);
+	a.w = arriving.x;
+	b.w = arriving.y;
 	if (a.w + b.w <= 0.0) {
 		return 0.0;
 	}
@@ -466,16 +487,29 @@ float swell_surf_foam(vec2 rest, float pixel_m, float depth_here_m) {
 	vec2 sum = a.w * vec2(cos(pa), sin(pa)) + b.w * vec2(cos(pb), sin(pb));
 	float height = 2.0 * length(sum);
 	float still_depth = max(depth_here_m - sum.y, 0.02);
-	float breaking = smoothstep(0.8, 1.0, height / (surf_breaker_index * still_depth));
+	// The crest breaks where the wave is high enough for the depth; where it only just is, in sections
+	// (a slow noise, about 10 m, moves the threshold a little along the water).
+	float section = look_noise(rest / 10.0 + vec2(5.3, 1.7)).x;
+	float breaking = smoothstep(0.85, 1.0, height / (surf_breaker_index * still_depth) + 0.1 * section) * shallows;
 	if (breaking <= 0.0) {
 		return 0.0;
 	}
-	// How far behind the crest this point is, as a share of the wave (the wave runs towards a growing
-	// phase, so behind the crest the phase is less than a quarter turn).
+	// Where this point is in the wave: `behind`, the share of a period since the crest passed (the wave runs
+	// towards a growing phase, so behind the crest the phase is less than a quarter turn); the foam left
+	// here is that old.
 	float behind = fract((0.5 * PI - atan(sum.y, sum.x)) / (2.0 * PI));
-	float foam = max(smoothstep(0.9, 1.0, behind), exp(-behind / surf_foam_trail)) * breaking * shallows;
-	vec2 fray = lake_whitecap_fray(rest * 0.7, pixel_m);
-	return smoothstep(0.3, 0.8, foam + 0.3 * fray.x) * surf_foam_strength;
+	float wavelength = 4.0 * PI / max(length(a.yz) + length(b.yz), 1e-4);
+	float period = 4.0 * PI / (swell_omega.x + swell_omega.y);
+	// The roller: from just behind the crest down its front face, surf_roller_heights wave heights long.
+	float roller_share = clamp(surf_roller_heights * height / wavelength, 0.01, 0.2);
+	float from_crest = behind < 0.5 ? behind : behind - 1.0;  // + behind the crest, - ahead of it (shares of a wavelength)
+	float roller = smoothstep(-roller_share, -0.5 * roller_share, from_crest) * (1.0 - smoothstep(0.1 * roller_share, 0.5 * roller_share, from_crest));
+	float lace = surf_lace(rest, pixel_m);
+	roller *= smoothstep(0.15, 0.45, lace + 0.25);  // a ragged edge
+	// The foam left behind: fading with its age, and as it fades only the lace's highs keep it.
+	float fresh = exp(-behind * period / surf_foam_life_s);
+	float left = smoothstep(1.0 - fresh - 0.12, 1.0 - fresh + 0.12, lace) * (0.4 + 0.6 * fresh) * surf_trail_strength;
+	return max(roller * surf_foam_strength, left) * breaking;
 }
 
 void fragment() {
