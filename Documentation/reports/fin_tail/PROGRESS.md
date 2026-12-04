@@ -84,7 +84,7 @@ pool block, so the PC works on while the chat waits.
       give-back / the rig's trim as a setup, the strip fin, the porpoise as the rider's control, the feet's hold). Runs without
       a new question would only keep the CPU busy. The 20-minute heartbeat (131b0c99) deleted; one wake-up at 08:37 (10dd4c03)
       for the morning check and the summary to Max. Both branches pushed (55e0c06 + the candidate's merge)
-- [ ] 08:37 Morning: check clean and pushed, the summary to Max (REPORT.md); no new runs
+- [x] 08:37 Morning: checked (on physics/tail-lift-3dec, clean, both branches pushed: a5b1aa5 and 17452bb); the summary given to Max in the chat; no new runs
 
 ## State blocks
 
