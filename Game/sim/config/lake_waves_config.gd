@@ -76,6 +76,11 @@ enum GrowthLaw { SPM, CEM }
 ## at sea (degrees, like the wind).
 @export var swell_period_s: float = 7.0
 @export var swell_from_deg: float = 0.0
+## true: the swell's height, period and direction are those in the deep water just off the spot (a wave
+## model's or a buoy's numbers there, with the island's shelter already in them), so the spot's
+## exposure neither lowers nor turns it; the bottom still bends, shoals and breaks it (9.21). false:
+## they are the open ocean's, and the exposure shelters and turns it (9.20).
+@export var swell_at_spot: bool = false
 ## The two trains' periods are the peak period times (1 - spread / 2) and (1 + spread / 2): their beat
 ## makes a set of about 1 / spread waves.
 @export var swell_period_spread: float = 0.1

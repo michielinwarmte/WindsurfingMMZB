@@ -262,7 +262,9 @@ func _set_up_swell(phases: RandomNumberGenerator) -> void:
 	swell_count = 0
 	if config.swell_hs_m <= 0.0:
 		return
-	swell_arrival_from_deg = SwellRefraction.arrival_from_deg(map, _exposure, config.swell_from_deg, config.swell_period_s)
+	swell_arrival_from_deg = config.swell_from_deg
+	if not config.swell_at_spot:
+		swell_arrival_from_deg = SwellRefraction.arrival_from_deg(map, _exposure, config.swell_from_deg, config.swell_period_s)
 	var periods: PackedFloat64Array = PackedFloat64Array()
 	var froms: PackedFloat64Array = PackedFloat64Array()
 	for k: int in 2:
@@ -286,9 +288,12 @@ func _set_up_swell(phases: RandomNumberGenerator) -> void:
 	swell_field = SwellRefraction.build(map, periods, froms, config.swell_hs_m, _swell_share_at, config.depth_limited_height_ratio)
 
 
-## The share of the swell out at sea that reaches a deep-water point (the island's shelter, 9.20).
+## The share of the swell out at sea that reaches a deep-water point (the island's shelter, 9.20); all
+## of it when the swell is given as it is off the spot (swell_at_spot).
 func _swell_share_at(x: float, z: float) -> float:
-	return _exposure.share_at(x, z, config.swell_from_deg) if _exposure != null else 1.0
+	if config.swell_at_spot or _exposure == null:
+		return 1.0
+	return _exposure.share_at(x, z, config.swell_from_deg)
 
 
 ## Every node's waves (steps 2 to 4 of the top of this file).

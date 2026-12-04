@@ -268,35 +268,56 @@ func test_shoaling_follows_linear_theory() -> void:
 	assert_between(LakeWaves.shoaling_coefficient(7.1, 1.0), 1.25, 1.4)
 
 
-func test_the_trade_winds_swell_reaches_the_spot_sheltered() -> void:
-	# The default: the NE trade swell of a windy summer day, 0.8 m from 36 degrees out in the
-	# channel, 6.5 s at the spot (PLAN.md section 6). Off the bar (SIMAR 10's point) it arrives partly sheltered.
+func test_the_swell_off_the_spot_is_the_wave_models() -> void:
+	# The default (swell_at_spot): the longer waves the wave model has in the deep water off the spot on
+	# windy summer trade days, Hs 0.7 m at 5.6 s from 60 degrees (Max: "about 0.7 m" on the PWA course).
+	# Out from the judges' tower in deep water it is that; at the start, bent and shoaled, about the same.
 	var sea: LakeWaves = _sea_for(25.0, true)
 	assert_eq(sea.swell_count, 2, "two trains: their beat makes the sets")
 	assert_eq(sea.physics_count, 6, "the physics floats on the swell and the four wind trains")
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var out_to_sea: Vector2 = WaveField.direction_for_bearing(OUT_TO_SEA_DEG)
+	var deep: Vector2 = Vector2(tower.x, tower.z) + out_to_sea * 2500.0
+	var start: Vector3 = _spot.start_position()
 	var simar_10: Vector2 = Vector2(-970.0, 5632.0)
-	var swell_hs: float = sea.swell_height_at(simar_10.x, simar_10.y)
-	assert_between(swell_hs, 0.1, 0.8, "sheltered by the island, less than out in the channel")
+	assert_almost_eq(sea.swell_height_at(deep.x, deep.y), 0.7, 0.03, "off the event site, in deep water: the wave model's")
+	# At the start, 5 m deep, the bottom has turned it some 30 degrees: its crests spread along the beach
+	# (Kr about 0.85) and it is in the shallow-but-not-yet-steepening depths (Ks about 0.93).
+	assert_between(sea.swell_height_at(start.x, start.z), 0.4, 0.75, "at the start: bent and shoaled")
 	var periods: Array[float] = []
 	for k: int in 2:
 		periods.append(sqrt(TAU * sea.wavelength_m[sea.wind_band_count + k] / 9.81))
 	var set_waves: float = (periods[0] + periods[1]) / 2.0 / absf(periods[1] - periods[0])
 	assert_between(set_waves, 8.0, 12.0, "about ten waves a set")
-	gut.p("the trade swell (0.8 m, 6.5 s, from 36 deg out at sea) off the bar: Hs %.2f m; the wind sea there %.2f m; sets of %.0f waves" % [
-		swell_hs, sea.sea_at(simar_10.x, simar_10.y).x, set_waves])
+	gut.p("the swell off the spot (0.7 m, 5.6 s, from 60 deg): off the event site %.2f m, at the start %.2f m, off the bar %.2f m (the wind sea there %.2f m); sets of %.0f waves" % [
+		sea.swell_height_at(deep.x, deep.y), sea.swell_height_at(start.x, start.z), sea.swell_height_at(simar_10.x, simar_10.y),
+		sea.sea_at(simar_10.x, simar_10.y).x, set_waves])
 
 
-func test_the_north_atlantic_swell_does_not_reach_the_spot() -> void:
-	# A NW swell: the island is in the way (exposure 0 at Sotavento).
+## The sea with an open ocean's swell (swell_at_spot false: the island's exposure shelters and turns it,
+## 9.20) of 0.8 m at 6.5 s from `swell_from_deg`, in 20 kt from the NNE.
+func _sea_with_ocean_swell(swell_from_deg: float) -> LakeWaves:
 	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
 	environment.water_level_m = _spot.water_level_m
 	environment.lake_waves = environment.lake_waves.duplicate() as LakeWavesConfig
-	environment.lake_waves.swell_from_deg = 315.0
+	environment.lake_waves.swell_at_spot = false
+	environment.lake_waves.swell_hs_m = 0.8
+	environment.lake_waves.swell_period_s = 6.5
+	environment.lake_waves.swell_from_deg = swell_from_deg
 	var wind: WindConfig = WindConfig.new()
 	wind.speed_kt = 20.0
 	wind.from_bearing_deg = 25.0
-	var sea: LakeWaves = environment.lake_waves_for(null, wind)
+	return environment.lake_waves_for(null, wind)
+
+
+func test_the_north_atlantic_swell_does_not_reach_the_spot() -> void:
+	# A NW swell from the open ocean: the island is in the way (exposure 0 at Sotavento).
+	var sea: LakeWaves = _sea_with_ocean_swell(315.0)
 	assert_lt(sea.swell_height_at(-970.0, 5632.0), 0.05, "the NW swell blocked by the island")
+	# The open ocean's trade swell from 36 degrees, through the island's shelter alone: what the hours
+	# through the shelter give off the bar (0.23 m), too small to see (9.21).
+	var trade: LakeWaves = _sea_with_ocean_swell(36.0)
+	assert_between(trade.swell_height_at(-970.0, 5632.0), 0.1, 0.35, "the open ocean's trade swell, sheltered")
 
 
 # ---------------------------------------------------------------- the swell bent by the bottom (9.21)
@@ -318,21 +339,23 @@ func _off_the_normal_deg(from_deg: float) -> float:
 
 
 func test_the_trade_swell_arrives_from_the_ene() -> void:
-	# The island hides the middle of the trade swell's spread (from 36 degrees in the channel): only its
-	# eastern side gets through, so it arrives from the ENE, as the coastal study's model finds the waves
-	# at Sotavento (from the ENE and NE; spot_sea.py --check: 70 degrees off the bar).
+	# The island hides the middle of an open-ocean trade swell's spread (from 36 degrees in the channel):
+	# only its eastern side gets through, so it arrives from the ENE, as the coastal study's model finds
+	# the waves at Sotavento (from the ENE and NE; spot_sea.py --check: 70 degrees off the bar). The
+	# default swell, given as it is off the spot, arrives from its own 60 degrees.
 	var started_ms: int = Time.get_ticks_msec()
-	var sea: LakeWaves = _sea_for(25.0, true)
+	var sea: LakeWaves = _sea_with_ocean_swell(36.0)
 	var built_ms: int = Time.get_ticks_msec() - started_ms
 	assert_between(sea.swell_arrival_from_deg, 55.0, 85.0, "from the ENE")
+	assert_eq(_sea_for(25.0, true).swell_arrival_from_deg, 60.0, "the default swell, off the spot: from its own direction")
 	gut.p("the trade swell from 36 deg in the channel arrives from %.0f deg; the sea built in %d ms (the swell's phase in %d and %d sweeping rounds)" % [
 		sea.swell_arrival_from_deg, built_ms, sea.swell_field.rounds[0], sea.swell_field.rounds[1]])
 
 
 func test_near_the_event_beach_the_swell_runs_in_towards_it() -> void:
 	# A rider on the PWA course: "out into the swell and in to the beach over the back of a swell". From
-	# the judges' tower straight out to sea: in deep water the swell comes from the ENE, about 30 degrees
-	# off the beach's normal; in the shallows the bottom has turned it to come in nearly straight, and its
+	# the judges' tower straight out to sea: in deep water the swell comes from 60 degrees, about 40
+	# degrees off the beach's normal; in the shallows the bottom has turned it to come in nearly straight, and its
 	# crests are closer together (the wavelength of its period in that depth).
 	var sea: LakeWaves = _sea_for(25.0, true)
 	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
@@ -353,7 +376,7 @@ func test_near_the_event_beach_the_swell_runs_in_towards_it() -> void:
 			distance, depth, from, off, length, sea.swell_height_at(x, z), surf])
 		if depth > 1.0 and depth < 6.0:
 			assert_lt(off, 20.0, "%.0f m out (%.1f m deep): turned to come in nearly straight" % [distance, depth])
-			assert_lt(length, 0.75 * deep_length, "and its crests closer together than in deep water")
+			assert_lt(length, 0.85 * deep_length, "and its crests closer together than in deep water")
 			var in_this_depth: float = TAU / SwellRefraction.wave_number(sea.swell_omega[0], depth)
 			assert_almost_eq(length, in_this_depth, 0.05 * in_this_depth, "as far apart as its period's waves are in this depth")
 			checked_shallow += 1
