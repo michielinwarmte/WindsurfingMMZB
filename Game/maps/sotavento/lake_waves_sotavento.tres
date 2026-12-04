@@ -3,9 +3,14 @@
 [ext_resource type="Script" path="res://sim/config/lake_waves_config.gd" id="1"]
 
 ; Sotavento's sea, grown by the wind over the fetch (PHYSICS_SPEC.md 9.17; the far fetch beyond the map, 9.19) on the spot's depth grid:
-; the same law as the lake, with sea-sized trains, octaves from 5.7 to 90 m (the NE wind's sea over the
-; channel: Tp 5.6 s, 49 m crests; the ENE's 7.5 s, 88 m; the short trains carry the chop near the beach) and coarser cells (the waves
-; change slowly at sea; the grid is 12 km a side). The swell (PHYSICS_SPEC.md 9.20, 9.21), given as it is in
+; the same law as the lake, with trains for the chop the course gets: octaves from 2.8 to 45 m (32, 16, 8
+; and 4 m, the picture's own train 2 m). In the usual NNE trade the chop on the PWA course peaks at 1.6 to
+; 2.0 s (4 to 6 m crests): these trains carry 81 to 92 % of the growth law's Hs there at 18 kt, 87 to 94 %
+; at 25 kt (the octaves 64 to 8 m carried only 19 to 40 %, the rest only the picture's shading: Max, 4
+; December 2026: "check the way chop is build it seems to small"); a NE wind 96 to 98 % on the course. The
+; long waves of a typical day are the swell's (below); a rare ENE wind's sea of 6 to 7 s far out is
+; carried only in part (46 to 62 %). Coarser cells than the lake's (the waves change slowly at sea; the
+; grid is 12 km a side). The swell (PHYSICS_SPEC.md 9.20, 9.21), given as it is in
 ; the deep water just off the spot (swell_at_spot), then bent towards the beach, shoaled and broken by the
 ; bottom: on the windy summer trade days of 2024-2025 the wave model has, 12 km south-east of the bar
 ; (Open-Meteo's marine archive), longer waves of Hs 0.7 m (p90 0.94 m) at 5.6 s under the wind's own chop
@@ -18,12 +23,12 @@
 [resource]
 script = ExtResource("1")
 growth_law = 0
-wavelengths_m = PackedFloat32Array(64, 32, 16, 8)
+wavelengths_m = PackedFloat32Array(32, 16, 8, 4)
 offsets_deg = PackedFloat32Array(0, -8, 10, -14)
 physics_trains = 4
 phase_seed = 28
 reference_depth_m = 0.0
-look_wavelength_m = 3.0
+look_wavelength_m = 2.0
 look_offset_deg = 18.0
 peak_enhancement = 3.3
 height_scale = 1.0

@@ -189,6 +189,19 @@ Max's answers: **"about 0.7 m"**, the crests as far apart as the data has them. 
 
 On the course it is 0.44 to 0.54 m (in the sets up to about twice that, crest to trough): turning, its crests spread along the beach. If the course itself should carry 0.7 m, that is 0.95 m off the spot (the wave model's bigger days, its p90): one number, `swell_hs_m`. Pictures: `drone_default_spot.png` (the default 18 kt: the swell's long bands under the wind's rows of whitecaps).
 
+**The chop (later still).** Max: "check the way chop is build it seems to small". The growth law gave the right chop but the waves did not carry it: in the usual NNE trade the chop on the course is short (Hs 0.2 to 0.3 m at 1.6 to 2.0 s, crests 4 to 6 m apart), and Sotavento's wind trains were 64, 32, 16 and 8 m long (chosen on 20 November for a NE wind's long channel sea), so most of the chop was only the picture's shading. Measured at the course (the start, the finish, marks 1 and 4, the start boat), the share of the law's Hs the waves carry:
+
+| Wind | Trains 64, 32, 16, 8 m (before) | Trains 32, 16, 8, 4 m (now) |
+|---|---|---|
+| 18 kt NNE | 19 to 40 % (mark 4: 65 %) | 81 to 92 % |
+| 20 kt NNE | | 83 to 93 % (0.18 to 0.28 m) |
+| 25 kt NNE | 34 to 81 % | 87 to 94 % |
+| 20 kt NE | 85 to 91 % | 96 to 98 % |
+| 20 kt NE, off the bar (5.5 s) | 99 % | 78 % |
+| 20 kt ENE (6 to 7 s; never in the windy summer hours) | 91 to 98 % | 46 to 62 % |
+
+Pictures: `board_chop.png` and `drone_chop.png` (the default 18 kt: more relief and many small whitecaps). The law itself (the wind at 10 m as it is) stays as it is for all water, an open item for Michiel.
+
 ## 7. Progress log
 
 - 20 November 2026 (Claude Opus 5.5, Max's PC): P0. The dossier from two papers (the Jandía beaches' erosion study with the SIMAR wave climate, the barrier's geomorphology); the data probed (IGN MDT05 by WCS: 5 m but whole metres, the sea empty; PNOA photos by WMS: good on land and the shallows; EMODnet: 115 m with the island's land); the design of the water; the packages. Branch `spot/sotavento` from main 19ec1cc. The probe scripts stay in the session's scratchpad until P2 turns them into the adapters.

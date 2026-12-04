@@ -260,6 +260,28 @@ func test_the_beach_is_flat_in_the_offshore_trade_wind() -> void:
 		at_start.x, at_start.z / 1000.0, simar_10.x, simar_10.y, simar_10.z / 1000.0])
 
 
+func test_the_course_carries_the_chop_the_wind_makes() -> void:
+	# The chop on the PWA course in the usual NNE trade peaks at 1.6 to 2.0 s (4 to 6 m crests). The wind
+	# sea's trains must carry most of the growth law's Hs there as waves the board floats on, not as the
+	# picture's shading (Max: "check the way chop is build it seems to small"; the octaves 64 to 8 m
+	# carried 19 to 40 %). The course's marks and the start (the frame's metres east and north).
+	var sea: LakeWaves = _sea_for(25.0, true)
+	var out: PackedFloat64Array = PackedFloat64Array()
+	var places: Dictionary = {"the start": Vector2(574672.0, 3112684.0), "the finish": Vector2(574779.0, 3112591.0),
+		"mark 1": Vector2(575267.0, 3113463.0), "mark 4": Vector2(575402.0, 3112741.0), "the start boat": Vector2(575759.0, 3113621.0)}
+	for place: String in places:
+		var at: Vector3 = _spot.map_config.lv95_to_game(places[place].x, places[place].y, 0.0)
+		var law: Vector3 = sea.sea_at(at.x, at.z)
+		sea.amplitudes_at(at.x, at.z, out)
+		var variance: float = 0.0
+		for band: int in sea.wind_band_count:
+			variance += out[band] * out[band] / 2.0
+		var carried: float = 4.0 * sqrt(variance)
+		assert_gt(carried, 0.75 * law.x, "%s: the trains carry the chop (law Hs %.2f m at %.1f s)" % [place, law.x, law.y])
+		gut.p("20 kt NNE, %s: the law's chop Hs %.2f m at %.1f s, the trains carry %.2f m (%.0f %%)" % [
+			place, law.x, law.y, carried, 100.0 * carried / law.x])
+
+
 func test_shoaling_follows_linear_theory() -> void:
 	# A 7.1 s swell: unchanged in deep water, a little lower at intermediate depth, higher in the
 	# shallows (Ks = sqrt(cg_deep / cg); in 1 m the shallow-water limit sqrt(5.54 / 3.13) = 1.33).
