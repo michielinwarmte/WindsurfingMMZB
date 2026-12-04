@@ -54,9 +54,22 @@ func test_a_rectangle_with_a_tip_load_bends_as_the_textbook_says() -> void:
 	assert_almost_eq(fin.point_load_deflection_m(load_n, 1.0), expected, 0.01 * expected, "tip deflection, P L^3 / (3 EI)")
 
 
+## The fin the flex test was done on: the 37 cm F-Hot slalom fin of 300 cm2 (FinConfig.flex_test_span_m and
+## flex_test_area_m2; since 4 December 2026 the measured fin's own size, no longer the default fin standing in).
+func _test_fin_with(changes: Dictionary[String, Variant] = {}) -> FinModel:
+	var all: Dictionary[String, Variant] = {"span_m": 0.37, "area_m2": 0.0300}
+	all.merge(changes, true)
+	return _fin_with(all)
+
+
 func test_the_flex_test_calibration_repeats_its_own_deflection() -> void:
-	var fin: FinModel = FinModel.new(_default_config())
+	var fin: FinModel = _test_fin_with()
 	assert_almost_eq(fin.point_load_deflection_m(100.0, 0.8), 0.020, 1e-9, "100 N at 80 % of the span moves the load point 20 mm")
+	# The measured fin's other test point (Nascimento 2017): 55 N/mm at 40 % of the span.
+	gut.p("the test fin: 100 N at 40 %% of the span moves the load point %.2f mm (measured: 100 / 55 = 1.82 mm)" % (fin.point_load_deflection_m(100.0, 0.4) * 1000.0))
+	# The default fin is a fifth wider than the test fin (365 against 300 cm2) and of the same material: stiffer.
+	var default_fin: FinModel = FinModel.new(_default_config())
+	assert_between(default_fin.point_load_deflection_m(100.0, 0.8), 0.009, 0.013, "the default 38 cm fin of 365 cm2 moves about 11 mm under the same test")
 	# A test at a span fraction between two strip edges, on a fin of another size.
 	var other: FinModel = _fin_with({"span_m": 0.42, "area_m2": 0.040, "flex_test_span_m": 0.42,
 		"flex_test_area_m2": 0.040, "flex_test_load_n": 60.0, "flex_test_position": 0.73, "flex_test_deflection_m": 0.011})
@@ -151,8 +164,8 @@ func test_the_slopes_are_capped_where_the_linear_beam_ends() -> void:
 func test_a_stiffer_fin_of_the_same_shape_bends_less() -> void:
 	# FinConfig.stiffness_factor (PH43): the flex test's stiffness scale times the factor, so the
 	# same load bends the fin that much less; 1 is the measured fin.
-	var measured: FinModel = FinModel.new(_default_config())
-	var stiffer: FinModel = _fin_with({"stiffness_factor": 2.0})
+	var measured: FinModel = _test_fin_with()
+	var stiffer: FinModel = _test_fin_with({"stiffness_factor": 2.0})
 	assert_almost_eq(stiffer.stiffness_scale, 2.0 * measured.stiffness_scale, 1e-6 * measured.stiffness_scale, "twice the S")
 	assert_almost_eq(stiffer.point_load_deflection_m(100.0, 0.8), 0.010, 1e-9, "the flex test's load moves the load point half as far")
 	assert_almost_eq(stiffer.tip_slope_per_n, 0.5 * measured.tip_slope_per_n, 1e-9 * measured.tip_slope_per_n, "the tip turns half as much per newton")

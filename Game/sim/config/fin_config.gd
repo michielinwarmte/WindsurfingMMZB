@@ -49,11 +49,16 @@ extends Resource
 @export var flex_test_position: float = 0.8
 ## How far the load point moved in the test.
 @export var flex_test_deflection_m: float = 0.020
-## The size of the fin the test was done on, drawn with this planform. The default is this
-## game's own 38 cm fin standing in for the 37 cm test fin. A fin of another size (change
-## span_m and area_m2, not these) is made of the same material: the same stiffness scale.
-@export var flex_test_span_m: float = 0.38
-@export var flex_test_area_m2: float = 0.0365
+## The size of the fin the test was done on, drawn with this planform: the measured fin itself, the 37 cm F-Hot
+## slalom fin of 300 cm2 ("Span^2 / Surface Area = 37^2 / 300 = 4.56", Sutherland et al., Fluid-structure
+## interaction analyses of a composite windsurf fin; root chord 10 cm, tip 2.3 cm, Saldanha 2019). A fin of another
+## size (change span_m and area_m2, not these) is made of the same material: the same stiffness scale.
+## Until 4 December 2026 this was the game's own 38 cm fin of 365 cm2 standing in for the test fin: the measured
+## flex was then that of a fin a fifth wider, and a race fin of the test fin's own size (311 cm2 at 38 cm, every
+## brand's fin) came out about half as stiff as the measurement: 146 mm of bend at the tip and 347 N up on Max's 20 kt
+## gear, the board nose-down (Documentation/reports/tail_fix/PROGRESS.md, phase 2; PHYSICS_SPEC.md section 4).
+@export var flex_test_span_m: float = 0.37
+@export var flex_test_area_m2: float = 0.0300
 ## How much stiffer than the test fin this fin is: the stiffness scale from the flex test times
 ## this (2 = half the bend under the same load). 1 = the measured fin (the F-Hot 37 cm, which
 ## its FEA bends 61 mm at the tip at 20 kn and 4 degrees, Cardoso de Brito 2021). Max cannot

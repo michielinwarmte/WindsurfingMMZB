@@ -24,6 +24,8 @@ extends SceneTree
 ##   all on the back foot") --levels=0.5,0.6,0.7,0.8,0.9,1.0 --settle=30 --hold=8 --measure=5
 ##   --levels=own (the own sheet held for --hold more seconds) --sweep_substeps=<n> (the physics worked out n times
 ##   per tick from the sweep on; the settle uses --sim.substeps) --trace=<csv> --trace_every=<ticks> (6)
+##   --gradient=1 (the wind changes with height as in the game, --wind is then at 10 m; without it --wind is the wind
+##   at the sail)
 ##   --gear_board= --gear_sail= --gear_fin= (gear page ids; none = the default gear) --tag=<text>
 ##   and --sailor.<field>= --pilot.<field>= --sail.<field>= --board.<field>= --fin.<field>= --sim.<field>=
 ## Output: one CSV row per sweep step (--out), and a short table on the screen. Positions are metres
@@ -75,8 +77,11 @@ func _initialize() -> void:
 	scenario.pilot.sail = sim.sail
 	scenario.pilot.sailor = sim.sailor_config
 	_apply_overrides({"pilot": scenario.pilot, "sailor": sim.sailor_config, "sail": sim.sail_config})
-	# A steady wind (no gradient, gusts or shifts), as the reach check and the pitch budget sail.
-	sim.wind_config.height_gradient_enabled = false
+	# A steady wind (no gradient, gusts or shifts), as the reach check and the pitch budget sail. So --wind is the
+	# wind at the sail. --gradient=1 keeps the game's own change of the wind with height: --wind is then the wind at
+	# 10 m, as the game's settings and a forecast have it, and the sail (its centre 2 to 3 m up) meets about 0.87 of it
+	# (the tail fix, 4 December 2026: Max's gear chart is in forecast winds).
+	sim.wind_config.height_gradient_enabled = _options.get("gradient", "0") == "1"
 	sim.wind_config.gusts_enabled = false
 	sim.wind_config.shifts_enabled = false
 	sim.wind = WindField.new(sim.wind_config)
