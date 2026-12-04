@@ -23,6 +23,8 @@
 ; et al. 2021); the wave model's 27 to 40 degrees is the open sea's, which the island turns (spot_sea.py:
 ; what gets through arrives from 70 to 80). The island's shelter of an open-ocean swell (9.20, swell_at_spot
 ; false) gave only 0.1 to 0.2 m here: too small to see, and smaller than the wave model and Max.
+; The swell's waves break at 0.9 times the depth (PHYSICS_SPEC.md 9.24): the coastal study measured the
+; breaker index at Sotavento's beach 0.87 to 0.95 (Marrero-Rodriguez et al. 2021, table 4).
 
 [resource]
 script = ExtResource("1")
@@ -47,3 +49,4 @@ swell_from_deg = 60.0
 swell_period_spread = 0.1
 swell_direction_spread_deg = 4.0
 swell_at_spot = true
+swell_breaker_index = 0.9

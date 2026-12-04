@@ -95,6 +95,13 @@ func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 		var swell: int = band - lake.wind_band_count
 		_add_train(lake.wave_number[band], lake.swell_omega[swell], lake.dir_x[band], lake.dir_z[band],  # its period, in any depth
 			lake.wavelength_m[band], lake.phase0[band], band, 1.0)
+	# Each swell train's bound second harmonic (9.24, Stokes' second order): twice its wave number and
+	# frequency, so it travels with it; up and down only; its height and phase set where it is asked
+	# (_swell_here()).
+	for band: int in range(wind_bands, lake.physics_count):
+		var swell: int = band - lake.wind_band_count
+		_add_train(2.0 * lake.wave_number[band], 2.0 * lake.swell_omega[swell], lake.dir_x[band], lake.dir_z[band],
+			0.5 * lake.wavelength_m[band], 2.0 * lake.phase0[band] - PI / 2.0, band, 0.0)
 	count = k.size()
 	amplitude.resize(count)
 	amplitude.fill(0.0)
@@ -118,6 +125,12 @@ func _init(lake_waves: LakeWaves, water_config: WaterConfig = null) -> void:
 		for s: int in _swell_trains:
 			_swell_waves.append(lake.swell_field.waves[s])
 			_swell_phase0.append(lake.phase0[lake.wind_band_count + s])
+
+
+## Where swell train s is among the physics' trains (its bound harmonic is at swell_train(s) +
+## the number of swell trains).
+func swell_train(s: int) -> int:
+	return _swell_first + s
 
 
 ## One train of the physics: its wave number (rad/m), its angular frequency (rad/s; below 0: the lake's
@@ -205,6 +218,7 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 	var sw: int = nw + _columns * 3
 	for s: int in _swell_trains:
 		var i: int = _swell_first + s
+		var h: int = i + _swell_trains  # its bound harmonic
 		var values: PackedFloat64Array = _swell_waves[s]
 		var kx: float = w_nw * values[nw + 1] + w_ne * values[nw + 4] + w_sw * values[sw + 1] + w_se * values[sw + 4]
 		var kz: float = w_nw * values[nw + 2] + w_ne * values[nw + 5] + w_sw * values[sw + 2] + w_se * values[sw + 5]
@@ -212,6 +226,7 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 		if wave_k <= 1e-6:
 			amplitude[i] = 0.0
 			steepness[i] = 0.0
+			amplitude[h] = 0.0
 			continue
 		var phase_here: float = (w_nw * (values[nw] + 0.5 * (values[nw + 1] * west_m + values[nw + 2] * north_m))
 			+ w_ne * (values[nw + 3] + 0.5 * (values[nw + 4] * east_m + values[nw + 5] * north_m))
@@ -222,7 +237,23 @@ func _swell_here(x: float, z: float, column: int, row: int, tx: float, tz: float
 		dir_z[i] = kz / wave_k
 		c[i] = omega[i] / wave_k
 		phase[i] = phase_here + _swell_phase0[s] - (kx * x + kz * z)
-		steepness[i] = minf(wave_k * amplitude[i], LakeWaves.MAX_STEEPNESS)
+		# In shallow water the orbits are flat ellipses (9.24): the water moves sideways a / tanh(k h), more
+		# than it rises and falls; tanh(k h) = omega² / (g k) by the dispersion relation, so the train's own
+		# wave number says how shallow it is.
+		var tanh_kh: float = minf(omega[i] * omega[i] / (G * wave_k), 1.0)
+		steepness[i] = minf(wave_k * amplitude[i] / tanh_kh, LakeWaves.MAX_STEEPNESS)
+		# Its bound second harmonic: -a2 cos(2 theta), a2 = (k a² / 4) cosh(kh) (2 + cosh(2 kh)) / sinh³(kh)
+		# (Stokes' second order, Dean and Dalrymple 1991, ch. 11), at most a / 4 (more and the wave would
+		# show a second crest in its trough, past Stokes' theory). As a train it is sin(2 theta - pi / 2),
+		# twice the wave number in the same direction, the same speed, up and down only.
+		var water_a: float = amplitude[i] / footprint_factor[i] if footprint_factor[i] > 0.0 else 0.0
+		k[h] = 2.0 * wave_k
+		dir_x[h] = dir_x[i]
+		dir_z[h] = dir_z[i]
+		c[h] = c[i]
+		phase[h] = 2.0 * phase[i] - PI / 2.0
+		amplitude[h] = SwellRefraction.second_harmonic_m(wave_k, water_a, tanh_kh) * footprint_factor[h]
+		steepness[h] = 0.0
 	_theta_time = NAN
 
 
@@ -499,6 +530,8 @@ func shader_parameters() -> Dictionary[String, Variant]:
 	# phase fields, wave vectors and amplitudes per node in lake_swell_a and lake_swell_b, how far past
 	# breaking in lake_swell_surf.
 	parameters["lake_swell_on"] = lake.swell_count > 0
+	# The picture's white water breaks the swell's waves at the physics' breaker index (9.24).
+	parameters["surf_breaker_index"] = lake.config.swell_breaker_index
 	if lake.swell_count >= 2:
 		parameters["swell_omega"] = Vector2(lake.swell_omega[0], lake.swell_omega[1])
 		parameters["swell_phase0"] = Vector2(lake.phase0[lake.wind_band_count], lake.phase0[lake.wind_band_count + 1])

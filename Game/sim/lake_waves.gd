@@ -365,7 +365,7 @@ func _set_up_swell(phases: RandomNumberGenerator) -> void:
 	band_count += swell_count
 	if physics_count == wind_band_count:
 		physics_count = band_count
-	swell_field = SwellRefraction.build(map, periods, froms, config.swell_hs_m, _swell_share_at, config.depth_limited_height_ratio)
+	swell_field = SwellRefraction.build(map, periods, froms, config.swell_hs_m, _swell_share_at, config.swell_breaker_index)
 
 
 ## The share of the swell out at sea that reaches a deep-water point (the island's shelter, 9.20); all
@@ -398,11 +398,15 @@ func _fill_nodes() -> void:
 		# by the bottom, broken where the depth cannot hold it.
 		var swell_hs: float = _swell_height_at(i)
 		# Shallow water: the waves break until Hs is at most this share of the depth (all trains
-		# lowered alike; with a swell, the total of the wind sea and the swell, sqrt(Hs_w² + Hs_s²)).
+		# lowered alike; with a swell, the total of the wind sea and the swell, sqrt(Hs_w² + Hs_s²), and
+		# the share the energy-weighted mean of the wind sea's rule and the swell's own breaker index, 9.24).
 		var total_hs: float = sqrt(hs * hs + swell_hs * swell_hs) if swell_hs > 0.0 else hs
+		var ratio: float = config.depth_limited_height_ratio
+		if swell_hs > 0.0:
+			ratio = (config.depth_limited_height_ratio * hs * hs + config.swell_breaker_index * swell_hs * swell_hs) / (total_hs * total_hs)
 		var depth_factor: float = 1.0
 		if total_hs > 0.0:
-			depth_factor = minf(1.0, config.depth_limited_height_ratio * depth / total_hs)
+			depth_factor = minf(1.0, ratio * depth / total_hs)
 		var scale: float = depth_factor * config.height_scale
 		var total: float = 0.0
 		for band: int in wind_band_count:

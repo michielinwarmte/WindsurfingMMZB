@@ -86,6 +86,12 @@ enum GrowthLaw { SPM, CEM }
 ## exposure neither lowers nor turns it; the bottom still bends, shoals and breaks it (9.21). false:
 ## they are the open ocean's, and the exposure shelters and turns it (9.20).
 @export var swell_at_spot: bool = false
+## The swell's breaker index (9.24): a wave of the swell breaks when its height, crest to trough, reaches
+## this times the depth. The swell is two regular trains, so a set's wave is as high as its Hs, and
+## breaks by the single wave's rule: McCowan's (1894) 0.78 on a flat bottom, more on a sloping beach
+## (the coastal study measured 0.87 to 0.95 at Sotavento). The wind sea's random waves keep the
+## significant height's rule (depth_limited_height_ratio).
+@export var swell_breaker_index: float = 0.78
 ## The two trains' periods are the peak period times (1 - spread / 2) and (1 + spread / 2): their beat
 ## makes a set of about 1 / spread waves.
 @export var swell_period_spread: float = 0.1

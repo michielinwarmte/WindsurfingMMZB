@@ -472,7 +472,7 @@ func test_the_chop_rides_on_the_swell() -> void:
 		var expected: float = 1.0
 		var swell_height: float = 0.0
 		for s: int in field.lake.swell_count:
-			var i: int = field.count - field.lake.swell_count + s  # the swell's trains come last
+			var i: int = field.swell_train(s)
 			var theta: float = field.k[i] * (field.dir_x[i] * start.x + field.dir_z[i] * start.z) + field.phase[i] - field.omega[i] * t
 			expected += field.amplitude[i] * field.k[i] * sin(theta)
 			swell_height += field.amplitude[i] * sin(theta)
@@ -491,13 +491,49 @@ func test_the_chop_rides_on_the_swell() -> void:
 	gut.p("the chop at the start on the swell: from %.3f to %.3f times its own (crest to trough %.2f)" % [least, most, most / least])
 
 
+func test_the_swell_rears_up_towards_the_beach() -> void:
+	# Max: "the swell grows when getting closer to the beach". In nearly no wind (so the chop does not hide
+	# it), over three minutes of sets, the highest the water rises at 5, 3.5 and 2 m of depth out from the
+	# judges' tower: the swell's crests rise towards the beach (shoaling in the last metres, Stokes' second
+	# harmonic, the breaker index 0.9 rather than the random sea's 0.6), its crests closer together. And
+	# its orbits there are flat ellipses: it moves sideways a / tanh(kh).
+	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
+	environment.water_level_m = _spot.water_level_m
+	var calm: WindConfig = WindConfig.new()
+	calm.speed_kt = 2.0
+	calm.from_bearing_deg = 25.0
+	var field: LakeWaveField = LakeWaveField.new(environment.lake_waves_for(null, calm))
+	var tower: Vector3 = _spot.map_config.lv95_to_game(TOWER.x, TOWER.y, 0.0)
+	var out_to_sea: Vector2 = WaveField.direction_for_bearing(OUT_TO_SEA_DEG)
+	var crests: Array[float] = []
+	var lines: Array[String] = []
+	for distance: float in [200.0, 100.0, 45.0]:
+		var x: float = tower.x + out_to_sea.x * distance
+		var z: float = tower.z + out_to_sea.y * distance
+		var depth: float = field.lake.map.value_at(field.lake.map.depth_m, x, z)
+		var highest: float = 0.0
+		for step: int in 1800:
+			highest = maxf(highest, field.height_at(x, z, step * 0.1) - field.base_height_m)
+		crests.append(highest)
+		field.amplitudes_for(x, z)
+		var i: int = field.swell_train(0)
+		var tanh_kh: float = field.omega[i] * field.omega[i] / (9.81 * field.k[i])
+		assert_almost_eq(field.steepness[i] / field.k[i], field.amplitude[i] / tanh_kh, 1e-9, "%.0f m out: it moves sideways a / tanh(kh)" % distance)
+		var harmonic: float = field.amplitude[i + field.lake.swell_count] / maxf(field.amplitude[i], 1e-9)
+		lines.append("%.0f m out, %.1f m deep: the highest crest %.2f m above the still water, crests %.0f m apart, sideways %.1f times, the second harmonic %.0f %% of the wave" % [
+			distance, depth, highest, field.wavelength[i] * 0.0 + TAU / field.k[i], 1.0 / tanh_kh, 100.0 * harmonic])
+	for line: String in lines:
+		gut.p(line)
+	assert_gt(crests[2], crests[0], "the crests rise towards the beach")
+
+
 ## The chop's correlation along the crests of its strongest train at the start, `distances_m` away
 ## (the wind trains' heights' correlation: sum a² cos(k d . s) / sum a², linear theory's for a sum of
 ## trains), and the strongest train's length (m).
 func _chop_correlation_along_crests(field: LakeWaveField, distances_m: Array[float]) -> Array[float]:
 	var start: Vector3 = _spot.start_position()
 	field.amplitudes_for(start.x, start.z)
-	var wind: int = field.count - field.lake.swell_count
+	var wind: int = field.swell_train(0) if field.lake.swell_count > 0 else field.count  # the chop's trains come first
 	var strongest: int = 0
 	for i: int in wind:
 		if field.amplitude[i] > field.amplitude[strongest]:
@@ -524,7 +560,7 @@ func test_the_chop_has_short_crests() -> void:
 	var sea: LakeWaves = _sea_for(25.0, true)
 	assert_eq(sea.crest_parts, 3)
 	var field: LakeWaveField = LakeWaveField.new(sea)
-	assert_eq(field.count, 4 * 3 + 2, "four trains of three parts, and the swell's two")
+	assert_eq(field.count, 4 * 3 + 2 + 2, "four trains of three parts, the swell's two and their second harmonics")
 	var start: Vector3 = _spot.start_position()
 	field.amplitudes_for(start.x, start.z)
 	var bands: PackedFloat64Array = PackedFloat64Array()

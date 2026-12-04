@@ -33,8 +33,9 @@ extends RefCounted
 ##      diffraction keeps a real swell finite).
 ##   4. The height carried along the rays: the share of the open ocean's swell that the island lets
 ##      through (SwellExposure) at the deep-water node a ray starts from, then at each node
-##      a = Hs0 / 4 * sqrt(share * Kr^2) * Ks, at most the breaking height ratio * h / 4 (the wave
-##      breaks: Hs at most 0.6 of the depth, as the wind sea's). A wave that broke has lost that
+##      a = Hs0 / 4 * sqrt(share * Kr^2) * Ks, at most the breaker index * h / 4 (a set's wave,
+##      crest to trough 4 a for the two trains, breaks at the breaker index times the depth: McCowan's
+##      0.78, the swell's own, 9.24). A wave that broke has lost that
 ##      energy: the share it carries on is lowered, so behind the bar the swell stays small and does
 ##      not grow back in the deeper water of a channel or the lagoon.
 ##   5. Next to the land the nodes get the phase and wave vector of their water neighbours carried
@@ -97,7 +98,7 @@ var _south: PackedInt32Array = PackedInt32Array()
 ## the direction it comes FROM in deep water (degrees). hs_offshore_m: the swell's significant height
 ## out at sea (both trains together). share_at: Callable(x: float, z: float) -> float, the share of
 ## that swell (0 to 1) that reaches a deep-water point (the island's shelter). breaking_ratio: Hs at
-## most this share of the depth.
+## most this share of the depth (the swell's breaker index: a set's wave, as high as Hs, breaks there).
 static func build(map: FetchMap, periods_s: PackedFloat64Array, from_degs: PackedFloat64Array, hs_offshore_m: float,
 		share_at: Callable, breaking_ratio: float) -> SwellRefraction:
 	var field: SwellRefraction = SwellRefraction.new()
@@ -162,6 +163,19 @@ static func shoaling(omega_rad_s: float, k: float, depth_m: float) -> float:
 		return 1.0
 	var group: float = 0.5 * (1.0 + 2.0 * kh / sinh(2.0 * kh)) * omega_rad_s / k
 	return minf(sqrt(G / (2.0 * omega_rad_s) / group), 2.0)
+
+
+## The amplitude (m) of a wave's bound second harmonic, Stokes' second order (Dean and Dalrymple 1991,
+## ch. 11): a2 = (k a² / 4) cosh(kh) (2 + cosh(2 kh)) / sinh³(kh) for a wave of wave number k and
+## amplitude a in water where tanh(kh) = tanh_kh (k a² / 2 in deep water; growing fast as the water
+## gets shallow), at most a / 4: beyond it the wave would show a second crest in its trough, which a
+## real wave there does not (it is past Stokes' theory, a cnoidal wave).
+static func second_harmonic_m(k: float, a: float, tanh_kh: float) -> float:
+	if a <= 0.0 or k <= 0.0:
+		return 0.0
+	var kh: float = atanh(clampf(tanh_kh, 1e-6, 0.9999))
+	var shape: float = cosh(kh) * (2.0 + cosh(2.0 * kh)) / pow(sinh(kh), 3.0)
+	return minf(0.25 * k * a * a * shape, 0.25 * a)
 
 
 ## One train's phase, wave vector and wave number at a game position, into out (3 values: the phase

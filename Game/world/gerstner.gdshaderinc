@@ -176,8 +176,12 @@ void gerstner_lake(vec4 wave, float amplitude, float weight, vec2 rest, float t,
 	total_steepness += s;
 }
 
-// One swell train (lake_swell_train()) as a Gerstner wave: the local plane wave of its phase field, with
-// the physical steepness k a (at most pi/7), its own angular frequency and phase at time 0.
+// One swell train (lake_swell_train()) as a Gerstner wave: the local plane wave of its phase field, its
+// own angular frequency and phase at time 0. In shallow water (PHYSICS_SPEC.md 9.24) its orbits are flat
+// ellipses, the water moving sideways a / tanh(kh) (tanh(kh) = omega² / (g k): the train's own wave
+// number says how shallow it is), so its steepness for the sideways motion is k a / tanh(kh), at most
+// pi/7; and its bound second harmonic -a2 cos(2 phase) raises its crests and lifts its troughs (Stokes'
+// second order, SwellRefraction.second_harmonic_m(): at most a / 4). As LakeWaveField._swell_here().
 void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 displacement, inout vec3 tangent_x, inout vec3 tangent_z, inout float crest, inout float total_steepness) {
 	float a = train.w;
 	float k = length(train.yz);
@@ -185,7 +189,8 @@ void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 d
 		return;
 	}
 	vec2 d = train.yz / k;
-	float s = min(k * a, PI / 7.0);
+	float tanh_kh = min(omega * omega / (G * k), 1.0);
+	float s = min(k * a / tanh_kh, PI / 7.0);
 	float phase = train.x + phase0 - omega * t;
 	float sp = sin(phase);
 	float cp = cos(phase);
@@ -195,6 +200,14 @@ void gerstner_swell(vec4 train, float omega, float phase0, float t, inout vec3 d
 	tangent_z += vec3(-d.x * d.y * s * sp, a * k * d.y * cp, -d.y * d.y * s * sp);
 	crest += s * sp;
 	total_steepness += s;
+	// The bound second harmonic: twice the wave number, up and down only.
+	float kh = atanh(clamp(tanh_kh, 1e-6, 0.9999));
+	float sinh_kh = sinh(kh);
+	float a2 = min(0.25 * k * a * a * cosh(kh) * (2.0 + cosh(2.0 * kh)) / (sinh_kh * sinh_kh * sinh_kh), 0.25 * a);
+	float s2 = sin(2.0 * phase);
+	displacement.y -= a2 * cos(2.0 * phase);
+	tangent_x.y += 2.0 * a2 * k * d.x * s2;
+	tangent_z.y += 2.0 * a2 * k * d.y * s2;
 }
 
 // The chop riding on the swell (PHYSICS_SPEC.md 9.22; LakeWaveField._chop_on_swell()): the factor on the
