@@ -116,6 +116,7 @@ func _ready() -> void:
 		set_sea(wind_config, wave_set_config)
 	controller.set_sail(sim.sail, sim.sailor_config, sim.air_density_kg_m3)
 	autopilot.sail = sim.sail
+	autopilot.sailor = sim.sailor_config
 	autopilot.air_density_kg_m3 = sim.air_density_kg_m3
 	_build_visuals()
 	reset()
@@ -188,6 +189,7 @@ func change_gear(new_gear: GearChoice) -> void:
 	PhysicsOverrides.apply(sim, physics_overrides)
 	controller.set_sail(sim.sail, sim.sailor_config, sim.air_density_kg_m3)
 	autopilot.sail = sim.sail
+	autopilot.sailor = sim.sailor_config
 	autopilot.air_density_kg_m3 = sim.air_density_kg_m3
 	controls = SimControls.new()
 	controller.reset_controls(controls)

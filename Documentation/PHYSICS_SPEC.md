@@ -3768,7 +3768,11 @@ reflex. At 18 kt on a beam reach that balance leaves 3 degrees of leeward heel.
 across the leg line of excess / leg length. The hips, the knees and the arms on the boom
 hold up to `hip_force_max_n` 400 N, plus `harness_hold_max_n` 400 N at full lean hooked in;
 more than that for longer than `tip_time_s` 0.3 s and the sailor goes: "tipped over" toward
-the sail, "tipped back" away from it. The heel rules of the one-body model (`catapult_heel_deg`
+the sail, "tipped back" away from it. **Since 5 December 2026 that rule covers jolts only**
+(`SailorConfig.pull_tips_the_body`, section 17.18): a pull that lasts and that the weight at its
+lever and the feet do not balance lifts the body off its hike toward the sail (`pulled_in_m`), the
+weight's lever shortens with it, and a body pulled upright over its feet goes "tipped over". Before,
+the hips "held" up to 800 N across the legs for ever, as much again as the weight holds. The heel rules of the one-body model (`catapult_heel_deg`
 20 on the felt heel of 7.3 with a pulling sail, `fall_back_heel_deg` 25, `standing_fall_heel_deg`
 40) remain as a backstop; the felt heel uses the body's own acceleration, so a sailor
 flung outward in a hard turn goes over the sail as on the water.
@@ -3777,7 +3781,11 @@ flung outward in a hard turn goes over the sail as on the water.
 now: `hike_share` 1.1 of the weight at the body's present lever from the feet (toward
 windward) plus `ankle_share` 0.8 of the feet's moment. The share over 1 is the hike-out
 ratchet of getting going: a little more sheet than the lean holds, lean out to it, a little
-more (at 0.95 the sailor never left the upright stance). A body tipping back is caught by
+more (at 0.95 the sailor never left the upright stance). Since 5 December 2026 (section 17.18) the weight
+counts once at most (`min(hike_share, 1)`), the ratchet is the feet's part alone, the feet's part
+falls as the body is pulled in (`pulled_in_ease_m` 0.1 m), and the hands of whoever sheets (the
+gamepad's RT, the keys' W) hold the sail no further in than this same pull
+(`Autopilot.alpha_the_body_holds_deg`). A body tipping back is caught by
 sheeting in at once, `catch_alpha_per_nm` 0.02 degrees per Nm up to `catch_alpha_max_deg`
 4, and one tipped toward the sail by letting go the same way. The heeling lever is measured
 as the hands' roll moment about the feet over the side force (clamped 0.2 to 4 m) once the
@@ -6991,6 +6999,7 @@ How to add a row: date, session, the config file and field (or the section and f
 
 | Date | Session | Where | Old | New | Motivated by | Why this value | Fudge ID |
 |---|---|---|---|---|---|---|---|
+| 5 Dec 2026 | The tail fix, the rider's balance (`physics/tail-fix-swell`, for Michiel's OK) | section 17.18 (new), 7.5 "Falls" and "The pilot's sheet": `sailor_config.gd` (`pull_tips_the_body`), `windsurfer_sim.gd` (`_pulled_toward_the_sail`, `pulled_in_m`, `lean_with_the_pull()`, the fall), `telemetry.gd` (`pulled_in_m`), `autopilot.gd` (`_righting_moment_now_nm`, `pulled_in_ease_m`, `alpha_the_body_holds_deg`), `player_controller.gd` (`_sheet_the_body_holds`: the pad's and the keys' sheet), `windsurfer.gd` (the autopilot given its sailor) | A pull up to `hip_force_max_n` + `harness_hold_max_n` across the legs (about 700 N m at full lean, on top of the 770 the weight and the feet balance) held for nothing and for ever; `hike_share` over 1 counted as weight; RT at 1 the sail at its stop | **The pull the weight and the feet do not balance speeds the body up toward the sail; pulled upright it goes over; the weight counts once; the hands hold what the body balances** | Michiel, 5 December: "If you put too much pressure back the tail of the board get bounced out of the water"; traced on his setup: the hands held 1106 N m against a balance of 770, the fin 862 N bent 24.6 degrees, 236 N of it lifting the tail, 709 N of the rider on the boom | Statics (nothing fitted); Gourlay and Martellotta 2011 section 6.5; Hanke 2015; checked against video 07's own statics (the harness line 782 N: the game 1169 -> 790 N). `pulled_in_ease_m` 0.1 m (a hand's width) is an estimate. `test_rider_balance`; the realism suite's strict rows 27 -> 49 of 101 | |
 | 5 Dec 2026 | E04.S12 P3, the chop and swell at 25 kt checked; the swell grows with the wind (`spot/sotavento-swell`, for Michiel's review) | section 9.28 (new): `config/lake_waves_config.gd` (`swell_hs_per_kt`, `swell_reference_kt`), `lake_waves.gd` (`swell_height_for()`, `swell_hs_offshore_m`), `lake_waves_sotavento.tres` | The swell 0.7 m off the spot in any wind | 0.70 m at 17 kt, 0.033 m a knot more (0.96 m at 25 kt) | Max: "the chop and swell seem stil a bit low for 25 knots" | The wave model 12 km off the bar, summer trade hours 2024-2025; the chop's law checked against it (it stands) | |
 | 5 Dec 2026, small hours | E04.S12 P3, the swell's nearshore shape (`spot/sotavento-swell`, for Michiel's review) | section 9.27 (new): `nearshore_wave_shape.gd` (new), `lake_wave_field.gd` (the swell trains' shape in every surface sum; 9.24's harmonic trains removed), `swell_refraction.gd` (`second_harmonic_m()` removed), `gerstner.gdshaderinc` (`nearshore_r_phi()`, `nearshore_shape()`, `gerstner_swell()`) | A sine with Stokes' second harmonic (peaked, never leaning) | Ruessink et al.'s (2012) measured skewness and asymmetry from the Ursell number in Abreu et al.'s (2010) wave form: peaked, then the front face steep, then the bore | Max: "swells are getting steaper and roll after. i want this to be realisti" | Fitted by Ruessink to 30,000+ beach measurements; Abreu's r(B) measured numerically; nothing fitted here | |
 | 4 Dec 2026, late night | E04.S12 P3, nonlinear shoaling (`spot/sotavento-swell`, for Michiel's review) | section 9.25 (new): `swell_refraction.gd` (`nonlinear_shoaling()`, `refracted_for_height()`, the breaking's energy solved for) | Linear shoaling to the break | Kweon and Goda's (1996) refit of Shuto's nonlinear shoaling: + 3 % at 2 m, + 21 % at 1 m for Sotavento's swell | Max: "Build this ... Shuto's nonlinear shoaling ... search for info" | The published formula (Mendes 2023, eq. 16), worked by hand in the test; nothing fitted | |
@@ -7710,3 +7719,165 @@ spins out. No combination is switched on.
 
 **Tests.** `test_trim_by_feel.gd`: off in the shipped sailor; with the band a fast board's low nose is lifted in
 rough water and a very fast one is still held; the share by speed and roughness.
+
+### 17.18 5 December 2026: the rider's balance (a pull the weight cannot hold lifts the body; a switch, on)
+
+The tail fix after Michiel's review of 5 December ([reports/tail_fix/PROGRESS.md](reports/tail_fix/PROGRESS.md), "5
+December"; the suite it is judged on: [reports/tail_fix/REALISM_SUITE.md](reports/tail_fix/REALISM_SUITE.md)). Branch
+`physics/tail-fix-swell`. `SailorConfig.pull_tips_the_body` is **on**; false is the rule as it was. For Michiel's OK.
+
+**What Michiel saw.** "There is still a moment where the tail lifts unrealistically. If you put too much pressure back
+the tail of the board get bounced out of the water. The rotation point of this bounce especially is not correct ... In
+real life putting too much pressure on the backfoot makes the nose fly out too much and catch wind itself."
+
+**What was found.** His own setup (the 129 l board, the 9.0 m2 sail, the 42 cm fin, 18 kt, the medium chop, the gamepad
+with RT held in) was traced. Before any press of LT the tail's bottom was already clear of the water 27 to 40 % of the
+time, with the nose down (-1.0 degrees) and 1.44 m of the hull wet: the board rode on its front half with the tail
+light. The loads said why. The hands held 1106 N m about the feet where the body's weight at its lever and the feet
+together balance about 770. The sail's lift was 857 N, the fin's 862 N; the fin's tip was bent 24.6 degrees to leeward,
+so 236 N of its lift pointed up, at the tail; and 709 N of the rider's 834 N hung on the boom, so the mast foot pressed
+the nose down with 715 N. Pressing LT then moved the last of the weight on the feet to the back strap of a board
+whose tail was already carried by its fin: it pitched about the mast foot, the tail came out, the fin lost its water,
+the tail dropped, and again (a porpoise from -3.5 to +11.4 degrees).
+
+The cause is in section 7.5's "Falls". The moment the feet cannot pass (`feet_moment_excess_nm`) was dropped, and only
+a timer read it: a force across the legs of more than `hip_force_max_n` 400 plus `harness_hold_max_n` 400 at full lean
+for `tip_time_s`. Below that the body held the pull for nothing and for ever. At a full hike that is some 700 N m on
+top of the 770 the weight and the feet balance: a sailor in this game could hold almost twice what a body's weight
+holds. The hips, the knees and the arms are inside the body; they can ride out a jolt, but they cannot balance a pull
+that lasts. The auto-sheet asked for only a little of it (`hike_share` 1.1 on its own and 1.2 at the push dial's 75 %: a tenth
+or a fifth more than the weight; 1.6 at the dial's top), which is why flat water with the auto-sheet looked right. The
+gamepad's RT and the keys' W asked for all of it, and the hands' slip that should have stopped them
+(`pad_ease_hike_share` 0.95 of the lean) was never reached, because the lean stops at about 0.91 when the body also
+hangs back.
+
+**Sources.**
+
+- Statics: about the feet, the sail's pull on the hands and the harness against the weight at its lever. A point mass
+  on legs has nothing else.
+- Gourlay and Martellotta 2011, section 6.5 ([S2]): when planing, the hiked sailor's righting moment is what limits the
+  sail's force.
+- Rick Hanke, "The Science Of Speed", Boards (boards.co.uk), 3 July 2015: "the max sailforce is about 35-40% of the
+  weight of the sailor ... Otherwise the sailor would catapult".
+- Walls and Gale 2001 ([W1], section 14): the harness line carries 4.9 N per kg of the sailor on average over 12 to
+  30 kn (381.6 +/- 43.2 N and 415.0 +/- 66.7 N, one expert sailor): about half the body's weight.
+
+The fin's flex was looked at first and not changed: it is the measured one (section 4; the F-Hot 37 cm fin). A fin
+bent 24.6 degrees was carrying a load no sailor puts on it.
+
+**The model** (`WindsurferSim._pulled_toward_the_sail`, called from `_apply_leg_forces`). One new state, `pulled_in_m`:
+how far along the hike's own path (from the full hike up to standing over the feet, `_lean_path_m` = the length of
+(`lean_max_m`, `lean_height_drop_m`), 1.16 m) the pull has lifted the body off the lean it holds. With the feet out
+(|lean| above `feet_out_from_lean`):
+
+```
+M_steady = [(feet - com) x hold + (hands - com) x H + twist] . roll_axis        the pull against the weight (N m)
+toward   = M_steady sign(lean)                                                  + toward the sail
+arm      = |roll_axis x (com - feet)|   (at least 0.3 m)                        the body's distance from the feet
+share    = clamp(path . (roll_axis x (com - feet)) / arm, 0.3, 1)               how much of the path turns the body
+a_free   = (toward - feet_moment_max_nm) / (m arm / share)                      (m/s2 along the path)
+a        = a_free                                            when a_free >= 0   pulled in
+a        = max(-w^2 x - 2 w v, a_free),  w = 4 lean_rate_per_s  when a_free < 0   back out, no faster than the weight falls
+v += a dt;  x += v dt;  x >= 0                                                  x = pulled_in_m
+```
+
+`hold` is the legs' steady force (the weight they carry) and H the hands' and harness's force: the legs' spring
+(the knees) and the hull's own accelerations are left out, so a slam does not tip the body (those jolts stay with the
+old rule below). What the feet then pass to the deck is the residual less the part that is speeding the body up,
+within `feet_moment_max_nm` as before; and the body's sideways acceleration is pushed off the deck through the legs
+(`m a lean_max_m / path`, across the board), because the body's place across the board is set by the posture
+(`sailor.ride`), which has no reaction of its own.
+
+The posture and the rig's lean follow the body, not the lean asked for (`lean_with_the_pull()` = lean less
+`pulled_in_m / path`): pulled in, the weight's lever shortens, which is what makes it run away, as on the water. The
+lean the sailor aims for adds the pulled-in part (`_update_sailor`), so easing the sail does not also stand the sailor
+up. **The fall:** pulled in as far as the lean itself (`pulled_in_m >= |lean| path`: the body is over its feet), the
+sailor is "tipped over". The old timer rule stays for what it still covers: jolts, "tipped back", and the pitch.
+
+**The sailor's answer** (the controller's side; no new field of `SimControls`). `Telemetry.pulled_in_m` is new.
+
+- The auto-sheet (`Autopilot._righting_moment_now_nm`): the weight counts once, `min(hike_share, 1)` of it at the body's
+  lever, plus the feet's part, which falls with `pulled_in_m` (`pulled_in_ease_m` 0.1 m: none of it a hand's width up,
+  and the other way beyond, down to minus `ankle_share`): the sailor lets the sail out to drop back. The hike-out
+  ratchet of section 10 is the feet's part alone now.
+- The hands, whoever sheets (`Autopilot.alpha_the_body_holds_deg`, `PlayerController._sheet_the_body_holds`): the
+  gamepad's RT and the keys' W hold the sail no further in than the angle at which it pulls what the body balances
+  right now; past the stall too (a sail pulled in across the wind pulls harder again), a degree at a time down from
+  the angle asked for. Before, RT at 1 was the sail at its stop whatever it pulled.
+- A pilot that does not know its sailor (`Autopilot.sailor` null) has no limit, as before, and is now pulled over the
+  sail in a breeze: every pilot is given its sailor (`windsurfer.gd`'s autopilot was not).
+
+**Measured: Michiel's setup** (`tools/realism/settings_michiel_5dec.cfg`; the gamepad, RT held in; 40 s after 60 s):
+
+| | Before | Now |
+|---|---|---|
+| The hands' moment about the feet | 1107 N m | 683 N m |
+| The harness line | 1169 N | 792 N |
+| The sail's lift / the fin's lift | 857 / 862 N | 549 / 525 N |
+| The fin's upward part, at the tail | 236 N | 97 N |
+| The sheet | 1.00 | 0.86 |
+| Pitch / wet length | -0.98 degrees / 1.44 m | +0.70 degrees / 1.34 m |
+| The tail's bottom clear of the water | 27 to 40 % of the time | 1 to 3 % |
+| Speed | 26.9 kn | 22.9 kn |
+| LT pressed all the way | a porpoise, -3.5 to +11.4 degrees (SD 3.64); the tail 9 to 14 cm out | the nose up from +0.8 to +2.3 degrees (SD 1.46), the wet length 0.98 m, the tail's lowest -2 cm, the speed unchanged |
+
+The speed is lower because the sail is: 26.9 kn was sailed on a pull no rider's weight holds.
+
+**Measured: against video 07's own statics.** The video analysis of 26 November read the rider's joints off four
+frames of video 07 (from ahead) and worked out the forces from the balance about the feet
+(`tools/video/sailor_forces.py`, an 85 kg rider): the harness line pulls 782 N (704 to 822), 47 degrees up, so the rig
+carries 567 N of the rider's weight (535 to 585). The game's rider on Michiel's setup, fully hiked:
+
+| | Video 07 (statics, by eye) | The game before | Now |
+|---|---|---|---|
+| The harness line | 782 N (9.2 N/kg) | 1169 N (13.8 N/kg) | 790 N (9.3 N/kg) |
+| The rider's weight that hangs on the boom | 567 N (68 %) | 709 N (85 %) | 526 N (63 %) |
+| The centre of mass out from the feet | 1.03 m (0.93 to 1.17) | 0.74 m | 0.74 m |
+
+Walls and Gale's 4.9 N/kg is an average over 12 to 30 kn on smaller sails, not a slalom rider hiked flat; Hanke's 35
+to 40 % is a rule of thumb. The video's rider is the yardstick the team chose, and the game's rider now pulls what
+that rider pulls. (The video's rider hangs further out than the game's, 1.03 m against 0.74: not changed here.)
+
+**Measured: the suite** (`tools/realism.sh`, every ride from three starts with the gamepad's rider and RT held in;
+run `bal2` against `base_5dec`, the branch before this section). Strict rows passing: 27 of 101 before, 49 of the same
+101 now (and 18 of 18 on the new row "the hands' pull within the balance").
+
+| Ride | The tail's bottom clear of the water (% of the planing time; real: never) | Falls in three starts | Planing (% of the time) |
+|---|---|---|---|
+| Flat water, 20 kt, the 117 l and the 7.4 | 39.6 -> 0.0 | 0 -> 0 | 76 -> 100 |
+| Flat water, 30 kt, the 97 l and the 5.7 | 38.5 -> 0.7 | 2 -> 0 | 52 -> 96 |
+| Flat water, 20 kt, the default gear | 1.5 -> 0.4 | 6 -> 0 | 60 -> 99 |
+| The open sea, 18 kt, a little upwind | 19.4 -> 18.2 | 0 -> 0 | 63 -> 65 |
+| The open sea, 20 kt | 47.4 -> 2.8 | 0 -> 0 | 62 -> 77 |
+| The open sea, 23 kt | 39.4 -> 6.1 | 0 -> 0 | 69 -> 79 |
+| The open sea, 28 kt | 19.2 -> 8.5 | 3 -> 0 | 43 -> 78 |
+| The open sea, 35 kt (the 5.7: too big) | 18.1 -> 14.6 | 6 -> 4 | 38 -> 53 |
+| Sotavento's sea, eight rides, 20 to 35 kt | 5.8 to 15.7 -> 1.0 to 7.7 | 37 -> 18 | 14 to 50 -> 28 to 60 |
+| Michiel's setup | 40.5 -> 1.4 | 0 -> 0 | 79 -> 91 |
+
+The speed on the open sea at 28 kt: 26.3 -> 33.6 kn (Max: 30 to 35 on that gear). RT held all the way in on flat
+water: the tail clear 23.4 % -> 0.3 %. All tests: 1405, the same 9 known reds as before.
+
+**The tests that moved.** `test_fin_bend.gd`: the stiff fin's lift 624 -> 579 N (the auto-sheet's `hike_share` 1.1 held
+a tenth more than the weight; the slip and the upward part inside their bands). `test_rig_lean_and_fin_loading.gd`:
+the default helm's rig lean 12.75 -> 13.04 degrees (the bar 13.0 -> 13.5). `test_push_controls.gd`: more rail asked
+banks the board 2.2 degrees further (was 2.7; the bars lowered, the direction kept). `test_front_foot.gd`,
+`test_sailor_figure.gd`, `test_windsurfer_sim.gd`: their pilots given their sailor. Everything else as before.
+
+**What stays open** (for Michiel; measured, not changed):
+
+- **In waves the board still rides long and flat beside the videos** (wet 1.2 to 1.5 m against 0.6; trim +0.1 to
+  +0.8 degrees on the open sea against about 3): the rider's weight is pressed fully forward there (`trim_press_m`
+  -0.21 m in every sea ride), which is 17.17's finding. Its reason for staying (the over-powered gamepad rider fell
+  more with the weight back) was measured with the pull of before this section, and is measured again in 17.19.
+- **Sotavento's sea** (Max's waves of 4 December, 0.8 to 1.7 m with 0.2 to 0.35 m of chop): the board planes half the
+  time and does 15 to 21 kn where Max names 27 to 35; it stuffs its nose into a wave (2.2 m wet, 3600 N of planing
+  lift for a moment), is thrown to +23 degrees, flies, and the fin's upward part lifts the tail in the air so it
+  lands on its nose again.
+- The push dial's rungs above `hike_share` 1.0 now all mean "at the limit" (a question for Max and Michiel).
+- LT's nose-up is modest (+1.3 to +1.5 degrees): the air under the nose is small at 23 kn in this model.
+
+**Tests.** `test_rider_balance.gd` (new): in balance the body stays out; `hike_share` 1.6 counts the weight once; a
+sail held at its most drive at 24 kt pulls the body in 0.8 m and over the sail in about a second; switched off, the
+same sail is held (967 N m against a balance of 662); a body pulled in comes back out when the sail is let out; the
+gamepad's hands at RT = 1 at 24 kt let the sail slip to 0.78 and stay within the balance.

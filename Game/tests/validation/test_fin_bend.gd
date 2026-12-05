@@ -40,10 +40,13 @@ const TWA_DEG: float = 100.0
 ## it: 1.82 degrees, 692 N, 24 N; the reach check's 18 kt beam reach on the same code gives the
 ## fin 714 N with the formula and 659 N with the old floor). The slip re-pinned on 4 December 2026 (the tail fix:
 ## the rider's 250 N front foot lets the board ride shorter and faster, so the fin carries the same lift at a
-## smaller angle: 1.50 degrees and 624 N; the upward part stayed inside its band).
+## smaller angle: 1.50 degrees and 624 N; the upward part stayed inside its band). The lift re-pinned on
+## 5 December 2026 (the rider's balance, SailorConfig.pull_tips_the_body: the sail is held to what the weight
+## balances, where the auto-sheet's hike_share of 1.1 held a tenth more for nothing, so the fin carries less:
+## 579 N; the slip and the upward part stayed inside their bands).
 const STIFF_SLIP_DEG: float = 1.50
 const SLIP_TOLERANCE_DEG: float = 0.25
-const STIFF_LIFT_N: float = 624.0
+const STIFF_LIFT_N: float = 579.0
 ## A share of the lift.
 const LIFT_TOLERANCE: float = 0.05
 const STIFF_UP_N: float = 24.0

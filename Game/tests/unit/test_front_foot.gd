@@ -91,6 +91,7 @@ func _beam_reach(pull_n: float) -> Dictionary:
 	sim.reset(Vector3.ZERO, deg_to_rad(180.0))
 	var pilot: Autopilot = Autopilot.new()
 	pilot.sail = sim.sail
+	pilot.sailor = sim.sailor_config
 	var controls: SimControls = SimControls.new()
 	var step: float = 1.0 / 60.0
 	var pitch_sum: float = 0.0

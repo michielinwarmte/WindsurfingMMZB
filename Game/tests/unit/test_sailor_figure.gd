@@ -21,6 +21,7 @@ func _sail(wind_kt: float, heading_deg: float, seconds: float) -> WindsurferSim:
 	var sim: WindsurferSim = _sim(wind_kt, heading_deg)
 	var pilot: Autopilot = Autopilot.new()
 	pilot.sail = sim.sail
+	pilot.sailor = sim.sailor_config
 	var controls: SimControls = SimControls.new()
 	for i: int in int(seconds / DT):
 		pilot.update(sim.telemetry, controls, DT)

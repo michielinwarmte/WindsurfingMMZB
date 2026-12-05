@@ -371,6 +371,23 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## How long the body can be tipped harder than the hips can hold before it is gone (a
 ## jolt shorter than this is ridden out).
 @export var tip_time_s: float = 0.3
+## The pull the body cannot balance pulls the body up toward the sail (5 December 2026, the tail fix).
+## A sailor hiked out holds the sail with the weight: the sail's pull on the hands and the harness, as a
+## moment about the feet, against the weight at its lever from the feet, plus what the feet themselves pass
+## to the deck (feet_moment_max_nm). The hips, the knees and the arms are inside the body: they cannot
+## balance a pull that lasts. Until now a pull of up to hip_force_max_n + harness_hold_max_n across the legs
+## (some 700 N m at full lean, as much again as the weight holds) was held for nothing and for ever, so a
+## sail sheeted full in pulled up to twice what a sailor's weight balances: the fin carried it, bent, and
+## lifted the tail (on a 129 l board with a 9.0 m2 sail at 18 kt: 860 N on the fin, 236 N of it upward).
+## With this on, the part of the pull the weight and the feet do not balance speeds the body up toward the
+## sail, as its own mass on its legs allows (the moment over the mass times the distance from the feet):
+## the hike is lost, the weight's lever with it, and a body pulled upright goes over the sail ("tipped
+## over"). A sail eased in time lets the body back out at its own pace (lean_rate_per_s) with what the
+## feet have to spare. Measured: harness line force 4.9 N/kg, half the body's weight, over 12 to 30 kn
+## (Walls & Gale 2001); "the max sailforce is about 35-40% of the weight of the sailor ... Otherwise the
+## sailor would catapult" (Hanke, Boards 2015); the hiked sailor's righting moment is the limit when
+## planing (Gourlay & Martellotta 2011, section 6.5). false: as before (the pull held for nothing).
+@export var pull_tips_the_body: bool = true
 
 @export_group("The front foot (PH28)")
 ## The front foot pulling up in its strap, against the back foot pressing: the most it pulls

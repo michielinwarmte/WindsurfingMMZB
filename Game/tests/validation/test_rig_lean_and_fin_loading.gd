@@ -105,7 +105,8 @@ func test_the_rake_first_hold_keeps_the_rig_leaned_and_the_course() -> void:
 	# 12.5, not 12: since the softer legs (26 November 2026, PHYSICS_SPEC.md 7.5) the default helm's
 	# lean is 12.016 degrees (11.99 before; Max moved the bar; for Michiel to confirm).
 	# 13.0 since 4 December 2026 (the tail fix: the fin's corrected stiffness and the rider's 250 N front foot): 12.75.
-	assert_lt(_coupled.rig_lean_deg, 13.0, "where the default helm stands it up")
+	# 13.5 since 5 December 2026 (the rider's balance, SailorConfig.pull_tips_the_body): 13.04.
+	assert_lt(_coupled.rig_lean_deg, 13.5, "where the default helm stands it up")
 	assert_lt(_rake_first.line_m, _coupled.line_m - 0.2, "the hips are closer to the boom")
 	assert_gt(_rake_first.sail_up_share, _coupled.sail_up_share, "and the sail's own lift carries more of the weight")
 

@@ -110,6 +110,11 @@ var _pointing: bool = false
 ## sailor's own reflex at about 1 Hz).
 var hike_share: float = 1.1
 var ankle_share: float = 0.8
+## Pulled this far up off the hike by the sail (metres, Telemetry.pulled_in_m; SailorConfig.pull_tips_the_body),
+## the sailor holds the sail to what the weight alone balances, and further in to less (down to the feet's
+## part the other way: the feet then push the body back out as hard as they held it): a hand's width, which
+## a sailor feels as being lifted onto the toes.
+var pulled_in_ease_m: float = 0.1
 ## On top of that, leeward heel beyond the deliberate bank and a small allowance is
 ## answered at once by depower_alpha_per_deg per degree (the board is going over), and
 ## the push of a hard turn, felt as leeward heel, slowly (depower_rate_per_s per second
@@ -521,12 +526,60 @@ func _max_righting_moment_nm() -> float:
 ## The pull the sailor can hold right now: hike_share of the weight at the body's present
 ## lever from the feet (toward windward), plus ankle_share of the feet's moment. As the
 ## body goes out the sheet comes in; it never runs ahead of the body.
+##
+## With a pull that tips the body (SailorConfig.pull_tips_the_body, 5 December 2026) the weight holds its own
+## moment and no more: a share over 1 would pull the body up off its hike until the smaller lever made the
+## two equal again, a sailor standing upright with the sail eased. So the weight counts once at most, and
+## the hike-out ratchet is the feet's part alone: the sail pulls ankle_share of what the feet pass more than
+## the lean holds, the body leans out to it, and so on out to the full hike.
 func _righting_moment_now_nm(telemetry: Telemetry) -> float:
 	if sailor == null:
 		return INF
 	var windward: float = 1.0 if telemetry.twa_deg >= 0.0 else -1.0
 	var lever_m: float = maxf((telemetry.sailor_position_body.x - telemetry.feet_body.x) * windward, 0.0)
-	return hike_share * sailor.mass_kg * 9.81 * lever_m + ankle_share * sailor.feet_moment_max_nm
+	if not sailor.pull_tips_the_body:
+		return hike_share * sailor.mass_kg * 9.81 * lever_m + ankle_share * sailor.feet_moment_max_nm
+	# Pulled up off the hike (Telemetry.pulled_in_m), the sailor lets the sail out to drop back: none of the
+	# feet's part at pulled_in_ease_m, and less than the weight holds beyond it, until the body is back out.
+	var feet_share: float = maxf(ankle_share - telemetry.pulled_in_m / pulled_in_ease_m, -ankle_share)
+	return maxf(minf(hike_share, 1.0) * sailor.mass_kg * 9.81 * lever_m + feet_share * sailor.feet_moment_max_nm, 0.0)
+
+
+## The largest angle of attack, no more than asked_deg, at which the sail pulls what the body holds right now
+## (the weight at its lever from the feet and the feet's own moment, _righting_moment_now_nm), at this apparent
+## wind: the most a sailor's hands can keep the sail sheeted to, whoever sheets. asked_deg itself while the sail
+## pulls less than that there (nothing to hold back), or without a sailor or a sail. Past the stall a sail
+## pulled in across the wind pulls harder again (its drag), so the angles above 24 degrees are looked at too,
+## a degree at a time, down from the one asked for.
+func alpha_the_body_holds_deg(telemetry: Telemetry, asked_deg: float) -> float:
+	if sail == null:
+		return asked_deg
+	var limit_nm: float = _righting_moment_now_nm(telemetry)
+	if limit_nm == INF:
+		return asked_deg
+	var q_area: float = _sail_pressure_pa(telemetry) * sail.config.area_m2
+	var awa: float = deg_to_rad(absf(telemetry.awa_deg))
+	var arm_m: float = _heeling_arm_m(telemetry)
+	var alpha_deg: float = asked_deg
+	while alpha_deg > 24.0:
+		if _side_force_at_n(deg_to_rad(alpha_deg), q_area, awa) * arm_m <= limit_nm:
+			return alpha_deg
+		alpha_deg -= 1.0
+	return minf(asked_deg, _alpha_for_torque_deg(telemetry, limit_nm))
+
+
+## The sail's side force at an angle of attack: q A (Cl cos AWA + Cd sin AWA), newtons.
+func _side_force_at_n(alpha: float, q_area: float, awa: float) -> float:
+	var q: float = q_area / sail.config.area_m2
+	var cl: float = sail.lift_coefficient(alpha, q)
+	var cd: float = sail.drag_coefficient(cl, alpha, q)
+	return q_area * absf(cl * cos(awa) + cd * sin(awa))
+
+
+## Feels the pull for a pilot that is not trimming (the keys or the pad sheet): what alpha_the_body_holds_deg()
+## reads, kept up to date.
+func feel_the_pull(telemetry: Telemetry, dt: float) -> void:
+	_feel_the_pull(telemetry, dt)
 
 
 ## The heeling torque per newton of the sail's side force, as it is now: the hands' pull

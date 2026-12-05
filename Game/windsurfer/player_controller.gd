@@ -660,6 +660,10 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 		# pulled harder than the body holds is let slip (the overpower ease below). The auto-sheet takes over
 		# for the manoeuvres.
 		var target: float = lerpf(pad.arms, _autopilots_sheet(telemetry, controls, dt), pad_autopilot_share)
+		# The hands hold the sail in no further than the body balances (5 December 2026): beyond that the sail
+		# would pull the body up off its hike and over (SailorConfig.pull_tips_the_body), so it slips through
+		# the hands to where the weight holds it, however far the trigger is pressed.
+		target = _sheet_the_body_holds(telemetry, target)
 		wanted_sheet = move_toward(wanted_sheet, target, pad_sheet_rate_per_s * dt)
 		wanted_across = 0.0
 		controls.hold_side = 0
@@ -715,6 +719,11 @@ func update(telemetry: Telemetry, controls: SimControls, dt: float) -> void:
 	else:
 		ease = 0.0
 	controls.sheet = clampf(wanted_sheet - ease, 0.0, 1.0)
+	# The keys' own sheet (W and S, not the auto-sheet's trim): these hands hold no more than the body balances
+	# either (5 December 2026, as the pad's above).
+	if not direct and not pilot_trimming and manoeuvre == Manoeuvre.NONE and wanted_across <= 0.0 and controls.hold_side == 0:
+		auto_sheet_pilot.feel_the_pull(telemetry, dt)
+		controls.sheet = _sheet_the_body_holds(telemetry, controls.sheet)
 	controls_sheet_now = controls.sheet
 	controls.boom_across = wanted_across if ease < 0.01 else 0.0
 	_hold_the_cued_side(telemetry, controls, dt)
@@ -1674,6 +1683,23 @@ func sail_trim(telemetry: Telemetry) -> float:
 
 ## The sheet the sail is at after the last update (for sail_trim()).
 var controls_sheet_now: float = 0.0
+
+
+## The sheet the hands can hold: the one asked for, or as far in as the sail pulls no more than the body holds
+## right now (Autopilot.alpha_the_body_holds_deg()). The one asked for when the pull does not tip the body.
+func _sheet_the_body_holds(telemetry: Telemetry, asked_sheet: float) -> float:
+	if auto_sheet_pilot == null or auto_sheet_pilot.sailor == null or not auto_sheet_pilot.sailor.pull_tips_the_body:
+		return asked_sheet
+	var awa_deg: float = absf(telemetry.awa_deg)
+	var sheet_in_deg: float = auto_sheet_pilot.sheet_angle_in_deg
+	var sheet_out_deg: float = auto_sheet_pilot.sheet_angle_out_deg
+	var asked_alpha_deg: float = awa_deg - lerpf(sheet_out_deg, sheet_in_deg, clampf(asked_sheet, 0.0, 1.0))
+	if asked_alpha_deg <= 0.0:
+		return asked_sheet
+	var held_deg: float = auto_sheet_pilot.alpha_the_body_holds_deg(telemetry, asked_alpha_deg)
+	if held_deg >= asked_alpha_deg:
+		return asked_sheet
+	return minf(asked_sheet, _sheet_for_alpha(awa_deg, held_deg))
 
 
 ## The pad's sticks and triggers read, and the left stick's turn worked out for this update.

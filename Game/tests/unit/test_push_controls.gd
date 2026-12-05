@@ -118,8 +118,13 @@ func test_more_rail_asked_banks_the_board_further_to_leeward() -> void:
 	for i: int in int(3.0 / DT):
 		pilot.update(sim.telemetry, controls, DT)
 		sim.step(DT, controls)
-	assert_lt(sim.telemetry.wanted_bank_deg, bank_before - 2.0, "3 degrees more asked: the feet aim at least 2 more to leeward (the hike scales it)")
-	assert_lt(sim.telemetry.heel_deg, heel_before - 1.0, "and the board heels further to leeward")
+	# The aim is the bank asked for less the heel the board already has beyond it, so the more the board
+	# follows, the less the aim itself moves. Until 5 December 2026 the feet's whole roll moment went to a
+	# pull the weight could not balance, the board followed with the fin's roll alone, and the aim moved 3.1
+	# degrees for a heel of 2.7; with the body in balance (SailorConfig.pull_tips_the_body) the feet turn the
+	# board themselves: the aim moves 1.3 degrees and the board heels 2.2.
+	assert_lt(sim.telemetry.wanted_bank_deg, bank_before - 1.0, "3 degrees more asked: the feet aim at least 1 more to leeward (the hike scales it, and the heel the board already has)")
+	assert_lt(sim.telemetry.heel_deg, heel_before - 1.5, "and the board heels further to leeward")
 
 
 func test_more_trim_asked_raises_the_aim_and_more_lean_leans_the_rig() -> void:

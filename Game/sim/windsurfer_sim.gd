@@ -206,6 +206,14 @@ var feet_pitch_excess_nm: float = 0.0
 var _front_foot_hard_s: float = 0.0
 var _tipping_force_world: Vector3 = Vector3.ZERO
 var _tipping_for_s: float = 0.0
+## How far the pull has taken the body off its hike, toward the sail (SailorConfig.pull_tips_the_body):
+## metres along the hike's own path, 0 in balance. The body's lean is the rider's own (lean) less this.
+var pulled_in_m: float = 0.0
+## How fast the body is going toward the sail (negative: back out), m/s.
+var _pulled_in_ms: float = 0.0
+## The body's mass times its acceleration toward the sail, level, in world axes: that much of the pull the
+## legs do not pass to the deck while the body is being pulled in (_pulled_toward_the_sail).
+var _pulled_in_force_world: Vector3 = Vector3.ZERO
 ## How long the heel has been past the catapult's limit and the windward tip past the fall
 ## back's (SailorConfig.catapult_time_s, fall_back_time_s), seconds.
 var _over_catapult_s: float = 0.0
@@ -294,6 +302,9 @@ var _boom_square_to_mast: bool = false
 var _feet_out_from_lean: float = 0.0
 var _feet_out_full_lean: float = 0.0
 var _hip_force_max_n: float = 0.0
+var _pull_tips_the_body: bool = true
+var _lean_path_m: float = 1.0
+var _lean_height_drop_m: float = 0.0
 var _hold_feel_time_s: float = 0.0
 var _hump_trim_deg: float = 0.0
 var _lean_feel_time_s: float = 0.0
@@ -703,6 +714,10 @@ func _copy_configs() -> void:
 	_feet_out_from_lean = sailor_config.feet_out_from_lean
 	_feet_out_full_lean = sailor_config.feet_out_full_lean
 	_hip_force_max_n = sailor_config.hip_force_max_n
+	_pull_tips_the_body = sailor_config.pull_tips_the_body
+	# One unit of lean moves the centre of mass this far: lean_max_m out and lean_height_drop_m down.
+	_lean_path_m = Vector2(sailor_config.lean_max_m, sailor_config.lean_height_drop_m).length()
+	_lean_height_drop_m = sailor_config.lean_height_drop_m
 	_hold_feel_time_s = sailor_config.hold_feel_time_s
 	_hump_trim_deg = sailor_config.hump_trim_deg
 	_lean_feel_time_s = sailor_config.lean_feel_time_s
@@ -837,7 +852,10 @@ func _check_balance(dt: float) -> void:
 	# The body itself: when the feet cannot pass the moment of the sail's pull or of the
 	# weight to the deck, the body tips off its posture, and past posture_sway_max_m it
 	# is gone: toward the sail (a catapult) or away from it (fell back).
-	if _tipping_for_s > _tip_time_s:
+	if pulled_in_m > 0.0 and pulled_in_m >= absf(lean) * _lean_path_m:
+		# Pulled upright by a sail the weight could not hold, and still pulled: over it.
+		_fall(int(-tack), "tipped over", tack)
+	elif _tipping_for_s > _tip_time_s:
 		# The excess is positive when the body is tipped to port.
 		var to_leeward: bool = feet_moment_excess_nm * tack > 0.0
 		# Tipped in pitch more than in roll (PH28): forward, over the boom, or back.
@@ -963,6 +981,9 @@ func _clear_sailor_forces() -> void:
 	_front_foot_hard_s = 0.0
 	_tipping_for_s = 0.0
 	_tipping_force_world = Vector3.ZERO
+	pulled_in_m = 0.0
+	_pulled_in_ms = 0.0
+	_pulled_in_force_world = Vector3.ZERO
 	_over_catapult_s = 0.0
 	_over_fall_back_s = 0.0
 	lee_fall_share = 0.0
@@ -1283,13 +1304,15 @@ func _set_posture() -> void:
 	# With the rider's own press (GP2), the weight is where the feet press it (_feet_pressure_point_m;
 	# the technique's trim_press_m without it).
 	var press_m: float = _feet_pressure_point_m()
-	mass_model.update(body_stance, lean, hang_back_m + press_m, one_body_drop_m, _rig_lean_now_rad)
+	# The lean the body has: the rider's own, less what the pull has taken (_pulled_toward_the_sail).
+	var lean_now: float = lean_with_the_pull()
+	mass_model.update(body_stance, lean_now, hang_back_m + press_m, one_body_drop_m, _rig_lean_now_rad)
 	# The mass model's answer, read once (see the note at the top).
 	var sailor_position_body: Vector3 = mass_model.sailor_position_body
 	var body_lean: float = body.to_body(sailor.position - body.origin_world()).x / _lean_max_m
 	var feet_lean: float = body_lean
-	if absf(lean) < absf(body_lean) or signf(lean) != signf(body_lean):
-		feet_lean = lean if signf(lean) == signf(body_lean) else 0.0
+	if absf(lean_now) < absf(body_lean) or signf(lean_now) != signf(body_lean):
+		feet_lean = lean_now if signf(lean_now) == signf(body_lean) else 0.0
 	feet_body = mass_model.feet_position_body(stance, feet_lean, rail_press, press_m)
 	# The body stands at its own stance (the feet may have stepped ahead of it), plus the
 	# trim press: the posture hangs from the feet's pressure point.
@@ -1297,6 +1320,14 @@ func _set_posture() -> void:
 	var from_centre: Vector3 = sailor_position_body - posture_centre_body
 	var target_world: Vector3 = body.point_world(posture_centre_body) + _posture_frame() * from_centre
 	posture_target_body = body.to_body(target_world - body.origin_world())
+
+
+## The lean the body has: the rider's own lean, less what a pull beyond the body's balance has taken
+## (pulled_in_m along the hike's path, _lean_path_m to a unit of lean), down to upright and no further.
+func lean_with_the_pull() -> float:
+	if pulled_in_m <= 0.0:
+		return lean
+	return lean - signf(lean) * minf(pulled_in_m / _lean_path_m, absf(lean))
 
 
 ## Where the rig leans sideways: it hangs toward the sailor with the lean (the sailor pulls
@@ -1308,13 +1339,15 @@ func _rig_lean_rad() -> float:
 	var max_lean_deg: float = _max_rig_lean_deg
 	if _controls_rig_lean_extra_deg != 0.0:
 		max_lean_deg += _controls_rig_lean_extra_deg
-	var hanging: float = lean * deg_to_rad(max_lean_deg)
+	# The body's lean as it is: a body pulled up by the sail takes the rig with it.
+	var lean_now: float = lean_with_the_pull()
+	var hanging: float = lean_now * deg_to_rad(max_lean_deg)
 	# Hooked in on a short line (harness_line_m), the body holds the boom within the line's
 	# length: the rig leans out with the hike as far as that takes, blending in as the sailor
 	# hooks in.
-	if _harness_line_m > 0.0 and lean != 0.0:
-		var side: float = signf(lean)
-		var hooked: float = smoothstep(_feet_out_from_lean, _feet_out_full_lean, absf(lean))
+	if _harness_line_m > 0.0 and lean_now != 0.0:
+		var side: float = signf(lean_now)
+		var hooked: float = smoothstep(_feet_out_from_lean, _feet_out_full_lean, absf(lean_now))
 		var held: float = maxf(absf(hanging), _line_held_lean_rad(side))
 		hanging = side * lerpf(absf(hanging), held, hooked)
 	var tilted: float = clampf(_controls_rig_tilt, -1.0, 1.0) * deg_to_rad(_rig_tilt_range_deg)
@@ -1480,6 +1513,10 @@ func _update_sailor(dt: float) -> void:
 		# matches it: the centre of mass at (moment / weight) outboard of the feet.
 		var weight_n: float = _sailor_mass_kg * _gravity_ms2
 		var feed_forward: float = _balance_moment_gain * (_felt_hand_moment_nm / weight_n + feet_body.x) / _lean_max_m
+		# A body the pull has taken part of the way in (pulled_in_m) leans out that much more to stand where
+		# the weight balances the pull: without it the rider followed the eased sail in and went over.
+		if pulled_in_m > 0.0:
+			feed_forward += signf(lean) * pulled_in_m / _lean_path_m
 		lean_target = clampf(feed_forward, -1.0, 1.0)
 	else:
 		_wanted_bank_rad = 0.0
@@ -2035,6 +2072,13 @@ func _apply_leg_forces(dt: float) -> void:
 	var feet_max: float = _feet_moment_max_nm
 	var residual: float = moment_to_deck.dot(roll_axis)
 	var residual_passed: float = clampf(residual, -feet_max, feet_max)
+	# What the feet cannot pass (as before), and what the pull does with it: the body goes toward the sail.
+	feet_moment_excess_nm = residual - residual_passed
+	if _pull_tips_the_body:
+		# The steady part alone: the pull in the hands against the weight the legs hold. What a slam adds for
+		# a moment (the knees' spring, the hull jumping under the feet) the hips ride out, as before.
+		var steady_to_deck: Vector3 = (-com_from_feet).cross(hold) + (hands_world - sailor_position).cross(hand_force_world) + _hand_twist_world
+		residual_passed = _pulled_toward_the_sail(steady_to_deck.dot(roll_axis), residual, feet_max, com_from_feet, roll_axis, dt)
 	if _implicit_damping:
 		# Worked out from the heel and the roll rate the hull will have at the end of the step: on its tail the hull
 		# has under 1 kg m2 of roll inertia, and the plain form's 600 N m s/rad threw it back and forth each step.
@@ -2043,7 +2087,6 @@ func _apply_leg_forces(dt: float) -> void:
 		var others_nm: float = body.torque_sum().dot(roll_axis) + residual_passed + (feet_world - body.position).cross(-legs_force).dot(roll_axis)
 		reflex = implicit_spring_damper_nm(_feet_roll_stiffness_nm_per_rad, _feet_roll_damping_nms_per_rad, heel_error, heel_rate,
 			-others_nm, body.inertia_about(roll_axis), dt)
-	feet_moment_excess_nm = residual - residual_passed
 	var roll_passed: float = residual_passed + clampf(reflex, -feet_max - residual_passed, feet_max - residual_passed)
 	# In pitch the feet pass what the straps hold (PH28; until then all of it).
 	var across_axis: Vector3 = body.starboard_axis()
@@ -2066,7 +2109,9 @@ func _apply_leg_forces(dt: float) -> void:
 	else:
 		_tipping_for_s = 0.0
 
-	leg_force_world = hold + knees
+	# A body speeding up toward the sail is not held against that part of the pull: the deck feels the pull
+	# less the body's mass times its acceleration.
+	leg_force_world = hold + knees + _pulled_in_force_world
 	feet_moment_world = moment_to_deck + roll_axis * (roll_passed - residual) + across_axis * (pitch_passed - pitch_residual)
 	# The back foot against the fin (PH35): the sideways hold enters the hull at the foot the rider
 	# chooses, a yaw couple on the hull and nothing else (_back_foot_yaw_nm).
@@ -2140,6 +2185,58 @@ func _pull_the_harness_line(hands_world: Vector3, target_world: Vector3, dt: flo
 	sailor.add_force(direction * pull)
 	body.add_force_at(body.point_world(_mast_foot_local), -direction * pull)
 
+
+
+## The pull the body cannot balance (SailorConfig.pull_tips_the_body, 5 December 2026). steady_nm is the roll
+## moment the feet would have to pass to the deck for the body to stay as it is against the sail's pull and
+## its own weight (positive: the body is being tipped to port); residual_nm the same with what a slam adds for
+## a moment (the knees' spring, the hull jumping under the feet). The feet pass at most feet_max_nm either
+## way. Hiked out against the sail, what is left of a steady pull toward the sail has nothing to hold it: the
+## body's mass speeds up along the hike's path,
+##   a = (toward - feet_max) x (how much of a turn about the feet the path is) / (mass x distance from the feet)
+## and pulled_in_m grows: the body comes up and in (lean_with_the_pull), its weight's lever shrinks, and the
+## pull wins faster still, as on the water. When the feet hold again (the sail eased, a gust gone) the rider
+## brings the body back out with what the feet have to spare, no faster than their own pace (a critically
+## damped return at 4 x lean_rate_per_s, which settles in about the time a full lean takes). Returns the
+## moment the feet pass for the body's balance: all they can while it is pulled in, the residual itself in
+## balance (as before), and a little more while they push the body back out.
+##
+## Only for a body hiked out against the pull (the feet out on the rail, feet_out_from_lean): standing by the
+## mast the old rule stands (the hips' hold for tip_time_s), and so it does for a slam's jolt, for a body
+## tipped back, away from the sail, and in pitch.
+func _pulled_toward_the_sail(steady_nm: float, residual_nm: float, feet_max_nm: float, com_from_feet: Vector3, roll_axis: Vector3, dt: float) -> float:
+	_pulled_in_force_world = Vector3.ZERO
+	var side: float = signf(lean)
+	if absf(lean) <= _feet_out_from_lean:
+		pulled_in_m = 0.0
+		_pulled_in_ms = 0.0
+		return clampf(residual_nm, -feet_max_nm, feet_max_nm)
+	# A body hiked to starboard (side +1) is pulled toward the sail by a moment that tips it to port.
+	var toward_nm: float = steady_nm * side
+	# The way the centre of mass goes when the body is pulled in: across the deck toward the board and up,
+	# along the hike's path. A turn about the feet moves it across the leg line; the path takes this share.
+	var across: Vector3 = SimMath.horizontal(body.starboard_axis()).normalized()
+	var path: Vector3 = (-side * _lean_max_m * across + Vector3.UP * _lean_height_drop_m) / _lean_path_m
+	var turn: Vector3 = roll_axis.cross(com_from_feet) * side
+	var arm_m: float = maxf(turn.length(), 0.3)
+	var share: float = clampf(path.dot(turn) / arm_m, 0.3, 1.0)
+	var mass_arm: float = sailor.mass_kg * arm_m / share
+	# With the feet doing all they can against it. Negative: the feet hold the body, with this to spare.
+	var free_ms2: float = (toward_nm - feet_max_nm) / mass_arm
+	var accel: float = free_ms2
+	if free_ms2 < 0.0:
+		var omega: float = 4.0 * _lean_rate_per_s
+		accel = maxf(-omega * omega * pulled_in_m - 2.0 * omega * _pulled_in_ms, free_ms2)
+	_pulled_in_ms += accel * dt
+	pulled_in_m += _pulled_in_ms * dt
+	if pulled_in_m <= 0.0:
+		# Back on the hike: nothing more to bring back.
+		pulled_in_m = 0.0
+		if _pulled_in_ms < 0.0:
+			_pulled_in_ms = 0.0
+			accel = maxf(accel, 0.0)
+	_pulled_in_force_world = -side * across * (sailor.mass_kg * accel * _lean_max_m / _lean_path_m)
+	return clampf(residual_nm - accel * mass_arm * side, -feet_max_nm, feet_max_nm)
 
 
 ## Across the deck the body goes with the deck under its feet: the force that makes the
@@ -2368,6 +2465,7 @@ func _fill_telemetry(controls: SimControls) -> void:
 	t.lee_fall_share = lee_fall_share
 	t.windward_fall_share = windward_fall_share
 	t.tipping_share = tipping_share
+	t.pulled_in_m = pulled_in_m
 	_fill_feet_telemetry(t)
 	# What turns (yaw) and heels (roll) the hull, by source: the fin, the rig at the mast
 	# foot, the sailor through the feet, and the water on the hull (everything else).

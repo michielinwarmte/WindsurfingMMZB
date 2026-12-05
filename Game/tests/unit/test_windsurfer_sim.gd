@@ -143,6 +143,7 @@ func test_autopilot_sheets_for_the_most_drive_when_it_knows_the_sail() -> void:
 	var pilot: Autopilot = Autopilot.new()
 	assert_almost_eq(pilot.best_alpha_deg(deg_to_rad(90.0)), 15.0, 1e-9, "a fixed angle without the sail")
 	pilot.sail = sim.sail
+	pilot.sailor = sim.sailor_config
 	var reaching: float = pilot.best_alpha_deg(deg_to_rad(90.0))
 	var pointing: float = pilot.best_alpha_deg(deg_to_rad(25.0))
 	assert_between(reaching, 16.0, 22.0, "on a reach the most drive is near the stall")
