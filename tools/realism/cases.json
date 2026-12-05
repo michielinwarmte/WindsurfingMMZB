@@ -1,0 +1,1161 @@
+{
+ "about": "The realism suite's rides and rows (tools/realism/suite.py reads this; tools/realism.sh runs it). A ride is one case sailed by Game/dev/realism_run.gd (its options are in that script's header). A row is one quantity measured on a ride's ticks and set beside what is real: 'real' with 'tol', the 'source' (a video of Documentation/reports/video/, the team's own word, or a derivation that says so), 'strict' when the ride's conditions match the source well enough for a FAIL to mean something. Gear: the game's own brands nearest to the videos' (the 97 l board and the 5.7 for the videos' 62 cm board and 5.6; the 117 l and the 7.4 for the 72 cm board and 7.4), with the fin of Max's gear chart; the rider is the chart's 90 kg. 'default' rides are what a player gets without choosing gear (85 kg).",
+ "groups": {
+  "never": "What a planing board does not do (every ride)",
+  "video": "The ride, set beside the videos",
+  "sea": "The speed on the water it sails",
+  "press": "What the board does when the rider presses or sheets",
+  "balance": "The rider's balance: the sail's pull against the rider's weight"
+ },
+ "gear": {
+  "race": [
+   "--gear_board=pj_new_sealand_slalom_97",
+   "--gear_sail=gg_sails_slalom_5_7",
+   "--gear_fin=m_fins_slalom_32",
+   "--sailor.mass_kg=90"
+  ],
+  "c25": [
+   "--gear_board=pj_new_sealand_slalom_97",
+   "--gear_sail=gg_sails_slalom_6_7",
+   "--gear_fin=m_fins_slalom_34",
+   "--sailor.mass_kg=90"
+  ],
+  "c23": [
+   "--gear_board=pj_new_sealand_slalom_117",
+   "--gear_sail=gg_sails_slalom_6_7",
+   "--gear_fin=m_fins_slalom_36",
+   "--sailor.mass_kg=90"
+  ],
+  "mid": [
+   "--gear_board=pj_new_sealand_slalom_117",
+   "--gear_sail=nielstrots_slalom_7_4",
+   "--gear_fin=m_fins_slalom_38",
+   "--sailor.mass_kg=90"
+  ],
+  "default": []
+ },
+ "rides": {
+  "flat20_mid": {
+   "what": "Flat water, 20 kt, a beam reach, the 117 l board and the 7.4 (Max's chart at 20 kt)",
+   "gear": "mid",
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "flat30_race": {
+   "what": "Flat water, 30 kt, a broad reach, the 97 l board and the 5.7 (video 03's water and wind)",
+   "gear": "race",
+   "args": [
+    "--sea=flat",
+    "--wind=30",
+    "--twa=120",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "flat20_default": {
+   "what": "Flat water, 20 kt, a beam reach, the default gear (what a player gets)",
+   "gear": "default",
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "open18_mid_up": {
+   "what": "The open water's waves, 18 kt, a little upwind, the 117 l board and the 7.4 (video 07: 15 to 20 kn, low chop)",
+   "gear": "mid",
+   "args": [
+    "--sea=open",
+    "--wind=18",
+    "--twa=80",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "open20_mid": {
+   "what": "The open water's waves, 20 kt, a little downwind, the 117 l board and the 7.4 (video 08: 20 to 25 kn, low chop)",
+   "gear": "mid",
+   "args": [
+    "--sea=open",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "open23_race": {
+   "what": "The open water's waves, 23 kt, a little downwind, the 97 l board and the 5.7 (video 06: 20 to 25 kn, low to medium chop)",
+   "gear": "race",
+   "args": [
+    "--sea=open",
+    "--wind=23",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "open28_race": {
+   "what": "The open water's waves, 28 kt, a beam reach, the 97 l board and the 5.7 (video 05: 25 to 30 kn, medium to low chop)",
+   "gear": "race",
+   "args": [
+    "--sea=open",
+    "--wind=28",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "open35_race": {
+   "what": "The open water's waves, 35 kt, crosswind, the 97 l board and the 5.7 (video 04: 30 to 40 kn, medium to low chop)",
+   "gear": "race",
+   "args": [
+    "--sea=open",
+    "--wind=35",
+    "--twa=90",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "open20_default": {
+   "what": "The open water's waves, 20 kt, a beam reach, the default gear (what a player gets)",
+   "gear": "default",
+   "args": [
+    "--sea=open",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota20_out_mid": {
+   "what": "Sotavento's sea of 4 December, 20 kt, sailing out, the 117 l board and the 7.4",
+   "gear": "mid",
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota20_in_mid": {
+   "what": "Sotavento's sea, 20 kt, coming back in on a broad reach, the 117 l board and the 7.4",
+   "gear": "mid",
+   "args": [
+    "--sea=spot",
+    "--tack=in",
+    "--start_out_m=2400",
+    "--wind=20",
+    "--twa=115",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota25_out_c25": {
+   "what": "Sotavento's sea, 25 kt, sailing out, the 97 l board and the 6.7 (Max's chart at 25 kt)",
+   "gear": "c25",
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=25",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota28_out_race": {
+   "what": "Sotavento's sea, 28 kt, sailing out, the 97 l board and the 5.7 (Max's chart at 28 kt)",
+   "gear": "race",
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=28",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota28_in_race": {
+   "what": "Sotavento's sea, 28 kt, coming back in on a broad reach, the 97 l board and the 5.7",
+   "gear": "race",
+   "args": [
+    "--sea=spot",
+    "--tack=in",
+    "--start_out_m=2600",
+    "--wind=28",
+    "--twa=115",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota35_out_race": {
+   "what": "Sotavento's sea, 35 kt, sailing out, the 97 l board and the 5.7 (video 01: Sotavento, 35 kn, chop and swell, this gear)",
+   "gear": "race",
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=35",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota35_in_race": {
+   "what": "Sotavento's sea, 35 kt, coming back in on a broad reach, the 97 l board and the 5.7 (video 01)",
+   "gear": "race",
+   "args": [
+    "--sea=spot",
+    "--tack=in",
+    "--start_out_m=2800",
+    "--wind=35",
+    "--twa=115",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "sota20_out_default": {
+   "what": "Sotavento's sea, 20 kt, sailing out, the default gear (what a player gets)",
+   "gear": "default",
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "michiel_open18": {
+   "what": "Michiel's own setup of 5 December (his saved settings: 18 kt without gusts, the medium chop, the 129 l board with the 9.0 and the 42 cm fin), a beam reach",
+   "gear": "default",
+   "args": [
+    "--sea=open",
+    "--settings=@REPO@/tools/realism/settings_michiel_5dec.cfg",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=45"
+   ]
+  },
+  "back_michiel_open18": {
+   "what": "Michiel's own setup: LT (the weight to the back) held all the way from 8 to 20 s",
+   "gear": "default",
+   "press": [
+    8,
+    20
+   ],
+   "args": [
+    "--sea=open",
+    "--settings=@REPO@/tools/realism/settings_michiel_5dec.cfg",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=34",
+    "--press=lt:1:8:20"
+   ]
+  },
+  "back_half_michiel_open18": {
+   "what": "Michiel's own setup: LT held half way from 8 to 20 s",
+   "gear": "default",
+   "press": [
+    8,
+    20
+   ],
+   "args": [
+    "--sea=open",
+    "--settings=@REPO@/tools/realism/settings_michiel_5dec.cfg",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=34",
+    "--press=lt:0.5:8:20"
+   ]
+  },
+  "back_flat20_mid": {
+   "what": "Flat water, 20 kt, the 117 l board and the 7.4: LT (the weight to the back) held all the way from 8 to 14 s",
+   "gear": "mid",
+   "press": [
+    8,
+    14
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=lt:1:8:14"
+   ]
+  },
+  "back_flat20_default": {
+   "what": "The same press on the default gear",
+   "gear": "default",
+   "press": [
+    8,
+    14
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=lt:1:8:14"
+   ]
+  },
+  "back_sota20_mid": {
+   "what": "The same press on Sotavento's sea, 20 kt, sailing out",
+   "gear": "mid",
+   "press": [
+    8,
+    14
+   ],
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=lt:1:8:14"
+   ]
+  },
+  "back_start_flat20_mid": {
+   "what": "Flat water, 20 kt, the 117 l board and the 7.4: LT held all the way from standing still, through getting onto the plane, for 45 s",
+   "gear": "mid",
+   "press": [
+    0,
+    45
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=0",
+    "--seconds=45",
+    "--press=lt:1:0:45"
+   ]
+  },
+  "back_start_flat20_default": {
+   "what": "The same on the default gear",
+   "gear": "default",
+   "press": [
+    0,
+    45
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=0",
+    "--seconds=45",
+    "--press=lt:1:0:45"
+   ]
+  },
+  "front_flat20_mid": {
+   "what": "Flat water, 20 kt, the 117 l board and the 7.4: the right stick pushed half way forward (the weight to the front foot) from 8 to 14 s",
+   "gear": "mid",
+   "press": [
+    8,
+    14
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=body:-0.5:8:14"
+   ]
+  },
+  "ease_flat20_mid": {
+   "what": "Flat water, 20 kt, the 117 l board and the 7.4: RT let go (the sail let out) from 8 to 11 s",
+   "gear": "mid",
+   "press": [
+    8,
+    11
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=arms:0:8:11"
+   ]
+  },
+  "full_flat20_mid": {
+   "what": "Flat water, 20 kt, the 117 l board and the 7.4: RT held all the way in from 8 to 20 s",
+   "gear": "mid",
+   "press": [
+    8,
+    20
+   ],
+   "args": [
+    "--sea=flat",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=arms:1:8:20"
+   ]
+  },
+  "full_sota20_mid": {
+   "what": "The same full sheet on Sotavento's sea, 20 kt, sailing out",
+   "gear": "mid",
+   "press": [
+    8,
+    20
+   ],
+   "args": [
+    "--sea=spot",
+    "--tack=out",
+    "--wind=20",
+    "--twa=100",
+    "--warm=70",
+    "--seconds=30",
+    "--press=arms:1:8:20"
+   ]
+  }
+ },
+ "straight_rides": [
+  "flat20_mid",
+  "flat30_race",
+  "flat20_default",
+  "open18_mid_up",
+  "open20_mid",
+  "open23_race",
+  "open28_race",
+  "open35_race",
+  "open20_default",
+  "sota20_out_mid",
+  "sota20_in_mid",
+  "sota25_out_c25",
+  "sota28_out_race",
+  "sota28_in_race",
+  "sota35_out_race",
+  "sota35_in_race",
+  "sota20_out_default",
+  "michiel_open18"
+ ],
+ "rows": [
+  {
+   "id": "tail_out",
+   "group": "never",
+   "what": "The tail's bottom clear of the water while the board planes (share of the time)",
+   "source": "Videos 04 and 06 (side views from a boat): in every frame read the wet part of the bottom is at the tail, 0.5 to 0.7 m of it, with the spray leaving from there; video 07 (from ahead). Michiel, 5 December 2026: \"there is still a moment where the tail lifts unrealistically\"; Max, 27 November: \"it is lifted at the fin and nose is in the water\".",
+   "real": 0,
+   "tol": 2,
+   "kind": "max",
+   "unit": "%",
+   "strict": true,
+   "stat": "share",
+   "condition": "tail_out",
+   "rides": "@straight_rides",
+   "note": "the time the whole hull is in the air (off a crest) is not counted here: see the row below"
+  },
+  {
+   "id": "nose_wet",
+   "group": "never",
+   "what": "The nose's bottom in the water while the board planes (share of the time)",
+   "source": "Video 07 (from ahead, 15 to 20 kn, low chop): the nose rides clear; video 06: the nose 20 to 25 cm above the water; Max, 27 November: \"nose is in the water\" as the fault.",
+   "real": 0,
+   "tol": 1,
+   "kind": "max",
+   "unit": "%",
+   "strict": true,
+   "stat": "share",
+   "condition": "nose_wet",
+   "rides": "@straight_rides"
+  },
+  {
+   "id": "airborne",
+   "group": "never",
+   "what": "The whole hull in the air (share of the time)",
+   "source": "Video 04 (20 s in one shot at 30 to 40 kn over medium to low chop): no jump, the tail's spray in every frame read. No measured number: the limit of 5 % is a guess to be replaced by a count on the videos.",
+   "real": 0,
+   "tol": 5,
+   "kind": "max",
+   "unit": "%",
+   "strict": false,
+   "stat": "share",
+   "condition": "airborne",
+   "rides": "@straight_rides"
+  },
+  {
+   "id": "falls",
+   "group": "never",
+   "what": "Falls on a straight course (all starts added)",
+   "source": "The videos' riders sail their straights without falling (01 to 08); Max's gear chart: this is the gear a sailor holds in this wind.",
+   "real": 0,
+   "tol": 0,
+   "kind": "max",
+   "unit": "falls",
+   "strict": true,
+   "stat": "falls",
+   "rides": "@straight_rides"
+  },
+  {
+   "id": "planing",
+   "group": "never",
+   "what": "The time the board planes with the sailor up",
+   "source": "The same videos: the board planes all the way. Below 100 % the ride lost time to a fall or dropped off the plane.",
+   "real": 100,
+   "tol": 5,
+   "kind": "min",
+   "unit": "%",
+   "strict": false,
+   "stat": "planing_share",
+   "rides": "@straight_rides"
+  },
+  {
+   "id": "wet_length",
+   "group": "video",
+   "what": "Wet length of the hull, from the tail",
+   "source": "Videos 04 (0.5 to 0.7 m, 30 to 40 kn) and 06 (about 0.5 m, 20 to 25 kn): side views scaled by the board's length.",
+   "real": 0.6,
+   "tol": 0.15,
+   "unit": "m",
+   "strict": true,
+   "stat": "median",
+   "column": "wetted_length_m",
+   "rides": [
+    "flat30_race",
+    "open23_race",
+    "open28_race",
+    "open35_race",
+    "sota28_out_race",
+    "sota28_in_race",
+    "sota35_out_race",
+    "sota35_in_race"
+   ]
+  },
+  {
+   "id": "wet_length_mid",
+   "group": "video",
+   "what": "Wet length of the hull on the bigger board",
+   "source": "The same two videos are of the 62 cm board; Max, 30 October 2026, of his own boards: wet \"from the front leg\" back (0.83 m from the tail on the 117 l board). Not a video's number for this board.",
+   "real": 0.7,
+   "tol": 0.2,
+   "unit": "m",
+   "strict": false,
+   "stat": "median",
+   "column": "wetted_length_m",
+   "rides": [
+    "flat20_mid",
+    "open18_mid_up",
+    "open20_mid",
+    "sota20_out_mid",
+    "sota20_in_mid",
+    "flat20_default",
+    "open20_default",
+    "sota20_out_default"
+   ]
+  },
+  {
+   "id": "trim",
+   "group": "video",
+   "what": "The bottom's angle to the water, nose up (mean)",
+   "source": "Derived, not measured directly: video 06's nose rides 20 to 25 cm above the water with about 0.5 m wet, which on a 2.3 m board with its nose rocker is about 3 degrees; video 04's deck line reads about 3 degrees nose-up.",
+   "real": 3.0,
+   "tol": 1.5,
+   "unit": "deg",
+   "strict": false,
+   "stat": "mean",
+   "column": "pitch_deg",
+   "rides": [
+    "flat30_race",
+    "open23_race",
+    "open35_race",
+    "sota28_out_race",
+    "sota35_out_race",
+    "sota35_in_race",
+    "open20_mid",
+    "sota20_out_mid"
+   ]
+  },
+  {
+   "id": "nose_height",
+   "group": "video",
+   "what": "The nose's bottom above the water (mean)",
+   "source": "Video 06 (20 to 25 kn, low to medium chop, the 62 cm board): 20 to 25 cm, the nose rocker included.",
+   "real": 22.5,
+   "tol": 5.0,
+   "unit": "cm",
+   "strict": false,
+   "stat": "mean",
+   "column": "nose_depth_m",
+   "scale": -100.0,
+   "rides": [
+    "open23_race",
+    "sota25_out_c25",
+    "sota28_out_race"
+   ]
+  },
+  {
+   "id": "pitch_spread",
+   "group": "video",
+   "what": "Pitch changes over chop faster than 1 s (spread)",
+   "source": "Video 04 (side view, 30 to 40 kn, dense chop, 313 frames against the beach line, tools/video/side_pitch.py): 1.5 to 1.9 deg.",
+   "real": 1.7,
+   "tol": 0.6,
+   "unit": "deg",
+   "strict": false,
+   "stat": "fast_spread",
+   "column": "pitch_deg",
+   "rides": [
+    "open35_race",
+    "open28_race",
+    "sota35_out_race",
+    "sota35_in_race",
+    "sota28_out_race"
+   ],
+   "note": "not strict: the video's wave height is not measured, so the game's sea may be bigger or smaller than Gruissan's"
+  },
+  {
+   "id": "pitch_mid90",
+   "group": "video",
+   "what": "Pitch changes over chop: half the width of the middle 90 %",
+   "source": "Video 04, the same measurement: about +-2.5 deg.",
+   "real": 2.5,
+   "tol": 1.0,
+   "unit": "deg",
+   "strict": false,
+   "stat": "fast_mid90",
+   "column": "pitch_deg",
+   "rides": [
+    "open35_race",
+    "open28_race",
+    "sota35_out_race",
+    "sota35_in_race",
+    "sota28_out_race"
+   ]
+  },
+  {
+   "id": "pitch_rhythm",
+   "group": "video",
+   "what": "The rhythm of the pitching over chop",
+   "source": "Video 04, the same measurement: about 1.5 Hz (rough: the longest stretch without a gap was 1.4 s).",
+   "real": 1.5,
+   "tol": 0.5,
+   "unit": "Hz",
+   "strict": false,
+   "stat": "rhythm_hz",
+   "column": "pitch_deg",
+   "rides": [
+    "open35_race",
+    "open28_race",
+    "sota35_out_race",
+    "sota35_in_race",
+    "sota28_out_race"
+   ]
+  },
+  {
+   "id": "pivot",
+   "group": "video",
+   "what": "Where the pitching turns about, from the tail",
+   "source": "Derived from videos 04 and 06, and Michiel's eye (5 December 2026: \"the rotation point of this bounce especially is not correct\"): the pitch swings 2.5 deg each way while the wet part stays at the tail, so the board turns about a point inside its wet length (0 to 0.7 m from the tail). About the middle of the board (1.1 m) the tail would rise and fall 5 cm and leave the water.",
+   "real": 0.35,
+   "tol": 0.35,
+   "unit": "m",
+   "strict": false,
+   "stat": "pivot_m",
+   "rides": [
+    "open23_race",
+    "open28_race",
+    "open35_race",
+    "sota28_out_race",
+    "sota35_out_race",
+    "sota35_in_race",
+    "open20_mid",
+    "sota20_out_mid"
+   ]
+  },
+  {
+   "id": "heel",
+   "group": "video",
+   "what": "Board heel at full speed (median)",
+   "source": "Video 07 (from ahead, the 72 cm board, 15 to 20 kn): about level, within about 5 deg.",
+   "real": 0.0,
+   "tol": 5.0,
+   "unit": "deg",
+   "strict": true,
+   "stat": "median",
+   "column": "heel_deg",
+   "rides": [
+    "open18_mid_up",
+    "sota20_out_mid",
+    "flat20_mid"
+   ]
+  },
+  {
+   "id": "rig_rake",
+   "group": "video",
+   "what": "Rig rake back from upright",
+   "source": "Videos 04 and 08 (side views): 33 to 36 deg in the picture, about 31 deg once the windward lean is taken out.",
+   "real": 31.0,
+   "tol": 5.0,
+   "unit": "deg",
+   "strict": true,
+   "stat": "median",
+   "column": "rake",
+   "scale": 25.0,
+   "rides": [
+    "open35_race",
+    "open20_mid",
+    "flat30_race"
+   ],
+   "note": "the game's rake is a share of max_rake_deg (25 deg on both gear sails)"
+  },
+  {
+   "id": "rig_lean",
+   "group": "video",
+   "what": "Rig lean to windward",
+   "source": "Video 07 (from ahead, a close reach): 23 to 29 deg in the picture, about 24 deg once the rake is taken out.",
+   "real": 24.0,
+   "tol": 4.0,
+   "unit": "deg",
+   "strict": true,
+   "stat": "median",
+   "column": "rig_lean_deg",
+   "rides": [
+    "open18_mid_up"
+   ]
+  },
+  {
+   "id": "legs",
+   "group": "video",
+   "what": "How much the legs give over chop (changes faster than 1 s, spread)",
+   "source": "Video 07, read by the body tracker on every frame (tools/video/pose_track.py, 459 frames): the hips' distance from the feet changes 1.6 cm (2.3 with the tracker's jitter).",
+   "real": 2.3,
+   "tol": 0.8,
+   "unit": "cm",
+   "strict": false,
+   "stat": "fast_spread",
+   "column": "knee_bend_m",
+   "scale": 100.0,
+   "rides": [
+    "open18_mid_up",
+    "sota20_out_mid"
+   ]
+  },
+  {
+   "id": "speed",
+   "group": "sea",
+   "what": "Board speed on race gear in chop (median)",
+   "source": "Max, 26 November 2026: the videos' speeds are roughly 30 to 35 kn (the 62 cm board and 5.6 in 20 to 40 kn of wind, the 72 and 7.4 in 15 to 25).",
+   "real": 32.5,
+   "tol": 2.5,
+   "unit": "kn",
+   "strict": false,
+   "stat": "median",
+   "column": "speed_ms",
+   "scale": 1.943844,
+   "rides": [
+    "open23_race",
+    "open28_race",
+    "open35_race",
+    "open20_mid",
+    "open18_mid_up"
+   ]
+  },
+  {
+   "id": "speed_out",
+   "group": "sea",
+   "what": "Board speed at Sotavento going out against the waves (median)",
+   "source": "Max, 26 November 2026 (Q53): at Sotavento 50 to 55 km/h going out against the waves (27 to 30 kn). He did not say in which wind.",
+   "real": 28.5,
+   "tol": 2.5,
+   "unit": "kn",
+   "strict": false,
+   "stat": "median",
+   "column": "speed_ms",
+   "scale": 1.943844,
+   "rides": [
+    "sota25_out_c25",
+    "sota28_out_race",
+    "sota35_out_race"
+   ]
+  },
+  {
+   "id": "speed_in",
+   "group": "sea",
+   "what": "Board speed at Sotavento coming in on a broad reach (median)",
+   "source": "Max, 26 November 2026 (Q53): 65 km/h and more coming in on a downwind reach (35 kn and more).",
+   "real": 35.0,
+   "tol": 0.0,
+   "kind": "min",
+   "unit": "kn",
+   "strict": false,
+   "stat": "median",
+   "column": "speed_ms",
+   "scale": 1.943844,
+   "rides": [
+    "sota28_in_race",
+    "sota35_in_race"
+   ]
+  },
+  {
+   "id": "back_nose_up",
+   "group": "press",
+   "what": "The back foot pressed: how far the nose comes up (mean while pressed, against before)",
+   "source": "Michiel, 5 December 2026: \"In real life putting too much pressure on the backfoot makes the nose fly out too much and catch wind itself.\" Max, 1 December 2026, of LT: the weight to the back, the nose lifts.",
+   "real": 1.0,
+   "tol": 0.0,
+   "kind": "min",
+   "unit": "deg",
+   "strict": true,
+   "stat": "mean",
+   "column": "pitch_deg",
+   "window": "during",
+   "minus": {
+    "stat": "mean",
+    "column": "pitch_deg",
+    "window": "before"
+   },
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_michiel_open18",
+    "back_half_michiel_open18"
+   ]
+  },
+  {
+   "id": "back_tail_in",
+   "group": "press",
+   "what": "The back foot pressed: the tail's bottom clear of the water, while pressed and after",
+   "source": "Michiel, 5 December 2026: \"If you put too much pressure back the tail of the board get bounced out of the water ... I think the bounce it self should [not] happen at all.\"",
+   "real": 0,
+   "tol": 1,
+   "kind": "max",
+   "unit": "%",
+   "strict": true,
+   "stat": "share",
+   "condition": "tail_out",
+   "window": "during+after",
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_start_flat20_mid",
+    "back_start_flat20_default",
+    "back_michiel_open18",
+    "back_half_michiel_open18"
+   ]
+  },
+  {
+   "id": "back_no_dive",
+   "group": "press",
+   "what": "The back foot pressed: the lowest the nose swings afterwards, against where it rode before",
+   "source": "The same words of Michiel: the board must not bounce the other way. A nose that falls back from a wheelie lands on the water at about the trim it rode at.",
+   "real": -1.0,
+   "tol": 0.0,
+   "kind": "min",
+   "unit": "deg",
+   "strict": true,
+   "stat": "min",
+   "column": "pitch_deg",
+   "window": "during+after",
+   "minus": {
+    "stat": "mean",
+    "column": "pitch_deg",
+    "window": "before"
+   },
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_michiel_open18",
+    "back_half_michiel_open18"
+   ]
+  },
+  {
+   "id": "back_start_no_dive",
+   "group": "press",
+   "what": "The back foot held through the start: the lowest the nose swings once planing",
+   "source": "The same words of Michiel. On 5 December this case showed his bounce in the game: the nose reared to 13 deg, fell through level to -2.5 deg and the tail came out.",
+   "real": -0.5,
+   "tol": 0.0,
+   "kind": "min",
+   "unit": "deg",
+   "strict": true,
+   "stat": "min",
+   "column": "pitch_deg",
+   "rides": [
+    "back_start_flat20_mid",
+    "back_start_flat20_default"
+   ]
+  },
+  {
+   "id": "back_steady",
+   "group": "press",
+   "what": "The back foot held: how much the pitch swings while it is held (changes faster than 1 s, spread)",
+   "source": "Michiel, 5 December 2026: the bounce should not happen at all. The most a board is seen to swing is video 04's 1.5 to 1.9 deg, at 30 to 40 kn over dense chop; a held back foot on flat water or small chop gives a high nose, not a swing.",
+   "real": 1.7,
+   "tol": 0.6,
+   "kind": "max",
+   "unit": "deg",
+   "strict": true,
+   "stat": "fast_spread",
+   "column": "pitch_deg",
+   "window": "during",
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_michiel_open18",
+    "back_half_michiel_open18",
+    "back_start_flat20_mid",
+    "back_start_flat20_default"
+   ]
+  },
+  {
+   "id": "back_pivot",
+   "group": "press",
+   "what": "The back foot pressed: where the board turns about while the nose comes up, from the tail",
+   "source": "Michiel, 5 December 2026: \"The rotation point of this bounce especially is not correct.\" A board pressed on its tail turns about its wet tail.",
+   "real": 0.35,
+   "tol": 0.35,
+   "unit": "m",
+   "strict": false,
+   "stat": "pivot_m",
+   "window": "during+after",
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_start_flat20_mid",
+    "back_michiel_open18",
+    "back_half_michiel_open18"
+   ]
+  },
+  {
+   "id": "back_air",
+   "group": "press",
+   "what": "The back foot pressed: the air's lift under the nose (mean while pressed, against before)",
+   "source": "Michiel, 5 December 2026: the nose flies out \"and catch wind itself\". A nose higher in the wind must be lifted more by it, not less.",
+   "real": 0.0,
+   "tol": 0.0,
+   "kind": "min",
+   "unit": "N",
+   "strict": false,
+   "stat": "mean",
+   "column": "air_lift_n",
+   "window": "during",
+   "minus": {
+    "stat": "mean",
+    "column": "air_lift_n",
+    "window": "before"
+   },
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_michiel_open18",
+    "back_half_michiel_open18"
+   ]
+  },
+  {
+   "id": "back_falls",
+   "group": "press",
+   "what": "The back foot pressed for 6 s at full speed: falls (all starts added)",
+   "source": "No measured number. A rider who leans on the back foot at speed gets a high nose, a slower board and in the end a spin-out, not a fall within a second.",
+   "real": 0,
+   "tol": 0,
+   "kind": "max",
+   "unit": "falls",
+   "strict": false,
+   "stat": "falls",
+   "window": "during+after",
+   "rides": [
+    "back_flat20_mid",
+    "back_flat20_default",
+    "back_sota20_mid",
+    "back_start_flat20_mid",
+    "back_start_flat20_default",
+    "back_michiel_open18",
+    "back_half_michiel_open18"
+   ]
+  },
+  {
+   "id": "front_nose_down",
+   "group": "press",
+   "what": "The front foot pressed: the nose comes down (mean while pressed, against before)",
+   "source": "Riders press the nose down with the front foot and the mast foot in chop (Documentation/reports/tail_fix/SOURCES.md).",
+   "real": -0.5,
+   "tol": 0.0,
+   "kind": "max",
+   "unit": "deg",
+   "strict": false,
+   "stat": "mean",
+   "column": "pitch_deg",
+   "window": "during",
+   "minus": {
+    "stat": "mean",
+    "column": "pitch_deg",
+    "window": "before"
+   },
+   "rides": [
+    "front_flat20_mid"
+   ]
+  },
+  {
+   "id": "ease_no_wheelie",
+   "group": "press",
+   "what": "The sail let out for 3 s at full speed: the highest the nose swings, against before",
+   "source": "No measured number. A sail let out at speed slows the board; the nose does not rear.",
+   "real": 3.0,
+   "tol": 0.0,
+   "kind": "max",
+   "unit": "deg",
+   "strict": false,
+   "stat": "max",
+   "column": "pitch_deg",
+   "window": "during+after",
+   "minus": {
+    "stat": "mean",
+    "column": "pitch_deg",
+    "window": "before"
+   },
+   "rides": [
+    "ease_flat20_mid"
+   ]
+  },
+  {
+   "id": "ease_falls",
+   "group": "press",
+   "what": "The sail let out for 3 s at full speed: falls (all starts added)",
+   "source": "The same.",
+   "real": 0,
+   "tol": 0,
+   "kind": "max",
+   "unit": "falls",
+   "strict": false,
+   "stat": "falls",
+   "window": "during+after",
+   "rides": [
+    "ease_flat20_mid"
+   ]
+  },
+  {
+   "id": "full_tail_in",
+   "group": "press",
+   "what": "The sail held all the way in: the tail's bottom clear of the water",
+   "source": "Max, 3 December 2026: \"when planing the tail of the board lifts up ... sheeting fully makes it worse\"; on his chart's gear in its wind a sailor holds full sheet.",
+   "real": 0,
+   "tol": 1,
+   "kind": "max",
+   "unit": "%",
+   "strict": true,
+   "stat": "share",
+   "condition": "tail_out",
+   "window": "during",
+   "rides": [
+    "full_flat20_mid",
+    "full_sota20_mid"
+   ]
+  },
+  {
+   "id": "full_no_dive",
+   "group": "press",
+   "what": "The sail held all the way in: the lowest the nose swings, against before",
+   "source": "The same words of Max.",
+   "real": -1.0,
+   "tol": 0.0,
+   "kind": "min",
+   "unit": "deg",
+   "strict": true,
+   "stat": "min",
+   "column": "pitch_deg",
+   "window": "during",
+   "minus": {
+    "stat": "mean",
+    "column": "pitch_deg",
+    "window": "before"
+   },
+   "rides": [
+    "full_flat20_mid",
+    "full_sota20_mid"
+   ]
+  },
+  {
+   "id": "full_falls",
+   "group": "press",
+   "what": "The sail held all the way in for 12 s: falls (all starts added)",
+   "source": "Max's gear chart: on this gear in this wind a sailor holds the sail fully sheeted.",
+   "real": 0,
+   "tol": 0,
+   "kind": "max",
+   "unit": "falls",
+   "strict": true,
+   "stat": "falls",
+   "window": "during",
+   "rides": [
+    "full_flat20_mid",
+    "full_sota20_mid"
+   ]
+  },
+  {
+   "id": "pull_share",
+   "group": "balance",
+   "what": "The hands' pull as a share of what the rider's weight and feet balance (the most of the ride's steady part: its 95th percentile)",
+   "rides": "@straight_rides",
+   "stat": "p95",
+   "column": "pull_share",
+   "real": 1.0,
+   "tol": 0.05,
+   "kind": "max",
+   "unit": "",
+   "strict": true,
+   "source": "Statics: a sailor holds the sail with the weight at its lever from the feet and what the feet pass to the deck, and no more. Gourlay & Martellotta 2011, section 6.5: when planing, the hiked sailor's righting moment is the limit. Hanke (Boards, 3 July 2015): 'the max sailforce is about 35-40% of the weight of the sailor ... Otherwise the sailor would catapult'. Until 5 December 2026 the game's sailor held up to twice that for nothing."
+  },
+  {
+   "id": "harness",
+   "group": "balance",
+   "what": "The harness line's force per kilogram of rider",
+   "rides": "@straight_rides",
+   "stat": "median",
+   "column": "harness_n_per_kg",
+   "real": 9.2,
+   "tol": 1.5,
+   "kind": "about",
+   "unit": "N/kg",
+   "strict": false,
+   "source": "Video 07 (from ahead), four frames: the body's joints read by eye, the centre of mass from the body's segments, the line's pull from the balance about the feet (tools/video/sailor_forces.py, 26 November 2026): 782 N for an 85 kg rider (704 to 822 N), 9.2 N/kg, a slalom rider fully hiked. An estimate (frames read by eye, the rider's weight assumed), so not strict. For comparison, Walls & Gale 2001 (J Sci Med Sport 4(3)) measured 4.9 N/kg on average over 12 to 30 kn on one expert sailor with 6.5 and 5.0 m2 sails (not hiked flat all the time)."
+  },
+  {
+   "id": "rig_carries",
+   "group": "balance",
+   "what": "The share of the rider's weight that hangs on the boom (carried by the rig, not by the feet)",
+   "rides": "@straight_rides",
+   "stat": "median",
+   "column": "rig_carries_pct",
+   "real": 68,
+   "tol": 8,
+   "kind": "about",
+   "unit": "%",
+   "strict": false,
+   "source": "Video 07, the same four frames and statics (tools/video/sailor_forces.py): the line points 47 degrees up from the hook to the boom, so 567 N (535 to 585 N) of an 85 kg rider's 834 N hangs on the boom: 68 % (64 to 70 %). An estimate, not strict."
+  },
+  {
+   "id": "com_out",
+   "group": "balance",
+   "what": "How far the rider's centre of mass is out to windward of the feet",
+   "rides": "@straight_rides",
+   "stat": "median",
+   "column": "com_out_m",
+   "real": 1.03,
+   "tol": 0.15,
+   "kind": "about",
+   "unit": "m",
+   "strict": false,
+   "source": "Video 07, the same four frames (tools/video/sailor_forces.py): 1.03 m (0.93 to 1.17 m) from the front foot's ankle, the body's line 60 degrees from the vertical (55 to 62). An estimate from a single camera, not strict."
+  }
+ ]
+}
