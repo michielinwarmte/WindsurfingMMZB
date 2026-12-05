@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="LakeWavesConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/config/lake_waves_config.gd" id="1"]
+
+; Sotavento's sea, grown by the wind over the fetch (PHYSICS_SPEC.md 9.17; the far fetch beyond the map, 9.19) on the spot's depth grid:
+; the same law as the lake, with trains for the chop the course gets: octaves from 2.8 to 45 m (32, 16, 8
+; and 4 m, the picture's own train 2 m). In the usual NNE trade the chop on the PWA course peaks at 1.6 to
+; 2.0 s (4 to 6 m crests): these trains carry 81 to 92 % of the growth law's Hs there at 18 kt, 87 to 94 %
+; at 25 kt (the octaves 64 to 8 m carried only 19 to 40 %, the rest only the picture's shading: Max, 4
+; December 2026: "check the way chop is build it seems to small"); a NE wind 96 to 98 % on the course. The
+; long waves of a typical day are the swell's (below); a rare ENE wind's sea of 6 to 7 s far out is
+; carried only in part (46 to 62 %). Each train is three short-crested parts (crest_parts, PHYSICS_SPEC.md
+; 9.23; Max: "the waves are really clean. in real life its a bit messier", "long straight crests"): the
+; train itself and one each side, turned by the measured spreading of wind waves (Donelan-Banner) and a
+; little longer and shorter, so the chop's crests are short and its waves uneven; the parts' spread
+; replaces the trains' own offsets (0). Coarser cells than the lake's (the waves change slowly at sea; the
+; grid is 12 km a side). The swell (PHYSICS_SPEC.md 9.20, 9.21), given as it is in
+; the deep water just off the spot (swell_at_spot), then bent towards the beach, shoaled and broken by the
+; bottom: on the windy summer trade days of 2024-2025 the wave model has, 12 km south-east of the bar
+; (Open-Meteo's marine archive), longer waves of Hs 0.7 m (p90 0.94 m) at 5.6 s under the wind's own chop
+; (0.6 m at 3.2 s); Max (4 December 2026): "about 0.7 m" on the PWA course, the crests as the data has them.
+; From 60 degrees: the coastal study's SIMAR model has Sotavento's waves from the ENE and NE (Marrero-Rodriguez
+; et al. 2021); the wave model's 27 to 40 degrees is the open sea's, which the island turns (spot_sea.py:
+; what gets through arrives from 70 to 80). The island's shelter of an open-ocean swell (9.20, swell_at_spot
+; false) gave only 0.1 to 0.2 m here: too small to see, and smaller than the wave model and Max.
+; The swell's waves break at 0.9 times the depth (PHYSICS_SPEC.md 9.24): the coastal study measured the
+; breaker index at Sotavento's beach 0.87 to 0.95 (Marrero-Rodriguez et al. 2021, table 4).
+; The swell grows with the wind (PHYSICS_SPEC.md 9.28): over the summer trade hours of 2024-2025 the wave
+; model's swell 12 km off the bar grows 0.033 m a knot, 0.70 m at 17 kt (the 0.7 m above), 0.97 m at 25 kt,
+; 1.13 m at 30 kt (10-14 kt 0.57 m, 18-22 kt 0.80 m), its period about 5.5 to 6 s at any of them.
+
+[resource]
+script = ExtResource("1")
+growth_law = 0
+wavelengths_m = PackedFloat32Array(32, 16, 8, 4)
+offsets_deg = PackedFloat32Array(0, 0, 0, 0)
+physics_trains = 4
+crest_parts = 3
+phase_seed = 28
+reference_depth_m = 0.0
+look_wavelength_m = 2.0
+look_offset_deg = 18.0
+peak_enhancement = 3.3
+height_scale = 1.0
+cell_m = 32.0
+ray_count = 9
+ray_spacing_deg = 6.0
+depth_limited_height_ratio = 0.6
+swell_hs_m = 0.7
+swell_period_s = 5.6
+swell_from_deg = 60.0
+swell_period_spread = 0.1
+swell_direction_spread_deg = 4.0
+swell_at_spot = true
+swell_breaker_index = 0.9
+swell_hs_per_kt = 0.033
+swell_reference_kt = 17.0

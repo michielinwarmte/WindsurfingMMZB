@@ -251,3 +251,37 @@ func test_the_settings_slider_resizes_the_mini_map_at_once() -> void:
 	var map: MiniMap = hud._mini_map
 	assert_almost_eq(maxf(map.size.x, map.size.y), 0.45 * _screen().size.y, 0.5, "the map is that big at once")
 	await wait_process_frames(1)  # the settings page built its rows twice (open()): the first ones go
+
+
+## A sea spot's water runs for kilometres along the coast: with a race on it the small map shows the
+## course's own water (Max, 28 November 2026: "the minimap is way to zoomed out"); a lake's map
+## still shows the whole lake.
+func test_a_sea_spots_map_frames_the_race_course() -> void:
+	var course: Course = RaceCourses.t1_loop(270.0, Vector2(0.0, -150.0))
+	var shown_m: Array[float] = []
+	for frame_course: bool in [true, false]:
+		var hud: Hud = Hud.new()
+		add_child_autofree(hud)
+		hud.show_mini_map(_wide_water(), Vector3.ZERO, frame_course)
+		hud.show_course(course)
+		var map: MiniMap = hud._mini_map
+		shown_m.append(map._shown.size.x)
+		for mark: CourseMark in course.marks:
+			assert_true(Rect2(Vector2.ZERO, map.size).has_point(map.map_point(Vector3(mark.position.x, 0.0, mark.position.y))), mark.id + " on the map")
+	assert_almost_eq(shown_m[0], course.bounds().grow(MiniMap.COURSE_BORDER_M).size.x, 1.0, "the spot: the course and 200 m of water round it")
+	assert_gt(shown_m[1], 5000.0, "a lake: the whole of it")
+
+
+## 6 km of water, 50 m a spot, round the origin.
+func _wide_water() -> LakeArea:
+	var area: LakeArea = LakeArea.new()
+	area.step_m = 50.0
+	area.columns = 120
+	area.rows = 120
+	area.x0_m = -3000.0
+	area.z0_m = -3000.0
+	var lake: PackedByteArray = PackedByteArray()
+	lake.resize(area.columns * area.rows)
+	lake.fill(1)
+	area._lake = lake
+	return area

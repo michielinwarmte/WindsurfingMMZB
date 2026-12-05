@@ -293,10 +293,11 @@ static func place_bottom_left(card: Control) -> void:
 
 
 ## A small map of the lake in the bottom right corner, above the keys (map scenes only).
-## Before show_course(), which then puts the course on it.
-func show_mini_map(area: LakeArea, start: Vector3) -> void:
+## Before show_course(), which then puts the course on it. `frame_course`: a course shown later
+## frames the map on its own water (a sea spot; MiniMap.setup()).
+func show_mini_map(area: LakeArea, start: Vector3, frame_course: bool = false) -> void:
 	_make_mini_map()
-	_mini_map.setup(area, start)
+	_mini_map.setup(area, start, frame_course)
 	_place_mini_map()
 
 
@@ -388,6 +389,12 @@ func screen_size() -> Vector2:
 ## (RaceHud's results end above them). Pixels of the 720-high layout.
 func bottom_middle_top() -> float:
 	return _screen_size().y - BOTTOM_INSET - PushGauge.GAUGE_SIZE.y
+
+
+## Whether a gauge (the push, the body) is on the screen at the bottom in the middle now (the TV
+## screen has none): the commentary's subtitles then sit above them.
+func gauges_shown() -> bool:
+	return _gauges != null and _gauges.visible and (_push_gauge.visible or _body_gauge.visible)
 
 
 ## The small map's width in the bottom right corner (0 without one).

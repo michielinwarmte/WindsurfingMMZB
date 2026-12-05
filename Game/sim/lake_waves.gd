@@ -19,6 +19,9 @@ extends RefCounted
 ## nodes are 16 m apart, the longest train 8 m), as a Gerstner wave with a slowly changing envelope.
 ## Near the upwind shore the peak is shorter than every train, so the water there carries almost
 ## nothing but the picture's ripples; downwind the peak moves to the longer trains.
+## A sea spot's swell (9.20, 9.21) comes after the wind sea's trains: two trains that arrive from where
+## the island lets the swell through and are bent by the bottom (SwellRefraction: each a phase field,
+## turning towards the beach and closing up in the shallows, its height carried along its rays).
 
 const G: float = 9.81
 ## A real wave breaks when it gets steeper than k·A = pi/7 (Michell 1893; WindWaves).
@@ -53,6 +56,23 @@ var map: FetchMap
 ## physics_count of them; the picture draws the others as shading only (LakeWavesConfig).
 var band_count: int = 0
 var physics_count: int = 0
+## Of the bands: the wind sea's (first, the config's wavelengths) and a sea spot's swell trains after
+## them (9.20; 0 on every lake). The physics floats on the swell when it floats on every wind train.
+var wind_band_count: int = 0
+var swell_count: int = 0
+## A sea spot's swell bent by the bottom (9.21): the direction it arrives from where it starts to feel
+## the bottom (degrees, FROM: the island lets only part of its spread through), each train's angular
+## frequency (rad/s; its period never changes, only its wavelength), and each train's phase, wave
+## vector and height over the grid (SwellRefraction). The swell trains' wavelength_m, wave_number and
+## dir_x, dir_z are deep water's, from the arrival direction.
+var swell_arrival_from_deg: float = 0.0
+## The swell's significant height out at sea (or off the spot) for this wind (swell_height_for(), 9.28), m.
+var swell_hs_offshore_m: float = 0.0
+var swell_omega: PackedFloat64Array = PackedFloat64Array()
+var swell_field: SwellRefraction = null
+## Per node: how far the swell is past breaking there (1 where it breaks; SwellRefraction.breaking, the
+## larger of the two trains'), for the measurements and the picture's white water.
+var swell_surf: PackedFloat32Array = PackedFloat32Array()
 var wavelength_m: PackedFloat64Array = PackedFloat64Array()
 var wave_number: PackedFloat64Array = PackedFloat64Array()
 var dir_x: PackedFloat64Array = PackedFloat64Array()
@@ -61,6 +81,17 @@ var phase0: PackedFloat64Array = PackedFloat64Array()
 ## The picture's own shorter train (config.look_wavelength_m): direction (x, z) and phase.
 var look_dir: Vector2 = Vector2(0.0, -1.0)
 var look_phase0: float = 0.0
+## The wind trains' short-crested parts (9.23; config.crest_parts): how many each train is made of, and
+## per part, train by train (the train's first part is the train itself), its direction (x, z), its
+## length (m) and its phase at the origin at time 0 (rad). Each part carries 1 / crest_parts of its
+## train's energy (its amplitude the train's over sqrt(crest_parts)). With 1 part: the trains themselves.
+var crest_parts: int = 1
+var part_dir_x: PackedFloat64Array = PackedFloat64Array()
+var part_dir_z: PackedFloat64Array = PackedFloat64Array()
+var part_wavelength_m: PackedFloat64Array = PackedFloat64Array()
+var part_phase0: PackedFloat64Array = PackedFloat64Array()
+## Each part's spread off its train's direction (radians), for the measurements.
+var part_turn_rad: PackedFloat64Array = PackedFloat64Array()
 
 ## Per node, row by row from the north: the trains' amplitudes (band_count values a node, in the
 ## trains' order), m.
@@ -88,24 +119,56 @@ static var _shape_table_gamma: float = -1.0
 
 ## The picture's textures, made the first time the water asks (main thread only).
 var _textures: Dictionary[String, Texture2D] = {}
+## The spot's swell exposure while the waves are built (null on a lake: the swell, if any, open).
+var _exposure: SwellExposure = null
+## The seeded generator of the trains' phases while the waves are built (the crest parts draw theirs
+## after every train's, so a sea without them keeps every phase it had).
+var _phases: RandomNumberGenerator = null
+
+## Nodes with less sea than this (Hs, m) are left out of the typical peak (the calm shore band).
+const PEAK_MIN_HS_M: float = 0.01
+## The crest parts (9.23), after the train itself (u = 0): the spreading's quantiles u (the middle of the
+## outer thirds) and how much longer each is than its train (the picture's parts' stretches, LakeLook).
+const CREST_SIDE_QUANTILES: Array[float] = [-2.0 / 3.0, 2.0 / 3.0]
+const CREST_SIDE_STRETCH: Array[float] = [1.15, 0.87]
 
 
 ## Builds a lake's waves. depth_at and speed_factor_at as in FetchMap.build(); area: where to look
 ## for the lake (game x, z of the north-west corner and the size). wind_from_deg and wind_10m_ms:
 ## the lake's mean wind.
+## far: a sea spot's open water beyond the area (FarFetch, 9.19); exposure: how much of an ocean
+## swell reaches each part of it (SwellExposure, 9.20); both null for a lake.
 static func build(lake_config: LakeWavesConfig, depth_at: Callable, area: Rect2, wind_from_deg: float, wind_ms: float,
-		speed_factor_at: Callable) -> LakeWaves:
+		speed_factor_at: Callable, far: FarFetch = null, exposure: SwellExposure = null) -> LakeWaves:
 	var lake: LakeWaves = LakeWaves.new()
 	lake.config = lake_config
 	lake.from_deg = wind_from_deg
 	lake.wind_10m_ms = wind_ms
 	lake.map = FetchMap.build(depth_at, area, lake_config.cell_m, wind_from_deg, speed_factor_at,
-		lake_config.ray_count, lake_config.ray_spacing_deg)
+		lake_config.ray_count, lake_config.ray_spacing_deg, far)
 	lake.reference_depth_m = lake_config.reference_depth_m if lake_config.reference_depth_m > 0.0 else lake.map.median_depth_m()
+	lake._exposure = exposure
 	lake._set_up_bands()
 	lake._fill_nodes()
+	lake._set_up_crest_parts()
 	lake.look_response_s = lake.look_response_time_s(wind_ms)
+	lake._phases = null
 	return lake
+
+
+## The typical peak frequency (rad/s): 2 pi / the median peak period over the nodes with some sea (the
+## spreading's reference for the crest parts here and the picture's parts, LakeLook).
+func typical_peak_omega() -> float:
+	var heights: PackedFloat32Array = look_values(2)
+	var periods: PackedFloat32Array = look_values(3)
+	var chosen: PackedFloat32Array = PackedFloat32Array()
+	for i: int in periods.size():
+		if heights[i] >= PEAK_MIN_HS_M and periods[i] > 0.0:
+			chosen.append(periods[i])
+	if chosen.is_empty():
+		return TAU / 1.0
+	chosen.sort()
+	return TAU / chosen[chosen.size() / 2]
 
 
 ## The trains' amplitudes at a game position, between the four nearest nodes (bilinear), into `out`
@@ -225,6 +288,102 @@ func _set_up_bands() -> void:
 		phase0.append(phases.randf() * TAU)
 	look_dir = WaveField.direction_for_bearing(downwind_deg + config.look_offset_deg)
 	look_phase0 = phases.randf() * TAU
+	wind_band_count = band_count
+	_set_up_swell(phases)
+	_phases = phases
+
+
+## The wind trains' short-crested parts (9.23): the train itself first (its own direction, length and
+## phase), then with 3 parts one turned each way by the measured spreading of wind waves at the
+## spreading's quantiles -2/3 and +2/3 (the middles of the outer thirds of its energy), with the
+## spreading for the part's frequency against the sea's typical peak (Donelan-Banner: about 20 to 25
+## degrees near the peak, wider for longer and shorter waves), a little longer and shorter than the train,
+## their phases the generator's next numbers.
+func _set_up_crest_parts() -> void:
+	crest_parts = 3 if config.crest_parts >= 3 else 1
+	var peak_omega: float = typical_peak_omega() if crest_parts > 1 else 0.0
+	for band: int in wind_band_count:
+		_add_part(band, 0.0, 1.0, phase0[band])
+		for side: int in crest_parts - 1:
+			var length: float = wavelength_m[band] * CREST_SIDE_STRETCH[side]
+			var spread_beta: float = DirectionalSpread.beta(WaveField.angular_frequency(TAU / length, reference_depth_m) / peak_omega)
+			_add_part(band, DirectionalSpread.angle(CREST_SIDE_QUANTILES[side], spread_beta), CREST_SIDE_STRETCH[side], _phases.randf() * TAU)
+	if crest_parts > 1:
+		_highest_crest_with_parts()
+
+
+## The highest crest possible (max_total_amplitude_m) with the crest parts: a train's parts meeting in
+## phase reach sqrt(crest_parts) times the train's amplitude (each carries 1 / sqrt(crest_parts) of it).
+func _highest_crest_with_parts() -> void:
+	var gain: float = sqrt(float(crest_parts))
+	var wind_bands: int = mini(physics_count, wind_band_count)
+	max_total_amplitude_m = 0.0
+	for i: int in map.columns * map.rows:
+		var total: float = 0.0
+		for band: int in physics_count:
+			total += amplitudes[i * band_count + band] * (gain if band < wind_bands else 1.0)
+		max_total_amplitude_m = maxf(max_total_amplitude_m, total)
+
+
+func _add_part(band: int, turn_rad: float, stretch: float, phase: float) -> void:
+	var direction: Vector2 = Vector2(dir_x[band], dir_z[band]).rotated(turn_rad)
+	part_dir_x.append(direction.x if turn_rad != 0.0 else dir_x[band])
+	part_dir_z.append(direction.y if turn_rad != 0.0 else dir_z[band])
+	part_wavelength_m.append(wavelength_m[band] * stretch)
+	part_phase0.append(phase)
+	part_turn_rad.append(turn_rad)
+
+
+## A sea spot's swell (9.20, 9.21): two trains after the wind sea's, of the periods T (1 -+ spread / 2),
+## their phases the generator's next numbers (so the wind sea's and the look train's phases stay what
+## they were). They arrive from where the island lets the swell through (SwellRefraction.
+## arrival_from_deg(): at Sotavento the trade swell from 36 degrees arrives from about 70), spread a
+## little apart, and are bent by the bottom from there (SwellRefraction.build()); their lengths and
+## directions here are deep water's.
+func _set_up_swell(phases: RandomNumberGenerator) -> void:
+	swell_count = 0
+	if config.swell_hs_m <= 0.0:
+		return
+	swell_arrival_from_deg = config.swell_from_deg
+	if not config.swell_at_spot:
+		swell_arrival_from_deg = SwellRefraction.arrival_from_deg(map, _exposure, config.swell_from_deg, config.swell_period_s)
+	var periods: PackedFloat64Array = PackedFloat64Array()
+	var froms: PackedFloat64Array = PackedFloat64Array()
+	for k: int in 2:
+		var side: float = -1.0 if k == 0 else 1.0
+		var period: float = config.swell_period_s * (1.0 + side * config.swell_period_spread / 2.0)
+		var length: float = G * period * period / TAU
+		var from: float = swell_arrival_from_deg + side * config.swell_direction_spread_deg / 2.0
+		var direction: Vector2 = WaveField.direction_for_bearing(from + 180.0)
+		wavelength_m.append(length)
+		wave_number.append(TAU / length)
+		dir_x.append(direction.x)
+		dir_z.append(direction.y)
+		phase0.append(phases.randf() * TAU)
+		swell_omega.append(TAU / period)
+		periods.append(period)
+		froms.append(from)
+		swell_count += 1
+	band_count += swell_count
+	if physics_count == wind_band_count:
+		physics_count = band_count
+	swell_hs_offshore_m = swell_height_for(config, wind_10m_ms)
+	swell_field = SwellRefraction.build(map, periods, froms, swell_hs_offshore_m, _swell_share_at, config.swell_breaker_index)
+
+
+## The swell's significant height out at sea (or off the spot) for a wind of wind_ms at 10 m (9.28):
+## swell_hs_m at swell_reference_kt, swell_hs_per_kt more for each knot more, at least a fifth of it.
+static func swell_height_for(swell_config: LakeWavesConfig, wind_ms: float) -> float:
+	var grown: float = swell_config.swell_hs_m + swell_config.swell_hs_per_kt * (wind_ms / SimMath.KNOT_MS - swell_config.swell_reference_kt)
+	return maxf(grown, 0.2 * swell_config.swell_hs_m)
+
+
+## The share of the swell out at sea that reaches a deep-water point (the island's shelter, 9.20); all
+## of it when the swell is given as it is off the spot (swell_at_spot).
+func _swell_share_at(x: float, z: float) -> float:
+	if config.swell_at_spot or _exposure == null:
+		return 1.0
+	return _exposure.share_at(x, z, config.swell_from_deg)
 
 
 ## Every node's waves (steps 2 to 4 of the top of this file).
@@ -234,6 +393,8 @@ func _fill_nodes() -> void:
 	amplitudes.fill(0.0)
 	look_data.resize(nodes * 4)
 	look_data.fill(0.0)
+	swell_surf.resize(nodes if swell_count > 0 else 0)
+	swell_surf.fill(0.0)
 	max_total_amplitude_m = 0.0
 	for i: int in nodes:
 		var depth: float = map.depth_m[i]
@@ -243,14 +404,22 @@ func _fill_nodes() -> void:
 		var sea: Vector2 = height_and_period(wind_10m_ms * map.wind_factor[i], fetch)
 		var hs: float = sea.x
 		var tp: float = sea.y
+		# A sea spot's swell here (9.20, 9.21): out at sea, through the island's shelter, bent and shoaled
+		# by the bottom, broken where the depth cannot hold it.
+		var swell_hs: float = _swell_height_at(i)
 		# Shallow water: the waves break until Hs is at most this share of the depth (all trains
-		# lowered alike).
+		# lowered alike; with a swell, the total of the wind sea and the swell, sqrt(Hs_w² + Hs_s²), and
+		# the share the energy-weighted mean of the wind sea's rule and the swell's own breaker index, 9.24).
+		var total_hs: float = sqrt(hs * hs + swell_hs * swell_hs) if swell_hs > 0.0 else hs
+		var ratio: float = config.depth_limited_height_ratio
+		if swell_hs > 0.0:
+			ratio = (config.depth_limited_height_ratio * hs * hs + config.swell_breaker_index * swell_hs * swell_hs) / (total_hs * total_hs)
 		var depth_factor: float = 1.0
-		if hs > 0.0:
-			depth_factor = minf(1.0, config.depth_limited_height_ratio * depth / hs)
+		if total_hs > 0.0:
+			depth_factor = minf(1.0, ratio * depth / total_hs)
 		var scale: float = depth_factor * config.height_scale
 		var total: float = 0.0
-		for band: int in band_count:
+		for band: int in wind_band_count:
 			var amplitude: float = band_amplitude_m(wavelength_m[band], hs, tp, config.peak_enhancement, reference_depth_m) * scale
 			# A wave steeper than k·a = pi/7 breaks (H/L = 1/7: coastalwiki; Michell 1893): only a
 			# height scale far above the law's reaches it, and the train is held there.
@@ -260,12 +429,76 @@ func _fill_nodes() -> void:
 			amplitudes[i * band_count + band] = amplitude
 			if band < physics_count:
 				total += amplitude
+		# The swell's two trains (SwellRefraction): each at most the breaking steepness at its wave number
+		# here (shorter in the shallows than in deep water).
+		for k: int in swell_count:
+			var band: int = wind_band_count + k
+			var local_k: float = Vector2(swell_field.waves[k][3 * i + 1], swell_field.waves[k][3 * i + 2]).length()
+			var amplitude: float = swell_field.amplitude[k][i] * scale
+			if local_k > 0.0:
+				amplitude = minf(amplitude, MAX_STEEPNESS / local_k)
+			amplitudes[i * band_count + band] = amplitude
+			swell_surf[i] = maxf(swell_surf[i], swell_field.breaking[k][i])
+			if band < physics_count:
+				total += amplitude
 		max_total_amplitude_m = maxf(max_total_amplitude_m, total)
 		var look: float = band_amplitude_m(config.look_wavelength_m, hs, tp, config.peak_enhancement, reference_depth_m) * scale
 		look_data[4 * i] = look
 		look_data[4 * i + 1] = _look_growth(look, wind_10m_ms * map.wind_factor[i], fetch, depth)
 		look_data[4 * i + 2] = hs * scale
 		look_data[4 * i + 3] = tp
+
+
+## A sea spot's swell's significant height at node i (9.20, 9.21): Hs = 4 sqrt(a1² / 2 + a2² / 2) from its
+## trains' amplitudes there (SwellRefraction: the island's shelter, refraction, shoaling, breaking);
+## 0 without a swell.
+func _swell_height_at(i: int) -> float:
+	var variance: float = 0.0
+	for k: int in swell_count:
+		var a: float = swell_field.amplitude[k][i]
+		variance += a * a / 2.0
+	return 4.0 * sqrt(variance)
+
+
+## Linear theory's shoaling: a wave of period_s that came from deep water is sqrt(cg_deep / cg) times
+## as high in water depth_m deep (the energy flux E cg is kept; cg = n c, n = (1 + 2kh / sinh 2kh) / 2,
+## omega² = g k tanh(k h); Dean and Dalrymple 1991, ch. 4). At most 2 (it has broken long before).
+static func shoaling_coefficient(period_s: float, depth_m: float) -> float:
+	if depth_m <= 0.0 or period_s <= 0.0:
+		return 1.0
+	var omega: float = TAU / period_s
+	var k: float = omega * omega / G  # deep water's, then Newton on omega² = g k tanh(k h)
+	for step: int in 30:
+		var t: float = tanh(k * depth_m)
+		var f: float = G * k * t - omega * omega
+		var df: float = G * t + G * k * depth_m * (1.0 - t * t)
+		var next: float = k - f / df
+		if absf(next - k) < 1e-9 * k:
+			k = next
+			break
+		k = next
+	var kh: float = k * depth_m
+	if kh > 10.0:
+		return 1.0
+	var n: float = 0.5 * (1.0 + 2.0 * kh / sinh(2.0 * kh))
+	var group: float = n * omega / k
+	var deep_group: float = G / (2.0 * omega)
+	return minf(sqrt(deep_group / group), 2.0)
+
+
+## The swell's significant height at a game position, from its trains' amplitudes there (0 without a
+## swell): Hs = 4 sqrt(a1² / 2 + a2² / 2).
+func swell_height_at(x: float, z: float) -> float:
+	if swell_count == 0:
+		return 0.0
+	var out: PackedFloat64Array = PackedFloat64Array()
+	out.resize(band_count)
+	amplitudes_at(x, z, out)
+	var variance: float = 0.0
+	for k: int in swell_count:
+		var a: float = out[wind_band_count + k]
+		variance += a * a / 2.0
+	return 4.0 * sqrt(variance)
 
 
 ## How much the look train grows with the wind at a node: d ln A / d ln U, from the same growth law
@@ -337,9 +570,32 @@ func textures() -> Dictionary[String, Texture2D]:
 		four.resize(nodes * 4)
 		four.fill(0.0)
 		for i: int in nodes:
-			for band: int in mini(band_count, 4):
+			for band: int in mini(wind_band_count, 4):
 				four[4 * i + band] = amplitudes[i * band_count + band]
 		_textures["lake_envelope"] = _texture_of(four)
+		# A sea spot's swell (9.20, 9.21): a picture per train, its phase (without the time), its wave
+		# vector (x, z) and its amplitude at each node; and each node's depth (red) and how far past
+		# breaking the swell is there (green), where the picture's white water may be (the shader's
+		# breaking itself is from the depth under each pixel).
+		if swell_count > 0:
+			var names: Array[String] = ["lake_swell_a", "lake_swell_b"]
+			for k: int in swell_count:
+				var train: PackedFloat32Array = PackedFloat32Array()
+				train.resize(nodes * 4)
+				var values: PackedFloat64Array = swell_field.waves[k]
+				for i: int in nodes:
+					train[4 * i] = values[3 * i]
+					train[4 * i + 1] = values[3 * i + 1]
+					train[4 * i + 2] = values[3 * i + 2]
+					train[4 * i + 3] = amplitudes[i * band_count + wind_band_count + k]
+				_textures[names[k]] = _texture_of(train)
+			var surf: PackedFloat32Array = PackedFloat32Array()
+			surf.resize(nodes * 4)
+			surf.fill(0.0)
+			for i: int in nodes:
+				surf[4 * i] = map.depth_m[i]
+				surf[4 * i + 1] = swell_surf[i]
+			_textures["lake_swell_surf"] = _texture_of(surf)
 		_textures["lake_look_data"] = _texture_of(look_data)
 	return _textures
 

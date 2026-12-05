@@ -1012,11 +1012,20 @@ func _apply_pilot_options(options: Dictionary[String, String]) -> void:
 
 # ---------------------------------------------------------------- the race course (RACING_PLAN.md, 9A)
 
+## Whether this scene is a spot's own sailing scene (SpotSailing says yes).
+func _is_a_spot() -> bool:
+	return false
+
+
 ## The course asked for with --course=<name>, placed for this scene; null without the option, or
 ## when there is no such course (it says so).
 func _course_from_options(usual_start: Vector2) -> Course:
 	# The start menu's race first; else the command line's course, raced when it names skippers.
 	_race_setup = RaceSetup.take()
+	if _race_setup == null and not _user_option("spot").is_empty() and not _is_a_spot():
+		# --spot=<name>: the start menu is about to open that spot's scene, and the command line's
+		# course and skippers are for it (this scene is only the picture behind the menu).
+		return null
 	var course_name: String = _race_setup.course_name if _race_setup != null else _user_option("course")
 	if course_name.is_empty():
 		return null
@@ -1254,6 +1263,14 @@ func _add_watch_mode() -> void:
 	_watch = WatchMode.new()
 	add_child(_watch)
 	_watch.setup(self, _race_runner, _hud, _camera_rig)
+	# An event week watched as a broadcast (--event=<schedule>; EventBroadcast): heat after heat
+	# from a ladder of 64 on this race's boards.
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--event="):
+			var event: EventBroadcast = EventBroadcast.new()
+			event.name = "EventBroadcast"
+			add_child(event)
+			event.setup(_race_runner, _hud, arg.get_slice("=", 1), _watch)
 
 
 ## Whether the race director's view is open (M).

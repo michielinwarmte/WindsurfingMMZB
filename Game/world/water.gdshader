@@ -92,6 +92,25 @@ uniform float roughness_value : hint_range(0.0, 1.0) = 0.05;
 uniform float roughness_far : hint_range(0.0, 1.0) = 0.22;
 uniform float roughness_far_m = 2000.0;
 // A thin light line where the water meets the shore (or a hull), this deep and this strong.
+// Three looks a windy sea over sand needs (Sotavento, 27 November 2026: the stream's pictures measured:
+// tools/broadcast/water_look.py). All off by default, so every other water is drawn as before.
+// - refracted_bed_path: the light from the bottom comes up through the water steeply whatever the
+//   angle it is looked at from (Snell's law: at most 48.6 degrees from straight up), so the water its
+//   light passes is the depth over the cosine of that angle, not the long straight line of sight. Without
+//   it, far water over sand loses its bottom's glow and goes navy; the stream's stays turquoise to the horizon.
+// - mirror_most: how much of a flat sea's mirror a pixel keeps (1.0: all of it, a flat sea is all mirror
+//   at a glancing look). A rough sea shows its tilted faces and mirrors a third to a half as much.
+// - lake_ripple_strength: the ripples' normal map on a lake's or a sea spot's own waves too (0: left
+//   out, the short waves only roughen the mirror), so the small chop shows as light and dark.
+uniform bool refracted_bed_path = false;
+uniform float mirror_most : hint_range(0.0, 1.0) = 1.0;
+uniform float lake_ripple_strength : hint_range(0.0, 2.0) = 0.0;
+// - sky_fill_color: the sky a rough sea's faces mirror (black: off). The engine's own mirror fades on
+//   rough water, which leaves a windy sea evenly lit; with this, each small face shows as much of this
+//   sky colour as it mirrors (faces turned away: pale sky; faces turned to the eye: the water's own
+//   colour), which is the mottled look of a real chop. Set it to the sky's colour near the horizon.
+uniform vec3 sky_fill_color : source_color = vec3(0.0);
+
 uniform float shore_line_depth_m = 0.15;
 uniform float shore_line_strength : hint_range(0.0, 1.0) = 0.0;
 
@@ -329,24 +348,41 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	vec4 near_shape = lake_pixel_exact(rest);
 	vec4 exact_weights = shown * sqrt(near_shape);
 	vec3 displacement;
-	lake_wave_surface(rest, exact_weights, displacement, tangent_x, tangent_z, crest, total_steepness);
-	vec4 amplitudes = lake_amplitudes(rest);
+	float swell_crest;
+	lake_wave_surface_parts(rest, exact_weights, displacement, tangent_x, tangent_z, crest, total_steepness, swell_crest);
+	// The chop riding on a sea spot's swell (lake_chop_factor(), 9.22): the shading's trains and the short
+	// train as lake_wave_surface()'s.
+	float chop_factor = lake_chop_factor(rest);
+	vec4 amplitudes = lake_amplitudes(rest) * chop_factor;
 	vec4 slopes = amplitudes * 2.0 * PI / lengths;
 	vec4 steepness = min(slopes, vec4(PI / 7.0));
 	faded_slope2 = dot((vec4(1.0) - shown * shown) * near_shape * slopes * slopes, vec4(0.5));
 	// The exact trains' squeeze is their crest sum (gerstner_lake()).
 	vec4 exact_steepness = steepness * exact_weights;
 	vec4 exact_squared = exact_steepness * exact_steepness;
-	breaking = vec3(crest, 0.5 * dot(exact_squared, vec4(1.0)), dot(exact_squared, exact_squared));
+	// With short-crested parts (9.23) a train's energy is shared by its parts: its variance is the same,
+	// the sum of the fourth powers of their steepness (the whitecaps' kurtosis) a part's share of it.
+	float parts = float(max(lake_crest_parts, 1));
+	// The whitecaps' squeeze is the wind sea's own: the swell breaks by the surf's rule (9.26).
+	breaking = vec3(crest - swell_crest, 0.5 * dot(exact_squared, vec4(1.0)), dot(exact_squared, exact_squared) / parts);
 	full_variance = 0.5 * dot(steepness, steepness);
 	trains_mss = 0.5 * dot(slopes, slopes);
 	peak_period_s = 0.0;
 	lag_a = vec4(0.0);
 	lag_b = vec4(0.0);
-	lake_exact_lags(wave_a, amplitudes.x, exact_weights.x, rest, lag_a, lag_b);
-	lake_exact_lags(wave_b, amplitudes.y, exact_weights.y, rest, lag_a, lag_b);
-	lake_exact_lags(wave_c, amplitudes.z, exact_weights.z, rest, lag_a, lag_b);
-	lake_exact_lags(wave_d, amplitudes.w, exact_weights.w, rest, lag_a, lag_b);
+	vec4 part_amplitudes = lake_crest_parts > 1 ? amplitudes * inversesqrt(parts) : amplitudes;
+	lake_exact_lags(wave_a, part_amplitudes.x, exact_weights.x, rest, lag_a, lag_b);
+	lake_exact_lags(wave_b, part_amplitudes.y, exact_weights.y, rest, lag_a, lag_b);
+	lake_exact_lags(wave_c, part_amplitudes.z, exact_weights.z, rest, lag_a, lag_b);
+	lake_exact_lags(wave_d, part_amplitudes.w, exact_weights.w, rest, lag_a, lag_b);
+	if (lake_crest_parts > 1) {
+		for (int side = 0; side < 2; side++) {
+			lake_exact_lags(lake_crest_side[side], part_amplitudes.x, exact_weights.x, rest, lag_a, lag_b);
+			lake_exact_lags(lake_crest_side[2 + side], part_amplitudes.y, exact_weights.y, rest, lag_a, lag_b);
+			lake_exact_lags(lake_crest_side[4 + side], part_amplitudes.z, exact_weights.z, rest, lag_a, lag_b);
+			lake_exact_lags(lake_crest_side[6 + side], part_amplitudes.w, exact_weights.w, rest, lag_a, lag_b);
+		}
+	}
 	// Written out train by train: a loop indexing the vectors (amplitudes[i]) made the shader compiler log
 	// "OpVectorExtractDynamic is not supported yet" eight times at every start.
 	vec4 elsewhere = sqrt(max(vec4(1.0) - near_shape, vec4(0.0)));
@@ -363,7 +399,7 @@ void lake_pixel_surface(vec2 rest, float pixel_m, out vec3 tangent_x, out vec3 t
 	vec2 t = f - vec2(node);
 	vec4 look = mix(mix(texelFetch(lake_look_data, node, 0), texelFetch(lake_look_data, node + ivec2(1, 0), 0), t.x),
 		mix(texelFetch(lake_look_data, node + ivec2(0, 1), 0), texelFetch(lake_look_data, node + ivec2(1, 1), 0), t.x), t.y);
-	float a = look.r * pow(max(wind_recent_ratio(rest), 0.0), look.g);
+	float a = look.r * pow(max(wind_recent_ratio(rest), 0.0), look.g) * chop_factor;
 	peak_period_s = look.a;
 	lake_spread_train(4, lake_look_band.z, a, pixel_m, rest, tangent_x, tangent_z, faded_slope2, breaking, lag_a, lag_b);
 	float look_slope = a * 2.0 * PI / lake_look_band.w;
@@ -398,6 +434,84 @@ float grid_line(vec2 p, float cell, float width) {
 	return 1.0 - smoothstep(width * 0.5, width * 0.5 + soft, d);
 }
 
+// White water where a sea spot's swell breaks (PHYSICS_SPEC.md 9.21, 9.26; the picture only): a wave
+// breaks where its height, crest to trough, reaches surf_breaker_index of the water's depth (the physics'
+// swell_breaker_index: McCowan's 0.78, Sotavento's measured 0.9), so on the bar's outer face and at the
+// beach, the bigger waves of a set first and furthest out. The two swell trains' sum is one wave whose
+// height changes with the set (their beat) and whose crest is where its phase is a quarter turn. Drawn as
+// real surf is (9.26): a narrow bright roller where the crest is breaking, on the crest and down its front
+// face, about surf_roller_heights wave heights long (a spilling breaker's turbulent roller); behind it the
+// foam it leaves on the water, fading with its age (to 1/e in surf_foam_life_s) and breaking up into lace
+// and streaks as it fades, the water showing through (old foam is a thin network, not a sheet); and the
+// crest breaking in sections where it is only just high enough (the short-crested chop and the two
+// trains make some parts of a crest higher than others: a slow noise along the water stands for that).
+// depth_here_m: the water's depth under the pixel (the swell's own rise and fall is taken off it). The
+// swell's heights come from the grid, already held where the depth cannot carry them and lowered behind
+// where they broke (SwellRefraction). Only where the grid's own bottom is shallow (below surf_deepest_m)
+// or the physics has the swell breaking: the depth under a pixel is whatever is drawn behind the water,
+// and a board's hull just under the surface is no shallows.
+uniform float surf_breaker_index = 0.78;
+uniform float surf_deepest_m = 3.0;
+uniform float surf_foam_strength : hint_range(0.0, 1.0) = 0.9;
+uniform float surf_roller_heights = 1.5;
+uniform float surf_foam_life_s = 3.0;
+// How bright the foam left behind is when it is fresh (the roller is foam_strength).
+uniform float surf_trail_strength : hint_range(0.0, 1.0) = 0.6;
+
+// The foam's lace at a rest point (0 to 1): value noise at 4 m, 1.2 m and 0.4 m (the finest faded where
+// a pixel is too big for it), so fading foam keeps its streaks and holes rather than turning grey.
+float surf_lace(vec2 rest, float pixel_m) {
+	float n = 0.5 * look_noise(rest / 4.0 + vec2(1.3, 7.1)).x;
+	n += 0.3 * look_noise(rest / 1.2 + vec2(4.2, 2.6)).y;
+	n += 0.2 * look_noise(rest / 0.4 + vec2(9.7, 3.3)).x * (1.0 - smoothstep(0.08, 0.3, pixel_m));
+	return clamp(0.5 + 0.6 * n, 0.0, 1.0);
+}
+
+float swell_surf_foam(vec2 rest, float pixel_m, float depth_here_m) {
+	vec2 grid = lake_swell_surf_at(rest);
+	float shallows = max(1.0 - smoothstep(0.5 * surf_deepest_m, surf_deepest_m, grid.x), smoothstep(0.7, 1.0, grid.y));
+	if (shallows <= 0.0) {
+		return 0.0;
+	}
+	vec4 a = lake_swell_train(lake_swell_a, rest);
+	vec4 b = lake_swell_train(lake_swell_b, rest);
+	// The swell arriving at this cell sets the surf (lake_swell_arriving()); its phase is the grid's.
+	vec2 arriving = lake_swell_arriving(rest);
+	a.w = arriving.x;
+	b.w = arriving.y;
+	if (a.w + b.w <= 0.0) {
+		return 0.0;
+	}
+	float pa = a.x + swell_phase0.x - swell_omega.x * water_time_s;
+	float pb = b.x + swell_phase0.y - swell_omega.y * water_time_s;
+	vec2 sum = a.w * vec2(cos(pa), sin(pa)) + b.w * vec2(cos(pb), sin(pb));
+	float height = 2.0 * length(sum);
+	float still_depth = max(depth_here_m - sum.y, 0.02);
+	// The crest breaks where the wave is high enough for the depth; where it only just is, in sections
+	// (a slow noise, about 10 m, moves the threshold a little along the water).
+	float section = look_noise(rest / 10.0 + vec2(5.3, 1.7)).x;
+	float breaking = smoothstep(0.85, 1.0, height / (surf_breaker_index * still_depth) + 0.1 * section) * shallows;
+	if (breaking <= 0.0) {
+		return 0.0;
+	}
+	// Where this point is in the wave: `behind`, the share of a period since the crest passed (the wave runs
+	// towards a growing phase, so behind the crest the phase is less than a quarter turn); the foam left
+	// here is that old.
+	float behind = fract((0.5 * PI - atan(sum.y, sum.x)) / (2.0 * PI));
+	float wavelength = 4.0 * PI / max(length(a.yz) + length(b.yz), 1e-4);
+	float period = 4.0 * PI / (swell_omega.x + swell_omega.y);
+	// The roller: from just behind the crest down its front face, surf_roller_heights wave heights long.
+	float roller_share = clamp(surf_roller_heights * height / wavelength, 0.01, 0.2);
+	float from_crest = behind < 0.5 ? behind : behind - 1.0;  // + behind the crest, - ahead of it (shares of a wavelength)
+	float roller = smoothstep(-roller_share, -0.5 * roller_share, from_crest) * (1.0 - smoothstep(0.1 * roller_share, 0.5 * roller_share, from_crest));
+	float lace = surf_lace(rest, pixel_m);
+	roller *= smoothstep(0.15, 0.45, lace + 0.25);  // a ragged edge
+	// The foam left behind: fading with its age, and as it fades only the lace's highs keep it.
+	float fresh = exp(-behind * period / surf_foam_life_s);
+	float left = smoothstep(1.0 - fresh - 0.12, 1.0 - fresh + 0.12, lace) * (0.4 + 0.6 * fresh) * surf_trail_strength;
+	return max(roller * surf_foam_strength, left) * breaking;
+}
+
 void fragment() {
 	float distance_m = length(VERTEX);
 	float near = clamp(1.0 - distance_m / ripple_fade_m, 0.0, 1.0);
@@ -422,6 +536,7 @@ void fragment() {
 		float peak_period_s;
 		vec4 lag_a;
 		vec4 lag_b;
+		// (A sea spot's swell is in it: lake_wave_surface() draws it with the chop riding on it, 9.20 to 9.22.)
 		lake_pixel_surface(rest_xz, pixel_m, tangent_x, tangent_z, crest, total_steepness, waves_faded_slope2, breaking, breaking_full, trains_mss, peak_period_s, lag_a, lag_b);
 		// The wind of this moment here: the short waves' slope (Cox and Munk, in wind rows) and the
 		// whitecaps' share (whitecap_cover(), with the lake's own waves here).
@@ -492,7 +607,7 @@ void fragment() {
 	// waves draw their short waves themselves (lake_short_waves()), sized by the wind, so there the
 	// ripples' noise is left out.
 	vec3 ripple = vec3(0.0, 0.0, 1.0);
-	if (!lake_waves_on) {
+	if (!lake_waves_on || lake_ripple_strength > 0.0) {
 		vec2 along = normalize(ripple_drift_direction + vec2(1e-6, 0.0));
 		vec3 big = ripple_layer(world_position.xz, ripple_size_m, ripple_speed_ms, along, TIME);
 		vec3 small = ripple_layer(world_position.xz, ripple_size_m * 0.35, ripple_speed_ms * 0.6,
@@ -500,7 +615,7 @@ void fragment() {
 		ripple = normalize(big + small);
 	}
 	NORMAL_MAP = ripple * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = lake_waves_on ? 0.0 : ripple_strength * wind * near;
+	NORMAL_MAP_DEPTH = lake_waves_on ? lake_ripple_strength * near : ripple_strength * wind * near;
 	vec2 tilt = lake_waves_on ? lake_slope : ripple.xy;
 
 	// 1. How much water the view passes through before it reaches what lies behind it.
@@ -516,13 +631,24 @@ void fragment() {
 		bent_bed = bed;
 	}
 	float path_m = length(bent_bed - world_position);
+	if (refracted_bed_path) {
+		// The bottom's light comes up steeply (Snell): the depth under the surface over the cosine of
+		// the bent ray's angle, never more than the straight path.
+		float up = clamp(normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz).y, 0.0, 1.0);
+		float cos_bent = sqrt(1.0 - (1.0 - up * up) / 1.7769);
+		path_m = min(path_m, max(world_position.y - bent_bed.y, 0.0) / cos_bent);
+	}
 	vec3 through = exp(-absorption_per_m * path_m);
 	vec3 bed_color = textureLod(screen_texture, bent_uv, 0.0).rgb;
 
 	// 3. The share that is mirrored (Schlick's Fresnel, 2 % straight down for water); the rest
 	// comes out of the water: what lies under it seen through it, and the water's own colour.
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float mirrored = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+	if (lake_waves_on && lake_ripple_strength > 0.0) {
+		// With the ripples drawn on a lake's waves, each ripple's own face decides what it mirrors.
+		facing = clamp(dot(normalize(NORMAL + (TANGENT * ripple.x + BINORMAL * ripple.y) * NORMAL_MAP_DEPTH), VIEW), 0.0, 1.0);
+	}
+	float mirrored = (0.02 + 0.98 * pow(1.0 - facing, 5.0)) * mirror_most;
 	vec3 own_color = mix(deep_color, shallow_color, clamp(0.5 + 0.5 * pixel_crest_factor, 0.0, 1.0) * crest_lightening);
 	float shore = (1.0 - smoothstep(0.0, shore_line_depth_m, world_position.y - bed.y)) * shore_line_strength;
 	vec3 albedo = mix(own_color * (vec3(1.0) - through), vec3(0.9), shore) * (1.0 - mirrored) * darker;
@@ -532,8 +658,13 @@ void fragment() {
 	// On a lake, the whitecaps of its wind (lake_whitecap()).
 	// On the open sea in a known wind, its whitecaps by the law (sea_foam); without one, the steep crests.
 	float foam = lake_waves_on ? lake_foam : (sea_foam >= 0.0 ? sea_foam : smoothstep(foam_threshold, foam_threshold + 0.15, pixel_crest_steepness) * 0.7);
+	// A sea spot's swell breaking on the bar and the beach (swell_surf_foam()).
+	if (lake_waves_on && lake_swell_on) {
+		vec2 pixel_size = fwidth(rest_xz);
+		foam = max(foam, swell_surf_foam(rest_xz, max(pixel_size.x, pixel_size.y), world_position.y - bed.y));
+	}
 	albedo = mix(albedo, foam_color, foam);
-	emission *= 1.0 - foam;
+	emission = (emission + sky_fill_color * mirrored) * (1.0 - foam);
 	float distance_fade = clamp(1.0 - distance_m / grid_fade_distance_m, 0.0, 1.0);
 	// The grid is on the near mesh only: it fades out before the mesh's edge (sea_far_share), or that edge shows.
 	float lines = grid_line(world_position.xz, cell_m, line_width_m) * distance_fade * grid_strength * (1.0 - sea_far_share);

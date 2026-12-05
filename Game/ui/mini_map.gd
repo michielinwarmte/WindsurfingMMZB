@@ -72,8 +72,11 @@ var _image_origin: Vector2
 var _metres_per_pixel: float = 1.0
 ## The start spot's ring (the lake only).
 var _start: Vector3 = Vector3.INF
-## The open water: the map shows the course's own water (setup_for_course()).
+## The map shows the course's own water (the open water: setup_for_course(); a sea spot: setup()
+## with frame_course).
 var _frames_course: bool = false
+## Whether the map has been framed on a course yet.
+var _framed_on_course: bool = false
 
 
 ## A word for a size of the setting: small, medium, large, extra large.
@@ -92,14 +95,18 @@ static func size_for(percent: float, screen_height_px: float) -> float:
 	return clampf(percent, SIZE_MIN_PERCENT, SIZE_MAX_PERCENT) * 0.01 * screen_height_px
 
 
-## Draws the lake once and sizes the map to the lake's shape.
-func setup(area: LakeArea, start: Vector3) -> void:
+## Draws the lake once and sizes the map to the lake's shape. `frame_course`: a race course shown
+## later frames the map on the course's own water, on this picture (a sea spot, whose water runs for
+## many kilometres along the coast: the whole of it made a 2.7 km course a few dots; Max, 28 November
+## 2026: "the minimap is way to zoomed out").
+func setup(area: LakeArea, start: Vector3, frame_course: bool = false) -> void:
 	_texture = ImageTexture.create_from_image(area.make_image(WATER_COLOR, LAND_COLOR))
 	_metres_per_pixel = area.step_m
 	# A pixel stands for the square around its spot, so the image starts half a step earlier.
 	_image_origin = Vector2(area.x0_m, area.z0_m) - Vector2.ONE * area.step_m * 0.5
 	_start = start
-	_frames_course = false
+	_frames_course = frame_course
+	_framed_on_course = false
 	_size_to(area.lake_bounds().grow(BORDER_M))
 
 
@@ -109,15 +116,18 @@ func setup_for_course(race_course: Course) -> void:
 	_start = Vector3.INF
 	_frames_course = true
 	_size_to(race_course.bounds().grow(COURSE_BORDER_M))
+	_framed_on_course = true
 	show_course(race_course)
 
 
-## Draws a race course on the map (null: none), at once; again with a changed course. On the open
-## water a mark that came near the map's edge frames the map anew (its size may change: `resized`).
+## Draws a race course on the map (null: none), at once; again with a changed course. A map that
+## frames its course (the open water, a sea spot) is framed on the course the first time, and anew
+## when a mark comes near its edge (its size may change: `resized`).
 func show_course(race_course: Course) -> void:
 	course = race_course
-	if _frames_course and course != null and not _shown.grow(-REFRAME_MARGIN_M).encloses(course.bounds()):
+	if _frames_course and course != null and (not _framed_on_course or not _shown.grow(-REFRAME_MARGIN_M).encloses(course.bounds())):
 		_size_to(course.bounds().grow(COURSE_BORDER_M))
+		_framed_on_course = true
 	queue_redraw()
 
 

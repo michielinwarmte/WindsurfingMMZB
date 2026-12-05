@@ -9,8 +9,6 @@ extends RefCounted
 ## Cox and Munk's wind height (m) and the whitecaps' law's (m).
 const COX_MUNK_HEIGHT_M: float = 12.5
 const WHITECAP_HEIGHT_M: float = 10.0
-## Nodes with less sea than this (Hs, m) are left out of the lake's typical peak (the calm shore band).
-const PEAK_MIN_HS_M: float = 0.01
 ## The shader's parts (lake_look.gdshaderinc): five per train drawn as shading (the lake's four trains,
 ## then the look train), each this much longer or shorter than its train; four per short octave, three
 ## octaves from 0.25 m down, halving (lake_look.gdshaderinc's SHORT_DRAWN).
@@ -93,18 +91,10 @@ static func angular_frequency(k: float) -> float:
 	return sqrt(G * k + WATER_TENSION * k * k * k)
 
 
-## The lake's typical peak frequency, rad/s: 2 pi / the median peak period over the nodes with some sea.
+## The lake's typical peak frequency, rad/s (LakeWaves.typical_peak_omega(): the physics' crest parts
+## spread by the same peak).
 static func typical_peak_omega(lake: LakeWaves) -> float:
-	var heights: PackedFloat32Array = lake.look_values(2)
-	var periods: PackedFloat32Array = lake.look_values(3)
-	var chosen: PackedFloat32Array = PackedFloat32Array()
-	for i: int in periods.size():
-		if heights[i] >= PEAK_MIN_HS_M and periods[i] > 0.0:
-			chosen.append(periods[i])
-	if chosen.is_empty():
-		return TAU / 1.0
-	chosen.sort()
-	return TAU / chosen[chosen.size() / 2]
+	return lake.typical_peak_omega()
 
 
 ## Cox and Munk (1954): the mean square slope of a clean sea in a wind of `wind_12m_ms` (m/s at 12.5 m).
@@ -184,25 +174,21 @@ static func whitecap_onset_ms(peak_period_s: float) -> float:
 	return 0.5 * (low + high)
 
 
-## Donelan-Banner's spreading parameter beta at `ratio` times the peak frequency (Horvath 2015, eq. 38).
+## Donelan-Banner's spreading parameter beta at `ratio` times the peak frequency (DirectionalSpread, the
+## physics' own copy since a sea spot's trains spread by it too).
 static func donelan_banner_beta(ratio: float) -> float:
-	var r: float = maxf(ratio, 0.2)
-	if r < 0.95:
-		return 2.61 * pow(r, 1.3)
-	if r < 1.6:
-		return 2.28 * pow(r, -1.3)
-	return pow(10.0, -0.4 + 0.8393 * exp(-0.567 * log(r * r)))
+	return DirectionalSpread.beta(ratio)
 
 
 ## The direction (radians off the wind) of Donelan-Banner's quantile u (-1 to 1): the share (u + 1) / 2
 ## of the waves travels at a smaller angle.
 static func donelan_banner_angle(u: float, beta: float) -> float:
-	return atanh(u * tanh(beta * PI)) / beta
+	return DirectionalSpread.angle(u, beta)
 
 
 ## The share of Donelan-Banner's waves within `angle` radians either side of the wind.
 static func donelan_banner_share_within(angle: float, beta: float) -> float:
-	return tanh(beta * angle) / tanh(beta * PI)
+	return DirectionalSpread.share_within(angle, beta)
 
 
 ## The value a Gaussian with spread 1 exceeds with probability p (Abramowitz and Stegun 26.2.23).

@@ -25,7 +25,11 @@ extends SceneTree
 ##    the lake with flat water. --lake=old: the lake with the waves it had before (the default set,
 ##    Lake waves off), the "before" of the lake's own waves.
 ##
-## Arguments after "--": [--points=20000] [--ticks=600] [--boards=8] [--lake=2|4|old]
+## 5. With --spot=<spot.tres>: the same on a sea spot's own sea (its environment, its water level, its
+##    start and heading; Fuerteventura, Sotavento: res://maps/sotavento/spot.tres), the physics on all its
+##    trains; --crest_parts=1|3 sets its wind trains' short-crested parts (PHYSICS_SPEC.md 9.23).
+##
+## Arguments after "--": [--points=20000] [--ticks=600] [--boards=8] [--lake=2|4|old] [--spot=<spot.tres> [--crest_parts=1|3]]
 
 const DT: float = 1.0 / 60.0
 
@@ -39,12 +43,17 @@ const LAKE_ENVIRONMENT_PATH: String = "res://maps/silvaplana/environment_silvapl
 ## The lake scene's start spot (game x, z) and heading (SilvaplanaSailing).
 const LAKE_START: Vector2 = Vector2(380.0, -910.0)
 const LAKE_HEADING_DEG: float = 132.0
+## Where the board starts on the lake or the spot (game x, z) and its heading (--spot: the spot's).
+var _start: Vector2 = LAKE_START
+var _heading_deg: float = LAKE_HEADING_DEG
 
 
 func _initialize() -> void:
 	var options: Dictionary[String, String] = _read_user_args()
 	_lake_trains = -1 if options.get("lake", "0") == "old" else options.get("lake", "0").to_int()
-	if _lake_trains != 0:
+	if options.has("spot"):
+		_set_up_spot(options)
+	elif _lake_trains != 0:
 		_lake_environment = (load(LAKE_ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
 		_lake_environment.lake_waves = _lake_environment.lake_waves.duplicate()
 		_lake_environment.lake_waves.physics_trains = maxi(_lake_trains, 0)
@@ -64,6 +73,22 @@ func _initialize() -> void:
 	quit(0)
 
 
+## --spot: the spot's sea (its environment at its water level, the physics on all its trains), its start
+## and heading; --crest_parts sets the wind trains' short-crested parts.
+func _set_up_spot(options: Dictionary[String, String]) -> void:
+	var spot: Spot = load(options["spot"])
+	_lake_environment = (load(spot.environment_path) as EnvironmentConfig).duplicate()
+	_lake_environment.water_level_m = spot.water_level_m
+	_lake_environment.lake_waves = _lake_environment.lake_waves.duplicate()
+	if options.has("crest_parts"):
+		_lake_environment.lake_waves.crest_parts = options["crest_parts"].to_int()
+	_lake_trains = 4
+	var at: Vector3 = spot.start_position()
+	_start = Vector2(at.x, at.z)
+	_heading_deg = spot.start_heading_deg
+	print("%s's own sea, %d crest parts a wind train" % [spot.display_name, _lake_environment.lake_waves.crest_parts])
+
+
 func _default_sea() -> WaveField:
 	if _lake_trains != 0:
 		var sim: WindsurferSim = _lake_sim(true)
@@ -79,7 +104,7 @@ func _lake_sim(with_waves: bool) -> WindsurferSim:
 	sim.wave_set_config = sim.wave_set_config.duplicate(true)
 	sim.wave_set_config.place_waves = _lake_trains > 0
 	sim.set_waves(with_waves)
-	sim.reset(Vector3(LAKE_START.x, 0.0, LAKE_START.y), deg_to_rad(LAKE_HEADING_DEG))
+	sim.reset(Vector3(_start.x, 0.0, _start.y), deg_to_rad(_heading_deg))
 	return sim
 
 
@@ -87,7 +112,7 @@ func _random_points(n: int) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 1
-	var centre: Vector2 = LAKE_START if _lake_trains != 0 else Vector2.ZERO
+	var centre: Vector2 = _start if _lake_trains != 0 else Vector2.ZERO
 	for i: int in n:
 		points.append(centre + Vector2(rng.randf_range(-50.0, 50.0), rng.randf_range(-50.0, 50.0)))
 	return points

@@ -14,6 +14,14 @@ extends Node
 ##   helicopter only, the committee boat's view down the start line at the start (who is over early),
 ##   the finish line as the leader comes in, and between them cuts to the front of the fleet, the
 ##   fights, the mark roundings. T again, or a camera key 1 to 4: your own camera again.
+## - V: the commentary on or off (Commentary; Max, 27 November 2026: "a fifa kind of commentating"):
+##   the stream commentator's own lines at the right moments, as subtitles at the bottom of the
+##   screen. It comes on with the TV director (T) and goes off with it; V switches it by hand at any
+##   time (without the TV director it talks about the board you follow). The clean screen shows no
+##   subtitles (the commentary goes on unseen). The lines are also heard, said by a computer voice
+##   (CommentaryVoice; NOT the commentator's own), when the speech program is there (tts/ beside the
+##   game). V switches the subtitles and the voice together; Shift+V the voice alone (subtitles only).
+##   Its loudness: Settings > Audio > Commentary.
 ## - 5 to 9: one TV shot by hand, on the board watched (Tab and L change the board, the shot stays):
 ##   5 the helicopter (5 again: the circling stops or goes on), 6 the committee boat down the start
 ##   line, 7 the chase drone, 8 the drone beside the board, 9 the drone overhead. The wheel brings the
@@ -30,7 +38,9 @@ extends Node
 ## - Shift+R: the same race again: the same start spots and the same skippers' day (the race's dice;
 ##   the wind's gusts go on with their own clock). R a new race. The full screen shows the race's
 ##   number and dice; --seed=<dice> on the command line starts that race again.
-## Command line: --tv=1 (the TV camera from the start), --screen=full|tv|clean, --speed=<x>, --head=1.
+## Command line: --tv=1 (the TV camera from the start), --screen=full|tv|clean, --speed=<x>, --head=1,
+## --commentary=1|0 (the commentary on or off from the start, whatever --tv says), --commentary_voice=0
+## (subtitles only, no voice; Commentary).
 
 enum Screen { FULL, TV, CLEAN }
 
@@ -48,6 +58,10 @@ const SHOT_NAMES: Dictionary[TvCamera.Shot, String] = {
 	TvCamera.Shot.OVERHEAD: "the drone overhead"}
 ## How far the orbit camera may be wheeled out while watching, metres (sailing: CameraRig's 60).
 const ORBIT_MAX_M: float = 400.0
+## A board nearer the camera than this shows no name, metres: the name is a sign of half a metre
+## above the mast, and a board passing close by a drone wrote its name across half the picture
+## (seen in the live week's pictures, 28 November 2026).
+const NAMES_NOT_NEARER_M: float = 25.0
 ## The keys along the bottom of the full screen.
 const KEYS: Array[Array] = [
 	["Tab", "next board"],
@@ -55,13 +69,14 @@ const KEYS: Array[Array] = [
 	["1-4", "camera"],
 	["5-9", "TV shots"],
 	["T", "TV director"],
+	["V, Shift+V", "commentary, voice"],
 	["- + 0", "speed"],
 	["P", "freeze"],
 	["H", "screen"],
 	["N", "names"],
 	["I", "AI's head"],
 	["M", "race director"],
-	["R / Shift+R", "new race / same again"],
+	["R / Shift+R", "new race / again"],
 	["Esc", "menu"],
 ]
 
@@ -76,6 +91,8 @@ var speed_index: int = NORMAL
 var frozen: bool = false
 var tv_on: bool = false
 var head_shown: bool = false
+## The commentator (V; on with the TV director).
+var commentary: Commentary = null
 
 ## The project's ticks a second and steps a frame, put back when the watching ends.
 var _normal_ticks: int = 60
@@ -113,6 +130,9 @@ func setup(sailing_scene: SailingScene, race_runner: RaceRunner, hud_layer: Hud,
 	_normal_max_steps = int(ProjectSettings.get_setting("physics/common/max_physics_steps_per_frame", 8))
 	rig.orbit_max_m = ORBIT_MAX_M
 	_build_cards()
+	commentary = Commentary.new()
+	add_child(commentary)
+	commentary.setup(race_runner, tv, hud_layer)
 	hud.set_watch_keys(KEYS)
 	runner.restarted.connect(_on_new_race)
 	_read_options()
@@ -129,11 +149,14 @@ func _exit_tree() -> void:
 		get_tree().paused = false
 
 
-## --tv=1, --screen=full|tv|clean, --speed=<x>, --head=1.
+## --tv=1, --screen=full|tv|clean, --speed=<x>, --head=1, --commentary=1|0 (after --tv, whatever its place).
 func _read_options() -> void:
+	var commentary_wanted: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		var value: String = arg.get_slice("=", 1)
-		if arg.begins_with("--tv="):
+		if arg.begins_with("--commentary="):
+			commentary_wanted = value
+		elif arg.begins_with("--tv="):
 			if value == "1":
 				set_tv(true)
 		elif arg.begins_with("--screen="):
@@ -142,6 +165,8 @@ func _read_options() -> void:
 			set_speed(nearest_speed(value.to_float()))
 		elif arg.begins_with("--head="):
 			head_shown = value == "1"
+	if commentary_wanted != "":
+		commentary.set_on(commentary_wanted == "1")
 
 
 # ---------------------------------------------------------------- the keys
@@ -160,6 +185,12 @@ func handle_input(event: InputEvent) -> bool:
 		KEY_T:
 			set_tv(not tv_on)
 			_say("TV director on: it picks the boards and the shots. T again or 1-4: your own camera; 5-9 one shot by hand." if tv_on else "TV director off.")
+		KEY_V:
+			if key.shift_pressed:
+				_switch_the_voice()
+			else:
+				commentary.set_on(not commentary.on)
+				_say("Commentary on: the commentator's lines at the bottom of the screen%s." % (", said by a computer voice (Shift+V: off)" if commentary.voice_on() else "") if commentary.on else "Commentary off (V: on again).")
 		KEY_P:
 			set_frozen(not frozen)
 		KEY_MINUS, KEY_KP_SUBTRACT:
@@ -197,6 +228,15 @@ func handle_input(event: InputEvent) -> bool:
 	return true
 
 
+## Shift+V: the commentary's voice on or off (the subtitles stay).
+func _switch_the_voice() -> void:
+	if commentary.voice == null:
+		_say("No commentary voice: the speech program is not there (tts/ beside the game; see the log). Subtitles only.")
+		return
+	commentary.voice.set_on(not commentary.voice.on)
+	_say("Commentary voice on: a computer voice, not the real commentator's." if commentary.voice.on else "Commentary voice off: subtitles only (Shift+V: on again).")
+
+
 ## The screen: full, TV or clean.
 func set_screen(level: Screen) -> void:
 	screen = level
@@ -208,6 +248,7 @@ func set_screen(level: Screen) -> void:
 func _apply_screen() -> void:
 	if not scene.director_view_open():
 		hud.visible = screen != Screen.CLEAN
+	commentary.set_shown(screen != Screen.CLEAN)
 
 
 ## Slower or faster: SPEEDS[index] times real time, each tick still 1/60 s of the race.
@@ -260,6 +301,8 @@ func set_tv(on: bool) -> void:
 	if on == tv_on:
 		return
 	tv_on = on
+	# The commentary comes and goes with the TV director (V switches it by hand).
+	commentary.set_on(on)
 	if on:
 		_remember_the_camera()
 		tv.begin_auto()
@@ -347,10 +390,12 @@ func _process(_delta: float) -> void:
 ## The names above the boards, as N says (the board watched never: the race card names it).
 func _show_names() -> void:
 	var watched: WindsurferNode = runner.followed_node()
+	var camera: Camera3D = get_viewport().get_camera_3d()
 	for node: WindsurferNode in runner.opponents:
 		var label: Node3D = node.get_node_or_null("NameLabel") as Node3D
 		if label != null:
-			label.visible = names_shown and node != watched
+			var near: bool = camera != null and camera.global_position.distance_to(node.global_position) < NAMES_NOT_NEARER_M
+			label.visible = names_shown and node != watched and not near
 
 
 ## How fast the race really goes (race seconds a real second), over the last second or so.
@@ -390,6 +435,13 @@ func _build_cards() -> void:
 	_head_card.add_child(_head)
 
 
+## A card of someone else's under watch mode's own, in the same corner (the event week's card:
+## EventBroadcast).
+func add_card(card: Control) -> void:
+	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_cards.add_child(card)
+
+
 func _card() -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -414,6 +466,8 @@ func _update_cards() -> void:
 			lines.append("TV director")
 		elif tv.is_on():
 			lines.append("TV shot (by hand)")
+		if commentary.on:
+			lines.append("Commentary on (V)%s" % (", voice on (Shift+V)" if commentary.voice_on() else ""))
 		lines.append("Race %d   ·   dice %d" % [runner.race_number, runner.last_dice])
 	_corner.text = "\n".join(lines)
 	_corner_card.visible = not lines.is_empty()
