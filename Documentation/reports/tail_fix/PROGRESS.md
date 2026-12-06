@@ -1,10 +1,184 @@
 # The tail fix: progress
 
 The plan: [FIX_PLAN.md](FIX_PLAN.md). Branch `physics/tail-fix` (made 4 December 2026 from `physics/tail-lift-3dec`,
-the night's research branch with its switches off), worktree `../WindsurfingMMZB-tail` on Michiel's Linux PC.
-Everything below is committed and pushed on that branch (`origin/physics/tail-fix`); nothing is on `main`.
+the night's research branch with its switches off), worktree `../WindsurfingMMZB-tail` on Michiel's Linux PC. From
+5 December the work goes on in the same worktree on **`physics/tail-fix-swell`**: `physics/tail-fix` with Max's
+Sotavento and its sea of 4 December merged in (`spot/sotavento-swell`). Both branches are pushed; nothing is on `main`.
 
-## Where it stands (the night of 4 to 5 December 2026)
+## Where it stands (5 December 2026, the evening)
+
+For Michiel. Your four points of this morning, what was done about each, and what is not solved.
+
+**Sail it:** `tools/play_tail_preview.sh` (flat water or `lake`), `tools/play.sh sotavento` (Max's waves).
+**Measure it:** `tools/realism.sh --run=<name> --starts=0,1,2 --jobs=10 --compare=bal2` (12 minutes; the report is
+`.sim_output/realism/<name>/report.md`; what the suite is and where each real number comes from:
+[REALISM_SUITE.md](REALISM_SUITE.md)).
+
+### 1. "Too much pressure back and the tail gets bounced out of the water": found and fixed
+
+I read your sentence as "the bounce should **not** happen at all; in real life the nose flies up and catches the
+wind". Say so if you meant something else.
+
+**What it was.** Not the back foot. On your setup (18 kt in the medium chop, the game's own 129 l board with the 9.0
+and the 42 cm fin, the 85 kg rider, the gamepad with RT held in) the sail pulled the harness line with 1169 N, half
+more than an 85 kg body hung out can hold (about 790 N). In the game nothing happened to a rider who was out-pulled, as long as the board stayed flat: the feet's grip
+on the board made up the difference without limit. So the sail could drive harder than any person can hold it, the
+mast foot pressed the nose down, the fin (862 N of side force, bent, pushing the tail up with 236 N) lifted the tail,
+and the tail's bottom was clear of the water 27 to 40 % of the time. Pressing the back foot on top of that started a
+see-saw (-3.5 to +11.4 degrees) about the middle of the board: the wrong pivot you saw.
+
+**The fix** (`SailorConfig.pull_tips_the_body`, on; spec 17.18): a rider is a weight on a lever. The part of the
+sail's pull that the body's weight (and the 120 N m the feet can add) cannot balance now accelerates the body toward
+the sail, as it does a real sailor; the body comes upright, and pulled upright with the pull still on, the rider goes
+over the sail ("tipped over"). The rider's hands therefore let the sail slip to what the body can hold (the autopilot,
+the gamepad's RT and the keyboard's W all do), which is what "sheeting out when overpowered" is.
+
+**The check against the video.** Video 07 (a slalom rider at full speed, frame by frame, `tools/video/sailor_forces.py`
+with an 85 kg rider) gives the forces on the rider. The game on your setup, before and after:
+
+| | Video 07 | The game before | The game now |
+|---|---|---|---|
+| The harness line's pull, per kg of rider | 9.2 N/kg (8.3 to 9.7) | 13.8 | 9.3 |
+| The share of the rider's weight that hangs on the boom | 68 % (63 to 69) | 85 % | 63 % |
+| The rider's centre of mass out to windward of the feet | 1.03 m (0.93 to 1.17) | 0.74 m | 0.74 m |
+
+**Your setup, before and after** (18 kt, the medium chop, the 129 l board with the 9.0, RT held in):
+
+| | Before | Now |
+|---|---|---|
+| The tail's bottom clear of the water | 27 to 40 % of the time | 1 to 3 % |
+| Pitch (nose up positive) | -0.98 degrees | +0.70 |
+| The fin's side force / its push up on the tail | 862 N / 236 N | 525 N / 97 N |
+| The harness line | 1169 N | 790 N |
+| Speed | 26.9 kn | 22.9 kn |
+| The back foot pressed (LT) | a see-saw, -3.5 to +11.4 degrees | the nose comes up to about +2 degrees and stays |
+
+The speed falls because the sail can no longer be held harder than a person can hold it. Flat water, which you said
+works, keeps working: the tail's bottom is clear of the water 0 to 0.7 % of the time (was 38 to 40 % on two of the
+three flat rides) and there are no falls in nine flat rides (were 8).
+
+### 3. The test suite that sets the game beside the videos: built
+
+`tools/realism.sh` sails 29 rides (flat water, the open sea at 18 to 35 kt, Max's Sotavento out and in, your setup,
+and rides where a scripted rider presses the back foot, the front foot, lets the sail out or holds it all the way in),
+three starts each, and sets 38 measurements beside the real numbers: what the videos measured (wet length, trim, the
+nose's height, how much the pitch moves over chop and how fast, where it turns about, the legs, the rake and the
+lean, the forces on the rider from video 07), Max's and the videos' speeds, and things a planing board never does
+(the tail's bottom out of the water, the nose's bottom in it, falling on a straight course). Each row says where its
+real number comes from and whether it is strict. It is not about falls only: falls are 4 of the 38 rows.
+
+| The suite, all 29 rides, three starts | The game this morning (`base_5dec`) | With the rider's balance (`bal2`) |
+|---|---|---|
+| Strict rows that pass, of the 101 both runs have | 27 | 49 |
+| Falls on a straight course: flat water (9 rides) | 8 | 0 |
+| Falls: the open sea at 18 to 35 kt (18 rides) | 12 | 4 (all at 35 kt) |
+| Falls: Sotavento (24 rides) | 37 | 18 |
+| The time the board planes at 28 kt on the open sea | 43 % | 78 % |
+| Speed at 28 kt on the open sea (the videos: 32.5 kn) | 26.3 kn | 33.6 kn |
+
+The gamepad bench of yesterday (RT and LT held, 144 runs): 17 falls then, 10 now; holding RT fully in at 24 kt used to
+end at 7 to 9 kt, and ends at 21 to 27 kt.
+
+### 2. Max's new waves (Sotavento): tested, better, not good
+`tools/play.sh sotavento` is Max's spot with the sea of 4 December (0.75 to 1.7 m of swell with 0.2 to 0.36 m of fast
+chop on it). Eight of the suite's rides are there (20 to 35 kt, going out and coming in, three sets of gear).
+
+**Better than this morning, with the rider's balance:** falls 37 -> 18 in 24 rides; the tail's bottom out of the water
+5.8 to 15.7 % -> 1.0 to 7.7 % of the time; the nose's bottom in the water 6.4 to 19.1 % -> 5.1 to 9.0 %.
+
+**Not good yet:**
+
+| At Sotavento | The game | Real |
+|---|---|---|
+| Time planing | 47 % | nearly all of it |
+| Speed going out / coming in | 16 to 21 kn / 18 kn | Max: 27 to 30 / 35 and more |
+| The nose's bottom in the water | 5 to 9 % of the time | never |
+| How much the pitch moves over the chop (fast changes, spread) | 3.1 degrees | the videos: 1.7 (in lower chop) |
+| Falls on a straight course | 18 in 24 rides of 45 s | none |
+
+**How the board rides there** (a traced ride, 28 kt, going out): it see-saws about the middle of the board about 1.5
+times a second (the videos' rhythm, twice their size). On its tail with the nose at +7 to +10 degrees, the lift under
+the tail and the mast foot turn the nose down; at 0 degrees the whole bottom slaps the water (2 m wet, up to 2 300 N
+of lift) and throws the nose up again. Every slap costs speed.
+
+**How it falls:** 23 of 28 falls are "fell off": with the hull on its last decimetres of water, the fin's side force
+rolls it harder than the ankles can hold (120 N m), and what is left turns the bare 7.8 kg hull (0.35 kg m2 about its
+long axis) at 240 to 390 degrees a second. A real board with two feet strapped to it cannot roll like that without
+taking the legs and the body along. That is the unrealistic part, and it is what most wave falls hang on.
+
+**What I tried** (each a run of the suite's 22 sea and flat rides, three starts; spec 17.19 has the table):
+
+- The rider riding through the chop's shaking, or with the weight back and the nose up in chop (17.17's candidate):
+  more falls, not fewer. The rule that presses the rider forward in chop still protects; it stays.
+- The fin's ventilation, the feet holding harder sideways (200 and 300 N m), the weight held back: no better.
+- **Found:** the launch lock of 5 November (board and rider as one in pitch when the water lets go) is on a third of
+  the time at Sotavento with the hull still in the water, and each time it adds turning from nothing (the rider
+  joins at the hull's own pitch rate). Built the correction, **rule 1** (`launch_shares_momentum`: the rider brings
+  their own turning, angular momentum kept): the pitching calms (3.1 -> 2.5 degrees) and the nose is in the water less
+  (6.5 -> 4.0 %); the falls do not change.
+- **Rule 2** (`launch_holds_roll`: the same lock in roll, the kit rolls as one in the air): the first thing that
+  changes the falls. The over-powered 35 kt ride on the open sea goes from 4 falls to none and from 28.7 to 33.6 kn;
+  Sotavento 18 -> 9 to 15 falls. But it survives moments it fell in before by riding them out nose-down, so the nose is
+  in the water more (6.5 -> 8.5 to 10.8 %).
+- **Both are off**, because on flat water at 30 kt (the 97 l and the 5.7, 42 kn of board speed) they make the board
+  fall in 4 to 5 of 9 starts where the game of today falls in 1. That ride has a slow porpoise that grows until the
+  hull leaves the water (in today's game too, 8 of 9 starts); with rule 2 the kit holds its roll in the air, turns
+  nose-down under the sail's drive and lands on its nose. You said flat water works, so nothing that makes a flat ride
+  fall more goes on without you. All other flat rides are the same with every arm (no falls).
+
+**What I propose next** (not started): what the ankles cannot hold should turn the legs and the body with the board
+(the hull's roll inertia grows as the feet reach their limit, on the water too), in place of a hull that spins alone.
+That is the real version of rule 2. It needs a number for how stiff strapped-in legs are in roll (a source, or one of
+the videos measured for it). And the porpoise on flat water at 42 kn is a separate piece of work.
+
+### 4. Flat water
+
+Left as it is. The suite's flat rides and all the tests guard it.
+
+### What I could not check
+
+Nobody has sailed any of this: every number above is measured in headless runs, none of it is felt. The suite's
+rider is a script, not a hand on a gamepad.
+
+Checked: all tests (`tools/test_parallel.sh all`, 1410) fail only the 9 that were red before today (the polar sweep's
+three, the push warning, the fleet's two starts, the feet press, the mouse body, the push on the mouse); `tools/check.sh`
+595 files, 0 failed; with the two wave switches off a Sotavento ride of 100 s is the committed game tick for tick.
+
+### Decisions I took for you to review
+
+- **The rider's balance on by default** (`SailorConfig.pull_tips_the_body`; false = the rule as it was). A physics
+  change: it waits for your OK before `main`. Spec 17.18.
+- The gamepad's RT and the keys' W cannot hold the sail harder than the body can (`_sheet_the_body_holds`): the
+  hands slip, as a real rider's do. Without it the player's sail would pull the rider over every time.
+- Video 07's own forces are the yardstick for the harness and the boom's share (9.2 N/kg, 68 %), not Walls and Gale's
+  4.9 N/kg (an average over 12 to 30 kn on small sails) or Hanke's 35 to 40 % (a rule of thumb).
+- Tests re-pinned, each with its reason in the test: `test_fin_bend.gd` (the stiff fin's lift 624 -> 579 N),
+  `test_rig_lean_and_fin_loading.gd` (the rig lean's bar 13.0 -> 13.5 degrees), `test_push_controls.gd` (the rail's
+  bars). Spec 17.18 lists them.
+- The rider-forward rule in chop (17.17) stays: measured again with today's rider, it still protects.
+- The two launch rules of the waves (spec 17.19) are built and **off**: they cost flat water at 30 kt.
+- No agents were used today; the work was this session and the PC (about 30 runs of the suite).
+
+### Questions
+
+1. **The rider's balance** (17.18): OK to keep it on? (`pull_tips_the_body = false` is the old rule.)
+2. **Rule 2 for waves** (the kit rolls as one in the air): it takes most falls away in the sea but costs flat water at
+   30 kt. My recommendation: leave it off and let me build the real version (the legs turning with the board when the
+   ankles reach their limit) together with a look at the flat-water porpoise at 42 kn. Or do you want it on now?
+3. **Letting RT go at speed flips the board** (in the game of this morning too): the sheet opens in 0.3 s and the
+   hiked rider's weight, with nothing to hang on, rolls the board over (3 of 3 starts). A real rider coming in as the
+   sail opens does not flip. Should the hands let the sail out no faster than the body can come in?
+4. **LT on flat water does nothing** now: the rider's technique already has all the weight on the back strap there.
+   What should LT do on flat water? (Max's question too.)
+5. **The push dial** above `hike_share` 1.0: its higher rungs all mean "at the limit" now, because the weight can be
+   counted only once. Keep the rungs, or make the dial's top what one body holds?
+
+Smaller things I saw and did not touch: the autopilot's sheet reads the body's position of the moment (after a slam it
+includes a sway, so it can let the sheet in from upright); releasing LT in chop dives the nose a little (-3 to -4
+degrees) because the technique's press is fully forward there; after a fall the board sometimes lies upside down or
+stands at +60 to +85 degrees at almost no speed; one suite ride came back on the other tack after a fall.
+
+## Where it stood (the night of 4 to 5 December 2026)
 
 For Michiel, first thing. Everything is committed and pushed on `physics/tail-fix`; nothing is merged into `main`.
 
@@ -131,8 +305,17 @@ Read this list first after any stop. Do the first unticked step.
       in rough water; the yardstick standardised; the hold-out half read; spec 17.16; commit ef00adb
 - [x] Phase 3, waves (4 Dec, night): the mechanism found (the rider frozen forward by the bounce lock); the candidate
       `rough_lift_fade_from_ms` / `_to_ms` built, measured and left **off** (spec 17.17)
-- [ ] **Michiel reviews** the report at the top; **Max sails** `tools/play_tail_preview.sh` against `--old=1`, and
-      `--waves=1` in chop
+- [x] 5 Dec: **Michiel's review** of the preview (four points: the back-foot bounce, test on Max's new waves, realism not
+      falls only with a test suite against the videos, flat water works)
+- [x] 5 Dec: `spot/sotavento-swell` merged into the branch `physics/tail-fix-swell`; the realism suite
+      (`tools/realism.sh`, `REALISM_SUITE.md`), commit 1ac417d
+- [x] 5 Dec: the rider's balance (`pull_tips_the_body`, on; spec 17.18): the back-foot bounce gone; commit 0e4a6d9
+- [x] 5 Dec: Max's waves measured; the rider's settings, the ventilation and the feet's hold tried and not adopted;
+      the launch's two rules (`launch_shares_momentum`, `launch_holds_roll`) built, measured and left **off**
+      (spec 17.19)
+- [ ] **Michiel reviews** the report at the top (5 December) and answers its questions; Max sails it
+- [ ] Waves: the legs turning with the board when the ankles reach their limit (the real version of rule 2; a source
+      for strapped-in legs' roll stiffness first); the porpoise on flat water at 42 kn (`flat30_race`)
 - [ ] Phase 3, step 4: the board in the air off a crest (measured: the feet's hold is not the lever, the fin's
       ventilation and the legs' damping are; "Waves", the two tables): Michiel reviews the ventilation model on its
       own; the nose-up ride in waves needs a rider who eases when overpowered
@@ -564,6 +747,7 @@ they stay as Max played them on 3 December.
 | 4 Dec | agent (Sonnet) | how a session can read the usage meters (it cannot; `/usage` shows them to the user) | 39 000 |
 | 4 Dec | the lead (Fable) | reading, the runs, the plan | not metered from inside the session |
 | 4 Dec, afternoon to night | the lead (Fable) | phases 1 to 3, the waves, the reports; no agents | not metered from inside the session |
+| 5 Dec | the lead (Fable, then Opus from 6 Dec) | Michiel's review: the suite, the rider's balance, Max's waves, the launch's two rules; no agents | not metered from inside the session |
 
 ## The rules that were tuned around the bounce (the ledger for phase 2)
 

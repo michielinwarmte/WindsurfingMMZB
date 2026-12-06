@@ -89,4 +89,21 @@ Known limits of the suite itself:
 | `base_5dec` | `physics/tail-fix-swell` as merged (yesterday's fix plus Max's new waves), before today's work | 27 of 101 |
 | `bal2` | The rider's balance (spec 17.18): a pull the weight cannot hold lifts the body; the hands hold what the body balances | 49 of the same 101; 67 of 119 with the new strict row (the pull within the balance: 18 of 18) |
 
+The arms of the waves (spec 17.19), each on the 22 sea and flat rides from three starts, beside `bal2` (53 of the
+same 102 strict rows); falls flat / open sea / Sotavento:
+
+| Run | What | Strict rows | Falls |
+|---|---|---|---|
+| `bal2` | the game as committed (17.18) | 53 | 0 / 4 / 18 |
+| `t16`, `t8`, `off` | the rider rides through the chop's shaking (`bounce_tolerance_dps` 16, 8, 60) | 48, 49, 48 | 1 / 6 / 12, 1 / 9 / 19, 0 / 8 / 16 |
+| `t16a3` | the same with the nose let up in chop (`running_trim_rough_fast_deg` 3) | 50 | 4 / 7 / 16 |
+| `carry0`, `air` | the launch's lock off, or only in the air | 48, 54 | 0 / 5 / 21, 0 / 3 / 20 |
+| `mom`, `airmom` | rule 1: the rider who joins brings their own turning | 56, 54 | 1 / 4 / 16, 0 / 3 / 19 |
+| `roll`, `rollmom` | rule 2: the kit rolls as one in the air (and with rule 1) | 52, 52 | 2 / 0 / 9, 2 / 0 / 15 |
+| `rollmom_a3` | both rules, the nose let up in chop | 53 | 5 / 6 / 16 |
+
+Six more starts of the four flat rides (`flat_off`, `flat_mom`, `flat_roll`, `flat_rollmom`): flat water at 30 kt
+falls in 1 of 9 starts with the switches off, 4 with rule 1, 5 with rule 2 and 5 with both; the other flat rides
+never fall.
+
 The newest numbers are in [PROGRESS.md](PROGRESS.md).

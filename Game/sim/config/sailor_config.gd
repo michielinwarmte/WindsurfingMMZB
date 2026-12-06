@@ -482,6 +482,29 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## How long the rider remembers what the hull was carrying (s): the yardstick for "the water
 ## has let go". Longer than a bounce (0.5 s), shorter than a change of course.
 @export var launch_load_memory_s: float = 2.0
+## The rider joins with their own turning, not the hull's (5 December 2026, PHYSICS_SPEC.md
+## 17.19). Two bodies that lock together share their angular momentum: a 3.4 kg m2 hull that a
+## crest flicked nose-down at 45 degrees a second, joined by 70 kg m2 of rider and rig that were
+## turning slowly, turns on at a few degrees a second. Before, the joined kit kept the hull's
+## rate (the line above: "joins with the pitch rate the hull has"), which gave the whole kit a
+## turn nobody had put into it: it flew nose-down for the whole flight and landed on its nose.
+## The rider's own pitch rate is the hull's as the legs pass it on (a first-order lag at the
+## legs' own frequency, leg_natural_frequency_hz: about 0.2 s). false = the rule of PH43, bit
+## for bit. Off until Michiel's OK: on the realism suite's sea rides it calms the pitching (3.1
+## -> 2.5 degrees, the videos 1.7) and keeps the nose out of the water more (6.5 -> 4.0 % of the
+## time at Sotavento), but on flat water at 30 kt the race gear fell in 4 of 9 starts where it
+## fell in 1 without.
+@export var launch_shares_momentum: bool = false
+## In the air the board cannot roll under the rider either (5 December 2026, PHYSICS_SPEC.md
+## 17.19): with both feet in the straps the kit rolls as one. The rule above covered pitch only,
+## so a hull on its last decimetres of water was a 7.8 kg body of 0.35 kg m2 in roll, and what
+## the fin's push left over beyond the feet's 120 N m rolled it at hundreds of degrees a second:
+## most of the 23 "fell off" falls of 28 in the realism suite's sea rides. With this on, the
+## rider's and the rig's roll inertia (the whole kit about 60 kg m2) join the hull's as the water
+## lets go, by the same share as in pitch (launch_carry_share) and with the same sharing of
+## momentum. false = as before. Off until Michiel's OK: the open sea's falls 4 -> 0 and
+## Sotavento's 18 -> 9, but flat water at 30 kt falls in 5 of 9 starts against 1.
+@export var launch_holds_roll: bool = false
 
 @export_group("Falling and getting back up")
 ## The board heels toward the sail only when the sailor can no longer balance the sail's

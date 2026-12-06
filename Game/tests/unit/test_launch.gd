@@ -113,6 +113,118 @@ func test_a_launched_hull_keeps_its_pitch_rate_instead_of_flipping() -> void:
 	assert_gt(rate_alone, 500.0, "and the bare hull at hundreds")
 
 
+## The pitch rate the hull has (degrees a second, bow up positive).
+func _pitch_rate_dps(sim: WindsurferSim) -> float:
+	return rad_to_deg(sim.body.angular_velocity_body().x)
+
+
+## A sim with the launch's two options of 5 December 2026 on (both are off by default).
+func _sharing_sim() -> WindsurferSim:
+	var sim: WindsurferSim = _sim()
+	sim.sailor_config.launch_shares_momentum = true
+	sim.sailor_config.launch_holds_roll = true
+	sim._copy_configs()
+	return sim
+
+
+func test_a_rider_who_joins_brings_their_own_turning() -> void:
+	# 5 December 2026 (PHYSICS_SPEC.md 17.19): the hull flicked nose-down at 45 degrees a second
+	# over a crest, the rider and the rig not turning. As they lock together the momentum is
+	# shared: the kit goes on at the hull's share of it, a few degrees a second.
+	var sim: WindsurferSim = _sharing_sim()
+	var hull_kgm2: float = 3.4
+	var joined_kgm2: float = 70.0
+	_hold(sim, 0.0, -45.0)
+	sim.rider_pitch_rate_rads = 0.0
+	sim._share_pitch_momentum_with_the_rider(hull_kgm2, 0.0, joined_kgm2, 0.0)
+	assert_almost_eq(_pitch_rate_dps(sim), -45.0 * hull_kgm2 / (hull_kgm2 + joined_kgm2), 1e-4, "the hull's momentum over the whole kit: about -2 deg/s")
+	# A rider who was turning brings that along: the momentum before and after is the same.
+	_hold(sim, 0.0, -45.0)
+	sim.rider_pitch_rate_rads = deg_to_rad(-10.0)
+	var before: float = hull_kgm2 * -45.0 + joined_kgm2 * -10.0
+	sim._share_pitch_momentum_with_the_rider(hull_kgm2, 0.0, joined_kgm2, 0.0)
+	assert_almost_eq((hull_kgm2 + joined_kgm2) * _pitch_rate_dps(sim), before, 1e-3, "angular momentum conserved")
+	# Joining in two halves gives the same as joining at once.
+	_hold(sim, 0.0, -45.0)
+	sim.rider_pitch_rate_rads = deg_to_rad(-10.0)
+	sim._share_pitch_momentum_with_the_rider(hull_kgm2, 0.0, 0.5 * joined_kgm2, 0.0)
+	sim._share_pitch_momentum_with_the_rider(hull_kgm2, 0.5 * joined_kgm2, joined_kgm2, 0.0)
+	assert_almost_eq((hull_kgm2 + joined_kgm2) * _pitch_rate_dps(sim), before, 1e-3, "in steps: the same momentum")
+	# Only the pitch rate changes.
+	sim.body.angular_velocity = sim.body.starboard_axis() * deg_to_rad(-45.0) + sim.body.up_axis() * 0.3 + sim.body.forward() * 0.2
+	var yaw_before: float = sim.body.angular_velocity_body().y
+	var roll_before: float = sim.body.angular_velocity_body().z
+	sim.rider_pitch_rate_rads = 0.0
+	sim._share_pitch_momentum_with_the_rider(hull_kgm2, 0.0, joined_kgm2, 0.0)
+	assert_almost_eq(sim.body.angular_velocity_body().y, yaw_before, 1e-6, "yaw untouched")
+	assert_almost_eq(sim.body.angular_velocity_body().z, roll_before, 1e-6, "roll untouched")
+
+
+func test_a_rider_who_lets_go_leaves_the_hull_its_turning() -> void:
+	var sim: WindsurferSim = _sharing_sim()
+	var whole_kgm2: float = sim._rider_pitch_inertia_kgm2(1.0)
+	_hold(sim, 0.0, -8.0)
+	sim.rider_pitch_rate_rads = deg_to_rad(3.0)
+	sim._share_pitch_momentum_with_the_rider(3.4, whole_kgm2, 0.0, 0.0)
+	assert_almost_eq(_pitch_rate_dps(sim), -8.0, 1e-4, "the hull keeps the rate it had")
+	assert_almost_eq(rad_to_deg(sim.rider_pitch_rate_rads), -8.0, 1e-4, "and so does the rider, who was turning with it")
+	# Half lets go: the free half is now half at its own rate, half at the hull's.
+	sim.rider_pitch_rate_rads = deg_to_rad(4.0)
+	sim._share_pitch_momentum_with_the_rider(3.4, 0.5 * whole_kgm2, 0.0, 0.0)
+	assert_almost_eq(rad_to_deg(sim.rider_pitch_rate_rads), 0.5 * 4.0 + 0.5 * -8.0, 1e-4, "the mix of what was free and what came loose")
+
+
+func test_the_riders_turning_follows_the_hulls_through_the_legs() -> void:
+	var sim: WindsurferSim = _sharing_sim()
+	_hold(sim, 0.0, 20.0)
+	sim.rider_pitch_rate_rads = 0.0
+	var follow_time_s: float = 1.0 / (TAU * sim.sailor_config.leg_natural_frequency_hz)
+	assert_almost_eq(follow_time_s, 0.2, 0.01, "the legs at 0.8 Hz: 0.2 s")
+	for i: int in int(follow_time_s / DT):
+		sim._share_pitch_momentum_with_the_rider(3.4, 0.0, 0.0, DT)
+	assert_almost_eq(rad_to_deg(sim.rider_pitch_rate_rads), 20.0 * (1.0 - exp(-1.0)), 0.5, "after one follow time, 63 % of the hull's rate")
+	assert_almost_eq(_pitch_rate_dps(sim), 20.0, 1e-4, "on the water nothing joins: the hull's rate is its own")
+
+
+func test_the_shared_momentum_is_off_by_default() -> void:
+	var sim: WindsurferSim = _sim()
+	assert_false(sim.sailor_config.launch_shares_momentum, "off until Michiel's OK (spec 17.19)")
+	_hold(sim, 0.0, -45.0)
+	sim._share_pitch_momentum_with_the_rider(3.4, 0.0, 70.0, DT)
+	assert_almost_eq(_pitch_rate_dps(sim), -45.0, 1e-4, "the option off: the joined kit keeps the hull's rate, as PH43 was")
+	assert_eq(sim.rider_pitch_rate_rads, 0.0)
+
+
+func test_in_the_air_the_kit_rolls_as_one() -> void:
+	# SailorConfig.launch_holds_roll (off by default): the rider's and the rig's roll inertia join
+	# the hull's in a launch, by the same share as in pitch.
+	var sim: WindsurferSim = _sharing_sim()
+	var hull_alone: float = sim.mass_model.hull_inertia_body.z.z
+	var whole_kit: float = sim.mass_model.inertia_body.z.z
+	gut.p("roll inertia: the hull alone %.2f kg m2, the whole kit %.1f kg m2" % [hull_alone, whole_kit])
+	assert_lt(hull_alone, 1.0, "the bare hull: under 1 kg m2 in roll")
+	assert_gt(whole_kit, 20.0, "the kit with the rider hung out: tens of kg m2")
+	assert_eq(sim._rider_roll_inertia_kgm2(0.0), 0.0, "on the water nothing joins")
+	assert_almost_eq(sim._rider_roll_inertia_kgm2(1.0), whole_kit - hull_alone, 1e-9, "in the air the rest of the kit")
+	var base: Basis = Basis.IDENTITY.scaled(Vector3(3.0, 20.0, 0.6))
+	var joined: Basis = sim._with_rider_inertia(base, 50.0, 40.0)
+	assert_almost_eq(joined.x.x, 53.0, 1e-9, "pitch")
+	assert_almost_eq(joined.z.z, 40.6, 1e-5, "roll")
+	assert_almost_eq(joined.y.y, 20.0, 1e-9, "yaw untouched")
+	# A hull rolling at 100 degrees a second joined by a kit that was not rolling: the shared rate.
+	sim.body.angular_velocity = sim.body.basis * Vector3(0.0, 0.0, deg_to_rad(100.0))
+	sim.rider_roll_rate_rads = 0.0
+	sim._share_roll_momentum_with_the_rider(0.6, 0.0, 40.0, 0.0)
+	assert_almost_eq(rad_to_deg(sim.body.angular_velocity_body().z), 100.0 * 0.6 / 40.6, 1e-4, "the hull's momentum over the whole kit")
+	# Off (the default): nothing joins and the hull's roll rate is its own.
+	var plain: WindsurferSim = _sim()
+	assert_false(plain.sailor_config.launch_holds_roll, "off until Michiel's OK (spec 17.19)")
+	assert_eq(plain._rider_roll_inertia_kgm2(1.0), 0.0, "the option off: the hull alone in roll, as before")
+	plain.body.angular_velocity = plain.body.basis * Vector3(0.0, 0.0, deg_to_rad(100.0))
+	plain._share_roll_momentum_with_the_rider(0.6, 0.0, 40.0, DT)
+	assert_almost_eq(rad_to_deg(plain.body.angular_velocity_body().z), 100.0, 1e-4)
+
+
 func test_the_front_foot_pulls_when_the_nose_drops_fast() -> void:
 	var sim: WindsurferSim = _sim()
 	sim.stance = 1.0

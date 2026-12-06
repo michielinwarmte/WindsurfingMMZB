@@ -187,6 +187,13 @@ var air_lift_n: float = 0.0
 var air_pitch_nm: float = 0.0
 var launch_coupling: float = 0.0
 var rider_inertia_kgm2: float = 0.0
+## The pitch rate of the rider and the rig themselves (rad/s, positive nose-up): the part of
+## them that has not joined the hull (_share_pitch_momentum_with_the_rider).
+var rider_pitch_rate_rads: float = 0.0
+## The same in roll (SailorConfig.launch_holds_roll): the roll inertia the rider and the rig add
+## to the hull's in a launch (kg m2), and their own roll rate (rad/s, about the hull's z axis).
+var rider_roll_inertia_kgm2: float = 0.0
+var rider_roll_rate_rads: float = 0.0
 ## The hands' pull as a moment about the feet, body axes (z = roll): the pull the sailor
 ## has to lean against.
 var hand_moment_body: Vector3 = Vector3.ZERO
@@ -361,6 +368,8 @@ var _feet_press_planing_full: float = 0.0
 var _feet_press_planing_from: float = 0.0
 var _launch_carry_share: float = 0.0
 var _launch_load_memory_s: float = 0.0
+var _launch_shares_momentum: bool = false
+var _launch_holds_roll: bool = false
 ## What the hull has been carrying lately (N, _remember_hull_load): the yardstick of a launch.
 var _hull_load_avg_n: float = 0.0
 var _air_lift: bool = false
@@ -560,6 +569,9 @@ func reset(origin_xz: Vector3, heading_rad: float) -> void:
 	felt_bounce_dps = 0.0
 	launch_coupling = 0.0
 	rider_inertia_kgm2 = 0.0
+	rider_pitch_rate_rads = 0.0
+	rider_roll_inertia_kgm2 = 0.0
+	rider_roll_rate_rads = 0.0
 	_hull_load_avg_n = 0.0
 	air_force_world = Vector3.ZERO
 	air_lift_n = 0.0
@@ -614,17 +626,22 @@ func step(dt: float, controls: SimControls) -> void:
 		var inertia_with_water: Basis = _inertia_with_added_water(_hull_inertia_body)
 		# A launch (PH43): as the water lets go, the rider's and the rig's pitch inertia join the
 		# hull's (_rider_pitch_inertia_kgm2). The water's momentum sharing sees last substep's
-		# share, so only water that joins shares the hull's momentum; the rider joins with the
-		# pitch rate the hull has (the body was already turning with the board over the crest).
-		body.take_water_along(heave_added_mass_kg, _with_rider_pitch_inertia(inertia_with_water, rider_inertia_kgm2))
+		# share, so only water that joins shares the hull's momentum; the rider's share that
+		# joins brings the rider's own turning (_share_pitch_momentum_with_the_rider).
+		body.take_water_along(heave_added_mass_kg, _with_rider_inertia(inertia_with_water, rider_inertia_kgm2, rider_roll_inertia_kgm2))
 		body.set_added_mass_up(heave_added_mass_kg)
 		var sway_added_mass_kg: float = _sway_added_mass_kg()
 		body.take_water_along_sideways(sway_added_mass_kg)
 		body.set_added_mass_sway(sway_added_mass_kg)
 		launch_coupling = _launch_coupling() if sailing else 0.0
 		_remember_hull_load(sub_dt)
+		var joined_before_kgm2: float = rider_inertia_kgm2
 		rider_inertia_kgm2 = _rider_pitch_inertia_kgm2(launch_coupling)
-		body.set_mass_properties(_hull_mass_kg, _with_rider_pitch_inertia(inertia_with_water, rider_inertia_kgm2), Vector3.ZERO)
+		_share_pitch_momentum_with_the_rider(inertia_with_water.x.x, joined_before_kgm2, rider_inertia_kgm2, sub_dt)
+		var roll_joined_before_kgm2: float = rider_roll_inertia_kgm2
+		rider_roll_inertia_kgm2 = _rider_roll_inertia_kgm2(launch_coupling)
+		_share_roll_momentum_with_the_rider(inertia_with_water.z.z, roll_joined_before_kgm2, rider_roll_inertia_kgm2, sub_dt)
+		body.set_mass_properties(_hull_mass_kg, _with_rider_inertia(inertia_with_water, rider_inertia_kgm2, rider_roll_inertia_kgm2), Vector3.ZERO)
 		fin.compute(body, water, time_s, _water_density_kg_m3, sub_dt)
 		_apply_air_under_the_board()
 		if sailing:
@@ -765,6 +782,8 @@ func _copy_configs() -> void:
 	_feet_press_planing_from = sailor_config.feet_press_planing_from
 	_launch_carry_share = sailor_config.launch_carry_share
 	_launch_load_memory_s = sailor_config.launch_load_memory_s
+	_launch_shares_momentum = sailor_config.launch_shares_momentum
+	_launch_holds_roll = sailor_config.launch_holds_roll
 	_air_lift = board_config.air_lift
 	_air_lift_slope_factor = board_config.air_lift_slope_factor
 	_air_vortex_lift = board_config.air_vortex_lift
@@ -1871,6 +1890,89 @@ func _rider_pitch_inertia_kgm2(coupling: float) -> float:
 		return 0.0
 	var whole_kit: float = mass_model.inertia_body.x.x
 	return coupling * maxf(whole_kit - _hull_inertia_body.x.x, 0.0)
+
+
+## Two bodies that lock together share their angular momentum (5 December 2026,
+## SailorConfig.launch_shares_momentum, PHYSICS_SPEC.md 17.19). The hull with its water
+## (hull_kgm2, pitch) turns at its own rate; the rider and the rig turn at theirs
+## (rider_pitch_rate_rads). When more of the rider joins (joined_now above joined_before, kg m2),
+## the part that joins brings its own momentum and the pair goes on at the shared rate:
+##   rate = ((hull + joined_before) * hull's rate + (joined_now - joined_before) * rider's rate)
+##          / (hull + joined_now)
+## A 3.4 kg m2 hull flicked nose-down over a crest and joined by 70 kg m2 turning slowly goes on
+## slowly. When a part lets go again (the landing) it keeps the rate it had, the hull's, and
+## the hull keeps its own: nothing changes for the hull, and the free part's rate becomes the
+## mix of what was free and what came loose. The free part follows the hull as the legs pass the
+## hull's turning on: a first-order lag at the legs' own frequency (1 / (2 pi f), 0.2 s at
+## 0.8 Hz). With the option off the rider's rate is not kept and the hull's rate is untouched
+## (PH43 as it was).
+func _share_pitch_momentum_with_the_rider(hull_kgm2: float, joined_before_kgm2: float, joined_now_kgm2: float, dt: float) -> void:
+	if not _launch_shares_momentum:
+		rider_pitch_rate_rads = 0.0
+		return
+	var omega_body: Vector3 = body.angular_velocity_body()
+	var hull_rate_rads: float = omega_body.x
+	if joined_now_kgm2 > joined_before_kgm2:
+		var joining_kgm2: float = joined_now_kgm2 - joined_before_kgm2
+		var turning_kgm2: float = hull_kgm2 + joined_before_kgm2
+		hull_rate_rads = (turning_kgm2 * hull_rate_rads + joining_kgm2 * rider_pitch_rate_rads) / (turning_kgm2 + joining_kgm2)
+		omega_body.x = hull_rate_rads
+		body.angular_velocity = body.basis * omega_body
+	elif joined_now_kgm2 < joined_before_kgm2:
+		var free_before_kgm2: float = maxf(_rider_pitch_inertia_kgm2(1.0) - joined_before_kgm2, 0.0)
+		var loose_kgm2: float = joined_before_kgm2 - joined_now_kgm2
+		rider_pitch_rate_rads = (free_before_kgm2 * rider_pitch_rate_rads + loose_kgm2 * hull_rate_rads) / (free_before_kgm2 + loose_kgm2)
+	if _leg_natural_frequency_hz <= 0.0:
+		rider_pitch_rate_rads = hull_rate_rads
+		return
+	var follow_time_s: float = 1.0 / (TAU * _leg_natural_frequency_hz)
+	rider_pitch_rate_rads = lerpf(rider_pitch_rate_rads, hull_rate_rads, clampf(dt / follow_time_s, 0.0, 1.0))
+
+
+## The roll inertia the rider and the rig add to the hull's at this coupling (kg m2,
+## SailorConfig.launch_holds_roll): the whole windsurfer's about its centre of mass, with the
+## rider hung out where they are, less the hull's own, times the coupling. Nothing with the
+## option off, and nothing on the water.
+func _rider_roll_inertia_kgm2(coupling: float) -> float:
+	if not _launch_holds_roll or coupling <= 0.0:
+		return 0.0
+	return coupling * maxf(mass_model.inertia_body.z.z - _hull_inertia_body.z.z, 0.0)
+
+
+## The same sharing of momentum as in pitch, about the board's long axis (the body's z).
+## Always shared: this rule is new, there is no older behaviour to keep.
+func _share_roll_momentum_with_the_rider(hull_kgm2: float, joined_before_kgm2: float, joined_now_kgm2: float, dt: float) -> void:
+	if not _launch_holds_roll:
+		rider_roll_rate_rads = 0.0
+		return
+	var omega_body: Vector3 = body.angular_velocity_body()
+	var hull_rate_rads: float = omega_body.z
+	if joined_now_kgm2 > joined_before_kgm2:
+		var joining_kgm2: float = joined_now_kgm2 - joined_before_kgm2
+		var turning_kgm2: float = hull_kgm2 + joined_before_kgm2
+		hull_rate_rads = (turning_kgm2 * hull_rate_rads + joining_kgm2 * rider_roll_rate_rads) / (turning_kgm2 + joining_kgm2)
+		omega_body.z = hull_rate_rads
+		body.angular_velocity = body.basis * omega_body
+	elif joined_now_kgm2 < joined_before_kgm2:
+		var whole_kgm2: float = maxf(mass_model.inertia_body.z.z - _hull_inertia_body.z.z, 0.0)
+		var free_before_kgm2: float = maxf(whole_kgm2 - joined_before_kgm2, 0.0)
+		var loose_kgm2: float = joined_before_kgm2 - joined_now_kgm2
+		rider_roll_rate_rads = (free_before_kgm2 * rider_roll_rate_rads + loose_kgm2 * hull_rate_rads) / (free_before_kgm2 + loose_kgm2)
+	if _leg_natural_frequency_hz <= 0.0:
+		rider_roll_rate_rads = hull_rate_rads
+		return
+	var follow_time_s: float = 1.0 / (TAU * _leg_natural_frequency_hz)
+	rider_roll_rate_rads = lerpf(rider_roll_rate_rads, hull_rate_rads, clampf(dt / follow_time_s, 0.0, 1.0))
+
+
+## The hull's inertia with the rider's shares added: pitch (the x axis, across the board) and
+## roll (the z axis, along it).
+func _with_rider_inertia(base: Basis, pitch_extra_kgm2: float, roll_extra_kgm2: float) -> Basis:
+	var inertia: Basis = _with_rider_pitch_inertia(base, pitch_extra_kgm2)
+	if roll_extra_kgm2 <= 0.0:
+		return inertia
+	inertia.z = Vector3(inertia.z.x, inertia.z.y, inertia.z.z + roll_extra_kgm2)
+	return inertia
 
 
 ## The hull's inertia with the rider's pitch share added (the x axis, across the board).

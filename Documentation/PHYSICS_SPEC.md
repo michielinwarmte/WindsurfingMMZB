@@ -3820,6 +3820,8 @@ of the hull taken by the legs. `test_sail.gd` pins the rig to the hull with
 
 ### 7.6 A launch off a crest: board and rider as one, the front foot on a nose drop, the air under the board (PH43, 5 November 2026)
 
+*5 December 2026: section 17.19 measured this lock in a rough sea (it is on a third of the time with the hull in the water) and adds two switches, both off: the rider who joins brings their own turning (`launch_shares_momentum`), and the same lock in roll (`launch_holds_roll`).*
+
 **What was wrong.** Max (5 November 2026): "when sailing in waves the board dives hard down after we pass the top of the wave; in real life there is wind under the board and a weight moment to keep going up for a short time; the dive is what is causing the crashes in waves." Reproduced on `gp/sea-follows-wind` with `tools/matrix.sh --only=straight --winds=18,24 --waves=1 --wave_scale=3` (the menu's biggest swell): at 18 kt the nose went from +9.5° to −1.9° in 0.3 s (−27°/s) as the water let go at a crest (the planing lift from 1 250 to 14 N, the buoyancy to 2 N, the wet part to 0.3 m), the feet's push on the tail halved (730 to 351 N) and its nose-up moment went from +330 N·m to nothing, while the mast foot's nose-down push (−45 to −90 N·m) stayed; then a catapult ([feedback_5_november_2026.md](reports/playtest/feedback_5_november_2026.md) section 6). Three things the model lacked, each now an option that is on by default and off bit for bit:
 
 1. **Board and rider as one in pitch when the water lets go** (`SailorConfig.launch_carry_share`, 0.5). The rigid body is the hull alone (7.5: 7.8 kg, 3.4 kg·m² in pitch); the rider is a point mass on the legs' spring and the rig is weightless in motion. On the water the added water inertia and the planing strips' damping hold the hull's pitch; in the air nothing does, and a 60 N·m moment turns the bare hull at about 1 000°/s² against 47°/s² for the whole kit (about 74 kg·m² at a full hike, `MassModel.inertia_body`, the rider at 0.57 m up and 0.84 m aft and the 9.5 kg rig 1.8 m up). With the feet in the straps a real kit leaves the crest as one body with the nose-up turn it took off with: that angular momentum is Max's "weight moment". So the whole kit's pitch inertia less the hull's own is added to the hull's (`WindsurferSim._rider_pitch_inertia_kgm2`, `_with_rider_pitch_inertia`) times a coupling (`_launch_coupling`): the stance (how far the feet are in the straps) times how far the water has let go, 0 while the hull carries `launch_carry_share` or more of what it has been carrying lately (`HullModel.hull_load_n`, its planing lift and buoyancy, averaged over `launch_load_memory_s` 2 s by `_remember_hull_load`, the memory held through a flight), 1 where it carries nothing. The hull's own recent load is the yardstick and not the weight, because in steady planing the rig and the fin carry up to two thirds of the weight (the 24 kt close reach's hull carries 35 % of it): a share of the weight as the threshold switched the coupling on and off on flat water and bounced that reach (pitch SD 0.40° against 0.06). The rider joins **with the pitch rate the hull has** (the body was already turning with the board over the crest): the share goes through `SimRigidBody.set_mass_properties` and is kept constant through `take_water_along`, so only water that joins shares the hull's momentum, as before. On the water the coupling is 0 and every answer is the hull's as before: the bounce lock of Session 60 and the reach check are untouched. While the coupling is above 0 the trim press holds where it is (`_trim_by_feel`): a rider in the air moves no weight along the board.
@@ -6999,6 +7001,7 @@ How to add a row: date, session, the config file and field (or the section and f
 
 | Date | Session | Where | Old | New | Motivated by | Why this value | Fudge ID |
 |---|---|---|---|---|---|---|---|
+| 5 Dec 2026 | The launch in a sea (`physics/tail-fix-swell`): two switches, **off** | section 17.19 (new); `sailor_config.gd`: `launch_shares_momentum`, `launch_holds_roll`; `windsurfer_sim.gd`: `_share_pitch_momentum_with_the_rider`, `_rider_roll_inertia_kgm2`, `_share_roll_momentum_with_the_rider`, `_with_rider_inertia`, `rider_pitch_rate_rads`, `rider_roll_inertia_kgm2`, `rider_roll_rate_rads` | the rider joins the hull in a launch with the pitch rate the hull has (7.6); the hull alone in roll | **off: as before, bit for bit.** On: the rider who joins brings their own turning (angular momentum kept); the kit's roll inertia joins as the pitch inertia does | Michiel, 5 December ("test it on the new waves"); the realism suite's arms `mom`, `airmom`, `roll`, `rollmom` | rule 1: the sea's pitching 3.1 -> 2.5 degrees, falls unchanged; rule 2: the open sea's falls 4 -> 0, Sotavento's 18 -> 9 and 15; both: flat water at 30 kt falls in 4 to 5 of 9 starts against 1. Off until Michiel's OK |
 | 5 Dec 2026 | The tail fix, the rider's balance (`physics/tail-fix-swell`, for Michiel's OK) | section 17.18 (new), 7.5 "Falls" and "The pilot's sheet": `sailor_config.gd` (`pull_tips_the_body`), `windsurfer_sim.gd` (`_pulled_toward_the_sail`, `pulled_in_m`, `lean_with_the_pull()`, the fall), `telemetry.gd` (`pulled_in_m`), `autopilot.gd` (`_righting_moment_now_nm`, `pulled_in_ease_m`, `alpha_the_body_holds_deg`), `player_controller.gd` (`_sheet_the_body_holds`: the pad's and the keys' sheet), `windsurfer.gd` (the autopilot given its sailor) | A pull up to `hip_force_max_n` + `harness_hold_max_n` across the legs (about 700 N m at full lean, on top of the 770 the weight and the feet balance) held for nothing and for ever; `hike_share` over 1 counted as weight; RT at 1 the sail at its stop | **The pull the weight and the feet do not balance speeds the body up toward the sail; pulled upright it goes over; the weight counts once; the hands hold what the body balances** | Michiel, 5 December: "If you put too much pressure back the tail of the board get bounced out of the water"; traced on his setup: the hands held 1106 N m against a balance of 770, the fin 862 N bent 24.6 degrees, 236 N of it lifting the tail, 709 N of the rider on the boom | Statics (nothing fitted); Gourlay and Martellotta 2011 section 6.5; Hanke 2015; checked against video 07's own statics (the harness line 782 N: the game 1169 -> 790 N). `pulled_in_ease_m` 0.1 m (a hand's width) is an estimate. `test_rider_balance`; the realism suite's strict rows 27 -> 49 of 101 | |
 | 5 Dec 2026 | E04.S12 P3, the chop and swell at 25 kt checked; the swell grows with the wind (`spot/sotavento-swell`, for Michiel's review) | section 9.28 (new): `config/lake_waves_config.gd` (`swell_hs_per_kt`, `swell_reference_kt`), `lake_waves.gd` (`swell_height_for()`, `swell_hs_offshore_m`), `lake_waves_sotavento.tres` | The swell 0.7 m off the spot in any wind | 0.70 m at 17 kt, 0.033 m a knot more (0.96 m at 25 kt) | Max: "the chop and swell seem stil a bit low for 25 knots" | The wave model 12 km off the bar, summer trade hours 2024-2025; the chop's law checked against it (it stands) | |
 | 5 Dec 2026, small hours | E04.S12 P3, the swell's nearshore shape (`spot/sotavento-swell`, for Michiel's review) | section 9.27 (new): `nearshore_wave_shape.gd` (new), `lake_wave_field.gd` (the swell trains' shape in every surface sum; 9.24's harmonic trains removed), `swell_refraction.gd` (`second_harmonic_m()` removed), `gerstner.gdshaderinc` (`nearshore_r_phi()`, `nearshore_shape()`, `gerstner_swell()`) | A sine with Stokes' second harmonic (peaked, never leaning) | Ruessink et al.'s (2012) measured skewness and asymmetry from the Ursell number in Abreu et al.'s (2010) wave form: peaked, then the front face steep, then the bore | Max: "swells are getting steaper and roll after. i want this to be realisti" | Fitted by Ruessink to 30,000+ beach measurements; Abreu's r(B) measured numerically; nothing fitted here | |
@@ -7869,15 +7872,147 @@ banks the board 2.2 degrees further (was 2.7; the bars lowered, the direction ke
 - **In waves the board still rides long and flat beside the videos** (wet 1.2 to 1.5 m against 0.6; trim +0.1 to
   +0.8 degrees on the open sea against about 3): the rider's weight is pressed fully forward there (`trim_press_m`
   -0.21 m in every sea ride), which is 17.17's finding. Its reason for staying (the over-powered gamepad rider fell
-  more with the weight back) was measured with the pull of before this section, and is measured again in 17.19.
+  more with the weight back) was measured with the pull of before this section, and was measured again with this
+  section's rider (17.19): it still holds.
 - **Sotavento's sea** (Max's waves of 4 December, 0.8 to 1.7 m with 0.2 to 0.35 m of chop): the board planes half the
   time and does 15 to 21 kn where Max names 27 to 35; it stuffs its nose into a wave (2.2 m wet, 3600 N of planing
   lift for a moment), is thrown to +23 degrees, flies, and the fin's upward part lifts the tail in the air so it
   lands on its nose again.
 - The push dial's rungs above `hike_share` 1.0 now all mean "at the limit" (a question for Max and Michiel).
-- LT's nose-up is modest (+1.3 to +1.5 degrees): the air under the nose is small at 23 kn in this model.
+- LT's nose-up is modest: about +1.8 degrees in chop on Michiel's setup (the air under the nose is small at 23 kn in
+  this model), and nothing on flat water, where the technique already has all the weight on the back strap
+  (`back_foot_share` 1.0) and LT has nothing to add. What LT should do there is a question for Max and Michiel.
 
 **Tests.** `test_rider_balance.gd` (new): in balance the body stays out; `hike_share` 1.6 counts the weight once; a
 sail held at its most drive at 24 kt pulls the body in 0.8 m and over the sail in about a second; switched off, the
 same sail is held (967 N m against a balance of 662); a body pulled in comes back out when the sail is let out; the
 gamepad's hands at RT = 1 at 24 kt let the sail slip to 0.78 and stay within the balance.
+
+### 17.19 5 December 2026: Max's waves measured, and two switches on the launch that are off
+
+Michiel, 5 December: "you should continue trying to reach more realism. Please test it on the new waves Max made
+yesterday." This section is what the board does on Sotavento's sea (sections 9.21 to 9.28) and on the open sea after
+17.18, what was tried, and two rules that were built from it and left **off**: `SailorConfig.launch_shares_momentum`
+and `SailorConfig.launch_holds_roll`. With both off the game is the game of 17.18, bit for bit (one Sotavento ride of
+100 s compared tick by tick). Branch `physics/tail-fix-swell`; the runs are in the realism suite
+([reports/tail_fix/REALISM_SUITE.md](reports/tail_fix/REALISM_SUITE.md)), each arm the 22 sea and flat rides from
+three starts, beside the run `bal2` (17.18).
+
+**What the board does there (17.18's game).** On Sotavento's sea (0.75 to 1.7 m of swell with 0.2 to 0.36 m of fast
+chop on it) the board planes 47 % of the time, sails 16 to 21 kn going out and 18 kn coming in (Max: 27 to 30 out,
+35 and more in) and falls 18 times in 24 rides of 45 s. A traced ride (28 kt, the 97 l and the 5.7, going out) shows
+how it rides: it see-saws about the middle of the board between two states, about 1.5 times a second. On its tail
+(0.4 to 0.8 m wet, the nose at +7 to +10 degrees) the lift under the tail and the mast foot turn the nose down at 25
+to 35 degrees a second; when the nose is back at 0 degrees the whole bottom slaps the water (2.0 to 2.3 m wet, 1 100
+to 2 300 N of planing lift 1.3 to 1.7 m ahead of the tail) and throws the nose up at 30 to 50 degrees a second. The
+rhythm is the videos' (1.7 to 2.0 Hz against 1.5); the size is twice theirs (the fast pitch changes spread 3.1
+degrees against 1.7, though the videos' sea was low to medium chop, not this one). The rider's weight is pressed fully
+forward in every sea ride (`trim_press_m` -0.21 m: 17.17's rule).
+
+**How it falls.** Of the 28 falls of the run `bal2`, 23 are "fell off" (the heel felt past 40 degrees), and in the
+half second before the fall the hull rolled faster than 150 degrees a second in 21, was dry or on its last 0.3 m of wet
+length in 19, and had its nose above +10 degrees in 15. The roll moments of two traced falls (Sotavento, 35 kt) say
+what rolls it: with the hull on its last decimetres the fin's side force (200 to 800 N, 0.18 m under the bottom) rolls
+it with 36 to 145 N m, the ankles answer with all they have (`feet_moment_max_nm`, 120 N m, at its stop for the whole
+half second) and what is left over, 10 to 95 N m, turns a hull of 0.35 kg m2 (`MassModel.hull_inertia_body`, the
+7.8 kg hull about its long axis) at 240 to 390 degrees a second. The hull is a body of its own in roll: with the
+ankles at their stop nothing but the water holds it, and on its tail there is hardly any water. A real board with two
+feet strapped to it cannot roll at 300 degrees a second without taking the legs and the body along.
+
+**What does not help** (each an arm of the suite; falls on flat water / the open sea / Sotavento, of 9 / 18 / 24
+rides; `bal2`: 0 / 4 / 18):
+
+| Arm | What | Falls | The nose's bottom in the water at Sotavento (% of the planing time; `bal2` 6.5) |
+|---|---|---|---|
+| `t16` | the rider rides through the chop's shaking (`bounce_tolerance_dps` 1.7 -> 16, video 04's) | 1 / 6 / 12 | 6.1 |
+| `t16a3` | the same, and the nose let up in rough water (`running_trim_rough_fast_deg` 1.5 -> 3.0) | 4 / 7 / 16 | 6.3 |
+| `t8` | `bounce_tolerance_dps` 8 | 1 / 9 / 19 | 6.2 |
+| `off` | the forward-on-shaking rule off (`bounce_tolerance_dps` 60) | 0 / 8 / 16 | 5.8 |
+| `carry0` | the launch's lock off (`launch_carry_share` 0) | 0 / 5 / 21 | 4.5 |
+| `air` | the lock only when the hull carries under 5 % (`launch_carry_share` 0.05) | 0 / 3 / 20 | 4.9 |
+
+Single rides from the start at Sotavento said the same of the fin's ventilation (`FinConfig.ventilates`: 3 falls
+against 0), the weight held back (5) and a stronger sideways hold of the feet (`feet_moment_max_nm` 200 and 300: 3
+and 4). So the rider-forward rule of 17.17 stays: with the rider's balance of 17.18 it still protects (the open
+sea's falls go from 4 to 6 to 9 without it), and no setting of the rider is what Sotavento's falls hang on.
+
+**The launch's lock is on while the hull is in the water.** Section 7.6's lock (board and rider as one in pitch)
+comes on when the hull carries under half of what it carried lately. On Sotavento's sea that is 34 to 47 % of the
+sailing time, about once a second, while the hull is dry 0.2 to 2.5 % of the time: 23 to 40 % of the time the lock is
+on with more than half a metre of hull in the water (on the open sea 9 to 32 %; on flat water 0 to 4 %). Each time it
+comes on, 7.6 adds up to 70 kg m2 to the hull "with the pitch rate the hull has". That makes angular momentum from
+nothing: the same error `SimRigidBody.take_water_along` was written to remove for the water ("the hull kept its
+angular velocity while its pitch inertia tripled on every immersion, and the energy that put in drove a planing hull
+into porpoising").
+
+**Rule 1, built, off: the rider who joins brings their own turning** (`SailorConfig.launch_shares_momentum`;
+`WindsurferSim._share_pitch_momentum_with_the_rider`). Two bodies that lock together share their angular momentum.
+With `I` the hull's pitch inertia with its water, `J0` and `J1` the rider's share joined before and now, `w` the
+hull's pitch rate and `w_r` the rider's own:
+
+    w_after = ((I + J0) * w + (J1 - J0) * w_r) / (I + J1)        when J1 > J0
+    w_r_after = ((J_all - J0) * w_r + (J0 - J1) * w) / (J_all - J1)   when J1 < J0 (the hull's rate unchanged)
+
+and the free part follows the hull as the legs pass its turning on, a first-order lag of `1 / (2 pi
+leg_natural_frequency_hz)` (0.2 s at the legs' 0.8 Hz; an estimate: the legs' frequency is measured for up and down,
+not for this). Source: conservation of angular momentum.
+
+**Rule 2, built, off: in the air the kit rolls as one** (`SailorConfig.launch_holds_roll`;
+`_rider_roll_inertia_kgm2`, `_share_roll_momentum_with_the_rider`, `_with_rider_inertia`). The same lock and the same
+sharing about the board's long axis: the whole kit's roll inertia (60 kg m2 with the rider hung out,
+`MassModel.inertia_body`) less the hull's 0.35 joins by the launch's coupling. Source: the feet are in the straps, as
+7.6 has it for pitch.
+
+**Measured** (the same 22 rides, three starts; strict rows of 102; falls flat / open sea / Sotavento):
+
+| Arm | Strict rows | Falls | Nose in the water, Sotavento | Fast pitch changes in the sea (videos 1.7 degrees) | Planing at Sotavento |
+|---|---|---|---|---|---|
+| `bal2` (17.18) | 53 | 0 / 4 / 18 | 6.5 % | 3.1 | 47 % |
+| `mom` (rule 1) | 56 | 1 / 4 / 16 | 4.0 % | 2.5 | 47 % |
+| `airmom` (rule 1, the lock under 5 % only) | 54 | 0 / 3 / 19 | 3.5 % | 2.7 | 46 % |
+| `roll` (rule 2) | 52 | 2 / 0 / 9 | 10.8 % | 3.0 | 55 % |
+| `rollmom` (both) | 52 | 2 / 0 / 15 | 8.5 % | 3.2 | 48 % |
+
+Rule 1 calms the pitching a little and keeps the nose out of the water more; it does not change the falls. Rule 2 is
+the first thing that does: the over-powered 35 kt ride on the open sea goes from 4 falls to none and from 28.7 to
+33.6 kn in both arms that have it (3 to 5 falls in every arm without), and Sotavento's falls are 9 and 15 against 16
+to 21. The board then survives moments it fell in before and spends more time with its nose in a wave and its tail
+out: fewer falls, not a cleaner ride. Sotavento's falls differ by 5 between arms that should be alike, so three
+starts cannot say more than this.
+
+With both rules on, the rider was also let ride with the weight back in chop (`rollmom_a3`: `bounce_tolerance_dps`
+16, `running_trim_rough_fast_deg` 3.0, 17.17's candidate). The nose comes up as it should (trim on the open sea 0.6
+-> 2.6 to 2.8 degrees, the videos about 3; the tail's bottom out of the water on the open sea 7.7 -> 2.7 %), but it
+falls 5 / 6 / 16 (5 falls on flat water at 30 kt in three starts; 4 on the open sea at 20 to 28 kt, where there were none).
+The roll rule does not make the nose-up ride safe in this model: 17.17's rider-forward rule stays.
+
+**Why both are off: flat water at 30 kt.** The ride `flat30_race` (flat water, 30 kt, the 97 l and the 5.7, 42 kn of
+board speed) was sailed from nine starts with each arm. In 17.18's game a slow porpoise grows there (the pitch swings
++-0.2 degrees, then +-1, at 2 Hz) until the hull leaves the water: 8 of 9 rides have such a launch within 45 s, and 1
+of 9 falls. With rule 1 it falls in 4 of 9, with rule 2 in 5 of 9, with both in 5 of 9. In a traced fall with rule 2
+the kit held its roll through the flight, turned nose-down in the air at 40 to 50 degrees a second (the sail's drive
+acts 1.2 m above the kit's centre of mass), landed on its nose at -6.5 degrees and 20 m/s, was thrown to +35 degrees
+and fell from there; without rule 2 the feet's reflex levels the light hull in the air and it lands flat more often.
+The other flat rides (20 kt, three sets of gear, nine starts each) are the same with every arm: no falls, the tail's
+bottom in the water. Michiel's word of 5 December is that flat water works, so nothing that makes a flat ride fall
+more goes on without him. The porpoise at 42 kn is in 17.18's game too and is open work of its own.
+
+**What stays open** (for Michiel):
+
+- **The roll of a hull on its tail** is what most falls in waves hang on, and rule 2 only covers the part where the
+  hull is nearly unloaded. The next step proposed: what the ankles cannot hold turns the legs and the body with the
+  board (the hull's roll inertia grows as the feet's moment reaches its stop, wet or dry), in place of a hull that
+  spins alone at 0.35 kg m2. It needs a source or a measurement for how stiff strapped-in legs are in roll.
+- **The see-saw at Sotavento** (tail, slap, tail): the rhythm is real, the size is double, and each slap costs speed.
+  A real board in that sea rides on its tail with the nose up and never puts the whole bottom down; in the game a
+  board ridden that way is the one that rolls over (above), which is why the rider presses forward (17.17).
+- **In the air the kit turns nose-down** under the sail's drive (it acts above the centre of mass) and lands on its
+  nose; a real rider lets the sail out or pulls the front foot up in a jump. The game's rider keeps the sheet.
+- **The porpoise on flat water at 42 kn** (above).
+- The lock of 7.6 coming on in the water (above): with rule 1 off it still adds turning from nothing about once a
+  second in a sea. Rule 1 is the correction; it waits on the 30 kt flat ride.
+
+**Tests.** `test_launch.gd`: a hull turning at -45 degrees a second joined by 70 kg m2 at rest goes on at -2; the
+momentum before and after is the same, also joined in two halves; yaw and roll untouched; a rider who lets go leaves
+the hull its rate and takes it along; the rider's turning follows the hull's in 0.2 s; both switches are off by
+default and off means the hull's rate is untouched; with rule 2 the kit's 60 kg m2 joins in roll.
