@@ -1,0 +1,19 @@
+"# Hou et al. 2024, Fig. 8a: the rigid 1:4 model's lift coefficient in the 2.5 x 2 m tunnel, measured (Mok et al. 2023) and computed with the tunnel's walls; picture xref 177 on page 6 of Hou2024_sail_CFD_sections_OE300.pdf; grid fit within 0.0200. Re 3.7e5. The difference between this CFD and Fig. 9a's open-air CFD is what the tunnel's walls and ceiling do to the same shape."
+series,x,y
+experiment_mok2023,3.130,0.3631
+experiment_mok2023,5.936,0.5868
+experiment_mok2023,8.987,0.8243
+experiment_mok2023,11.938,1.0498
+experiment_mok2023,14.998,1.2086
+experiment_mok2023,17.943,1.2352
+experiment_mok2023,27.946,1.0549
+experiment_mok2023,83.028,0.2526
+cfd_in_tunnel,3.001,0.2936
+cfd_in_tunnel,5.934,0.5025
+cfd_in_tunnel,8.880,0.7066
+cfd_in_tunnel,11.939,0.8987
+cfd_in_tunnel,14.995,1.0667
+cfd_in_tunnel,17.947,1.1724
+cfd_in_tunnel,27.945,1.1605
+cfd_in_tunnel,53.019,0.9229
+cfd_in_tunnel,83.024,0.2814

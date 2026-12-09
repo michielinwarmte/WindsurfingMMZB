@@ -1,0 +1,15 @@
+"# Zhang et al. 2025, full-scale iQFOiL 8 m2 (Severne HGO) in the S6 tunnel, rig-back 18 deg, Fig. 8e: lift coefficient (y) against the twist angle (x, deg), at the angles of attack 1.3, 5.3, 8.7, 12.2 and 16.5 deg; page 13 of 2501.13254v1.pdf; tick fit within 0.0001 of the axis values. "
+series,x,y
+outhaul_on_4ms,-0.9541,0.1869
+outhaul_on_4ms,0.0300,0.4995
+outhaul_on_4ms,1.2226,0.6613
+outhaul_on_4ms,3.0619,0.9594
+outhaul_on_4ms,5.0978,0.9823
+outhaul_on_6ms,1.0731,0.4231
+outhaul_on_6ms,5.3183,0.8221
+outhaul_on_6ms,8.0392,0.9850
+outhaul_on_8ms,-1.3149,0.1512
+outhaul_on_8ms,1.7323,0.3743
+outhaul_on_8ms,4.1513,0.5420
+outhaul_on_8ms,6.7695,0.7297
+outhaul_on_8ms,10.1953,0.9013

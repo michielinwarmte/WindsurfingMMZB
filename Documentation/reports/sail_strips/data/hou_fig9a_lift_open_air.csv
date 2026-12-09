@@ -1,0 +1,16 @@
+"# Hou et al. 2024, RANS of the rigid 1:4 iQFOiL 9 m2 model at Re 3.7e5 in open air (no walls, no deck), Fig. 9a: the whole sail's lift coefficient against the angle of attack (deg); picture xref 219 on page 7 of Hou2024_sail_CFD_sections_OE300.pdf; grid fit within 0.0370. The same rigid model as Mok et al. 2023 at the same Reynolds number, but in open air: no ceiling over its foot, no walls. Turbulence 5 %."
+series,x,y
+whole_sail_open_air,2.974,0.2647
+whole_sail_open_air,5.934,0.4533
+whole_sail_open_air,8.898,0.6391
+whole_sail_open_air,11.982,0.8102
+whole_sail_open_air,14.945,0.9709
+whole_sail_open_air,17.911,1.0917
+whole_sail_open_air,19.929,1.1417
+whole_sail_open_air,23.023,1.1694
+whole_sail_open_air,23.823,1.1694
+whole_sail_open_air,25.970,1.1492
+whole_sail_open_air,27.988,1.1067
+whole_sail_open_air,38.068,0.8979
+whole_sail_open_air,53.009,0.7322
+whole_sail_open_air,83.009,0.2021
