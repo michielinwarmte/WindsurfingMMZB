@@ -34,6 +34,7 @@ Nothing in this file is fitted. Run check_solver.py for the checks against theor
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -503,6 +504,19 @@ class LiftingLine:
         # puts it: check B6); the stalled plate's part at plate_centre of the chord from the luff.
         plate_at = s.mid if plate_centre is None else s.mid + s.chord_dir * ((plate_centre - 0.25) * s.chord)[:, None]
         moment = (np.cross(s.mid - s.joint[None, :], attached_force) + np.cross(plate_at - s.joint[None, :], plate_force)).sum(axis=0)
+        # A what-if of S5 (11 December 2026; nothing unless the environment gives CAMBER_MOMENT): a
+        # cambered section carries a moment of its own, the same at every angle below its stall,
+        # which puts its force aft of the quarter chord by moment x chord / normal-force coefficient
+        # (Hou et al. 2024, Fig. 12: 0.054 at the section 25 % up, camber 0.11; the other heights in
+        # proportion to Table 1's camber; load_centre.py). Added as a couple about the strip's own
+        # span, for the attached share of the flow. Not in the game; Max decides (the plan's F3).
+        camber_moment = float(os.environ.get("CAMBER_MOMENT", "0"))
+        if camber_moment != 0.0:
+            share = np.clip(1.0 - gamma_plate / np.where(np.abs(gamma) > 1e-9, gamma, 1.0), 0.0, 1.0)
+            camber = np.interp(s.eta, [0.083, 0.25, 0.417, 0.583, 0.75, 0.917], [0.085, 0.11, 0.10, 0.065, 0.047, 0.047]) / 0.11
+            couple = camber_moment * camber * share * pressure * s.chord
+            push = attached_force / np.maximum(np.linalg.norm(attached_force, axis=1), 1e-9)[:, None]
+            moment = moment + (np.cross(s.chord_dir, push) * couple[:, None]).sum(axis=0)
         q_ref = 0.5 * self.rho * self.speed_ref ** 2
         return Flow(s, gamma, self.alpha_geo.copy(), alpha_eff, self.v_perp.copy(), cl, cd,
                     strip_force, force, moment, q_ref, iterations, residual,

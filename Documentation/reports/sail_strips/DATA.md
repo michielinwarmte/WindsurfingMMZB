@@ -25,6 +25,7 @@ Each CSV in [data/](data/) has the source, the figure, the page and notes in its
 | `mok2024_fig14_wake_loss_by_region.csv` | Mok et al. 2024, Fig. 14 | angle of attack 3, 11, 19, 23 | wake total pressure loss coefficient | tip, mid-span, foot x 3 rig-backs |
 | `hou_fig8a/b_*_tunnel.csv` | Hou et al. 2024, Fig. 8 | angle of attack | lift, drag | Mok's measurement (as Hou plotted it), the CFD with the tunnel's walls |
 | `hou_fig9a/b_*_open_air.csv` | Hou et al. 2024, Fig. 9 | angle of attack 3 to 83 | lift, drag | the CFD in open air |
+| `hou2024_fig12_pressure_part2.csv` | Hou et al. 2024, Fig. 12 (a picture: read column by column, `model/load_centre.py digitize`; to about 0.05) | share of the chord from the luff pocket's nose | pressure coefficient round the middle of Part 2 | the figure's upper and lower curve x 6, 12, 18, 28, 38, 53 deg |
 | `hou_fig11a/b_part_*.csv` | Hou et al. 2024, Fig. 11 | angle of attack | each of six equal-height parts' lift and drag, over the whole sail's area | part 1 (foot) to part 6 (head) |
 
 ## The three set-ups: why the same sail gives three answers

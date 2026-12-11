@@ -20,6 +20,9 @@ extends SceneTree
 ## twist is smallest; the model cannot twist); and the game's own winds beyond the tunnel: 12, 16 and
 ## 20 m/s of apparent wind at 18 degrees (90 to 245 Pa, where no measurement exists). Angles of attack
 ## 0 to 80 degrees. With --time=1 it also times compute() (see the end).
+## The last two columns (S5): where the force's line goes through the sail, along the boom from the
+## mast's line (ce_along_boom_m), and where a pull at one point of the boom would hold the sail
+## (balance_on_boom_m): what the rider's hands and harness lines need (_force_on_the_sail()).
 
 const ANGLES_DEG: Array[float] = [0.0, 1.3, 3.0, 5.3, 6.0, 8.7, 9.0, 10.0, 12.2, 15.0, 16.5, 18.0, 20.0, 23.0, 25.0, 28.0, 33.0, 38.0, 45.0, 53.0, 60.0, 73.0, 80.0]
 const RHO: float = 1.225
@@ -39,7 +42,7 @@ func _initialize() -> void:
 		config.strip_sail = true
 		config.strip_count = int(args.get("strip_count", str(config.strip_count)))
 	var rows: PackedStringArray = PackedStringArray()
-	rows.append("case,wind_ms,q_pa,rigback_deg,alpha_target_deg,alpha_deg,cl,cd,lift_n,drag_n,ce_height_m,ce_along_mast_m,zr_m,twist_share,boom_deg,top_twist_deg")
+	rows.append("case,wind_ms,q_pa,rigback_deg,alpha_target_deg,alpha_deg,cl,cd,lift_n,drag_n,ce_height_m,ce_along_mast_m,zr_m,twist_share,boom_deg,top_twist_deg,ce_along_boom_m,balance_on_boom_m")
 	for wind_ms: float in [4.0, 6.0, 8.0]:
 		_sweep(rows, "tunnel", config, wind_ms, 18.0)
 	for rigback: float in [6.5, 16.5, 26.5]:
@@ -114,9 +117,33 @@ func _sweep(rows: PackedStringArray, case_name: String, config: SailConfig, wind
 		var moment: Vector3 = (sail.ce_world - rig.foot_world).cross(sail.force_world)
 		var level_force: float = Vector2(sail.force_world.x, sail.force_world.z).length()
 		var zr: float = Vector2(moment.x, moment.z).length() / level_force if level_force > 1e-6 else ce_h
-		rows.append("%s,%.1f,%.2f,%.1f,%.1f,%.3f,%.4f,%.4f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.2f,%.2f" % [
+		var on_sail: Vector2 = _force_on_the_sail(sail, along, rig.to_body(sail.force_world))
+		var balance_on_boom: float = on_sail.y * config.boom_height_m / on_sail.x if on_sail.x > 0.05 else 0.0
+		rows.append("%s,%.1f,%.2f,%.1f,%.1f,%.3f,%.4f,%.4f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.2f,%.2f,%.4f,%.4f" % [
 			case_name, wind_ms, q, rigback_deg, alpha_target, rad_to_deg(sail.alpha_rad), sail.cl, sail.cd, sail.lift_n, sail.drag_n,
-			ce_h, along_mast, zr, sail.twist_share, rad_to_deg(sail.sheet_angle_rad), rad_to_deg(sail.strip_top_twist_rad)])
+			ce_h, along_mast, zr, sail.twist_share, rad_to_deg(sail.sheet_angle_rad), rad_to_deg(sail.strip_top_twist_rad),
+			on_sail.y, balance_on_boom])
+
+
+## Where the sail force's line goes through the sail's own surface (the plane of the mast and the
+## boom): x metres up the mast from the mast foot, y metres along the boom from the mast. A pull at
+## one point of the boom (the harness lines) holds the whole sail, with nothing left for the arms to
+## twist, when that point lies on the line from the mast foot through this one: at
+## y x boom height / x along the boom (the CSV's balance_on_boom_m).
+func _force_on_the_sail(sail: SailModel, point: Vector3, force: Vector3) -> Vector2:
+	var mast: Vector3 = sail.mast_direction()
+	var boom: Vector3 = sail.boom_direction_local
+	var normal: Vector3 = mast.cross(boom).normalized()
+	var through: float = force.dot(normal)
+	var on_plane: Vector3 = point
+	if absf(through) > 1e-6:
+		on_plane = point - force * (point.dot(normal) / through)
+	# The boom is square to the mast or level (SailConfig.boom_square_to_mast): either way the two
+	# shares come from the two directions together.
+	var c: float = mast.dot(boom)
+	var up: float = on_plane.dot(mast)
+	var aft: float = on_plane.dot(boom)
+	return Vector2(up - c * aft, aft - c * up) / (1.0 - c * c)
 
 
 ## The cost of one compute() call: a calm even wind (the cheapest) and the game's own wind with its
