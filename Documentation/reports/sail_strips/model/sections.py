@@ -92,6 +92,13 @@ MODEL_BASE_HEIGHT = TUNNEL_HEIGHT - 0.30 - (MODEL_LUFF + MODEL_BASE_TO_TACK) * m
 STALL_ALIKE = float(__import__("os").environ.get("STALL_ALIKE", "0.4"))
 
 
+# The same rule for the zero-lift angles, OFF (0). Tried at 0.15 on 12 strips (11 December 2026):
+# the foot's zigzag (-0.5 then -12.8 degrees) smooths to -3.2, -8.9 and the rig-back check B4
+# moves a little the right way (0.879 -> 0.872 at 6 degrees, 0.829 measured), but part 2's stall
+# then comes 4 degrees late (B2 allows 3). The 24-strip fit needs no such rule (-7.0, -9.7).
+ZERO_ALIKE = float(__import__("os").environ.get("ZERO_ALIKE", "0.0"))
+
+
 def model_file(n: int) -> Path:
     return HERE / f"section_model_{n}.json"
 
@@ -347,7 +354,8 @@ def fit(n: int = DEFAULT_STRIPS, spacing: str = "equal", verbose: bool = False) 
         data = (weight * (to_parts(model, sweep(lines, model), 1) - part_lift)).ravel()
         # Neighbouring heights stall alike: where the data never take a height to its stall, its
         # stall angle and width lean on its neighbours' (see STALL_ALIKE).
-        alike = STALL_ALIKE * np.concatenate([np.diff(x[6:12], 2), np.diff(x[12:18], 2)])
+        alike = np.concatenate([STALL_ALIKE * np.diff(x[6:12], 2), STALL_ALIKE * np.diff(x[12:18], 2),
+                                ZERO_ALIKE * np.diff(x[0:6], 2)])
         return np.concatenate([data, alike])
 
     # Start: the zero-lift angles from the attached angles alone (3 to 12 degrees; there the model
