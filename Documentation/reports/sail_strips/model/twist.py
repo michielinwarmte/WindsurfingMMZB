@@ -14,8 +14,9 @@ where `top` is the opening at the top batten. `top` sits where the spring balanc
     stiffness x top x (top / 5 degrees) ^ (hardening - 1)  =  opening moment
     opening moment = sum over the strips of  shape_i x (force square to the strip) x (its arm from the mast)
 
-The arm is the centre of the pull's distance behind the mast: a third of the chord for attached
-flow, half for stalled flow (the same sharing as part_matrix() of sections.py). The spring
+The arm is the centre of the pull's distance behind the mast: a quarter of the chord for the
+attached part of a strip's force, the stalled plate's centre (sections.plate_centre(), 0.31 to
+0.5 of the chord) for the stalled part. The spring
 stiffens as it opens (the leech's tension rises as it is pulled open): that is what lets the
 load quadruple and the twist only double (RESEARCH.md section 2). `stiffness` is the spring's
 moment per radian when the top has opened 5 degrees; `hardening` 1 is a plain spring, 2 a
@@ -117,27 +118,22 @@ class TwistedSections(S.SectionModel):
         super().__init__(numbers, sail, rig_back_deg)
         along = sail.eta * sail.luff
         self.twist = twist
+        self.plate_short = twist        # the stalled part: a plate at the geometric angle less its twist
         # What the strip's own angle is short of the untwisted sail's: its twist, and the
-        # rake-and-twist term with the twist's rise up the luff.
+        # rake-and-twist term with the twist's rise up the luff. The curves of SectionModel take
+        # it off the angle themselves (see `short` there).
         self.short = twist + math.tan(math.radians(rig_back_deg)) * np.gradient(twist, along) * 0.75 * sail.chord
-
-    def attached_share(self, alpha: np.ndarray) -> np.ndarray:
-        return super().attached_share(alpha - self.short)
-
-    def lift(self, alpha: np.ndarray) -> np.ndarray:
-        return super().lift(alpha - self.short)
-
-    def drag(self, alpha: np.ndarray) -> np.ndarray:
-        return super().drag(alpha - self.short)
 
 
 def opening_moment(line: ll.LiftingLine, model: TwistedSections, flow: ll.Flow, shape: np.ndarray) -> float:
     """The wind's moment that opens the sail in the twist's shape (N m)."""
     sail = line.sail
-    attached = model.at(sail).attached_share(flow.alpha_eff)
-    arm = (attached / 3.0 + (1.0 - attached) / 2.0) * sail.chord
-    square = np.einsum("ij,ij->i", flow.strip_force, sail.normal)
-    return float(np.sum(shape * square * arm))
+    # Each part of a strip's force square to its chord times its arm from the luff: attached
+    # flow's at the quarter chord, the stalled plate's at the plate's centre (lifting_line._finish).
+    plate_force = flow.extra["plate_force"]
+    square_plate = np.einsum("ij,ij->i", plate_force, sail.normal)
+    square_attached = np.einsum("ij,ij->i", flow.strip_force - plate_force, sail.normal)
+    return float(np.sum(shape * sail.chord * (0.25 * square_attached + flow.extra["plate_centre"] * square_plate)))
 
 
 def settle(line: ll.LiftingLine, numbers: dict, rig_back_deg: float, speed: float, spring: dict,
@@ -161,8 +157,8 @@ def settle(line: ll.LiftingLine, numbers: dict, rig_back_deg: float, speed: floa
         return SPRING_REFERENCE * (moment / (spring["stiffness"] * SPRING_REFERENCE)) ** (1.0 / spring["hardening"])
 
     def moment_at(top: float, gamma0):
-        model = TwistedSections(numbers, sail, rig_back_deg, top * shape).at(sail)
-        flow = line.solve(model.lift, model.drag, start=gamma0, coupled=True)
+        model = TwistedSections(numbers, sail, rig_back_deg, top * shape).at(line)
+        flow = line.solve(model.lift, model.drag, start=gamma0, coupled=True, section_plate=model.plate_parts)
         return opening_moment(line, model, flow, shape) * pressure_scale, flow
 
     top = top_start

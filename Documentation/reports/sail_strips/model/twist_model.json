@@ -4,10 +4,10 @@
  "rig_back_deg": 18.0,
  "deck_seal": 0.0,
  "spring": {
-  "stiffness": 111.12273310225757,
-  "hardening": 1.44375,
-  "power": 0.4,
-  "start": 0.45624999999999993
+  "stiffness": 84.40573032104325,
+  "hardening": 1.3875,
+  "power": 0.55,
+  "start": 0.43125
  },
  "fitted_to": "Zhang et al. 2025, outhaul on, 4 and 8 m/s: lift and Zr from 5 to 17 deg, the twist at every point"
 }

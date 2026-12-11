@@ -6,6 +6,9 @@
   B3  the tunnel's walls as mirror images, lift x 1.10     (PREDICTED: no wall data was fitted)
   B4  rig-back 26.5 against 16.5, Mok 2023 Fig. 10a, 10d   (PREDICTED: only 16.5 was fitted)
   B5  total force from 25 to 45 degrees, Hou Fig. 9        (the fit's far end; reported)
+  B6  where the pull acts behind the mast, from the balance's yawing moment and height,
+      Mok 2023 Fig. 10e, 10f, at three rig-backs           (PREDICTED: no moment was fitted; it tests
+                                                            where along the chord the strips' forces act)
 
 Run: python -I Documentation/reports/sail_strips/model/check_rigid.py [strips ...]   (default 12)
 A count without a section_model_<n>.json is fitted first (a few minutes).
@@ -24,6 +27,10 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import evidence  # noqa: E402
 import sections as S  # noqa: E402
+
+
+MOK_MEAN_CHORD = 0.41     # m: the length Mok et al. 2023 divide the yawing moment by
+MOK_SAIL_HEIGHT = 1.38    # m: the height they divide the centre of pressure's by
 
 
 def curve(n: int, numbers: dict, angles, rig_back_deg: float = S.MODEL_RIG_BACK_DEG, in_tunnel: bool = False):
@@ -144,16 +151,64 @@ def check(n: int) -> dict:
     print("   (not a target) lift at 6.5 over 16.5 at 6, 10, 15 deg: model " + " ".join(f"{r:.3f}" for r in upright)
           + "; measured " + " ".join(f"{r:.3f}" for r in measured_upright))
     result["B4"] = {"pass": bool(b4), "roll_change": roll_change}
+
+    # B6: where on the sail the pull acts, from the balance's two moments about the mast foot
+    # (Mok et al. 2023): the yawing moment (Fig. 10f, C = Mz / (q S c_m), c_m = 0.41 m) over the
+    # level force (Fig. 10a, b) is the pull's level distance behind the mast foot; the centre of
+    # pressure's height (Fig. 10e) is its height above it. Turned into the sail's own plane by
+    # the rig-back angle they give the pull's distance behind the mast's line (d, here as a
+    # share of the mean chord) and up the mast (s, as a share of the sail's height 1.38 m).
+    # Arms, not coefficients: the tunnel's forces are 13 to 17 % above the CFD the sections are
+    # fitted on (DATA.md), and an arm does not care. d tests where along the chord the strips'
+    # forces act (the quarter chord for attached flow, the plate's centre for the stalled part);
+    # nothing was fitted to it. Its pass mark, 0.05 of the mean chord over 6 to 18 degrees, is
+    # what the charts and the model's drawing can tell apart (the yaw chart reads to 0.02 of
+    # the coefficient = 0.02 of the chord; the mast's line through the sleeve is known to about
+    # 0.02 of the chord); it was set after the first run. s is shown, not judged: it is the
+    # height of B4 and A4 again, and here the balance and the CFD disagree (the note below).
+    mok_yaw = evidence.load("mok2023_fig10f_yaw_by_rigback")
+    mok_height = evidence.load("mok2023_fig10e_cp_height_by_rigback")
+    mok_drag = evidence.load("mok2023_fig10b_drag_by_rigback")
+    place_angles = [6.0, 9.0, 12.0, 15.0, 18.0, 24.0, 30.0, 38.0, 53.0, 73.0]
+    aft_low, aft_high, up_low, rows = [], [], [], []
+    for rake, key in ((6.5, "rigback_6_5"), (16.5, "rigback_16_5"), (26.5, "rigback_26_5")):
+        place_lines, _, place_flows = curve(n, numbers, place_angles, rig_back_deg=rake, in_tunnel=True)
+        sin_r, cos_r = math.sin(math.radians(rake)), math.cos(math.radians(rake))
+        cells = []
+        for a, flow in zip(place_angles, place_flows):
+            level = math.hypot(flow.force[0], flow.force[1])
+            x_model, z_model = abs(flow.moment[2]) / level, flow.roll_moment_height()
+            measured_level = math.hypot(evidence.interp(mok_lift[key], a), evidence.interp(mok_drag[key], a))
+            x_measured = evidence.interp(mok_yaw[key], a) * MOK_MEAN_CHORD / measured_level
+            z_measured = abs(evidence.interp(mok_height[key], a)) * MOK_SAIL_HEIGHT
+            aft = [(x * cos_r - z * sin_r) / MOK_MEAN_CHORD for x, z in ((x_model, z_model), (x_measured, z_measured))]
+            up = [(x * sin_r + z * cos_r) / MOK_SAIL_HEIGHT for x, z in ((x_model, z_model), (x_measured, z_measured))]
+            (aft_low if a <= 18.0 else aft_high).append(aft[0] - aft[1])
+            if a <= 18.0:
+                up_low.append(up[0] - up[1])
+            cells.append(f"{a:.0f}: {aft[0]:.2f}/{aft[1]:.2f} {up[0]:.2f}/{up[1]:.2f}")
+        rows.append(f"   rig-back {rake}: " + "  ".join(cells))
+    aft_low, aft_high, up_low = np.array(aft_low), np.array(aft_high), np.array(up_low)
+    aft_rms = math.sqrt(float(np.mean(aft_low ** 2)))
+    b6 = aft_rms <= 0.05
+    print(f"B6 the pull's place from the balance's moments: behind the mast's line, 6 to 18 deg: rms miss {aft_rms:.3f} of the mean chord "
+          f"(mean {aft_low.mean():+.3f}) (allowed 0.05): {verdict(b6)}; 24 to 73 deg: mean {aft_high.mean():+.3f} (shown)")
+    print(f"   (shown) up the mast, 6 to 18 deg: the model {up_low.mean():+.3f} of the sail's height above the balance's")
+    print("   angle: behind the mast's line as a share of the mean chord, model/measured; up the mast as a share of the sail's height, model/measured")
+    for row in rows:
+        print(row)
+    result["B6"] = {"pass": bool(b6), "aft_rms_6_to_18": aft_rms, "aft_mean_6_to_18": float(aft_low.mean()),
+                    "aft_mean_24_to_73": float(aft_high.mean()), "up_mean_6_to_18": float(up_low.mean())}
     return result
 
 
 def main() -> None:
     counts = [int(a) for a in sys.argv[1:]] or [S.DEFAULT_STRIPS]
     results = [check(n) for n in counts]
-    print("\nStrips: B1 B2 B3 B4 B5")
+    print("\nStrips: B1 B2 B3 B4 B5 B6")
     for r in results:
-        print(f"  {r['strips']:3d}: " + " ".join(verdict(r[b]["pass"]) for b in ("B1", "B2", "B3", "B4", "B5")))
-    sys.exit(0 if all(r[b]["pass"] for r in results for b in ("B1", "B2", "B3", "B4")) else 1)
+        print(f"  {r['strips']:3d}: " + " ".join(verdict(r[b]["pass"]) for b in ("B1", "B2", "B3", "B4", "B5", "B6")))
+    sys.exit(0 if all(r[b]["pass"] for r in results for b in ("B1", "B2", "B3", "B4", "B6")) else 1)
 
 
 if __name__ == "__main__":

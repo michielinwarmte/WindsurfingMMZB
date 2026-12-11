@@ -9,10 +9,23 @@ The section curve (the same form at every height; Kirchhoff's separated-flow ble
 way to write an airfoil's stall in a few numbers):
 
     attached(alpha) = slope x (alpha - zero)          the thin-airfoil line
-    stalled(alpha)  = plateau x plate(alpha) x cos(alpha)     a stalled plate: a force square to it
+    stalled(geo)    = plateau x plate(geo) x cos(geo)         a stalled plate: a force square to it,
+                                                              across and along the wind as it comes
     f(alpha)        = 1 / (1 + exp((alpha - stall) / width))     1 = attached, 0 = let go
-    cl(alpha)       = f x attached + (1 - f) x stalled
-    cd(alpha)       = f x (cd0 + drag_rise x attached^2) + (1 - f) x plate_drag x plate(alpha) x sin(alpha)
+    cl              = f x attached + (1 - f) x stalled
+    cd              = f x (cd0 + drag_rise x attached^2) + (1 - f) x plate_drag x plate(geo) x sin(geo)
+
+alpha is the angle the section really meets (the geometric angle less the downwash). geo is the
+strip's GEOMETRIC angle, the angle between the wind and its cloth, without the downwash: the
+stalled part is a plate in the wind it gets. (Until 11 December 2026 the stalled part took alpha
+too. A plate's lift falls as its angle grows past 40 degrees or so, and a lift that falls with
+the angle, fed back through the neighbours' downwash, has no single steady answer: past 50
+degrees the strips settled in a sawtooth, one strip square to the wind and the next at 60
+degrees, and the game's one-step solve met equations with no usable answer. The downwash is an
+attached-flow idea in the first place: it says how the trailing vortices turn the flow a wing
+section then follows; a separated flow follows nothing. With the plate on the geometric angle
+the strips' equations are straight lines in the circulation once the stall states are known,
+with one answer at every angle. Measured in model/game_model.py's history: PLAN.md log.)
 
 Per height three numbers shape the lift: `zero` (the zero-lift angle: the section's camber and
 the rigged shape's own twist), `stall` (the angle where half the flow has let go) and `width`
@@ -132,9 +145,11 @@ def part_matrix(sail: ll.Sail, rig_back_deg: float = MODEL_RIG_BACK_DEG, parts: 
     (equal shares of the sail's height as it stands at this rig-back, the foot's lowest point to
     the head). With the rig raked back a strip's mast side stands higher than its leech side (a
     quarter of a slice at the widest chord), so where along the chord the force sits matters:
-      "attached": the pressure difference is largest at the mast and fades in a straight line to
-                  nothing at the leech (it must be nothing there): the pull's centre at a third
-                  of the chord, where thin cambered sections have it;
+      "attached": the pressure difference is largest at the mast and fades to nothing at the
+                  leech (it must be nothing there), as (1 - t)^2 with t the share of the chord
+                  from the luff: the pull's centre at a quarter of the chord, where thin-aerofoil
+                  theory has it and where the rigid model's measured yawing moment puts it
+                  (check B6; a straight fade, centre at a third, was 20 % too far aft);
       "stalled":  spread evenly along the chord (a stalled plate's centre is near the middle)."""
     rake = math.radians(rig_back_deg)
     edges = np.concatenate([sail.eta - 0.5 * sail.width / sail.luff, [1.0]])
@@ -147,7 +162,7 @@ def part_matrix(sail: ll.Sail, rig_back_deg: float = MODEL_RIG_BACK_DEG, parts: 
             for t in (np.arange(20) + 0.5) / 20.0:
                 along_chord = offset + t * chord
                 zs.append(e * sail.luff * math.cos(rake) - along_chord * math.sin(rake))
-                ws.append(chord * (2.0 * (1.0 - t) if load == "attached" else 1.0))
+                ws.append(chord * (3.0 * (1.0 - t) ** 2 if load == "attached" else 1.0))
         heights.append((np.array(zs), np.array(ws)))
     low = min(z.min() for z, _ in heights)
     high = max(z.max() for z, _ in heights)
@@ -219,6 +234,16 @@ def plate_shape(alpha: np.ndarray) -> np.ndarray:
     return sine / (0.56 + 0.44 * np.abs(sine))
 
 
+def plate_centre(angle: np.ndarray) -> np.ndarray:
+    """Where a stalled flat plate's force acts, as a share of the chord from its leading edge:
+    the free-streamline (Kirchhoff, Rayleigh 1876) result, 1/2 - 3/4 cos a / (4 + pi sin a)
+    (Lamb, Hydrodynamics, art. 77): 0.31 edge-on, 0.38 at 30 degrees, 0.43 at 50, the middle
+    square to the flow. Not fitted. Against the rigid model's measured yawing moment (check B6)
+    it is right at 73 degrees and somewhat too far aft from 30 to 53."""
+    sine = np.abs(np.sin(angle))
+    return 0.5 - 0.75 * np.cos(angle) / (4.0 + math.pi * sine)
+
+
 def stall_spread(sail: ll.Sail, reach_chords: float) -> np.ndarray:
     """(n, n): row i = how much each strip's angle counts in strip i's stall state."""
     along = sail.eta * sail.luff
@@ -265,11 +290,34 @@ class SectionModel:
     # within 0.03 at rig-back 6.5, 16.5 and 26.5). So the stall state and the stalled force go by
     # the plate's true angle; the strips' coefficients are over the wind square to the mast,
     # hence the division by cos_sweep squared.
-    def at(self, sail: ll.Sail) -> "SectionModel":
-        """Set the sweep for this sail's stance (it changes a little with the angle of attack:
-        the raked mast turns with the sail). Call before using the curves on another stance."""
+    def at(self, line) -> "SectionModel":
+        """Set the stance: the sweep (it changes a little with the angle of attack: the raked
+        mast turns with the sail) and each strip's geometric angle, which the stalled part goes
+        by. `line` is the LiftingLine of the stance (a bare Sail sets the sweep only; the stalled
+        part then goes by the angle the curves are asked at: a section on its own).
+        Call before using the curves on another stance."""
+        sail = getattr(line, "sail", line)
         self.cos_sweep = math.sqrt(max(1.0 - float(sail.mast[0]) ** 2, 1e-9))
+        self.alpha_geo = getattr(line, "alpha_geo", None)
         return self
+
+    # A sail that has twisted open under load (twist.TwistedSections sets these two; here, the
+    # rigged shape, both are nothing). `short`: what each strip's own angle is short of the
+    # rigged sail's (its twist and the rake-and-twist term): the attached flow and the stall
+    # state go by the angle less this. `plate_short`: how far the strip's cloth is turned away
+    # (its twist alone): the stalled plate's angle is the geometric angle less this.
+    # Every curve below takes the angle as the lifting line gives it and takes these off itself,
+    # once. (Until 11 December 2026 TwistedSections took `short` off before calling the curves
+    # AND the curves' inner call of attached_share() took it off again: a twisted strip stalled
+    # `short` too late. Found when the game's algorithm and this model parted ways past the
+    # stall; the twist's fit was redone.)
+    short = 0.0
+    plate_short = 0.0
+
+    def plate_angle(self, alpha: np.ndarray) -> np.ndarray:
+        """The angle between the wind and each strip's cloth, for the stalled part."""
+        own = alpha - self.short if self.alpha_geo is None else self.alpha_geo - self.plate_short
+        return self.true_angle(own)
 
     def true_angle(self, alpha: np.ndarray) -> np.ndarray:
         """The angle between the wind and the sail's surface, from the angle in the plane square
@@ -277,22 +325,31 @@ class SectionModel:
         return np.arctan(np.tan(np.clip(alpha, -1.55, 1.55)) * self.cos_sweep)
 
     def attached_share(self, alpha: np.ndarray) -> np.ndarray:
-        felt = self.true_angle(self.spread @ alpha)        # the angle averaged over the neighbours within reach
+        felt = self.true_angle(self.spread @ (alpha - self.short))        # the angle averaged over the neighbours within reach
         return 1.0 / (1.0 + np.exp(np.clip((felt - self.stall) / self.width, -60.0, 60.0)))
 
     def lift(self, alpha: np.ndarray) -> np.ndarray:
         f = self.attached_share(alpha)
-        plate = self.true_angle(alpha)
+        plate = self.plate_angle(alpha)
         stalled = self.plateau * plate_shape(plate) * np.cos(plate) / self.cos_sweep ** 2
-        return f * self.slope * (alpha - self.zero) + (1.0 - f) * stalled
+        return f * self.slope * (alpha - self.short - self.zero) + (1.0 - f) * stalled
 
     def drag(self, alpha: np.ndarray) -> np.ndarray:
         f = self.attached_share(alpha)
-        attached = self.cd0 + self.drag_rise * (self.slope * (alpha - self.zero)) ** 2
+        attached = self.cd0 + self.drag_rise * (self.slope * (alpha - self.short - self.zero)) ** 2
         return f * attached + (1.0 - f) * self.stalled_drag_shape(alpha) * self.plate_drag
 
+    def plate_parts(self, alpha: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The stalled plate's part of each strip's lift and drag, and where on the chord it
+        acts (for LiftingLine.solve())."""
+        stalled_share = 1.0 - self.attached_share(alpha)
+        plate = self.plate_angle(alpha)
+        return (stalled_share * self.plateau * plate_shape(plate) * np.cos(plate) / self.cos_sweep ** 2,
+                stalled_share * self.plate_drag * self.stalled_drag_shape(alpha),
+                plate_centre(plate))
+
     def stalled_drag_shape(self, alpha: np.ndarray) -> np.ndarray:
-        plate = self.true_angle(alpha)
+        plate = self.plate_angle(alpha)
         return plate_shape(plate) * np.sin(plate) / self.cos_sweep ** 2
 
 
@@ -302,8 +359,8 @@ def sweep(lines: list[ll.LiftingLine], model: SectionModel, with_drag: bool = Fa
     flows = []
     gamma = None
     for line in lines:
-        model.at(line.sail)
-        flow = line.solve(model.lift, model.drag if with_drag else None, start=gamma, coupled=True)
+        model.at(line)
+        flow = line.solve(model.lift, model.drag if with_drag else None, start=gamma, coupled=True, section_plate=model.plate_parts)
         gamma = flow.gamma
         flows.append(flow)
     return flows
@@ -314,7 +371,7 @@ def parts_of(model: SectionModel, line: ll.LiftingLine, flow: ll.Flow, axis: int
     strip's force lands in the slices as attached flow's for its attached share, as stalled
     flow's for the rest (part_matrix())."""
     sail = line.sail
-    share = model.at(sail).attached_share(flow.alpha_eff)
+    share = model.at(line).attached_share(flow.alpha_eff)
     force = flow.strip_force[:, axis]
     landed = (part_matrix(sail, rig_back_deg, load="attached") @ (share * force)
               + part_matrix(sail, rig_back_deg, load="stalled") @ ((1.0 - share) * force))
@@ -344,7 +401,7 @@ def fit(n: int = DEFAULT_STRIPS, spacing: str = "equal", verbose: bool = False) 
         # stalled flow's for the rest.
         rows = []
         for line, f in zip(lines, flows):
-            share = model.at(line.sail).attached_share(f.alpha_eff)
+            share = model.at(line).attached_share(f.alpha_eff)
             force = f.strip_force[:, axis]
             rows.append((shares_attached @ (share * force) + shares_stalled @ ((1.0 - share) * force)) / q_area)
         return np.array(rows)
@@ -438,11 +495,17 @@ def fit(n: int = DEFAULT_STRIPS, spacing: str = "equal", verbose: bool = False) 
     # The drag: linear in its numbers (six cd0, drag_rise, plate_drag) with the lift's flow fixed,
     # so plain least squares on the measured part drags, the model's own induced drag taken out
     # first. A number that comes out below nothing is set to nothing and the rest fitted again.
+    # At the angles where a part's point is hidden in the chart (3, 6, 9 and 28 degrees: the
+    # foot's, part 5's), the whole sail's measured drag (Fig. 9b, less the fixed part) stands in
+    # as one more equation: the six parts' drags must add up to it. Without it nothing holds the
+    # foot's drag at the small angles, where the sail sails upwind (the foot's own numbers, from
+    # 12 degrees up, then put 0.02 to 0.03 too much drag on the whole sail at 3 to 9 degrees).
     model = SectionModel(numbers, sail)
     flows = sweep(lines, model)
     induced = to_parts(model, flows, 0)
-    attached = [model.at(line.sail).attached_share(f.alpha_eff) for line, f in zip(lines, flows)]
+    attached = [model.at(line).attached_share(f.alpha_eff) for line, f in zip(lines, flows)]
     weights = node_weights(sail.eta)
+    hidden = ~notes["measured_drag"].all(axis=1)      # the angles with a hidden point: the whole sail's drag stands in
     columns = []
     for k in range(8):
         unit_cd = []
@@ -452,11 +515,15 @@ def fit(n: int = DEFAULT_STRIPS, spacing: str = "equal", verbose: bool = False) 
             elif k == 6:
                 cd = attached[j] * (model.slope * (flow.alpha_eff - model.zero)) ** 2
             else:
-                cd = (1.0 - attached[j]) * model.at(lines[j].sail).stalled_drag_shape(flow.alpha_eff)
-            force = lines[j].from_circulation(flow.gamma, cd=cd).strip_force[:, 0]
+                cd = (1.0 - attached[j]) * model.at(lines[j]).stalled_drag_shape(flow.alpha_eff)
+            force = lines[j].from_circulation(flow.gamma, cd=cd, cl_plate=flow.extra["cl_plate"],
+                                              cd_plate=cd if k == 7 else None).strip_force[:, 0]     # (the forces only: no centre needed)
             unit_cd.append((shares_attached @ (attached[j] * force) + shares_stalled @ ((1.0 - attached[j]) * force)) / q_area - induced[j])
-        columns.append((weight * np.array(unit_cd) * notes["measured_drag"]).ravel())
-    target = (weight * (part_drag - induced) * notes["measured_drag"]).ravel()
+        unit_cd = np.array(unit_cd)
+        columns.append(np.concatenate([(weight * unit_cd * notes["measured_drag"]).ravel(),
+                                       (weight[:, 0] * unit_cd.sum(axis=1))[hidden]]))
+    target = np.concatenate([(weight * (part_drag - induced) * notes["measured_drag"]).ravel(),
+                             (weight[:, 0] * (part_drag - induced).sum(axis=1))[hidden]])
     table = np.array(columns).T
     free = np.ones(8, dtype=bool)
     drag_numbers = np.zeros(8)

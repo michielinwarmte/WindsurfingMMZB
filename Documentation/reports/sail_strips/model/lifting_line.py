@@ -404,9 +404,15 @@ class LiftingLine:
         return self._finish(gamma, alpha_eff, slope * (alpha_eff - zero_lift), np.zeros(s.n), 1, 0.0)
 
     def solve(self, section_cl, section_cd=None, start: np.ndarray | None = None,
-              max_iterations: int = 60, tolerance: float = 1e-10, coupled: bool = False) -> Flow:
+              max_iterations: int = 60, tolerance: float = 1e-10, coupled: bool = False,
+              section_plate=None) -> Flow:
         """Any section curves: section_cl(alpha_eff array) -> cl array (one per strip), the same
         for section_cd. Newton's method from `start` (default: no circulation).
+        section_plate(alpha_eff) -> (cl, cd, centre) arrays: the part of each strip's lift and
+        drag that is a stalled plate's (already inside section_cl and section_cd), and where on
+        the chord that part acts (a share of the chord from the luff). That part acts square to
+        and along the wind as it comes; the rest is tilted by the trailing vortices and acts at
+        the quarter chord (_finish).
 
         Why not simply repeat "work out the downwash, read the curve, set the circulation"? With
         strips much narrower than their chord, a strip's own trailing legs answer a change of its
@@ -451,30 +457,54 @@ class LiftingLine:
         alpha_eff = self.effective_angle(gamma)
         cl = section_cl(alpha_eff)
         cd = section_cd(alpha_eff) if section_cd is not None else np.zeros(s.n)
-        return self._finish(gamma, alpha_eff, cl, cd, iterations, float(np.max(np.abs(miss)) / scale))
+        cl_plate, cd_plate, plate_centre = section_plate(alpha_eff) if section_plate is not None else (None, None, None)
+        if section_cd is None:
+            cd_plate = None
+        return self._finish(gamma, alpha_eff, cl, cd, iterations, float(np.max(np.abs(miss)) / scale), cl_plate, cd_plate, plate_centre)
 
-    def from_circulation(self, gamma: np.ndarray, cd: np.ndarray | None = None) -> Flow:
+    def from_circulation(self, gamma: np.ndarray, cd: np.ndarray | None = None,
+                         cl_plate: np.ndarray | None = None, cd_plate: np.ndarray | None = None,
+                         plate_centre: np.ndarray | None = None) -> Flow:
         """The flow for a given circulation (the fit backwards): the downwash and the forces
-        follow from it; each strip's section lift is whatever that circulation means."""
+        follow from it; each strip's section lift is whatever that circulation means.
+        cl_plate, cd_plate: the stalled plate's part of the lift and of `cd` (see solve())."""
         s = self.sail
         alpha_eff = self.effective_angle(gamma)
         cl = gamma / (0.5 * self.v_perp * s.chord)
-        return self._finish(gamma, alpha_eff, cl, cd if cd is not None else np.zeros(s.n), 0, 0.0)
+        return self._finish(gamma, alpha_eff, cl, cd if cd is not None else np.zeros(s.n), 0, 0.0, cl_plate, cd_plate, plate_centre)
 
-    def _finish(self, gamma, alpha_eff, cl, cd, iterations, residual) -> Flow:
+    def _finish(self, gamma, alpha_eff, cl, cd, iterations, residual, cl_plate=None, cd_plate=None, plate_centre=None) -> Flow:
         s = self.sail
-        # Kutta-Joukowski on each bound piece with the local velocity (the wind plus what the
-        # trailing vortices induce there): the lift and the induced drag in one.
+        half_vc = 0.5 * self.v_perp * s.chord
+        gamma_plate = half_vc * cl_plate if cl_plate is not None else np.zeros(s.n)
+        cd_plate = cd_plate if cd_plate is not None else np.zeros(s.n)
+        # Attached flow: Kutta-Joukowski on each bound piece with the local velocity (the wind
+        # plus what the trailing vortices induce there): the lift and the induced drag in one.
+        # The stalled plate's part of the lift: square to the wind as it comes. (A separated
+        # flow does not follow the turn the trailing vortices give the stream; the measured
+        # loads say the same: with the plate's force along and across the plain wind one plate
+        # number fits the drag at 38, 53 and 83 degrees within 4 %, with the tilt it cannot.)
         local = self.wind + np.einsum("ijk,j->ik", self.at_bound, gamma)
         bound = s.lower - s.upper
-        lift_force = self.rho * gamma[:, None] * np.cross(local, bound)
-        # Profile drag along the local wind square to the mast.
+        attached_force = self.rho * (gamma - gamma_plate)[:, None] * np.cross(local, bound)
+        plate_force = self.rho * gamma_plate[:, None] * np.cross(self.wind, bound)
+        # Profile drag along the local wind square to the mast; the plate's along the plain wind.
         local_perp = local - (local @ s.mast)[:, None] * s.mast[None, :]
         speed = np.linalg.norm(local_perp, axis=1)
-        drag_force = (0.5 * self.rho * self.v_perp ** 2 * s.chord * s.width * cd)[:, None] * local_perp / speed[:, None]
-        strip_force = lift_force + drag_force
+        wind_perp = self.wind - (self.wind @ s.mast)[:, None] * s.mast[None, :]
+        wind_speed = np.linalg.norm(wind_perp, axis=1)
+        pressure = 0.5 * self.rho * self.v_perp ** 2 * s.chord * s.width
+        attached_force = attached_force + (pressure * (cd - cd_plate))[:, None] * local_perp / speed[:, None]
+        plate_force = plate_force + (pressure * cd_plate)[:, None] * wind_perp / wind_speed[:, None]
+        strip_force = attached_force + plate_force
         force = strip_force.sum(axis=0)
-        moment = np.cross(s.mid - s.joint[None, :], strip_force).sum(axis=0)
+        # Where the forces act along the chord: attached flow's at the quarter chord (the bound
+        # piece; thin-aerofoil theory's place, and where the rigid model's measured yawing moment
+        # puts it: check B6); the stalled plate's part at plate_centre of the chord from the luff.
+        plate_at = s.mid if plate_centre is None else s.mid + s.chord_dir * ((plate_centre - 0.25) * s.chord)[:, None]
+        moment = (np.cross(s.mid - s.joint[None, :], attached_force) + np.cross(plate_at - s.joint[None, :], plate_force)).sum(axis=0)
         q_ref = 0.5 * self.rho * self.speed_ref ** 2
         return Flow(s, gamma, self.alpha_geo.copy(), alpha_eff, self.v_perp.copy(), cl, cd,
-                    strip_force, force, moment, q_ref, iterations, residual)
+                    strip_force, force, moment, q_ref, iterations, residual,
+                    {"cl_plate": gamma_plate / half_vc, "cd_plate": cd_plate, "plate_force": plate_force,
+                     "plate_centre": plate_centre if plate_centre is not None else np.full(s.n, 0.25)})

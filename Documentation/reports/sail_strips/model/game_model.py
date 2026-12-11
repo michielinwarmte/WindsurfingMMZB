@@ -10,9 +10,11 @@ The shortcuts:
     depends on the stance. No mirror images (the fit in Zhang's tunnel found no seal at the deck).
  2. The stall state of each strip (the share of attached flow, f) and the twist at the top are
     STATES that follow their balance with a short lag, instead of being solved inside the call.
-    With f held during the call each strip's lift is a smooth, rising function of its angle,
-    and the strips' circulation follows from ONE Newton step from the last call's circulation
-    (a fixed count: every PC gives the same numbers).
+    With f held during the call the strips' equations are straight lines in the circulation
+    (the attached part's lift rises in a straight line with its angle; the stalled part is a
+    plate at its geometric angle and does not depend on the circulation at all), so ONE exact
+    solve gives the circulation: a fixed amount of work, every PC the same numbers, and one
+    answer at every angle.
  3. The lift's tilt back (the induced drag) from a second table of the same kind, also made
     once for the reference stance.
 
@@ -38,6 +40,12 @@ import sections as S  # noqa: E402
 import twist as T  # noqa: E402
 
 REFERENCE_SWEEP_DEG = 18.0
+# The most a quickly rising angle can hold the flow on past its steady stall (degrees): the stall
+# state's lag is cut off there. An estimate: pitching aerofoils in wind tunnels stall some 5 to
+# 12 degrees later than steady ones at the rates a sail can be sheeted or flipped at (the
+# dynamic-stall literature, e.g. McCroskey 1981); no sail measurement. It never acts in a
+# steady wind.
+STALL_DELAY_MAX_DEG = 10.0
 FIT_RIG_BACK_DEG = S.MODEL_RIG_BACK_DEG
 RHO = 1.225
 
@@ -105,63 +113,68 @@ class GameSail:
         self.attached = np.ones(self.n)
         self.top = 0.0
 
-    # --- the section curves with the stall state held -------------------------------------------
-    def _lift_and_slope(self, angle: np.ndarray, cos_sweep: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Each strip's lift coefficient at its angle, and its slope, with `attached` held."""
-        def value(a: np.ndarray) -> np.ndarray:
-            plate = np.arctan(np.tan(np.clip(a, -1.55, 1.55)) * cos_sweep)
-            stalled = self.plateau * plate_shape(plate) * np.cos(plate) / cos_sweep ** 2
-            return self.attached * self.slope * (a - self.zero) + (1.0 - self.attached) * stalled
-        step = 1e-4
-        return value(angle), (value(angle + step) - value(angle - step)) / (2.0 * step)
-
-    def _drag(self, angle: np.ndarray, cos_sweep: np.ndarray) -> np.ndarray:
-        plate = np.arctan(np.tan(np.clip(angle, -1.55, 1.55)) * cos_sweep)
-        stalled = self.plate_drag * plate_shape(plate) * np.sin(plate) / cos_sweep ** 2
-        return self.attached * (self.cd0 + self.drag_rise * (self.slope * (angle - self.zero)) ** 2) + (1.0 - self.attached) * stalled
-
     # --- one call ---------------------------------------------------------------------------------
     def call(self, v_perp: np.ndarray, angle_geo: np.ndarray, tan_sweep: np.ndarray, rho: float,
-             stall_blend: float, twist_blend: float) -> dict:
+             stall_blend, twist_blend: float) -> dict:
         """One call of the game's sail. v_perp: each strip's wind square to the mast (m/s);
         angle_geo: its angle to the untwisted chord in that plane; tan_sweep: the wind along the
         mast over v_perp. stall_blend, twist_blend: how far the two states move to their balance
         in this call (1 - exp(-dt / tau))."""
         cos_sweep = 1.0 / np.sqrt(1.0 + tan_sweep ** 2)
         twist = self.top * self.shape
-        # What each strip's own angle is short of the untwisted, fitted sail's: its twist, and
-        # the rake-and-twist term (the fitted zero-lift angles hold it at the fit's rig-back).
+        # The attached part: what each strip's own angle is short of the untwisted, fitted
+        # sail's: its twist, and the rake-and-twist term (the fitted zero-lift angles hold it at
+        # the fit's rig-back).
         short = (twist + (tan_sweep - math.tan(math.radians(FIT_RIG_BACK_DEG))) * self.zero_rise * 0.75 * self.chord
                  + tan_sweep * self.top * self.shape_rise * 0.75 * self.chord)
         own = angle_geo - short
+        # The stalled part: a plate at the angle between the wind and the strip's cloth (the
+        # geometric angle less the twist; no downwash), with the whole wind.
+        plate = np.arctan(np.tan(np.clip(angle_geo - twist, -1.55, 1.55)) * cos_sweep)
+        plate_lift = self.plateau * plate_shape(plate) * np.cos(plate) / cos_sweep ** 2
+        plate_drag = self.plate_drag * plate_shape(plate) * np.sin(plate) / cos_sweep ** 2
+        attached = self.attached
         half_vc = 0.5 * v_perp * self.chord
-        # One Newton step from the last call's circulation.
-        angle = own + (self.downwash @ self.gamma) / v_perp
-        lift, slope = self._lift_and_slope(angle, cos_sweep)
-        miss = self.gamma - half_vc * lift
-        jacobian = np.eye(self.n) - (0.5 * self.chord * slope)[:, None] * self.downwash
-        self.gamma = self.gamma + np.linalg.solve(jacobian, -miss)
-        angle = own + (self.downwash @ self.gamma) / v_perp
+        # With the stall states held, the strips' circulation follows from straight-line
+        # equations, solved exactly:
+        #   gamma = 1/2 v c (f slope (own + downwash gamma / v - zero) + (1 - f) plate_lift)
+        matrix = np.eye(self.n) - (0.5 * self.chord * attached * self.slope)[:, None] * self.downwash
+        self.gamma = np.linalg.solve(matrix, half_vc * (attached * self.slope * (own - self.zero) + (1.0 - attached) * plate_lift))
+        angle = own + (self.downwash @ self.gamma) / v_perp     # what the attached flow meets
         induced = (self.tilt @ self.gamma) / v_perp              # the angle the vortices turn the flow by at the strip (negative: downwash)
-        lift, _ = self._lift_and_slope(angle, cos_sweep)
-        drag = self._drag(angle, cos_sweep)
-        # The forces per strip, in the plane square to the mast: lift square to the local flow
-        # (the wind turned by the induced angle), drag along it. As components along the
-        # strip's wind (x) and square to it toward the lee side (y):
+        attached_lift = self.slope * (angle - self.zero)
+        attached_drag = self.cd0 + self.drag_rise * attached_lift ** 2
+        lift = attached * attached_lift + (1.0 - attached) * plate_lift
+        # The forces per strip, in the plane square to the mast, as components along the strip's
+        # wind (x) and square to it toward the lee side (y). The attached part: lift square to
+        # the local flow (the wind turned by the induced angle), drag along it. The stalled
+        # part: a plate's, across and along the wind as it comes.
         pressure = 0.5 * rho * v_perp ** 2 * self.chord * self.width
-        lift_n, drag_n = pressure * lift, pressure * drag
-        along_wind = drag_n * np.cos(induced) - lift_n * np.sin(induced)
-        across_wind = lift_n * np.cos(induced) + drag_n * np.sin(induced)
-        # The stall state follows the angle averaged over the neighbours.
+        along_wind = pressure * (attached * (attached_drag * np.cos(induced) - attached_lift * np.sin(induced)) + (1.0 - attached) * plate_drag)
+        across_wind = pressure * (attached * (attached_lift * np.cos(induced) + attached_drag * np.sin(induced)) + (1.0 - attached) * plate_lift)
+        # The stall state follows the angle averaged over the neighbours, with its lag; but the
+        # lag can hold the flow on by STALL_DELAY_MAX_DEG at most: further past the stall than
+        # that it lets go at once.
         felt = np.arctan(np.tan(np.clip(self.spread @ angle, -1.55, 1.55)) * cos_sweep)
         balance = 1.0 / (1.0 + np.exp(np.clip((felt - self.stall) / self.stall_width, -60.0, 60.0)))
-        # The twist follows the spring's balance with the wind's opening moment.
-        square = across_wind * np.cos(own) + along_wind * np.sin(own)      # the force square to the strip's chord
-        arm = (self.attached / 3.0 + (1.0 - self.attached) / 2.0) * self.chord
-        moment = float(np.sum(self.shape * square * arm))
+        at_most = 1.0 / (1.0 + np.exp(np.clip((felt - math.radians(STALL_DELAY_MAX_DEG) - self.stall) / self.stall_width, -60.0, 60.0)))
+        # Where each strip's force acts on its chord, from the luff: the attached part's at the
+        # quarter chord, the stalled plate's at the free-streamline centre (sections.plate_centre()).
+        # Only the forces square to the chord count (a force along the chord has no arm on it).
+        # The strip's own load centre is the two weighed by the size of those forces.
+        cos_own, sin_own = np.cos(own), np.sin(own)
+        square_attached = pressure * attached * ((attached_lift * np.cos(induced) + attached_drag * np.sin(induced)) * cos_own
+                                                 + (attached_drag * np.cos(induced) - attached_lift * np.sin(induced)) * sin_own)
+        square_plate = pressure * (1.0 - attached) * (plate_lift * cos_own + plate_drag * sin_own)
+        plate_at = S.plate_centre(plate)
+        size_attached, size_plate = np.abs(square_attached) + 1e-12, np.abs(square_plate)
+        self.load_centre = (0.25 * size_attached + plate_at * size_plate) / (size_attached + size_plate)
+        # The twist follows the spring's balance with the wind's opening moment: each part's
+        # force square to the chord times its arm from the luff.
+        moment = float(np.sum(self.shape * self.chord * (0.25 * square_attached + plate_at * square_plate)))
         reference = T.SPRING_REFERENCE
         top_balance = reference * (max(moment, 0.0) / (self.spring["stiffness"] * reference)) ** (1.0 / self.spring["hardening"])
-        self.attached = self.attached + (balance - self.attached) * stall_blend
+        self.attached = np.minimum(attached + (balance - attached) * stall_blend, at_most)
         self.top = self.top + (top_balance - self.top) * twist_blend
         return {"along_wind": along_wind, "across_wind": across_wind, "angle": angle, "lift": lift, "moment": moment}
 
@@ -186,18 +199,14 @@ class GameSail:
             across = -across
         force = out["along_wind"][:, None] * perp[None, :] + out["across_wind"][:, None] * across[None, :]
         total = force.sum(axis=0)
-        moment = np.cross(sail.mid - sail.joint[None, :], force).sum(axis=0)
-        # The game places each strip's force at its load centre on the chord (a third of the chord
-        # attached, half stalled: the twist moment's arm), not at the quarter chord the fits to
-        # the tunnels used; on a raked sail further aft is also lower. Both heights are given.
-        centre = self.attached / 3.0 + (1.0 - self.attached) / 2.0
-        at_centre = sail.mid + sail.chord_dir * ((centre - 0.25) * self.chord)[:, None]
-        moment_centre = np.cross(at_centre - sail.joint[None, :], force).sum(axis=0)
+        # Each strip's force at its load centre on the chord (call()).
+        at_centre = sail.mid + sail.chord_dir * ((self.load_centre - 0.25) * self.chord)[:, None]
+        moment = np.cross(at_centre - sail.joint[None, :], force).sum(axis=0)
         q_area = 0.5 * RHO * speed ** 2 * self.area
         level = math.hypot(total[0], total[1])
         return {"lift": float(total[1] / q_area), "drag": float(total[0] / q_area),
                 "zr": float(math.hypot(moment[0], moment[1]) / level),
-                "zr_load_centre": float(math.hypot(moment_centre[0], moment_centre[1]) / level),
+                "yaw_arm": float(abs(moment[2]) / level),
                 "top_deg": math.degrees(self.top), "attached": self.attached.copy()}
 
 
@@ -232,7 +241,7 @@ def main() -> None:
                                  (16.0, 18.0, 5.0), (8.0, 24.0, 25.0), (12.0, 40.0, 18.0)):
         game.reset()
         r = game.steady(aoa, rig_back, speed)
-        cases.append({"speed": speed, "aoa_deg": aoa, "rig_back_deg": rig_back, "lift": r["lift"], "drag": r["drag"], "zr": r["zr"], "zr_load_centre": r["zr_load_centre"], "top_deg": r["top_deg"]})
+        cases.append({"speed": speed, "aoa_deg": aoa, "rig_back_deg": rig_back, "lift": r["lift"], "drag": r["drag"], "zr": r["zr"], "yaw_arm": r["yaw_arm"], "top_deg": r["top_deg"]})
     reference = {"strips": n, "numbers_from": numbers_from, "numbers": numbers, "spring": spring,
                  "axis_length": game.axis_length, "area": game.area, "foot_to_tack": game.foot_to_tack,
                  "chord_table": CHORD_TABLE.tolist(), "offset_table": OFFSET_TABLE.tolist(),
