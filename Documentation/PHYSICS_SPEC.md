@@ -1094,6 +1094,61 @@ The tests (`tests/unit/test_sail.gd`): the default sail's lift at 5.3, 8.7, 12.2
 
 What it does to the board (`reports/ph28/sail_wind_tunnel.md` for the first build, `reports/ph28/real_eight.md` for the real 8.0 with the formula): on the reach check (steady wind, flat water, 90 s, the means from 60 s) against the base `ph28/sail-and-hull` (review_sim.md section 2), the 12 kt close and beam reaches are 6.8 and 2.2 % slower (sheeted fully in, the sail is the limit there) and the broad reach 1.2 % faster; at 18 kt 0.9 to 2.9 % faster; at 24 kt the close and beam reaches 3.8 and 4.0 % faster and the broad reach 2.3 % slower; all steady (pitch SD at most 0.12°), the wet length as before (1.06 to 1.46 m). The speed in strong wind rests on the twist's lowered centre of effort: with `twist_ce_drop` 0 the formula sail is 7 to 11 % slower on the 18 and 24 kt close and beam reaches and within 1 % on the broad reaches (the sailor holds less of it), and the same code with the old floor sails within 3.4 % of the formula. In strong wind the sailor sheets further in with the formula (12 to 15° of attack on the close and beam reaches at 24 kt in the push check, against 6.5 to 9° with the floor), the band where the tunnel's lift still rises and its centre of effort barely came down (2 to 6 %), so the 20 % drop the formula gives at 37 kt of apparent wind is the least supported number in this section. On the validation suite the formula moves the railing-out limit of `test_rig_lean_and_fin_loading.gd` from 15 to 12° of aimed heel: the 12° run porpoises (pitch SD 3.25° against 0.32° with the old floor on the same code) and its fin lifts 236 N against 286 N at 9°, so "the tilted fin lifts more at 12 degrees" is red (kept red as the evidence).
 
+**2.18 The sail as strips that twist under the wind's load (E01.S24, 11 December 2026, branch `physics/sail-strips`; behind a switch, OFF by default; at the plan's STOP F2).** A second way to work out the sail's force, built beside the sail of 2.4 to 2.17 and chosen by `SailConfig.strip_sail`. With the switch off nothing of this section runs and the sail is exactly the one above (the sail bench's 207 cases are identical to the last digit). With it on, `SailModel.compute()` takes its force and its point from `SailStrips` (`Game/sim/sail_strips.gd`), and the curves the autopilot asks for (`lift_coefficient()`, `drag_coefficient()`, `twist_factor()`, `lift_slope_per_rad()`) come from a table of the strips' steady answers. The plan, every fit, every check and the dead ends: `Documentation/reports/sail_strips/PLAN.md` (section 11 is the log); the Python model the game's code was copied from: `Documentation/reports/sail_strips/model/`.
+
+*What a strip is.* The sail is cut into `strip_count` (12) slices square to the straight line from the tack to the head. Each has its own chord (the traced outline of the measured 8.0, scaled to the sail's area and luff), its own wind (the apparent wind at three heights, straight between them, so the height gradient and the rig's own motion reach every strip), and its own lift and drag curve.
+
+*What ties the strips together.*
+- **The downwash** (a lifting line). Every strip's lift sheds two trailing vortices that turn the flow at all the others. Each strip is a small horseshoe vortex: a bound piece at its quarter chord, judged at three quarters of the chord; the legs run along the sail to one line behind the leech and from there downwind (Weissinger's method; the pieces' formula from Phillips and Snyder 2000). The table of every strip's effect on every other is made once per sail for one reference stance; because the legs first run along the sail it hardly changes with rake and angle (against the full model that rebuilds it for every stance: lift within 2 % up to 21 degrees). Checked against theory before any sail data (`model/check_solver.py`: flat wings of aspect ratio 1 to 6 within 1 % of the textbooks, induced drag within 3 %).
+- **The stall.** A strip's flow lets go when the angle averaged over its neighbours within half a chord passes its stall angle (a stalled patch is about a chord wide; without this single strips flip). Its share of attached flow `f` follows that with a lag of 1.5 chords of travel (Leishman and Beddoes 1989, measured on aerofoils), and the lag can hold the flow on by at most 10 degrees past the steady stall (an estimate from pitching-aerofoil tests). A sail that meets the wind already stalled starts stalled.
+- **The twist.** Every strip above `strip_twist_start` (0.43 of the strip length) opens by `top x shape`, shape = ((height - start) / (0.97 - start))^0.55. `top` follows, with a lag of 0.2 s, the balance of a hardening spring with the wind's opening moment: `stiffness x top x (top / 5 deg)^(hardening - 1) = sum of shape x (force square to the strip) x (its arm from the luff)`. The spring stiffens as it opens: that is what lets the load quadruple and the twist only double, as the tunnel measured.
+
+*A strip's force.* With `a` the angle the attached flow meets (the strip's own angle to the wind square to the mast, less its twist, less the downwash) and `p` the angle between the wind and its cloth (no downwash):
+
+    lift coefficient = f x 2 pi x (a - zero) + (1 - f) x plateau x plate(p) x cos p
+    drag coefficient = f x (cd0 + drag_rise x (2 pi (a - zero))^2) + (1 - f) x plate_drag x plate(p) x sin p
+    plate(p) = sin p / (0.56 + 0.44 |sin p|)        (Hoerner's flat-plate normal force)
+
+The attached part's lift is tilted back by the angle the trailing vortices turn the flow at the strip (the induced drag) and acts at the quarter chord. The stalled part is a plate in the wind as it comes: across and along the plain wind, at a stalled plate's own centre, 1/2 - 3/4 cos p / (4 + pi sin p) of the chord from the luff (free-streamline theory: Lamb, Hydrodynamics, art. 77). A raked rig is a swept wing: attached flow goes by the wind square to the mast (the cosine rule, checked against Mok's rig-back sweep), a stalled plate by the whole wind; and a raked, twisted sail loses a little more because the wind runs up a surface that falls away (`tan(rake) x d(zero and twist)/d(height) x 3/4 chord`, no fitted number). With the stall states held, the strips' equations are straight lines in the circulation, so one call is one exact solve: one answer in every stance, the same numbers on every PC. The force reaches the sim as one force at one point (the point on the force's line nearest the middle of the load), so, unlike 2.12, it has the up or down part a raked or leaned sail really has.
+
+*Where the numbers come from* (all in `Game/sim/config/sail_config.gd`, group "Strip sail", each with its source in its comment):
+
+| What | Value | From |
+|---|---|---|
+| The outline, the luff's line | 49 samples each | traced from the measured sail's drawing (Mok et al. 2023, Fig. 2) |
+| Zero-lift angle at six heights | -4.5, -11.1, -4.9, -0.5, 1.3, 6.0 deg | **fitted**: the rigid quarter-scale model's loads per part and angle (Hou et al. 2024, CFD, Fig. 11), turned back through the lifting line |
+| Stall angle, its width, own drag at six heights | 14.5 to 15.1 deg; 1.8 to 4.7 deg; 0.26 at the foot, about 0 above | **fitted**, the same |
+| `strip_plateau`, `strip_plate_drag`, `strip_drag_rise` | 1.465, 1.290, 0.0485 | **fitted**, the same |
+| Section slope | 2 pi per radian | thin-aerofoil theory |
+| Force's place on the chord | 0.25 attached; the plate's centre stalled | theory; checked against the balance's yawing moment (below) |
+| Stall's reach to the neighbours | 0.5 chord | chosen |
+| The spring: stiffness, hardening | 84.4 N m/rad at 5 deg, 1.39 | **fitted**: the full-size tunnel's lift, force height and twist at 4 and 8 m/s (Zhang et al. 2025), 6 m/s held out |
+| The twist's start and power | 0.43, 0.55 | **fitted**, the same |
+| The twist's lag | 0.2 s | **guessed** |
+| The stall's lag; the most it can hold the flow on | 1.5 chords; 10 deg | aerofoil tests; **estimates** for a sail |
+| Other sail sizes | the spring in proportion to the area | **guessed** |
+
+*The checks and where they stand* (`model/check_rigid.py`, `model/twist.py check`, `bench_score.py`; the pass marks were set in the plan before the fits, except B6):
+
+| Check | Result |
+|---|---|
+| B1 rigid sail's lift in open air, 3 to 15 deg (Hou) | worst miss 0.042 (0.05): pass |
+| B2 each height stalls at its own angle, head first | pass |
+| B3 the tunnel's walls as mirror images: lift x 1.10 +- 0.03 | 1.095 to 1.0700: at the limit at 15 deg |
+| B4 rig-back 26.5 over 16.5, predicted: lift 0.83, 0.86, 0.91 +- 0.03; rolling moment -23 +- 5 % | 0.858, 0.885, 0.907; -20.4 %: pass |
+| B5 total force 25 to 45 deg within 10 % | within 3.7 %: pass |
+| B6 where the pull acts behind the mast, predicted (the balance's yawing moment and height, Mok 2023 Fig. 10e, 10f) | 0.035 of the mean chord aft (0.05): pass. Past the stall at rig-back 16.5 and 26.5 the balance puts it further forward than the model: unexplained |
+| A1 full-size lift at 4 and 8 m/s, 5 to 17 deg, with the tunnel's walls | RMS 0.050 (0.04): **fail**, two points at 4 m/s |
+| A2 the same at 6 m/s, held out | 0.021 (0.05): pass |
+| A3 the twist | worst 1.5 deg fitted, 1.1 held out (1): **fail** |
+| A4 the force's height | worst 0.075 m (0.08): pass (the sail of 2.17: 0.28 to 0.39 m low) |
+| A5 the head's twist in video 07, about 130 Pa, held out | 14.4 deg against 16 to 26 seen: **1.6 under** |
+| C1 drag at 12 deg 0.11 to 0.16; best lift over drag 6 to 8 | 0.125; 5.9: just under |
+| The game's code against the Python model | lift and drag within 0.3 %, the force's point within 3 mm, twist within 0.03 deg (`tests/unit/test_sail_strips.gd`) |
+| E1 cost of a call | 53 to 59 microseconds with 12 strips against 9.3 to 10.7: 5.5 times, over the agreed four times |
+
+*What is known to be open.* (1) No twist was ever measured above 8 m/s; everything there is the fitted spring carried on, and video 07 says it opens too little. At 16 to 20 m/s of apparent wind the strip sail pulls 10 to 34 % more than the sail of 2.17 at the same angle, and 20 % less at 4 to 8 m/s (2.17 was fitted to the tunnel's numbers as if its walls were open sea; the walls add about a fifth). (2) The tunnel model's balance puts the force 0.07 of the sail's height lower than the CFD the sections are fitted on; the full-size tunnel sides with the CFD. (3) The mast's bend and the trim (outhaul, downhaul) are not settings yet: one trim, outhaul on. (4) **The game has not been tuned for it**: a first beam reach with the switch on sails at half to two thirds of the speed of 2.17's sail (5.2, 6.2 and 7.2 m/s at 12, 18 and 24 kt against 8.0, 13.2 and 14.8; the force now acts 0.3 m higher and further forward, and the rider's stance and the controller were tuned around the old place). That is the plan's step S5, after Max's decision at F2. Until then the switch stays off.
+
 ### Values
 
 *The legacy values, kept with their sources. PH28 (2.17) has since changed the camber, the zero-lift angle, the lift slope, the peak, the luff fade and added the twist; `Game/config/sail_default.tres` holds the values in use.*
