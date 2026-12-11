@@ -1,0 +1,16 @@
+"# Hou et al. 2024, RANS of the rigid 1:4 iQFOiL 9 m2 model at Re 3.7e5 in open air (no walls, no deck), Fig. 9b: the whole sail's drag coefficient against the angle of attack (deg); picture xref 219 on page 7 of Hou2024_sail_CFD_sections_OE300.pdf; grid fit within 0.0201. As Fig. 9a."
+series,x,y
+whole_sail_open_air,3.143,0.0827
+whole_sail_open_air,5.982,0.0944
+whole_sail_open_air,8.939,0.1213
+whole_sail_open_air,12.019,0.1605
+whole_sail_open_air,14.979,0.2145
+whole_sail_open_air,18.052,0.2754
+whole_sail_open_air,20.065,0.3204
+whole_sail_open_air,23.034,0.3867
+whole_sail_open_air,23.841,0.4047
+whole_sail_open_air,26.108,0.4466
+whole_sail_open_air,28.004,0.4797
+whole_sail_open_air,38.065,0.6301
+whole_sail_open_air,52.977,0.9043
+whole_sail_open_air,82.930,1.2894

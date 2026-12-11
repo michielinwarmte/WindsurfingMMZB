@@ -1,0 +1,24 @@
+"# Zhang et al. 2025, full-scale iQFOiL 8 m2 (Severne HGO) in the S6 tunnel, rig-back 18 deg, Fig. 7: the masthead's sideways position Dm (mm) against the plane of the sail's lower part, by the angle of attack (deg); page 12 of 2501.13254v1.pdf; tick fit within 0.0038 of the axis values. About 110 mm with almost no load (the rigged mast's own set); it grows in proportion to the load (q x CL)."
+series,x,y
+outhaul_on_4ms,1.4705,108.8571
+outhaul_on_4ms,5.4379,117.0331
+outhaul_on_4ms,8.8157,119.4162
+outhaul_on_4ms,12.4109,123.8746
+outhaul_on_4ms,16.7394,129.3927
+outhaul_on_6ms,5.3102,120.1466
+outhaul_on_6ms,12.2429,141.9561
+outhaul_on_6ms,16.6346,153.2271
+outhaul_on_8ms,1.1249,112.4601
+outhaul_on_8ms,5.0586,127.0369
+outhaul_on_8ms,8.4626,139.6081
+outhaul_on_8ms,11.9579,158.5160
+outhaul_on_8ms,16.1217,183.8661
+eased_4ms,12.2541,166.2992
+eased_4ms,16.6996,181.9841
+eased_4ms,19.9095,175.0285
+eased_4ms,24.3521,188.3810
+eased_6ms,16.5730,201.1625
+eased_6ms,19.8329,203.6359
+eased_6ms,23.7893,205.4002
+eased_8ms,7.5489,170.0164
+eased_8ms,16.3290,228.0009

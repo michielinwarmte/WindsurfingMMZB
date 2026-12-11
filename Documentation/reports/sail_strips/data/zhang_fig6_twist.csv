@@ -1,0 +1,24 @@
+"# Zhang et al. 2025, full-scale iQFOiL 8 m2 (Severne HGO) in the S6 tunnel, rig-back 18 deg, Fig. 6: the sail's global twist angle (deg) against the angle of attack (deg); page 11 of 2501.13254v1.pdf; tick fit within 0.0006 of the axis values. Twist = the top section's angle against the bottom's (the paper's definition, section 3). Outhaul on = the paper's 'low camber' (red), eased = 'high camber' (green)."
+series,x,y
+outhaul_on_4ms,1.4706,-0.9540
+outhaul_on_4ms,5.4379,0.0300
+outhaul_on_4ms,8.8157,1.2226
+outhaul_on_4ms,12.4107,3.0619
+outhaul_on_4ms,16.7393,5.0977
+outhaul_on_6ms,5.3101,1.0731
+outhaul_on_6ms,12.2428,5.3181
+outhaul_on_6ms,16.6344,8.0390
+outhaul_on_8ms,1.1248,-1.3149
+outhaul_on_8ms,5.0585,1.7323
+outhaul_on_8ms,8.4625,4.1511
+outhaul_on_8ms,11.9579,6.7692
+outhaul_on_8ms,16.1215,10.1948
+eased_4ms,12.2540,7.3168
+eased_4ms,16.6994,9.5817
+eased_4ms,19.9093,10.4714
+eased_4ms,24.3519,10.5024
+eased_6ms,16.5729,11.7726
+eased_6ms,19.8327,13.4392
+eased_6ms,23.7891,13.8264
+eased_8ms,7.5489,7.2222
+eased_8ms,16.3290,13.6682

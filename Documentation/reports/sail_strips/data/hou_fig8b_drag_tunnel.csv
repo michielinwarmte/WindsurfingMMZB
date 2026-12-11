@@ -1,0 +1,20 @@
+"# Hou et al. 2024, Fig. 8b: the rigid model's drag coefficient in the tunnel, measured and computed; picture xref 177 on page 6 of Hou2024_sail_CFD_sections_OE300.pdf; grid fit within 0.0699. As Fig. 8a."
+series,x,y
+experiment_mok2023,3.142,0.0848
+experiment_mok2023,6.053,0.1001
+experiment_mok2023,8.995,0.1355
+experiment_mok2023,12.044,0.1875
+experiment_mok2023,14.993,0.2594
+experiment_mok2023,17.938,0.3388
+experiment_mok2023,27.927,0.5425
+experiment_mok2023,52.978,1.1925
+experiment_mok2023,82.966,1.8700
+cfd_in_tunnel,3.127,0.0717
+cfd_in_tunnel,5.940,0.0839
+cfd_in_tunnel,9.000,0.1151
+cfd_in_tunnel,11.937,0.1554
+cfd_in_tunnel,14.997,0.2150
+cfd_in_tunnel,18.058,0.2828
+cfd_in_tunnel,28.050,0.4984
+cfd_in_tunnel,53.102,1.1440
+cfd_in_tunnel,82.964,1.8102
