@@ -160,7 +160,10 @@ func build(config: SailConfig) -> void:
 		zero[i] = deg_to_rad(lerpf(config.strip_zero_lift_deg[k0], config.strip_zero_lift_deg[k0 + 1], t))
 		stall[i] = deg_to_rad(lerpf(config.strip_stall_deg[k0], config.strip_stall_deg[k0 + 1], t))
 		stall_width[i] = deg_to_rad(lerpf(config.strip_stall_width_deg[k0], config.strip_stall_width_deg[k0 + 1], t))
-		cd0[i] = lerpf(config.strip_cd0[k0], config.strip_cd0[k0 + 1], t)
+		# The foot's own drag is the open foot's of the hanging model: how much of it a sail on
+		# its board keeps is SailConfig.strip_foot_drag_kept (1: all of it, as fitted).
+		var cd0_below: float = config.strip_cd0[k0] * (config.strip_foot_drag_kept if k0 == 0 else 1.0)
+		cd0[i] = lerpf(cd0_below, config.strip_cd0[k0 + 1], t)
 		camber_moment[i] = lerpf(config.strip_camber_moment[k0], config.strip_camber_moment[k0 + 1], t)
 		var start: float = config.strip_twist_start
 		shape[i] = pow(maxf((eta[i] - start) / (config.strip_twist_top - start), 0.0), config.strip_twist_power)
@@ -488,7 +491,7 @@ func top_twist() -> float:
 static func steady_curves(config: SailConfig) -> PackedFloat64Array:
 	var key: String = str([config.area_m2, config.luff_m, config.strip_count, config.strip_axis_share, config.strip_foot_to_tack_share,
 		config.strip_chord_shape, config.strip_luff_offset_shape, config.strip_zero_lift_deg, config.strip_stall_deg,
-		config.strip_stall_width_deg, config.strip_cd0, config.strip_slope_per_rad, config.strip_plateau, config.strip_plate_drag,
+		config.strip_stall_width_deg, config.strip_cd0, config.strip_foot_drag_kept, config.strip_slope_per_rad, config.strip_plateau, config.strip_plate_drag,
 		config.strip_drag_rise, config.strip_stall_reach_chords, config.strip_load_centre_attached, config.strip_camber_moment, config.strip_load_centre_max, config.strip_over_the_sea, config.strip_deck_above_water_m,
 		config.strip_fit_rig_back_deg, config.strip_twist_stiffness_nm_per_rad,
 		config.strip_twist_stiffness_area_m2, config.strip_twist_hardening, config.strip_twist_power, config.strip_twist_start,

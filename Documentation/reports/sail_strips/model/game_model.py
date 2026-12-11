@@ -75,7 +75,7 @@ def plate_shape(angle: np.ndarray) -> np.ndarray:
 class GameSail:
     def __init__(self, numbers: dict, spring: dict, n: int, axis_length: float = T.SAIL_LUFF,
                  area: float = T.SAIL_AREA, foot_to_tack: float = T.SAIL_BASE_TO_TACK,
-                 sea_below_deck: float | None = T.DECK_ABOVE_WATER):
+                 sea_below_deck: float | None = T.DECK_ABOVE_WATER, foot_drag_kept: float = 1.0):
         self.n, self.numbers, self.spring = n, numbers, spring
         self.axis_length, self.area, self.foot_to_tack = axis_length, area, foot_to_tack
         self.sea_below_deck = sea_below_deck
@@ -99,7 +99,11 @@ class GameSail:
         self.zero_rise = np.gradient(self.zero, along)
         self.stall = weights @ np.radians(numbers["stall_deg"])
         self.stall_width = weights @ np.radians(numbers["width_deg"])
-        self.cd0 = weights @ np.array(numbers["cd0"])
+        # The foot's own drag is the open foot's of the hanging model; foot_drag_kept is how much
+        # of it the sail on its board keeps (SailConfig.strip_foot_drag_kept: 1, as fitted).
+        own_drag = np.array(numbers["cd0"], dtype=float)
+        own_drag[0] *= foot_drag_kept
+        self.cd0 = weights @ own_drag
         self.camber_moment = weights @ np.array(numbers.get("camber_moment", S.camber_moments()))
         self.drag_rise = float(numbers["drag_rise"])
         self.plateau = float(numbers["plateau"])

@@ -123,6 +123,37 @@ func _steady_over(over_sea: bool, deck_above_water_m: float) -> Vector3:
 	return strips.steady(deg_to_rad(12.0), deg_to_rad(18.0), 10.0, RHO, 400, 0.15)
 
 
+func test_the_foots_own_drag_can_be_taken_out() -> void:
+	# SailConfig.strip_foot_drag_kept: 1 keeps the foot section's own drag as it was fitted to the
+	# hanging model's open foot, 0 takes it out. It is 0.031 of the whole sail's drag coefficient,
+	# and next to nothing else moves (the lift by 0.002: the little of the foot's drag that points
+	# along the whole sail's lift). The numbers are the Python model's (model/game_model.py,
+	# foot_drag_kept, 10 m/s at 12 degrees: drag 0.1013 / 0.0859 / 0.0705, lift 0.5887 / 0.5910).
+	var kept: Vector3 = _steady_with_foot_drag(1.0)
+	var half: Vector3 = _steady_with_foot_drag(0.5)
+	var none: Vector3 = _steady_with_foot_drag(0.0)
+	var fitted: Vector3 = _steady_over(true, 0.15)
+	assert_eq(kept.x, fitted.x, "1 is the sail as fitted, to the last digit")
+	assert_eq(kept.y, fitted.y)
+	assert_eq(kept.z, fitted.z)
+	assert_almost_eq(kept.y, 0.1013, 0.0005, "the drag as fitted")
+	assert_almost_eq(half.y, 0.0859, 0.0005, "the drag with half of the foot's own")
+	assert_almost_eq(none.y, 0.0705, 0.0005, "the drag without the foot's own")
+	assert_almost_eq(kept.x, 0.5887, 0.003, "the lift as fitted")
+	assert_almost_eq(none.x, 0.5910, 0.003, "the lift hardly moves")
+	assert_almost_eq(none.z, kept.z, 0.02, "nor does the force's height")
+
+
+## The strips' steady lift (x) and drag (y) coefficients and the force's height (z) at 10 m/s and
+## 12 degrees, rig-back 18, over the sea, with this much of the foot section's own drag kept.
+func _steady_with_foot_drag(kept: float) -> Vector3:
+	var config: SailConfig = _strip_config()
+	config.strip_foot_drag_kept = kept
+	var strips: SailStrips = SailStrips.new()
+	strips.build(config)
+	return strips.steady(deg_to_rad(12.0), deg_to_rad(18.0), 10.0, RHO, 400, 0.15)
+
+
 func test_compute_gives_the_tunnel_case_with_the_sail_set_as_in_the_tunnel() -> void:
 	# The reference's case of 8 m/s at 12 degrees, rig-back 18: a board at rest heading North, the
 	# boom on the centreline (the game rakes its mast in the board's own plane, the tunnel in the

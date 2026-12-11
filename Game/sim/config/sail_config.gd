@@ -277,6 +277,15 @@ extends Resource
 @export var strip_stall_width_deg: Array[float] = [2.8119, 4.6595, 4.5089, 3.1415, 2.6004, 1.7528]
 ## A section's own drag with attached flow (the foot's includes the boom and the mast foot).
 @export var strip_cd0: Array[float] = [0.2590, 0.0000, 0.0000, 0.0005, 0.0000, 0.0118]
+## How much of the foot section's own drag (the first number of strip_cd0) the sail keeps: 1 is
+## all of it, as fitted. That number comes from a rigid model hanging in open air with its foot
+## open, where the foot's wake is the largest loss (Mok et al. 2024, Fig. 14); it is about 0.03 of
+## the whole sail's drag coefficient. A sail standing on its board has its foot at the deck. The
+## only full-size sail measured on a board (Zhang et al. 2025, Fig. 8b: a drag its authors doubt
+## as too low) has 0.04 to 0.05 less drag than the strips as fitted, and 0.005 to 0.02 less with
+## this at 0. So the truth lies between 0 and 1 and no source says where: 1 until Max decides
+## (the plan's log of the night of 11 to 12 December 2026 has 1, 0.5 and 0 measured in the game).
+@export_range(0.0, 1.0) var strip_foot_drag_kept: float = 1.0
 ## Lift per radian of a section in attached flow: thin-aerofoil theory's 2 pi (not fitted: the
 ## data cannot tell it from the downwash, and a free fit ran to an impossible 1.6 x 2 pi).
 @export var strip_slope_per_rad: float = TAU

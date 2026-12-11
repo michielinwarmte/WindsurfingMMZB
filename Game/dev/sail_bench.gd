@@ -8,12 +8,13 @@ extends SceneTree
 ## sail without strips). Changes nothing in the game.
 ##
 ##   tools/godot.sh --headless --path Game -s res://dev/sail_bench.gd [-- --sail=res://config/sail_default.tres] [--out=PATH] [--time=1]
-##       [--strips=1] [--strip_count=12]
+##       [--strips=1] [--strip_count=12] [--foot_drag_kept=1.0]
 ##
 ## --strips=1 switches the strip sail on (SailConfig.strip_sail): its flow remembers, so every angle
 ## is held for SETTLE_S of sailing time before it is read, and each sweep goes from the smallest
 ## angle up with the same sail (the branch a tunnel's rising sweep is on). --strip_count sets how
-## many strips.
+## many strips, --foot_drag_kept how much of the foot section's own drag is kept
+## (SailConfig.strip_foot_drag_kept).
 ##
 ## Cases: the full-size tunnel (Zhang et al. 2025): 4, 6 and 8 m/s at rig-back 18 degrees; the rigid
 ## model's rig-back sweep (Mok et al. 2023): 6.5, 16.5 and 26.5 degrees at 4 m/s (where the game's
@@ -41,6 +42,7 @@ func _initialize() -> void:
 	if args.get("strips", "0") == "1":
 		config.strip_sail = true
 		config.strip_count = int(args.get("strip_count", str(config.strip_count)))
+		config.strip_foot_drag_kept = float(args.get("foot_drag_kept", str(config.strip_foot_drag_kept)))
 	var rows: PackedStringArray = PackedStringArray()
 	rows.append("case,wind_ms,q_pa,rigback_deg,alpha_target_deg,alpha_deg,cl,cd,lift_n,drag_n,ce_height_m,ce_along_mast_m,zr_m,twist_share,boom_deg,top_twist_deg,ce_along_boom_m,balance_on_boom_m")
 	for wind_ms: float in [4.0, 6.0, 8.0]:
