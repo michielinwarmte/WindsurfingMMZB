@@ -95,7 +95,7 @@ def rotation_about(axis: np.ndarray, angle: float) -> np.ndarray:
 def make_sail(luff: float, area: float, chord_shape, n: int, rake: float, aoa: float,
               tack_height: float = 0.0, joint_below_tack: float = 0.0, spacing: str = "equal",
               twist: np.ndarray | None = None, edges: np.ndarray | None = None,
-              bend_aft=None) -> Sail:
+              bend_aft=None, leg_floor: float | None = None) -> Sail:
     """A sail standing over the point (0, 0, tack_height + ...) with its mast raked back by `rake`
     in the sail's own plane and the whole sail turned about the vertical so that its boom meets
     the wind (which blows along +x) at `aoa`. This is the wind tunnels' definition of both angles
@@ -106,6 +106,10 @@ def make_sail(luff: float, area: float, chord_shape, n: int, rake: float, aoa: f
     twist: per strip, radians, positive = the strip's leech falls off to leeward (washout).
     bend_aft(eta): the mast's bend, metres aft along the chord, if the physics is to use it.
     joint_below_tack: the mast foot sits this far below the tack along the mast.
+    leg_floor: the height of a deck or floor right under the foot, if there is one. The trailing
+    legs run along the raked sail, so aft of the foot they sink; a leg that reached the deck
+    would cross its own mirror image there (the answer then blows up). Such a leg turns
+    downwind 2 cm above the deck instead.
     """
     if edges is None:
         edges = strip_edges(n, spacing)
@@ -158,8 +162,14 @@ def make_sail(luff: float, area: float, chord_shape, n: int, rake: float, aoa: f
         lower[i] = quarter - mast * half_width
         upper[i] = quarter + mast * half_width
         control[i] = luff_point + c_dir * (0.75 * c_mid)
-        lower_turn[i] = foot + mast * (e0 * luff) + chord_dir0 * turn_line
-        upper_turn[i] = foot + mast * (e1 * luff) + chord_dir0 * turn_line
+        for turn_point, e_edge, bound_end in ((lower_turn, e0, lower[i]), (upper_turn, e1, upper[i])):
+            start = foot + mast * (e_edge * luff)
+            run = turn_line
+            if leg_floor is not None and chord_dir0[2] < 0.0:
+                reach = (start[2] - (leg_floor + 0.02)) / -chord_dir0[2]     # how far aft before the deck
+                behind_bound = float((bound_end - start) @ chord_dir0)        # the leg starts here
+                run = min(run, max(reach, behind_bound + 1e-3))
+            turn_point[i] = start + chord_dir0 * run
         normal[i], chord_dir[i] = n_dir, c_dir
         chord[i], width[i], eta[i] = c_mid, (e1 - e0) * luff, em
     mid = 0.5 * (upper + lower)
