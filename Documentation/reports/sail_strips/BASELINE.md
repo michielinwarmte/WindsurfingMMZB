@@ -1,5 +1,7 @@
 # The sail today: the code, the numbers, the cost (9 December 2026, on `physics/tail-fix` d8233f6)
 
+**11 December 2026:** Michiel's newer `physics/tail-fix-swell` (98acada) has the same sail, sail configs, wind field and bench to the byte, so every number below holds there too. Its line numbers differ: `sail.compute()` at `windsurfer_sim.gd:649`, `_apply_rig_forces()` at `:2056`, the autopilot's calls at `autopilot.gd:481-664`; and it has a new reader of the sail's force, the rider's balance (PLAN.md section 1b).
+
 The "before" for the sail rebuild (story E01.S24, [PLAN.md](PLAN.md)). Measured with the bench [Game/dev/sail_bench.gd](../../../Game/dev/sail_bench.gd) (the game's own `SailModel.compute()` in a wind tunnel's conditions) and scored by [bench_score.py](bench_score.py) against the papers' points in [DATA.md](DATA.md). Nothing in `Game/sim/` changed.
 
     export GODOT=/c/Users/maxba/AppData/Local/Programs/Godot/Godot_v4.7.2-stable_win64_console.exe   # this PC
