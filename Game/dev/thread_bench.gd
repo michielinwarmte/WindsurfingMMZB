@@ -13,6 +13,8 @@ extends RefCounted
 ## engine or on the release engine (after tools/release.sh build); they lock differently.
 ##
 ## Options (after "--"): [--threads=1,4,8,16] [--iterations=100000] [--only=basis,arrays]
+## [--strips=1]: the boards of "board_step" and "board_tick" and the sail of "sail_curves" are the
+## strip sail (SailConfig.strip_sail, E01.S24).
 ##
 ## The last case, "board_step", is a whole board: WindsurferSim.step on n boards side by side,
 ## the way the race steps them (RaceRunner): every tick each board's sailor (the autopilot) sets
@@ -115,7 +117,10 @@ const CASES: PackedStringArray = [
 	"add_force_at",      # SimRigidBody.add_force_at(p, f)
 	"mobility",          # SimRigidBody.mobility(of, at, u, v)
 	"angular_acceleration", # SimRigidBody.angular_acceleration()
+	"sail_curves",       # the sail's lift and drag curves, as the autopilot scans them (a sail of this thread's own; --strips=1 for the strip sail)
+	"strip_table",       # the strip sail's curve table alone: one table and two constant lists that all threads share
 	"board_step",        # a whole board's physics tick, n boards side by side (see the top)
+	"board_tick",        # the same with each board's autopilot on its worker thread too, as a race runs its AI boards
 ]
 
 ## A float of the bench itself, for "self_field".
@@ -135,6 +140,7 @@ func run(options: Dictionary[String, String]) -> void:
 	for part: String in options.get("threads", DEFAULT_THREADS).split(","):
 		thread_counts.append(part.to_int())
 	_iterations = options.get("iterations", str(DEFAULT_ITERATIONS)).to_int()
+	_strip_sail = options.get("strips", "0") == "1"
 	var only: PackedStringArray = PackedStringArray()
 	if options.has("only"):
 		only = options["only"].split(",")
@@ -146,6 +152,12 @@ func run(options: Dictionary[String, String]) -> void:
 		other.samples.resize(64)
 		_owns.append(other)
 		_own_configs.append(Config.new())
+		var sail_config: SailConfig = (load("res://config/sail_default.tres") as SailConfig).duplicate(true)
+		sail_config.strip_sail = _strip_sail
+		_own_sails.append(SailModel.new(sail_config))
+	var strip_config: SailConfig = (load("res://config/sail_default.tres") as SailConfig).duplicate(true)
+	strip_config.strip_sail = true
+	_shared_curves = SailStrips.steady_curves(strip_config)
 	_shared.samples.resize(64)
 	_sinks.resize(most)
 	print("thread bench: %s engine, %d processors, %d iterations per thread; wall time in ms per thread run, then the slowdown against 1 thread" % [
@@ -161,7 +173,10 @@ func run(options: Dictionary[String, String]) -> void:
 			continue
 		var times_ms: PackedFloat64Array = PackedFloat64Array()
 		for n: int in thread_counts:
-			times_ms.append(_time_boards(n) if case_name == "board_step" else _time_case(case_name, n))
+			if case_name == "board_step" or case_name == "board_tick":
+				times_ms.append(_time_boards(n, case_name == "board_tick"))
+			else:
+				times_ms.append(_time_case(case_name, n))
 		var line: String = "%-20s" % case_name
 		for ms: float in times_ms:
 			line += "%10.1f" % ms
@@ -191,6 +206,19 @@ func _run_case(index: int, case_name: String) -> void:
 	var config: Config = _own_configs[index]
 	var shared_config: Config = _shared_config
 	match case_name:
+		"sail_curves":
+			# The autopilot's scans (Autopilot.best_alpha_deg(), _alpha_for_torque_deg()): the lift
+			# and the drag coefficient at one angle after another. In a race the AI boards' own
+			# controllers run on the worker threads (RaceRunner._step_board).
+			var sail: SailModel = _own_sails[index]
+			for i: int in k:
+				var alpha: float = deg_to_rad(4.0 + 0.5 * float(i % 40))
+				var cl: float = sail.lift_coefficient(alpha, 60.0)
+				sink += sail.drag_coefficient(cl, alpha, 60.0)
+		"strip_table":
+			var curves: PackedFloat64Array = _shared_curves
+			for i: int in k:
+				sink += SailStrips.curve_at(curves, i % 2, 4.0 + 0.5 * float(i % 40), 60.0)
 		"floats":
 			var x: float = float(index) + 0.5
 			for i: int in k:
@@ -370,8 +398,18 @@ func _run_case(index: int, case_name: String) -> void:
 	_sinks[index] = sink
 
 
+## "board_step" and "sail_curves": whether the sails are strip sails (--strips=1).
+var _strip_sail: bool = false
+## "sail_curves": a sail for each thread, each with its own copy of the config.
+var _own_sails: Array[SailModel] = []
+## "strip_table": the strip sail's curve table, one for all threads.
+var _shared_curves: PackedFloat64Array = PackedFloat64Array()
+
+
 ## "board_step": milliseconds per tick for n boards stepped side by side (see the top).
-func _time_boards(n: int) -> float:
+## "board_tick" (controls_on_threads): each board's autopilot sets its controls on the board's worker
+## thread, just before its physics, as RaceRunner._step_board does for the AI boards; its time counts.
+func _time_boards(n: int, controls_on_threads: bool = false) -> float:
 	_boards.clear()
 	_sailors.clear()
 	for i: int in n:
@@ -379,6 +417,7 @@ func _time_boards(n: int) -> float:
 		sailor.wind_kt = 18.0
 		var sim: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), true, true)
 		sim.wind_config.speed_kt = sailor.wind_kt
+		sim.sail_config.strip_sail = _strip_sail
 		sim.wind = WindField.new(sim.wind_config)
 		sailor.pilot.sail = sim.sail
 		sailor.pilot.sailor = sim.sailor_config
@@ -389,10 +428,12 @@ func _time_boards(n: int) -> float:
 		_sailors.append(sailor)
 	var us: int = 0
 	for tick: int in 2 * BOARD_TICKS:
-		for i: int in n:
-			_sailors[i].update(_boards[i], DT)
+		if not controls_on_threads:
+			for i: int in n:
+				_sailors[i].update(_boards[i], DT)
 		var t0: int = Time.get_ticks_usec()
-		var group: int = WorkerThreadPool.add_group_task(_step_board, n, -1, true, "thread bench boards")
+		var task: Callable = _tick_board if controls_on_threads else _step_board
+		var group: int = WorkerThreadPool.add_group_task(task, n, -1, true, "thread bench boards")
 		WorkerThreadPool.wait_for_group_task_completion(group)
 		if tick >= BOARD_TICKS:
 			us += Time.get_ticks_usec() - t0
@@ -402,6 +443,11 @@ func _time_boards(n: int) -> float:
 
 
 func _step_board(index: int) -> void:
+	_boards[index].step(DT, _sailors[index].controls)
+
+
+func _tick_board(index: int) -> void:
+	_sailors[index].update(_boards[index], DT)
 	_boards[index].step(DT, _sailors[index].controls)
 
 

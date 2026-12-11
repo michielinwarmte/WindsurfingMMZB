@@ -397,14 +397,14 @@ func _open_spot_from_options() -> bool:
 	return false
 
 
-## --bench=thread [--threads=1,4,8,16] [--iterations=<n>] [--only=a,b]: runs the thread bench
+## --bench=thread [--threads=1,4,8,16] [--iterations=<n>] [--only=a,b] [--strips=1]: runs the thread bench
 ## (Game/dev/thread_bench.gd) and quits; the way to run it on the release engine, which runs no
 ## script of its own. Returns true when it ran.
 func _run_bench_from_options() -> bool:
 	if _race_option("bench") != "thread":
 		return false
 	var options: Dictionary[String, String] = {}
-	for name: String in ["threads", "iterations", "only"]:
+	for name: String in ["threads", "iterations", "only", "strips"]:
 		if not _race_option(name).is_empty():
 			options[name] = _race_option(name)
 	ThreadBench.new().run(options)
