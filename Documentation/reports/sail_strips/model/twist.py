@@ -9,7 +9,14 @@ The twist: every strip above the boom opens (its leech falls off to leeward) by
 
     twist_i = top x shape_i,     shape_i = ((eta_i - eta_boom) / (eta_top - eta_boom)) ^ power
 
-where `top` is the opening at the top batten. `top` sits where the spring balances the wind:
+where `top` is the opening at the top batten. The shape is a straight line from the clew
+(power 1, eta_boom 0.31: where the traced outline's chord is longest). Neither number is fitted
+to the tunnel, which only measured the top batten: video 07 shows the opening at six heights
+between the boom and 57 % of the way to the head, and they lie on a straight line that starts at
+the boom (top_end.py video); and the tunnel's second trim, which no fit used, is matched better
+with this shape than with the one a free fit of the shape gave (start 0.43, power 0.55:
+twist_model_free_shape.json, kept for the record; FREE_SHAPE=1 fits the shape again).
+`top` sits where the spring balances the wind:
 
     stiffness x top x (top / 5 degrees) ^ (hardening - 1)  =  opening moment
     opening moment = sum over the strips of  shape_i x (force square to the strip) x (its arm from the mast)
@@ -73,7 +80,8 @@ WALL_SUCTION_SIDE = 2.0          # "a 2 m distance between the suction side of t
 BOARD_TOP_ABOVE_FLOOR = 0.45     # not given; the board on its carriage, read off Fig. 1 (0.3 to 0.6)
 
 # The twist's shape.
-ETA_BOOM = 0.25                  # the clew holds the leech here; nothing twists below it
+ETA_BOOM = 0.31                  # the clew (the traced outline's longest chord, at 0.315) holds the leech here; nothing twists below it
+TWIST_POWER = 1.0                # a straight line up the luff (video 07's six heights; see the header)
 ETA_TOP = 0.97                   # the top batten
 RIGGED_TWIST_DEG = -2.0          # Zhang Fig. 6: the law's value with no load
 
@@ -83,7 +91,9 @@ SPRING_REFERENCE = math.radians(5.0)
 # count's (the 24-strip fit's, for the comparison promised at F1): NUMBERS_FROM=24.
 NUMBERS_FROM = int(__import__("os").environ.get("NUMBERS_FROM", STRIPS))
 
-MODEL_FILE = HERE / ("twist_model.json" if NUMBERS_FROM == STRIPS else f"twist_model_numbers{NUMBERS_FROM}.json")
+# TWIST_FILE=<name>: read and write another file than twist_model.json (a variant tried beside it).
+MODEL_FILE = HERE / (__import__("os").environ.get("TWIST_FILE")
+                     or ("twist_model.json" if NUMBERS_FROM == STRIPS else f"twist_model_numbers{NUMBERS_FROM}.json"))
 
 
 def tunnel_lines(angles, rig_back_deg: float, deck_seal: float, n: int = STRIPS, open_air: bool = False) -> list[ll.LiftingLine]:
@@ -151,10 +161,15 @@ def settle(line: ll.LiftingLine, numbers: dict, rig_back_deg: float, speed: floa
     # the strip model has more than one answer, and coming down from a wide-open sail it stayed
     # on the "still attached" one: lift 1.5 at 30 degrees in the open. Coming from below it
     # follows the branch a sail sheeted in from luffing is on.)
+    # rest_deg: how far the top stands open with no load at all (nothing for the outhaul-on
+    # trim, whose 2 degrees of droop are in RIGGED_TWIST_DEG; the eased trim's test in
+    # top_end.py gives it one: a slack leech hangs open). The spring works from there.
+    rest = math.radians(spring.get("rest_deg", 0.0))
+
     def spring_answer(moment: float) -> float:
         if spring["stiffness"] <= 0.0 or moment <= 0.0:
-            return 0.0
-        return SPRING_REFERENCE * (moment / (spring["stiffness"] * SPRING_REFERENCE)) ** (1.0 / spring["hardening"])
+            return rest
+        return rest + SPRING_REFERENCE * (moment / (spring["stiffness"] * SPRING_REFERENCE)) ** (1.0 / spring["hardening"])
 
     def moment_at(top: float, gamma0):
         model = TwistedSections(numbers, sail, rig_back_deg, top * shape).at(line)
@@ -200,7 +215,7 @@ def run_points(points: list[dict], numbers: dict, rig_back_deg: float, deck_seal
         if key not in _LINES:
             _LINES[key] = tunnel_lines([p["aoa"] for p in row], rig_back_deg, deck_seal)
         lines = _LINES[key]
-        gamma, top = None, 0.0
+        gamma, top = None, math.radians(spring.get("rest_deg", 0.0))
         for p, line in zip(row, lines):
             result = settle(line, numbers, rig_back_deg, speed, spring, start=gamma, top_start=top)
             gamma, top = result["gamma"], result["top"]
@@ -246,15 +261,16 @@ def misses(results: list[dict]) -> np.ndarray:
 
 
 def fit() -> None:
-    """The spring (stiffness, hardening), the twist's shape (power) and the deck's seal, fitted
-    to the outhaul-on points at 4 and 8 m/s. 6 m/s is held out."""
+    """The spring (stiffness, hardening) and the deck's seal, fitted to the outhaul-on points at
+    4 and 8 m/s. 6 m/s is held out. The twist's shape is held at the straight line from the clew
+    (see the header) unless FREE_SHAPE=1 (the fit of 11 December's first rounds)."""
     numbers = S.load_numbers(NUMBERS_FROM)
     points = [p for p in zhang_points() if p["speed"] in (4.0, 8.0)]
     best = None
     for seal in [float(v) for v in __import__("os").environ.get("SEALS", "0,0.25,0.5,0.75,1").split(",")]:
         def cost(x: np.ndarray) -> float:
             spring = {"stiffness": math.exp(x[0]), "hardening": x[1], "power": x[2], "start": x[3]}
-            if not (1.0 <= x[1] <= 4.0 and 0.3 <= x[2] <= 4.0 and ETA_BOOM <= x[3] <= 0.7):
+            if not (1.0 <= x[1] <= 4.0 and 0.3 <= x[2] <= 4.0 and 0.25 <= x[3] <= 0.7):
                 return 1e9
             r = misses(run_points(points, numbers, ZHANG_RIG_BACK_DEG, seal, spring))
             return float(r @ r)
@@ -263,10 +279,18 @@ def fit() -> None:
         # halve when a round finds nothing (the same slope-free search as sections.py).
         x = np.array([math.log(150.0), 1.5, 1.0, 0.4])
         step = np.array([0.4, 0.3, 0.3, 0.1])
+        # The twist's shape is held (TWIST_POWER from ETA_BOOM), or at FIX_POWER=<p>,
+        # FIX_START=<eta> when given (other shapes tried beside it); FREE_SHAPE=1 fits it too.
+        environment = __import__("os").environ
+        if environment.get("FREE_SHAPE") != "1":
+            x[2], step[2] = float(environment.get("FIX_POWER", TWIST_POWER)), 0.0
+            x[3], step[3] = float(environment.get("FIX_START", ETA_BOOM)), 0.0
         value = cost(x)
         while step[0] > 0.02:
             found = False
             for k in range(4):
+                if step[k] == 0.0:
+                    continue
                 for sign in (1.0, -1.0):
                     trial = x.copy(); trial[k] += sign * step[k]
                     trial_value = cost(trial)
@@ -282,7 +306,9 @@ def fit() -> None:
             best = (value, seal, spring)
     _, seal, spring = best
     MODEL_FILE.write_text(json.dumps({"strips": STRIPS, "numbers_from": NUMBERS_FROM, "rig_back_deg": ZHANG_RIG_BACK_DEG, "deck_seal": seal, "spring": spring,
-                                      "fitted_to": "Zhang et al. 2025, outhaul on, 4 and 8 m/s: lift and Zr from 5 to 17 deg, the twist at every point"}, indent=1), encoding="utf-8")
+                                      "fitted_to": "Zhang et al. 2025, outhaul on, 4 and 8 m/s: lift and Zr from 5 to 17 deg, the twist at every point",
+                                      "shape": "fitted with the rest (FREE_SHAPE=1)" if __import__("os").environ.get("FREE_SHAPE") == "1"
+                                      else "held: a straight line from the clew (video 07's six heights), not fitted"}, indent=1), encoding="utf-8")
     check()
 
 

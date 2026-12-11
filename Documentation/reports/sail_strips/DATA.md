@@ -114,6 +114,7 @@ Slope ratio 26.5 / 6.5 = 0.892; cos 26.5 / cos 6.5 = 0.901; cos^2 ratio = 0.811.
 | outhaul_on_8ms | 0.76 | -2.2 | 5 | 1.1:-1.3, 5.1:1.7, 8.5:4.2, 12.0:6.8, 16.1:10.2 |
 | eased_4ms | 0.26 | +4.6 | 4 | 12.3:7.3, 16.7:9.6, 19.9:10.5, 24.4:10.5 |
 | eased_6ms | 0.28 | +7.4 | 3 | 16.6:11.8, 19.8:13.4, 23.8:13.8 |
+| eased_8ms | 0.73 | +1.7 | 2 | 7.5:7.2, 16.3:13.7 (two points only; the row was missing here until 11 December 2026, the CSV had them) |
 
 **Zhang et al. 2025, Fig. 8d: the force's height Zr (m above the board) by the angle of attack**
 

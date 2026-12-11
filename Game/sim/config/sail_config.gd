@@ -288,18 +288,23 @@ extends Resource
 @export var strip_fit_rig_back_deg: float = 16.5
 ## The twist: every strip above strip_twist_start (a share of the strip length) opens by
 ## top x ((height - start) / (strip_twist_top - start))^strip_twist_power, and `top` balances a
-## hardening spring against the wind's opening moment:
+## spring that stiffens as it opens against the wind's opening moment on those strips:
 ##   stiffness x top x (top / 5 degrees)^(hardening - 1) = moment.
-## Fitted to the full-size tunnel's lift, force height and twist at 4 and 8 m/s, with 6 m/s
-## held out as a check (Zhang et al. 2025, outhaul on; checks A1 to A5 in the plan, of which the
-## twist itself is up to 1.5 degrees off). The stiffness (N m per radian at 5 degrees of twist) is the 8.0's; another size
-## takes it in proportion to its area over strip_twist_stiffness_area_m2 (the same twist at a
-## pressure that falls with the square root of the area, an estimate).
+## The spring (stiffness, hardening) is fitted to the full-size tunnel's lift, force height and
+## twist at 4 and 8 m/s, with 6 m/s held out as a check (Zhang et al. 2025, outhaul on; checks
+## A1 to A4 in the plan, of which the twist itself is up to 1.6 degrees off). The stiffness (N m
+## per radian at 5 degrees of twist) is the 8.0's; another size takes it in proportion to its
+## area over strip_twist_stiffness_area_m2 (an estimate; a 7.4 in video 07's wind opens as the
+## video shows with it).
+## The shape is not fitted: a straight line (power 1) from the clew (start 0.31, where the
+## traced outline's chord is longest and the boom holds the leech). Video 07 shows the opening
+## at six heights between the boom and 57 % of the way to the head, on a straight line from the
+## boom; the tunnel measured the top batten only (plan, section 11, 11 December 2026).
 @export var strip_twist_stiffness_nm_per_rad: float = 84.41
 @export var strip_twist_stiffness_area_m2: float = 8.0
 @export var strip_twist_hardening: float = 1.3875
-@export var strip_twist_power: float = 0.5500
-@export var strip_twist_start: float = 0.4313
+@export var strip_twist_power: float = 1.0
+@export var strip_twist_start: float = 0.31
 ## The top batten's height, where the twist is measured (share of the strip length).
 @export var strip_twist_top: float = 0.97
 ## How fast the twist follows the load (s). An estimate (a loaded mast and leech swing at a few

@@ -4,10 +4,11 @@
  "rig_back_deg": 18.0,
  "deck_seal": 0.0,
  "spring": {
-  "stiffness": 84.40573032104325,
-  "hardening": 1.3875,
-  "power": 0.55,
-  "start": 0.43125
+  "stiffness": 84.4057303210434,
+  "hardening": 1.3874999999999997,
+  "power": 1.0,
+  "start": 0.31
  },
- "fitted_to": "Zhang et al. 2025, outhaul on, 4 and 8 m/s: lift and Zr from 5 to 17 deg, the twist at every point"
+ "fitted_to": "Zhang et al. 2025, outhaul on, 4 and 8 m/s: lift and Zr from 5 to 17 deg, the twist at every point",
+ "shape": "held: a straight line from the clew (video 07's six heights), not fitted"
 }
