@@ -141,7 +141,7 @@ def opening_moment(line: ll.LiftingLine, model: TwistedSections, flow: ll.Flow, 
 
 
 def settle(line: ll.LiftingLine, numbers: dict, rig_back_deg: float, speed: float, spring: dict,
-           start: np.ndarray | None = None) -> dict:
+           start: np.ndarray | None = None, top_start: float = 0.0) -> dict:
     """One point of the tunnel: the twist where the spring balances the wind, and the forces there.
     spring: stiffness (N m per rad at 5 degrees), hardening, power. The solver's wind is 1 m/s; forces
     scale with the pressure, so the moment is scaled to the real wind here."""
@@ -149,31 +149,33 @@ def settle(line: ll.LiftingLine, numbers: dict, rig_back_deg: float, speed: floa
     shape = twist_shape(sail.eta, spring["power"], spring.get("start", ETA_BOOM))
     pressure_scale = (speed / line.speed_ref) ** 2
 
-    def at(top: float, gamma0):
+    # The balance, reached the way the real sail reaches it: from the last point's twist (or
+    # none), a part of the way toward the spring's answer to the present moment each round.
+    # (A first version halved an interval that started at 45 degrees of twist. Near the stall
+    # the strip model has more than one answer, and coming down from a wide-open sail it stayed
+    # on the "still attached" one: lift 1.5 at 30 degrees in the open. Coming from below it
+    # follows the branch a sail sheeted in from luffing is on.)
+    def spring_answer(moment: float) -> float:
+        if spring["stiffness"] <= 0.0 or moment <= 0.0:
+            return 0.0
+        return SPRING_REFERENCE * (moment / (spring["stiffness"] * SPRING_REFERENCE)) ** (1.0 / spring["hardening"])
+
+    def moment_at(top: float, gamma0):
         model = TwistedSections(numbers, sail, rig_back_deg, top * shape).at(sail)
         flow = line.solve(model.lift, model.drag, start=gamma0, coupled=True)
-        moment = opening_moment(line, model, flow, shape) * pressure_scale
-        spring_moment = spring["stiffness"] * top * (top / SPRING_REFERENCE) ** (spring["hardening"] - 1.0)
-        return spring_moment - moment, flow, model
+        return opening_moment(line, model, flow, shape) * pressure_scale, flow
 
-    # The balance: the spring's moment rises with the twist, the wind's falls. Bracket and halve.
-    low, high = 0.0, math.radians(45.0)
-    miss_low, flow, model = at(low, start)
-    if spring["stiffness"] <= 0.0 or miss_low >= 0.0:
-        top = 0.0
-    else:
-        for _ in range(28):
-            top = 0.5 * (low + high)
-            miss, flow, model = at(top, flow.gamma)
-            if miss > 0.0:
-                high = top
-            else:
-                low = top
-        top = 0.5 * (low + high)
-        _, flow, model = at(top, flow.gamma)
+    top = top_start
+    moment, flow = moment_at(top, start)
+    for _ in range(80):
+        target = spring_answer(moment)
+        if abs(target - top) < 1e-6:
+            break
+        top = top + 0.3 * (target - top)
+        moment, flow = moment_at(top, flow.gamma)
     return {"top_deg": math.degrees(top), "twist_deg": math.degrees(top) + RIGGED_TWIST_DEG,
             "lift": flow.lift_coefficient, "drag": flow.drag_coefficient, "zr": flow.roll_moment_height(),
-            "gamma": flow.gamma, "flow": flow}
+            "gamma": flow.gamma, "flow": flow, "top": top}
 
 
 def zhang_points(trim: str = "outhaul_on") -> list[dict]:
@@ -202,10 +204,10 @@ def run_points(points: list[dict], numbers: dict, rig_back_deg: float, deck_seal
         if key not in _LINES:
             _LINES[key] = tunnel_lines([p["aoa"] for p in row], rig_back_deg, deck_seal)
         lines = _LINES[key]
-        gamma = None
+        gamma, top = None, 0.0
         for p, line in zip(row, lines):
-            result = settle(line, numbers, rig_back_deg, speed, spring, start=gamma)
-            gamma = result["gamma"]
+            result = settle(line, numbers, rig_back_deg, speed, spring, start=gamma, top_start=top)
+            gamma, top = result["gamma"], result["top"]
             out.append({**p, "model": result})
     return out
 
@@ -336,10 +338,10 @@ def winds() -> None:
         print(f"\nIn the open, deck seal {seal}: lift coefficient / top twist (deg, against the rigid shape) / force height (m) | today's lift / height")
         for speed in (4.0, 8.0, 12.0, 14.6, 16.0, 20.0):
             print(f" {speed:4.1f} m/s ({0.5 * RHO * speed ** 2:5.0f} Pa)")
-            gamma = None
+            gamma, top = None, 0.0
             for aoa, line in zip(angles, lines):
-                r = settle(line, numbers, rig_back, speed, spring, start=gamma)
-                gamma = r["gamma"]
+                r = settle(line, numbers, rig_back, speed, spring, start=gamma, top_start=top)
+                gamma, top = r["gamma"], r["top"]
                 head = r["top_deg"] * float(twist_shape(np.array([1.0]), spring["power"], spring.get("start", ETA_BOOM))[0]) + RIGGED_TWIST_DEG
                 was = today.get((speed, aoa))
                 was_text = f"{was[0]:.3f} / {was[1]:.2f}" if was else "-"
