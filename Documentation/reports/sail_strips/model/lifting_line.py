@@ -70,6 +70,10 @@ class Sail:
     luff: float
     foot: np.ndarray         # (3,) the tack: where the luff starts on the mast
     joint: np.ndarray        # (3,) the mast foot (the moments' reference point)
+    # With a deck under the foot (make_sail's leg_floor): where each trailing leg reaches the
+    # deck and runs on level, along the sail's foot, to its turn point. Without a deck: None.
+    upper_floor: np.ndarray | None = None   # (n, 3)
+    lower_floor: np.ndarray | None = None   # (n, 3)
 
     @property
     def n(self) -> int:
@@ -114,8 +118,13 @@ def make_sail(luff: float, area: float, chord_shape, n: int, rake: float, aoa: f
     joint_below_tack: the mast foot sits this far below the tack along the mast.
     leg_floor: the height of a deck or floor right under the foot, if there is one. The trailing
     legs run along the raked sail, so aft of the foot they sink; a leg that reached the deck
-    would cross its own mirror image there (the answer then blows up). Such a leg turns
-    downwind 2 cm above the deck instead.
+    would cross its own mirror image there (the answer then blows up). Such a leg stops sinking
+    2 cm above the deck and runs on level, still in the sail's own plane (along the sail's foot,
+    which lies on the deck there), to the same line behind the leech as the others, and only
+    there turns downwind: the wake leaves a sail at its leech. (Until 11 December 2026 it turned
+    downwind at once, which at an angle of attack put it beside the lower sail, on the lee side
+    of the cloth; with the sea as a mirror that made the lower strips' drag fall twice as much
+    as in the edge-on stance the game's table is made in.)
     """
     if edges is None:
         edges = strip_edges(n, spacing)
@@ -138,6 +147,8 @@ def make_sail(luff: float, area: float, chord_shape, n: int, rake: float, aoa: f
     foot = joint + mast * joint_below_tack
     upper = np.zeros((n, 3)); lower = np.zeros((n, 3)); control = np.zeros((n, 3))
     upper_turn = np.zeros((n, 3)); lower_turn = np.zeros((n, 3))
+    upper_floor = np.zeros((n, 3)); lower_floor = np.zeros((n, 3))
+    level_dir = turn @ np.array([1.0, 0.0, 0.0])     # level and in the sail's own plane
     # Every trailing leg first runs along the sail, square to the mast, to one line behind the
     # whole leech, and only there turns downwind. Legs that left level straight from the quarter
     # chord of a raked sail would cut across the strips above them and pass next to their
@@ -168,19 +179,28 @@ def make_sail(luff: float, area: float, chord_shape, n: int, rake: float, aoa: f
         lower[i] = quarter - mast * half_width
         upper[i] = quarter + mast * half_width
         control[i] = luff_point + c_dir * (0.75 * c_mid)
-        for turn_point, e_edge, bound_end in ((lower_turn, e0, lower[i]), (upper_turn, e1, upper[i])):
+        for turn_point, floor_point, e_edge, bound_end in ((lower_turn, lower_floor, e0, lower[i]),
+                                                            (upper_turn, upper_floor, e1, upper[i])):
             start = foot + mast * (e_edge * luff)
             run = turn_line
+            level_run = 0.0
             if leg_floor is not None and chord_dir0[2] < 0.0:
                 reach = (start[2] - (leg_floor + 0.02)) / -chord_dir0[2]     # how far aft before the deck
                 behind_bound = float((bound_end - start) @ chord_dir0)        # the leg starts here
-                run = min(run, max(reach, behind_bound + 1e-3))
-            turn_point[i] = start + chord_dir0 * run
+                sinking = min(run, max(reach, behind_bound + 1e-3))
+                # The rest of the way to the turn line level: as far aft as the sinking leg
+                # would have come.
+                level_run = (run - sinking) * math.cos(rake)
+                run = sinking
+            floor_point[i] = start + chord_dir0 * run
+            turn_point[i] = floor_point[i] + level_dir * level_run
         normal[i], chord_dir[i] = n_dir, c_dir
         chord[i], width[i], eta[i] = c_mid, (e1 - e0) * luff, em
     mid = 0.5 * (upper + lower)
+    floored = leg_floor is not None
     return Sail(upper, lower, control, upper_turn, lower_turn, mid, normal, chord_dir, mast, chord, width, eta,
-                float(np.sum(chord * width)), luff, foot, joint)
+                float(np.sum(chord * width)), luff, foot, joint,
+                upper_floor if floored else None, lower_floor if floored else None)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -255,7 +275,8 @@ def horseshoe_velocity(points: np.ndarray, sail: "Sail", wake: np.ndarray,
     """Velocity at points (p, 3) induced by every strip's horseshoe at unit strength: (p, n, 3).
     A horseshoe comes in from far downwind to the upper turn point, runs along the sail to the
     upper end of the bound piece, down the bound piece, back along the sail to the lower turn
-    point and away downwind. `wake` is the unit vector downwind.
+    point and away downwind. `wake` is the unit vector downwind. With a deck under the foot a
+    leg goes by its floor point between the bound piece and the turn point (make_sail).
     skip_bound (p, n) of bool: leave out the bound piece (a point on its own bound line).
     The pieces' formula: Phillips and Snyder (2000), "Modern adaptation of Prandtl's classic
     lifting-line theory", J. Aircraft 37(4), eq. 5; Katz and Plotkin, Low-Speed Aerodynamics."""
@@ -263,7 +284,12 @@ def horseshoe_velocity(points: np.ndarray, sail: "Sail", wake: np.ndarray,
         return points[:, None, :] - points_from[None, :, :]
     r_ut, r_u, r_l, r_lt = to(sail.upper_turn), to(sail.upper), to(sail.lower), to(sail.lower_turn)
     total = _leg_out(r_lt, wake) - _leg_out(r_ut, wake)
-    total = total + _segment(r_ut, r_u) + _segment(r_u, r_l, skip_bound) + _segment(r_l, r_lt)
+    if sail.upper_floor is None:
+        total = total + _segment(r_ut, r_u) + _segment(r_u, r_l, skip_bound) + _segment(r_l, r_lt)
+    else:
+        r_uf, r_lf = to(sail.upper_floor), to(sail.lower_floor)
+        total = (total + _segment(r_ut, r_uf) + _segment(r_uf, r_u) + _segment(r_u, r_l, skip_bound)
+                 + _segment(r_l, r_lf) + _segment(r_lf, r_lt))
     return total / FOUR_PI
 
 

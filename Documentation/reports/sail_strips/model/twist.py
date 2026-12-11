@@ -98,9 +98,21 @@ MODEL_FILE = HERE / (__import__("os").environ.get("TWIST_FILE")
                      or ("twist_model.json" if NUMBERS_FROM == STRIPS else f"twist_model_numbers{NUMBERS_FROM}.json"))
 
 
-def tunnel_lines(angles, rig_back_deg: float, deck_seal: float, n: int = STRIPS, open_air: bool = False) -> list[ll.LiftingLine]:
+# The sea under a sailing board: its surface is a mirror for the sail's flow (no air goes through
+# it), this far below the board's top at the mast foot. Measured on the game's own board, which
+# rides on its tail when it planes: 0.14 to 0.19 m in the reach check from 12 to 24 kt (0.06 to
+# 0.11 m off the plane). Not fitted. 0.10 m would give 6 % more lift over drag than 0.15, 0.25 m
+# gives 5 % less (the plan's log, 11 December 2026).
+DECK_ABOVE_WATER = 0.15
+
+
+def tunnel_lines(angles, rig_back_deg: float, deck_seal: float, n: int = STRIPS, open_air: bool = False,
+                 sea_below_deck: float | None = None) -> list[ll.LiftingLine]:
     """The full-size sail at each angle of attack, in Zhang's tunnel with the board under it as a
-    mirror of strength deck_seal (or in open air over the board alone)."""
+    mirror of strength deck_seal (or in open air over the board alone).
+    sea_below_deck (with open_air): the sail on the water, the sea's surface that far under the
+    board's top as a full mirror. The trailing legs then run no lower than the deck (leg_floor):
+    the wake leaves the sail's foot and leech, which stand on the deck, not under it."""
     lines = []
     for aoa in angles:
         rake = math.radians(rig_back_deg)
@@ -108,10 +120,12 @@ def tunnel_lines(angles, rig_back_deg: float, deck_seal: float, n: int = STRIPS,
             SAIL_LUFF, SAIL_AREA, S.PLANFORM.chord_shape, n, rake, math.radians(aoa),
             tack_height=SAIL_BASE_TO_TACK * math.cos(rake), joint_below_tack=SAIL_BASE_TO_TACK,
             bend_aft=lambda eta: S.PLANFORM.luff_offset_shape(eta) * SAIL_LUFF,
-            leg_floor=0.0 if deck_seal > 0.0 else None)
+            leg_floor=0.0 if (deck_seal > 0.0 or sea_below_deck is not None) else None)
         images = []
         if deck_seal > 0.0:
             images += ll.deck_image(0.0, deck_seal)
+        if sea_below_deck is not None:
+            images += ll.deck_image(-sea_below_deck, 1.0)
         if not open_air:
             images += ll.tunnel_images(-BOARD_TOP_ABOVE_FLOOR, TUNNEL_SIDE - BOARD_TOP_ABOVE_FLOOR,
                                        WALL_SUCTION_SIDE - TUNNEL_SIDE, WALL_SUCTION_SIDE)

@@ -240,6 +240,24 @@ extends Resource
 ## The mast foot below the tack, along the mast, as a share of the luff (0.182 m on the 8.0:
 ## the extension between the mast foot and the sail's tack).
 @export var strip_foot_to_tack_share: float = 0.03481
+## The sea under the sail. Its surface is a wall to the air: no air goes through it, so the
+## sail's flow behaves as if a second, mirrored sail stood upside down under the water (the same
+## rule the tunnel's floor followed when the section numbers were fitted in it). That mirror
+## gives the lower strips back part of the lift the open foot loses and lowers the drag that
+## comes with the lift: on the 8.0 some 7 % more lift and 9 % more lift over drag at the same
+## angle (the plan's log, 11 December 2026). strip_deck_above_water_m is how far the water lies
+## under the board's top at the mast foot: measured on the game's own board, which rides on its
+## tail when it planes (0.14 to 0.19 m in the reach check from 12 to 24 kt; 0.06 to 0.11 m off
+## the plane). Not fitted. The last centimetres count most, which is the gap every slalom
+## sailor closes: 0.10 m would give 6 % more lift over drag than 0.15, 0.25 m gives 5 % less,
+## and at 0.45 m (the tunnel's floor) the sea gives nothing.
+## The strips' table is made for one stance (SailStrips._make_downwash), so the mirror does not
+## follow the board's own height, heel or rake from moment to moment (against the full model
+## from rig-back 5 to 18 degrees and up to 21 degrees of angle: 2 to 4.5 % low in lift, within
+## 3 % in lift over drag).
+## strip_over_the_sea off: the sail in unbounded air (the strip sail until 11 December 2026).
+@export var strip_over_the_sea: bool = true
+@export var strip_deck_above_water_m: float = 0.15
 ## The outline: each height's chord over the mean chord (area / strip length), in even steps from
 ## the tack (first) to the head (last). Traced from the measured sail's drawing (Mok et al. 2023,
 ## Fig. 2, the iQFOiL 8.0 the tunnel curves come from) and scaled to the sail's own area and luff.

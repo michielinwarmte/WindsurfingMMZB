@@ -74,13 +74,19 @@ def plate_shape(angle: np.ndarray) -> np.ndarray:
 
 class GameSail:
     def __init__(self, numbers: dict, spring: dict, n: int, axis_length: float = T.SAIL_LUFF,
-                 area: float = T.SAIL_AREA, foot_to_tack: float = T.SAIL_BASE_TO_TACK):
+                 area: float = T.SAIL_AREA, foot_to_tack: float = T.SAIL_BASE_TO_TACK,
+                 sea_below_deck: float | None = T.DECK_ABOVE_WATER):
         self.n, self.numbers, self.spring = n, numbers, spring
         self.axis_length, self.area, self.foot_to_tack = axis_length, area, foot_to_tack
+        self.sea_below_deck = sea_below_deck
         # The reference stance for the downwash table: the sail edge-on to a wind that meets the
-        # mast REFERENCE_SWEEP_DEG off square (rake = sweep, angle of attack 0).
+        # mast REFERENCE_SWEEP_DEG off square (rake = sweep, angle of attack 0), standing on its
+        # board on the sea: the sea's surface, sea_below_deck under the board's top at the mast
+        # foot, is a mirror for the strips' vortices (None: unbounded air, the model until 11
+        # December 2026), and the trailing legs run no lower than the deck.
         reference = self._sail(REFERENCE_SWEEP_DEG, 0.0)
-        line = ll.LiftingLine(reference)
+        images = ll.deck_image(-sea_below_deck, 1.0) if sea_below_deck is not None else []
+        line = ll.LiftingLine(reference, images=images)
         self.downwash = line.w + np.diag(line.own_2d)          # (n, n): d(normal wash at 3/4 chord) / d(circulation)
         # The same for the flow's turn at each strip's bound piece (half the far wake's): it tilts
         # the lift back, which is the induced drag.
@@ -107,7 +113,8 @@ class GameSail:
         rake = math.radians(rig_back_deg)
         return ll.make_sail(self.axis_length, self.area, chord_shape, self.n, rake, math.radians(aoa_deg),
                             tack_height=self.foot_to_tack * math.cos(rake), joint_below_tack=self.foot_to_tack,
-                            bend_aft=lambda eta: offset_shape(eta) * self.axis_length)
+                            bend_aft=lambda eta: offset_shape(eta) * self.axis_length,
+                            leg_floor=0.0 if self.sea_below_deck is not None else None)
 
     def reset(self) -> None:
         self.gamma = np.zeros(self.n)
@@ -222,11 +229,11 @@ def main() -> None:
     spring = json.loads(twist_file.read_text(encoding="utf-8"))["spring"]
     game = GameSail(numbers, spring, n)
     angles = [3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 30.0, 40.0]
-    print(f"{n} strips, section numbers from the {numbers_from}-strip fit. In the open, rig-back 18: the game's model / the full model")
+    print(f"{n} strips, section numbers from the {numbers_from}-strip fit. On the sea ({T.DECK_ABOVE_WATER} m under the deck), rig-back 18: the game's model / the full model")
     print("  U    aoa |  lift game / full  |  drag game / full  |  Zr game / full  |  top twist game / full")
     worst = {"lift": 0.0, "drag": 0.0, "zr": 0.0, "top": 0.0}
     for speed in (4.0, 8.0, 12.0, 16.0, 20.0):
-        lines = T.tunnel_lines(angles, 18.0, 0.0, n=n, open_air=True)
+        lines = T.tunnel_lines(angles, 18.0, 0.0, n=n, open_air=True, sea_below_deck=T.DECK_ABOVE_WATER)
         gamma, top = None, 0.0
         game.reset()
         for aoa, line in zip(angles, lines):
@@ -248,6 +255,7 @@ def main() -> None:
         cases.append({"speed": speed, "aoa_deg": aoa, "rig_back_deg": rig_back, "lift": r["lift"], "drag": r["drag"], "zr": r["zr"], "yaw_arm": r["yaw_arm"], "top_deg": r["top_deg"]})
     reference = {"strips": n, "numbers_from": numbers_from, "numbers": numbers, "spring": spring,
                  "camber_moment": S.camber_moments(), "centre_attached_max": ll.CENTRE_ATTACHED_MAX,
+                 "sea_below_deck": T.DECK_ABOVE_WATER,
                  "axis_length": game.axis_length, "area": game.area, "foot_to_tack": game.foot_to_tack,
                  "chord_table": CHORD_TABLE.tolist(), "offset_table": OFFSET_TABLE.tolist(),
                  "chord": game.chord.tolist(), "downwash_row0": game.downwash[0].tolist(), "tilt_row0": game.tilt[0].tolist(),

@@ -194,7 +194,7 @@ func build(config: SailConfig) -> void:
 			total += spread[i * count + j]
 		for j: int in count:
 			spread[i * count + j] /= total
-	_make_downwash(chord_table, offset_table, mean_chord, offset_m)
+	_make_downwash(chord_table, offset_table, mean_chord, offset_m, config.strip_over_the_sea, config.strip_deck_above_water_m)
 	reset()
 
 
@@ -489,7 +489,7 @@ static func steady_curves(config: SailConfig) -> PackedFloat64Array:
 	var key: String = str([config.area_m2, config.luff_m, config.strip_count, config.strip_axis_share, config.strip_foot_to_tack_share,
 		config.strip_chord_shape, config.strip_luff_offset_shape, config.strip_zero_lift_deg, config.strip_stall_deg,
 		config.strip_stall_width_deg, config.strip_cd0, config.strip_slope_per_rad, config.strip_plateau, config.strip_plate_drag,
-		config.strip_drag_rise, config.strip_stall_reach_chords, config.strip_load_centre_attached, config.strip_camber_moment, config.strip_load_centre_max,
+		config.strip_drag_rise, config.strip_stall_reach_chords, config.strip_load_centre_attached, config.strip_camber_moment, config.strip_load_centre_max, config.strip_over_the_sea, config.strip_deck_above_water_m,
 		config.strip_fit_rig_back_deg, config.strip_twist_stiffness_nm_per_rad,
 		config.strip_twist_stiffness_area_m2, config.strip_twist_hardening, config.strip_twist_power, config.strip_twist_start,
 		config.strip_twist_top])
@@ -642,14 +642,26 @@ func _solve_with_table() -> void:
 ## the mast) to one line behind the whole leech and from there downwind for ever. Because the
 ## legs first run along the sail, the table hardly changes with the real stance, so one table
 ## serves every rake and angle (measured against the full model: within 1 % of the lift below 12
-## degrees, 2 to 3 % at 18). In that stance everything lies in one plane (x downwind, z up), and
+## degrees, 2 to 3 % at 18; over the sea 2 to 4.5 % low in lift and within 3 % in lift over drag
+## from rig-back 5 to 18). In that stance everything lies in one plane (x downwind, z up), and
 ## every vortex piece turns the flow square to it.
+## The sea (over_sea): the water's surface, deck_above_water_m under the board's top at the mast
+## foot, lets no air through. That is the same as a second sail mirrored in it, and what the
+## mirrored strips do at a point is what the real ones do at that point's own mirror image; so
+## each table entry gets a second part, read at the mirrored point. The legs of the lowest
+## strips, which run along the raked sail and so sink, stop 2 cm above the deck and run on level
+## from there: the wake leaves the sail's foot, which lies on the deck, not under it (and a leg
+## that crossed the water would cross its own mirror image).
 ## The pieces' formula: Phillips and Snyder (2000), J. Aircraft 37(4), eq. 5; Katz and Plotkin.
-func _make_downwash(chord_table: Array[float], offset_table: Array[float], mean_chord: float, offset_m: PackedFloat64Array) -> void:
+func _make_downwash(chord_table: Array[float], offset_table: Array[float], mean_chord: float, offset_m: PackedFloat64Array,
+		over_sea: bool, deck_above_water_m: float) -> void:
 	var n: int = count
 	var sweep: float = deg_to_rad(REFERENCE_SWEEP_DEG)
-	var mast: Vector2 = Vector2(sin(sweep), cos(sweep))          # (x, z)
+	var mast: Vector2 = Vector2(sin(sweep), cos(sweep))          # (x, z), from the tack
 	var aft: Vector2 = Vector2(cos(sweep), -sin(sweep))
+	# The board's top at the mast foot and the water under it, as heights in this plane.
+	var deck_z: float = -foot_to_tack_m * cos(sweep)
+	var sea_z: float = deck_z - deck_above_water_m
 	var turn_line: float = 0.0
 	for k: int in 201:
 		var e: float = k / 200.0
@@ -666,24 +678,60 @@ func _make_downwash(chord_table: Array[float], offset_table: Array[float], mean_
 		lower.append(quarter - mast * (0.5 * width[i]))
 		upper.append(quarter + mast * (0.5 * width[i]))
 		control.append(luff_point + aft * (0.75 * chord[i]))
-		lower_turn.append(mast * (float(i) / n * axis_m) + aft * turn_line)
-		upper_turn.append(mast * (float(i + 1) / n * axis_m) + aft * turn_line)
+		# How far along the sail each leg runs before it turns downwind: to the turn line, or
+		# over the sea to the deck if it comes there first (but always past its own bound piece).
+		var run_lower: float = turn_line
+		var run_upper: float = turn_line
+		if over_sea and aft.y < 0.0:
+			var past_bound: float = offset_m[i] + 0.25 * chord[i] + 1e-3
+			var lower_start_z: float = mast.y * (float(i) / n * axis_m)
+			var upper_start_z: float = mast.y * (float(i + 1) / n * axis_m)
+			run_lower = minf(turn_line, maxf((lower_start_z - (deck_z + 0.02)) / -aft.y, past_bound))
+			run_upper = minf(turn_line, maxf((upper_start_z - (deck_z + 0.02)) / -aft.y, past_bound))
+		lower_turn.append(mast * (float(i) / n * axis_m) + aft * run_lower)
+		upper_turn.append(mast * (float(i + 1) / n * axis_m) + aft * run_upper)
 	for i: int in n:
 		var wake_point: Vector2 = 0.5 * (upper_turn[i] + lower_turn[i])
+		var control_mirrored: Vector2 = Vector2(control[i].x, 2.0 * sea_z - control[i].y)
+		var wake_mirrored_z: float = 2.0 * sea_z - wake_point.y
 		for j: int in n:
-			var r_ut: Vector2 = control[i] - upper_turn[j]
-			var r_u: Vector2 = control[i] - upper[j]
-			var r_l: Vector2 = control[i] - lower[j]
-			var r_lt: Vector2 = control[i] - lower_turn[j]
-			var wash: float = _leg_out(r_lt) - _leg_out(r_ut) + _piece(r_ut, r_u) + _piece(r_u, r_l) + _piece(r_l, r_lt)
-			downwash[i * n + j] = wash / (4.0 * PI)
+			var wash: float = _horseshoe(control[i], upper_turn[j], upper[j], lower[j], lower_turn[j])
 			# Far downwind each horseshoe is just its two legs; half of what they do there is what
 			# they do at the lifting line (Munk): the induced drag follows from it.
-			var z_lower: float = wake_point.y - lower_turn[j].y
-			var z_upper: float = wake_point.y - upper_turn[j].y
-			tilt[i * n + j] = 0.5 * (-z_lower / maxf(z_lower * z_lower, 1e-12) + z_upper / maxf(z_upper * z_upper, 1e-12)) / (2.0 * PI)
+			var turn: float = _far_legs(wake_point.y, upper_turn[j].y, lower_turn[j].y)
+			if over_sea:
+				wash += _horseshoe(control_mirrored, upper_turn[j], upper[j], lower[j], lower_turn[j])
+				turn += _far_legs(wake_mirrored_z, upper_turn[j].y, lower_turn[j].y)
+			downwash[i * n + j] = wash / (4.0 * PI)
+			tilt[i * n + j] = 0.5 * turn / (2.0 * PI)
 		# The strip's own two-dimensional part at 3/4 chord.
 		downwash[i * n + i] += 1.0 / (PI * chord[i])
+
+
+## One strip's horseshoe vortex of unit strength, seen from `point`: in from far downwind to the
+## upper turn point, along the sail to the bound piece's upper end, down it, back along the sail
+## to the lower turn point and away downwind (without the 1 / 4 pi).
+static func _horseshoe(point: Vector2, upper_turn: Vector2, upper: Vector2, lower: Vector2, lower_turn: Vector2) -> float:
+	var r_ut: Vector2 = point - upper_turn
+	var r_u: Vector2 = point - upper
+	var r_l: Vector2 = point - lower
+	var r_lt: Vector2 = point - lower_turn
+	return _leg_out(r_lt) - _leg_out(r_ut) + _piece(r_ut, r_u) + _piece(r_u, r_l) + _piece(r_l, r_lt)
+
+
+## The same horseshoe far downwind, where it is just its two legs, endless both ways: what they
+## do at the height z (without the 1 / 2 pi). A leg at the point's own height does nothing there
+## (over the sea the lowest strips' legs all run along the deck, at one height; Vector2 holds
+## single-precision numbers, so "the same height" is taken as within a hundredth of a millimetre).
+static func _far_legs(z: float, upper_turn_z: float, lower_turn_z: float) -> float:
+	var z_lower: float = z - lower_turn_z
+	var z_upper: float = z - upper_turn_z
+	var turn: float = 0.0
+	if absf(z_lower) > 1e-5:
+		turn -= 1.0 / z_lower
+	if absf(z_upper) > 1e-5:
+		turn += 1.0 / z_upper
+	return turn
 
 
 ## A straight vortex piece of unit strength from point 1 to point 2, both in the (x, z) plane:

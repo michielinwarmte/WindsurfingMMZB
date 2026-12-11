@@ -92,6 +92,37 @@ func test_the_steady_cases_are_the_python_models() -> void:
 		assert_almost_eq(rad_to_deg(strips.top_twist()), float(case["top_deg"]), 0.03, "the top's twist, " + label)
 
 
+func test_the_sea_under_the_foot_gives_lift_and_takes_drag() -> void:
+	# The sea's surface lets no air through, which works as a second sail mirrored under the
+	# water (SailConfig.strip_over_the_sea): the open foot loses less. In unbounded air (the
+	# switch off: the strip sail until 11 December 2026) the same sail at the same angle lifts
+	# less and has less lift for its drag; and the closer the water lies under the board's top,
+	# the more the sea gives. The bands are round the Python model's numbers (lift 0.589 against
+	# 0.550, lift over drag 5.81 against 5.31: model/game_model.py, 10 m/s at 12 degrees).
+	var over_sea: Vector3 = _steady_over(true, 0.15)
+	var no_sea: Vector3 = _steady_over(false, 0.15)
+	assert_almost_eq(over_sea.x, 0.589, 0.003, "the lift over the sea")
+	assert_almost_eq(no_sea.x, 0.550, 0.003, "the lift in unbounded air")
+	assert_almost_eq(over_sea.x / over_sea.y, 5.81, 0.03, "the lift over drag over the sea")
+	assert_almost_eq(no_sea.x / no_sea.y, 5.31, 0.03, "the lift over drag in unbounded air")
+	var close: Vector3 = _steady_over(true, 0.10)
+	var far: Vector3 = _steady_over(true, 0.25)
+	assert_gt(close.x / close.y, over_sea.x / over_sea.y, "water closer under the deck gives more")
+	assert_gt(over_sea.x / over_sea.y, far.x / far.y)
+	assert_gt(far.x / far.y, no_sea.x / no_sea.y)
+
+
+## The strips' steady lift (x) and drag (y) coefficients at 10 m/s and 12 degrees, rig-back 18,
+## over the sea this far under the board's top, or in unbounded air.
+func _steady_over(over_sea: bool, deck_above_water_m: float) -> Vector3:
+	var config: SailConfig = _strip_config()
+	config.strip_over_the_sea = over_sea
+	config.strip_deck_above_water_m = deck_above_water_m
+	var strips: SailStrips = SailStrips.new()
+	strips.build(config)
+	return strips.steady(deg_to_rad(12.0), deg_to_rad(18.0), 10.0, RHO, 400, 0.15)
+
+
 func test_compute_gives_the_tunnel_case_with_the_sail_set_as_in_the_tunnel() -> void:
 	# The reference's case of 8 m/s at 12 degrees, rig-back 18: a board at rest heading North, the
 	# boom on the centreline (the game rakes its mast in the board's own plane, the tunnel in the
