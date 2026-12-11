@@ -646,7 +646,7 @@ func step(dt: float, controls: SimControls) -> void:
 		_apply_air_under_the_board()
 		if sailing:
 			_hold_the_rig(sub_dt)
-			sail.compute(rig, wind, _controls_sheet, _controls_rake, air_density_kg_m3, _rig_lean_now_rad, _controls_boom_across, _controls_hold_side)
+			sail.compute(rig, wind, _controls_sheet, _controls_rake, air_density_kg_m3, _rig_lean_now_rad, _controls_boom_across, _controls_hold_side, sub_dt)
 			_apply_rig_forces()
 			_apply_windage()
 			_apply_leg_forces(sub_dt)

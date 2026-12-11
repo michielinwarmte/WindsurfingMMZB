@@ -1,11 +1,19 @@
 extends SceneTree
 ## The sail bench: the game's own SailModel.compute() in a wind tunnel's conditions, for the sail
 ## rebuild (story E01.S24, Documentation/reports/sail_strips/PLAN.md). A board at rest, an even wind
-## from abeam (no height gradient, no gusts), the rig raked back as in the tunnel; the boom set for
-## each angle of attack. Writes one CSV row per case; Documentation/reports/sail_strips/bench_score.py
-## scores it against the papers' digitized points. Changes nothing in the game.
+## (no height gradient, no gusts), the rig raked back as in the tunnel, the boom held 15 degrees off
+## the centreline and the wind turned for each angle of attack (as the tunnel turned its board: see
+## BOOM_DEG). Writes one CSV row per case; Documentation/reports/sail_strips/bench_score.py scores it
+## against the papers' digitized points (give it --strips=<csv> to print the strip sail beside the
+## sail without strips). Changes nothing in the game.
 ##
 ##   tools/godot.sh --headless --path Game -s res://dev/sail_bench.gd [-- --sail=res://config/sail_default.tres] [--out=PATH] [--time=1]
+##       [--strips=1] [--strip_count=12]
+##
+## --strips=1 switches the strip sail on (SailConfig.strip_sail): its flow remembers, so every angle
+## is held for SETTLE_S of sailing time before it is read, and each sweep goes from the smallest
+## angle up with the same sail (the branch a tunnel's rising sweep is on). --strip_count sets how
+## many strips.
 ##
 ## Cases: the full-size tunnel (Zhang et al. 2025): 4, 6 and 8 m/s at rig-back 18 degrees; the rigid
 ## model's rig-back sweep (Mok et al. 2023): 6.5, 16.5 and 26.5 degrees at 4 m/s (where the game's
@@ -27,8 +35,11 @@ func _initialize() -> void:
 	var config: SailConfig = (load(sail_path) as SailConfig).duplicate()
 	# The rigid model's largest rig-back (26.5 degrees) is past the game's stop (25): let the bench reach it.
 	config.max_rake_deg = maxf(config.max_rake_deg, 30.0)
+	if args.get("strips", "0") == "1":
+		config.strip_sail = true
+		config.strip_count = int(args.get("strip_count", str(config.strip_count)))
 	var rows: PackedStringArray = PackedStringArray()
-	rows.append("case,wind_ms,q_pa,rigback_deg,alpha_target_deg,alpha_deg,cl,cd,lift_n,drag_n,ce_height_m,ce_along_mast_m,zr_m,twist_share,boom_deg")
+	rows.append("case,wind_ms,q_pa,rigback_deg,alpha_target_deg,alpha_deg,cl,cd,lift_n,drag_n,ce_height_m,ce_along_mast_m,zr_m,twist_share,boom_deg,top_twist_deg")
 	for wind_ms: float in [4.0, 6.0, 8.0]:
 		_sweep(rows, "tunnel", config, wind_ms, 18.0)
 	for rigback: float in [6.5, 16.5, 26.5]:
@@ -76,6 +87,10 @@ func _body() -> SimRigidBody:
 ## shows the boom about 15 degrees off the board's centreline (a sketch, not a stated number), a
 ## sailing trim; so 15 here.
 const BOOM_DEG: float = 15.0
+## How long the strip sail's flow is given to settle at each angle (s of sailing time), in
+## substeps of the game's size.
+const SETTLE_S: float = 5.0
+const SUBSTEP_S: float = 1.0 / 180.0
 
 
 func _sweep(rows: PackedStringArray, case_name: String, config: SailConfig, wind_ms: float, rigback_deg: float) -> void:
@@ -85,16 +100,23 @@ func _sweep(rows: PackedStringArray, case_name: String, config: SailConfig, wind
 	for alpha_target: float in ANGLES_DEG:
 		var wind: WindField = _wind_from(wind_ms, BOOM_DEG + alpha_target)
 		var body: SimRigidBody = _body()
-		sail.compute(RigFrame.rigid_on(body, config.mast_foot_local), wind, sheet, rake_input, RHO, 0.0, 0.0, -1)
+		var rig: RigFrame = RigFrame.rigid_on(body, config.mast_foot_local)
+		var calls: int = int(SETTLE_S / SUBSTEP_S) if config.strip_sail else 1
+		for i: int in calls:
+			sail.compute(rig, wind, sheet, rake_input, RHO, 0.0, 0.0, -1, SUBSTEP_S)
 		var q: float = 0.5 * RHO * wind_ms * wind_ms
 		var ce_h: float = sail.ce_local.y - config.mast_foot_local.y
 		var along: Vector3 = sail.ce_local - config.mast_foot_local
 		var along_mast: float = along.dot(sail.mast_direction())
-		# Zr as the tunnel defines it: the rolling moment over the aerodynamic force (Mr = |F| x height
-		# of the force's line above the board for a horizontal force): the force's height.
-		rows.append("%s,%.1f,%.2f,%.1f,%.1f,%.3f,%.4f,%.4f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.2f" % [
+		# Zr as the tunnel defines it: the level moment about the mast foot over the level force
+		# (Zhang's Zr = Mr / Fa). For a level force that is the height of the force's point (the
+		# sail without strips); the strip sail's force also has an up or down part.
+		var moment: Vector3 = (sail.ce_world - rig.foot_world).cross(sail.force_world)
+		var level_force: float = Vector2(sail.force_world.x, sail.force_world.z).length()
+		var zr: float = Vector2(moment.x, moment.z).length() / level_force if level_force > 1e-6 else ce_h
+		rows.append("%s,%.1f,%.2f,%.1f,%.1f,%.3f,%.4f,%.4f,%.2f,%.2f,%.4f,%.4f,%.4f,%.4f,%.2f,%.2f" % [
 			case_name, wind_ms, q, rigback_deg, alpha_target, rad_to_deg(sail.alpha_rad), sail.cl, sail.cd, sail.lift_n, sail.drag_n,
-			ce_h, along_mast, ce_h, sail.twist_share, rad_to_deg(sail.sheet_angle_rad)])
+			ce_h, along_mast, zr, sail.twist_share, rad_to_deg(sail.sheet_angle_rad), rad_to_deg(sail.strip_top_twist_rad)])
 
 
 ## The cost of one compute() call: a calm even wind (the cheapest) and the game's own wind with its
@@ -109,6 +131,7 @@ func _time_compute(config: SailConfig) -> void:
 		var n: int = 200000
 		var t0: int = Time.get_ticks_usec()
 		for i: int in n:
-			sail.compute(rig, wind, 0.6 + 0.0000001 * float(i % 1000), 0.72, RHO, 0.0, 0.0, -1)
+			sail.compute(rig, wind, 0.6 + 0.0000001 * float(i % 1000), 0.72, RHO, 0.0, 0.0, -1, SUBSTEP_S)
 		var dt: int = Time.get_ticks_usec() - t0
-		print("compute(): %.2f microseconds per call (%s wind, %d calls)" % [float(dt) / float(n), "the game's gusty, height-graded" if gusts else "an even", n])
+		print("compute(): %.2f microseconds per call (%s wind, %d calls%s)" % [float(dt) / float(n), "the game's gusty, height-graded" if gusts else "an even", n,
+			", %d strips" % config.strip_count if config.strip_sail else ""])

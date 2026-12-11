@@ -37,6 +37,15 @@ var _twist_min_factor: float = 0.0
 var _twist_peak_share: float = 0.0
 var _twist_ce_drop: float = 0.0
 var _boom_square_to_mast: bool = false
+# The strip sail (SailConfig, "Strip sail"): the switch, the strips with their flow's states,
+# what they were cut for, and the steady curves the autopilot asks for.
+var _strip_on: bool = false
+var _strips: SailStrips = null
+var _strip_area_m2: float = 0.0
+var _strip_luff_m: float = 0.0
+var _strip_count: int = 0
+var _strip_curves: PackedFloat64Array = PackedFloat64Array()
+var _backwind_efficiency: float = 1.0
 
 ## +1 = boom and clew on the starboard side (port tack), -1 = boom on the port side
 ## (starboard tack). Starts on starboard tack.
@@ -65,6 +74,8 @@ var is_backwinded: bool = false
 ## The share of the rigid sail's lift the twisted sail keeps in this wind (twist_factor()):
 ## 1 in a breath of wind, falling as the top twists open.
 var twist_share: float = 1.0
+## The strip sail's top batten twist under load (rad); 0 with the strip sail off.
+var strip_top_twist_rad: float = 0.0
 var apparent_wind_world: Vector3 = Vector3.ZERO
 var aws_ms: float = 0.0
 var awa_rad: float = 0.0
@@ -98,6 +109,17 @@ func copy_config() -> void:
 	_twist_peak_share = config.twist_peak_share
 	_twist_ce_drop = config.twist_ce_drop
 	_boom_square_to_mast = config.boom_square_to_mast
+	_strip_on = config.strip_sail
+	if _strip_on:
+		_backwind_efficiency = config.backwind_efficiency
+		# The strips are cut once, and again when the sail's size or their number changes.
+		if _strips == null or _strip_area_m2 != _area_m2 or _strip_luff_m != _luff_m or _strip_count != config.strip_count:
+			_strip_area_m2 = _area_m2
+			_strip_luff_m = _luff_m
+			_strip_count = config.strip_count
+			_strips = SailStrips.new()
+			_strips.build(config)
+			_strip_curves = SailStrips.steady_curves(config)
 
 
 ## Puts the sail on the leeward side of a given apparent wind angle, keeping the current
@@ -122,7 +144,9 @@ func set_side_for_wind(apparent_wind_angle_rad: float) -> void:
 ## is, which way the rig points (the axes the sailor holds it in) and how it moves.
 ## held_side: 0 lets the wind decide which side the sail is on; +1 or -1 is the sailor
 ## holding the rig on that side (through a tack, until they flip it).
-func compute(rig: RigFrame, wind: WindField, sheet: float, rake: float, rho_air: float, rig_lean: float = 0.0, boom_across: float = 0.0, held_side: int = 0) -> void:
+## dt: the time since the last call (s), for the strip sail's flow, which remembers (0: a
+## substep of the default tick).
+func compute(rig: RigFrame, wind: WindField, sheet: float, rake: float, rho_air: float, rig_lean: float = 0.0, boom_across: float = 0.0, held_side: int = 0, dt: float = 0.0) -> void:
 	# The hull's centre of mass, read once (see the note at the top); the rig's axes are asked
 	# through its methods (rig.to_body() and so on), which hand no Basis over.
 	var rig_position: Vector3 = rig.position
@@ -180,6 +204,9 @@ func compute(rig: RigFrame, wind: WindField, sheet: float, rake: float, rho_air:
 	is_backwinded = alpha_rad <= -deg_to_rad(_alpha_luff_deg)
 
 	var q: float = 0.5 * rho_air * aws_ms * aws_ms
+	if _strip_on:
+		_compute_strips(rig, wind, rho_air, dt if dt > 0.0 else 1.0 / 180.0, rig_position, w_hat, f, r, q, mast_point_local)
+		return
 	twist_share = twist_factor(q)
 	cl = lift_coefficient(alpha_rad, q)
 	cd = drag_coefficient(cl, alpha_rad, q)
@@ -216,9 +243,63 @@ func compute(rig: RigFrame, wind: WindField, sheet: float, rake: float, rho_air:
 	torque_body = rig.to_body((ce_world - rig_position).cross(force_world))
 
 
+## The strip sail's force (SailStrips; PHYSICS_SPEC.md 2.18): the apparent wind at three heights
+## on the sail, turned into the rig's axes; each strip's wind, lift and drag there; one total
+## force at the point that carries the strips' moment about the mast foot. The side, the boom's
+## direction, alpha_rad and the wind at the centre of effort are compute()'s, as for the sail
+## without strips.
+func _compute_strips(rig: RigFrame, wind: WindField, rho_air: float, dt: float, rig_position: Vector3, w_hat: Vector3, f: Vector3, r: Vector3,
+		q: float, mast_point_local: Vector3) -> void:
+	var strips: SailStrips = _strips
+	var mast: Vector3 = mast_direction()
+	# The strips lie square to the mast: the boom's direction with its part along the mast removed.
+	var aft: Vector3 = (boom_direction_local - mast * boom_direction_local.dot(mast)).normalized()
+	# The side the wind should blow toward (the lee side): square to mast and chord, on the side
+	# opposite to compute()'s windward normal.
+	var lee: Vector3 = mast.cross(aft)
+	if lee.dot(Vector3(sail_side * cos(sheet_angle_rad), 0.0, -sin(sheet_angle_rad))) < 0.0:
+		lee = -lee
+	# The wind where the sail is: at the lowest and the highest strip, and at the centre of
+	# effort between them (compute() sampled that one).
+	var chord_offset: Vector3 = boom_direction_local * (_ce_boom_fraction * _boom_m)
+	var low_world: Vector3 = rig.point_world(_mast_foot_local + mast * strips.lowest_along_m() + chord_offset)
+	var top_world: Vector3 = rig.point_world(_mast_foot_local + mast * strips.highest_along_m() + chord_offset)
+	var air_low: Vector3 = rig.to_body(wind.velocity_at(low_world) - rig.point_velocity(low_world))
+	var air_mid: Vector3 = rig.to_body(apparent_wind_world)
+	var air_top: Vector3 = rig.to_body(wind.velocity_at(top_world) - rig.point_velocity(top_world))
+	# The sail's own angle of attack at the centre of effort. Backwinded (the wind on the lee
+	# face) the strips are mirrored and keep backwind_efficiency of their lift; within alpha_luff
+	# of zero the sail flaps and the lift fades, as for the sail without strips.
+	# (The angle is measured from the chord's line either way, so a wind along the chord from
+	# the leech's side fades too.)
+	var onto_sail: float = air_mid.dot(lee)
+	var lift_scale: float = luff_factor(atan2(absf(onto_sail), absf(air_mid.dot(aft))))
+	if onto_sail < 0.0:
+		lee = -lee
+		lift_scale *= _backwind_efficiency
+	strips.force_for_winds(air_low, air_mid, air_top, (mast_point_local - _mast_foot_local).dot(mast), mast, aft, lee, rho_air, dt, lift_scale)
+	force_world = rig.to_world(strips.total_force())
+	ce_local = _mast_foot_local + strips.force_point()
+	ce_world = rig.point_world(ce_local)
+	strip_top_twist_rad = strips.top_twist()
+	twist_share = 1.0
+	# Lift and drag as the rest of the game reads them: the force's parts along the apparent
+	# wind at the centre of effort and square to it.
+	drag_n = force_world.dot(w_hat)
+	lift_n = (force_world - w_hat * drag_n).length()
+	cl = lift_n / (q * _area_m2)
+	cd = drag_n / (q * _area_m2)
+	drive_n = force_world.dot(f)
+	side_force_n = force_world.dot(r)
+	torque_body = rig.to_body((ce_world - rig_position).cross(force_world))
+
+
 ## Forgets the last forces (the rig is in the water).
 func clear() -> void:
 	_clear_forces()
+	if _strips != null:
+		_strips.reset()
+	strip_top_twist_rad = 0.0
 
 
 func _clear_forces() -> void:
@@ -263,6 +344,10 @@ func boom_direction(chord_level: Vector3) -> Vector3:
 ## 2026: no floor beyond the tunnel's data). twist_min_factor is a numerical guard far below
 ## any sailing pressure. 1 with the twist off.
 func twist_factor(q_pa: float) -> float:
+	if _strip_on:
+		# The strip sail: how much of its lift's slope (4 to 10 degrees) is left at this pressure.
+		var still: float = SailStrips.curve_at(_strip_curves, 0, 10.0, 0.0) - SailStrips.curve_at(_strip_curves, 0, 4.0, 0.0)
+		return (SailStrips.curve_at(_strip_curves, 0, 10.0, q_pa) - SailStrips.curve_at(_strip_curves, 0, 4.0, q_pa)) / still
 	if _twist_pressure_pa <= 0.0:
 		return 1.0
 	return maxf(1.0 / (1.0 + q_pa / _twist_pressure_pa), _twist_min_factor)
@@ -276,6 +361,10 @@ func twist_factor(q_pa: float) -> float:
 ## rigid curve below the stall and less of a loss at and past the peak (twist_peak_share).
 ## Without it (0) the curve is the rigid sail's.
 func lift_coefficient(alpha: float, q_pa: float = 0.0) -> float:
+	if _strip_on:
+		# The strip sail's steady answer (SailStrips.steady_curves()), with the same luff fade and
+		# backwinded share as its force in compute().
+		return SailStrips.curve_at(_strip_curves, 0, rad_to_deg(absf(alpha)), q_pa) * luff_factor(alpha) * (_backwind_efficiency if alpha < 0.0 else 1.0)
 	var a_deg: float = rad_to_deg(absf(alpha))
 	var slope: float = lift_slope_per_rad()
 	var alpha_zero_lift: float = -deg_to_rad(config.zero_lift_deg_per_camber * config.camber)
@@ -336,6 +425,9 @@ func luff_factor(alpha: float) -> float:
 ## separation drag of a twisted sail falls by its twist_factor(): its top meets the wind at a
 ## smaller angle (in the tunnel the drag at 20 degrees fell 39 % from 4 to 8 m/s; PH28).
 func drag_coefficient(lift_coeff: float, alpha: float, q_pa: float = 0.0) -> float:
+	if _strip_on:
+		# The strip sail's steady drag at this angle and pressure (its own lift's induced drag is in it).
+		return SailStrips.curve_at(_strip_curves, 1, rad_to_deg(absf(alpha)), q_pa)
 	var a_deg: float = rad_to_deg(absf(alpha))
 	# The induced drag sees the aspect ratio with the deck's end-plate effect.
 	var induced: float = lift_coeff * lift_coeff / (PI * config.aspect_ratio() * config.oswald_e)
@@ -351,6 +443,9 @@ func drag_coefficient(lift_coeff: float, alpha: float, q_pa: float = 0.0) -> flo
 
 ## Lift per radian of angle of attack for this sail's aspect ratio (section 2.4).
 func lift_slope_per_rad() -> float:
+	if _strip_on:
+		# The strip sail's steady slope between 4 and 10 degrees in next to no wind.
+		return (SailStrips.curve_at(_strip_curves, 0, 10.0, 0.0) - SailStrips.curve_at(_strip_curves, 0, 4.0, 0.0)) / deg_to_rad(6.0)
 	# The geometric aspect ratio: the lift curve of section 2 is the measured one of a sail
 	# in a wind tunnel, which the deck's end plate (config.aspect_ratio()) must not inflate;
 	# that end plate only cuts the induced drag.

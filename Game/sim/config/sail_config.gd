@@ -222,6 +222,106 @@ extends Resource
 ## A sail square to the wind has a drag coefficient of about 1.2 to 1.5 (section 2.8).
 @export var cd_max: float = 1.3
 
+@export_group("Strip sail (E01.S24)")
+## The sail as strips that share their downwash, with the twist coming from the wind's load
+## (SailStrips; PHYSICS_SPEC.md 2.18; the plan, the fits and their checks are in
+## Documentation/reports/sail_strips/). Off: the sail above, one force from the fitted curves,
+## exactly as before. On: compute() takes its force from the strips, and the curves the
+## autopilot asks for (lift_coefficient() and the others) come from the strips' steady answers.
+## Everything in this group is used only with the switch on.
+@export var strip_sail: bool = false
+## How many strips, foot to head. The section numbers below were fitted with 12 strips (fewer
+## strips read a little high: 8 strips lift some 3 % more than 12 with the same numbers); the
+## cost of a call grows with its square.
+@export_range(2, 48) var strip_count: int = 12
+## The strips' length, the straight line from the tack to the head, as a share of the luff
+## (the luff curves round the bent mast): 4.9593 m for the 8.0's 5.22 m.
+@export var strip_axis_share: float = 0.95006
+## The mast foot below the tack, along the mast, as a share of the luff (0.182 m on the 8.0:
+## the extension between the mast foot and the sail's tack).
+@export var strip_foot_to_tack_share: float = 0.03481
+## The outline: each height's chord over the mean chord (area / strip length), in even steps from
+## the tack (first) to the head (last). Traced from the measured sail's drawing (Mok et al. 2023,
+## Fig. 2, the iQFOiL 8.0 the tunnel curves come from) and scaled to the sail's own area and luff.
+@export var strip_chord_shape: Array[float] = [0.00000, 0.24628, 0.49256, 0.73884, 0.98512, 1.20479, 1.22788, 1.24876, 1.26743, 1.28391, 1.29821, 1.31033, 1.32028, 1.32776, 1.33224, 1.33374, 1.32597, 1.31280, 1.29878, 1.28388, 1.26811, 1.25144, 1.23386, 1.21537, 1.19595, 1.17560, 1.15431, 1.13208, 1.10889, 1.08476, 1.05967, 1.03363, 1.00664, 0.97871, 0.94985, 0.92005, 0.88934, 0.85772, 0.82521, 0.79182, 0.75757, 0.72247, 0.68656, 0.64983, 0.61232, 0.57405, 0.53505, 0.45461, 0.00000]
+## The luff's line: how far aft of the tack-to-head line the luff sits at each height, as a share
+## of the strip length (negative = ahead of it: the mast bends forward of that line in the
+## middle). The same tracing, the same steps.
+@export var strip_luff_offset_shape: Array[float] = [-0.005881, -0.009225, -0.012568, -0.015912, -0.019256, -0.022599, -0.025943, -0.029286, -0.032630, -0.035974, -0.039317, -0.042661, -0.046004, -0.049242, -0.052207, -0.054897, -0.057314, -0.059460, -0.061337, -0.062946, -0.064289, -0.065368, -0.066184, -0.066739, -0.067034, -0.067070, -0.066850, -0.066375, -0.065647, -0.064666, -0.063434, -0.061954, -0.060225, -0.058250, -0.056031, -0.053567, -0.050862, -0.047916, -0.044730, -0.041307, -0.037647, -0.033751, -0.029621, -0.025259, -0.020665, -0.015841, -0.010788, -0.005507, -0.000000]
+## The sections at six heights (the middles of six equal shares of the luff, foot first), fitted
+## to the rigid sail's measured loads per part and angle (Hou et al. 2024, the CFD checked against
+## Mok's tunnel; fit and checks B1 to B6 in the plan). Angle at which a section carries no lift
+## (degrees): negative low down (the camber), positive at the top (the sail's built-in twist).
+@export var strip_zero_lift_deg: Array[float] = [-4.5263, -11.0705, -4.9410, -0.4978, 1.3083, 5.9660]
+## Angle at which half of a section's flow has let go (degrees).
+@export var strip_stall_deg: Array[float] = [14.5146, 14.7647, 14.6424, 14.8193, 15.0544, 14.6523]
+## How gradually it lets go: the width of the change from attached to stalled (degrees).
+@export var strip_stall_width_deg: Array[float] = [2.8119, 4.6595, 4.5089, 3.1415, 2.6004, 1.7528]
+## A section's own drag with attached flow (the foot's includes the boom and the mast foot).
+@export var strip_cd0: Array[float] = [0.2590, 0.0000, 0.0000, 0.0005, 0.0000, 0.0118]
+## Lift per radian of a section in attached flow: thin-aerofoil theory's 2 pi (not fitted: the
+## data cannot tell it from the downwash, and a free fit ran to an impossible 1.6 x 2 pi).
+@export var strip_slope_per_rad: float = TAU
+## A stalled section is a flat plate in the wind it gets (the angle between the wind and its
+## cloth, without the neighbours' downwash): its lift is this x plate(angle) x cos(angle) and its
+## drag strip_plate_drag x plate(angle) x sin(angle), plate(a) = sin a / (0.56 + 0.44 sin a)
+## (Hoerner's plate normal force). Both fitted to Hou's loads from 28 to 83 degrees.
+@export var strip_plateau: float = 1.4655
+@export var strip_plate_drag: float = 1.2905
+## An attached section's drag grows with its lift squared times this (fitted).
+@export var strip_drag_rise: float = 0.0485
+## A section stalls with its neighbours: its stall follows the angle averaged over this many of
+## its own chords up and down the luff (a bell curve's width). Chosen, not fitted: without it
+## single strips flip on their own, which no sail does.
+@export var strip_stall_reach_chords: float = 0.50
+## Where along its chord the attached flow's force acts, from the luff, as a share of the chord:
+## the quarter chord (thin-aerofoil theory). Not fitted; checked against where the rigid tunnel
+## model's balance puts the pull behind the mast (Mok et al. 2023, Fig. 10e and 10f; check B6 of
+## the plan): from 6 to 18 degrees the strips' pull sits 0.035 of the mean chord aft of the
+## measured place (a third of the chord would sit some 0.13 aft).
+## The stalled part of a strip's force acts at a stalled plate's centre (0.31 to 0.5 of the
+## chord by its angle, the free-streamline result; SailStrips.solve()). Used for the twist's
+## opening moment and for where the sail's force pulls on the rig.
+@export var strip_load_centre_attached: float = 0.25
+## The rig-back angle of the measurement the section numbers were fitted to (degrees): at any
+## other rake the built-in twist meets the wind differently (the rake-and-twist term).
+@export var strip_fit_rig_back_deg: float = 16.5
+## The twist: every strip above strip_twist_start (a share of the strip length) opens by
+## top x ((height - start) / (strip_twist_top - start))^strip_twist_power, and `top` balances a
+## hardening spring against the wind's opening moment:
+##   stiffness x top x (top / 5 degrees)^(hardening - 1) = moment.
+## Fitted to the full-size tunnel's lift, force height and twist at 4 and 8 m/s, with 6 m/s
+## held out as a check (Zhang et al. 2025, outhaul on; checks A1 to A5 in the plan, of which the
+## twist itself is up to 1.5 degrees off). The stiffness (N m per radian at 5 degrees of twist) is the 8.0's; another size
+## takes it in proportion to its area over strip_twist_stiffness_area_m2 (the same twist at a
+## pressure that falls with the square root of the area, an estimate).
+@export var strip_twist_stiffness_nm_per_rad: float = 84.41
+@export var strip_twist_stiffness_area_m2: float = 8.0
+@export var strip_twist_hardening: float = 1.3875
+@export var strip_twist_power: float = 0.5500
+@export var strip_twist_start: float = 0.4313
+## The top batten's height, where the twist is measured (share of the strip length).
+@export var strip_twist_top: float = 0.97
+## How fast the twist follows the load (s). An estimate (a loaded mast and leech swing at a few
+## hertz); no measurement. It only matters in gusts.
+@export var strip_twist_lag_s: float = 0.2
+## How fast a section's flow lets go or re-attaches: the time the wind takes to travel this many
+## chords. From dynamic-stall measurements on aerofoils (Leishman and Beddoes 1989, "A semi-
+## empirical model for dynamic stall", J. American Helicopter Society 34(3): the separation
+## point follows with a time constant of 3 half-chords of travel); no sail measurement.
+@export var strip_stall_lag_chords: float = 1.5
+## The most that lag can hold the flow on past the steady stall when the angle rises fast (a
+## flip, a pump, a gust): further past the stall than this many degrees it lets go at once. An
+## estimate: pitching aerofoils in wind tunnels stall some 5 to 12 degrees later than steady
+## ones (the dynamic-stall literature, e.g. McCroskey 1981); no sail measurement. It never acts
+## in a steady wind.
+@export var strip_stall_delay_max_deg: float = 10.0
+## A cost setting, not physics: the strips' equations use a copy of the stall states that is
+## taken anew when any strip's state has moved by more than this (a share of 1) since the last
+## copy. 0 takes it every call (the exact answer for the present states, at about twice the
+## cost in steady sailing); at 0.001 the sail's force differs from that by less than 0.1 %.
+@export var strip_stall_refresh: float = 0.001
+
 @export_group("Limits")
 ## Below this apparent wind speed the sail produces no force (avoids dividing by zero).
 @export var min_apparent_wind_ms: float = 0.5
