@@ -1,0 +1,28 @@
+diff --git a/Game/windsurfer/player_controller.gd b/Game/windsurfer/player_controller.gd
+index 215e91a..b38b031 100644
+--- a/Game/windsurfer/player_controller.gd
++++ b/Game/windsurfer/player_controller.gd
+@@ -372,6 +372,8 @@ var rail_full_ms: float = 1.0
+ ## and 11 m/s), and in chop the board's roll adds as much again, so a fully trimmed sail catapults
+ ## the sailor out of the carve; a sailor carving up into a tack in chop eases a little. 90: no ease.
+ var head_up_alpha_deg: float = 9.0
++var whatif_head_up_by_rake: float = 0.0
++var _whatif_tilt_before: float = 0.0
+ var head_up_ease_from_ms: float = 7.0
+ ## Whether the heading hold's own corrections toward the wind count as heading up (true), or only a
+ ## key held (or a tack) does (false). In chop the hold corrects all the time (the waves yaw the board
+@@ -1159,6 +1161,14 @@ func _steer_at_rate(telemetry: Telemetry, controls: SimControls, rate_dps: float
+ 		legs_bias = auto_sheet_pilot.back_foot_bias + _legs_for_rate(telemetry, error_dps * tack)
+ 	Helm.steer(controls, helm_right, tack, 0.0, dt, helm_rate_per_s, 0.0 if pivot else 1.0,
+ 		0.0 if pivot else legs_share, legs_bias)
++	if whatif_head_up_by_rake > 0.0 and not pivot:
++		# WHAT-IF: the steady heading-up helm is the rake's alone; the tilt keeps the quick part.
++		var head_up: float = helm_right * tack
++		var quick: float = clampf(gain * error_dps * tack, -1.0, 1.0) * (1.0 - held)
++		var steady_up: float = maxf(head_up - quick, 0.0) * whatif_head_up_by_rake
++		var tilt_helm: float = clampf(head_up - steady_up, -1.0, 1.0)
++		controls.rig_tilt = move_toward(_whatif_tilt_before, -tilt_helm * tack, helm_rate_per_s * dt)
++	_whatif_tilt_before = controls.rig_tilt
+ 	controls.lean = move_toward(lean_before, rail, helm_rate_per_s * dt)
+ 
+ 
