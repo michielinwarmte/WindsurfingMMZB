@@ -64,6 +64,9 @@ func _ready() -> void:
 		_water_area = LakeArea.from_grid(shore_grid, start_position(), WATER_STEP_M)
 		# A race course frames the map on its own water: the spot's water runs for kilometres.
 		_hud.show_mini_map(_water_area, _windsurfer.start_position, true)
+	# The sea's wave mesh reaches four times as far as a lake's (OceanNode.SEA_SPOT_RINGS), set before
+	# main.gd builds the water.
+	_ocean.sea_spot = true
 	super()
 	# A race on the PWA course draws its own marks: the event site's buoys step aside.
 	var event_site: Node = get_node_or_null("Map/EventSite")

@@ -32,9 +32,24 @@ const RIPPLE_MIN_FACTOR: float = 0.1
 ## train as shape only where the cells are small enough for it (LAKE_LOD_REACH x its wavelength: the
 ## first ring's 20 m per metre of wavelength) and as shading everywhere. 439 x 439 vertices.
 const LAKE_RINGS: Array[Vector2] = [Vector2(0.25, 20.0), Vector2(0.5, 40.0), Vector2(1.0, 80.0), Vector2(2.0, 160.0), Vector2(4.0, 240.0)]
+## A sea spot's mesh reaches four times as far (Max, 11 December 2026: "there is a square around the
+## camera witch is way to small. i think times 4 is better or lods"): the lake's rings and two more,
+## 8 m cells to 480 m and 16 m cells to 960 m. That far out only the swell and the longest chop still
+## show as shape (each train keeps its shape to LAKE_LOD_REACH x 0.45 = 9 times its wavelength); the
+## shorter ones are shading there already. 561 x 561 vertices. Only at the sea, where every shore stands
+## above the water: on a mountain lake a mesh this wide would lay water over the valley below the lake.
+const SEA_SPOT_RINGS: Array[Vector2] = [Vector2(0.25, 20.0), Vector2(0.5, 40.0), Vector2(1.0, 80.0), Vector2(2.0, 160.0), Vector2(4.0, 240.0), Vector2(8.0, 480.0), Vector2(16.0, 960.0)]
 const LAKE_LOD_REACH: float = 20.0
-## The lake mesh, made once (its vertices never change).
+## The lake and sea-spot meshes, each made once (their vertices never change).
 static var _lake_mesh: ArrayMesh = null
+static var _sea_spot_mesh: ArrayMesh = null
+## A sea spot (SpotSailing sets it before the water is built): its lake-type waves get SEA_SPOT_RINGS.
+@export var sea_spot: bool = false
+## A sea spot's far plane leaves out this share of the near mesh's half width round its middle: inside
+## the near mesh's flattened last tenth (water.gdshader: the shape is gone from 0.99 of the half width;
+## its last ring of vertices inside the edge, at 944 of 960 m, keeps 2 % of it, a centimetre or two),
+## so the two overlap only where both lie flat and nothing shows between them.
+const FAR_HOLE_SHARE: float = 0.985
 ## The far plane, flat, this wide; it sits below the deepest trough so it never shows
 ## through the near mesh. 20 km reaches past the horizon (5 km away for an eye 2 m up), so
 ## no sky shows between the water's edge and the horizon.
@@ -88,7 +103,7 @@ func setup(sim: WindsurferSim, camera: Camera3D) -> void:
 	_total_amplitude_m = field.total_amplitude_m() if field != null else 0.0
 	_lake = sim.water is LakeWaveField
 	if _lake:
-		_near = _make_instance("NearWater", lake_mesh())
+		_near = _make_instance("NearWater", sea_spot_mesh() if sea_spot else lake_mesh())
 	else:
 		_near = _make_plane("NearWater", Vector2(near_size_m, near_size_m), near_cell_m)
 	_far = _make_plane("FarWater", _far_size(), far_cell_m)
@@ -155,6 +170,8 @@ func _apply_look() -> void:
 	if _lake:
 		_far_material.set_shader_parameter("wave_amplitudes", Vector4.ZERO)
 		_near_material.set_shader_parameter("lake_lod_reach", LAKE_LOD_REACH)
+		# The mesh's half width: its shape flattens toward its edge (water.gdshader, lake_mesh_half_m).
+		_near_material.set_shader_parameter("lake_mesh_half_m", _rings()[_rings().size() - 1].y)
 		_far_material.set_shader_parameter("lake_displace", false)
 		# The lake's look in the wind (res://world/lake_look.gdshaderinc): its short waves' directions and
 		# a first wind (the lake scene sets the wind of every moment, set_water_parameter()).
@@ -193,11 +210,29 @@ func _make_plane(node_name: String, size_m: Vector2, cell_m: float) -> MeshInsta
 	return _make_instance(node_name, plane)
 
 
+## The rings of this water's near mesh: a sea spot's or a lake's.
+func _rings() -> Array[Vector2]:
+	return SEA_SPOT_RINGS if sea_spot else LAKE_RINGS
+
+
 ## The lake's near mesh (see LAKE_RINGS): flat, centred on its origin, made once.
 static func lake_mesh() -> ArrayMesh:
-	if _lake_mesh != null:
-		return _lake_mesh
-	var lines: PackedFloat32Array = lake_mesh_lines()
+	if _lake_mesh == null:
+		_lake_mesh = graded_mesh(LAKE_RINGS)
+	return _lake_mesh
+
+
+## A sea spot's near mesh (see SEA_SPOT_RINGS), made once.
+static func sea_spot_mesh() -> ArrayMesh:
+	if _sea_spot_mesh == null:
+		_sea_spot_mesh = graded_mesh(SEA_SPOT_RINGS)
+	return _sea_spot_mesh
+
+
+## A flat square mesh centred on its origin whose cells grow outward ring by ring (`rings`: each
+## ring's cell size and how far out it reaches, m).
+static func graded_mesh(rings: Array[Vector2]) -> ArrayMesh:
+	var lines: PackedFloat32Array = lake_mesh_lines(rings)
 	var count: int = lines.size()
 	var vertices: PackedVector3Array = PackedVector3Array()
 	vertices.resize(count * count)
@@ -228,15 +263,14 @@ static func lake_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_lake_mesh = mesh
 	return mesh
 
 
-## Where the lake mesh's lines lie across one axis, from the outermost on one side to the other (m).
-static func lake_mesh_lines() -> PackedFloat32Array:
+## Where a graded mesh's lines lie across one axis, from the outermost on one side to the other (m).
+static func lake_mesh_lines(rings: Array[Vector2] = LAKE_RINGS) -> PackedFloat32Array:
 	var outward: PackedFloat32Array = PackedFloat32Array()
 	var at_m: float = 0.0
-	for ring: Vector2 in LAKE_RINGS:
+	for ring: Vector2 in rings:
 		while at_m + ring.x <= ring.y + 0.001:
 			at_m += ring.x
 			outward.append(at_m)
@@ -312,10 +346,18 @@ func _follow_wind() -> void:
 func _follow_camera() -> void:
 	var at: Vector3 = _camera.global_position
 	# Snapped to its biggest cells, so every vertex stays on its own ring's grid and the waves do not
-	# swim (the lake's mesh: 4 m; its finer rings' cells divide 4 m).
-	var snap_m: float = LAKE_RINGS[LAKE_RINGS.size() - 1].x if _lake else near_cell_m
+	# swim (the lake's mesh: 4 m, a sea spot's 16 m; the finer rings' cells divide it).
+	var snap_m: float = _rings()[_rings().size() - 1].x if _lake else near_cell_m
 	_near.global_position = Vector3(snappedf(at.x, snap_m), _base_height_m, snappedf(at.z, snap_m))
 	var far_height_m: float = _base_height_m - _total_amplitude_m - 0.02
+	if _lake and sea_spot:
+		# At a sea spot the far plane leaves out the near mesh's square (water.gdshader, far_hole):
+		# both are see-through, so under the near mesh it was drawn for nothing, and over a 1.9 km
+		# square that cost the drone's view 0.9 ms a frame. Its hole ends inside the near mesh's flat
+		# last tenth, so the far plane lies at the still water's height, with no step at the edge.
+		var half_m: float = _rings()[_rings().size() - 1].y
+		far_height_m = _base_height_m - 0.02
+		_far_material.set_shader_parameter("far_hole", Vector3(_near.global_position.x, _near.global_position.z, FAR_HOLE_SHARE * half_m))
 	if far_area_xz.has_area():
 		var centre: Vector2 = far_area_xz.get_center()
 		_far.global_position = Vector3(centre.x, far_height_m, centre.y)

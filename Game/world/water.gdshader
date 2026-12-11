@@ -146,6 +146,12 @@ uniform float sea_near_half_m = 200.0;
 uniform vec2 lake_lod_centre = vec2(0.0);
 uniform float lake_lod_height_m = 0.0;
 uniform float lake_lod_reach = 20.0;
+// Half the width of the lake-type near mesh (OceanNode: 240 m on a lake, 960 m at a sea spot): its shape
+// flattens over the last tenth, so its edge does not show.
+uniform float lake_mesh_half_m = 240.0;
+// A far plane's hole (x, z of its middle, its half width in m; 0: none): where the near mesh lies over
+// it, the far plane draws nothing (OceanNode, a sea spot).
+uniform vec3 far_hole = vec3(0.0);
 // The picture's own shorter train (the physics never sees it): (direction x, direction z, phase,
 // wavelength), and per node (texelFetch, as lake_envelope) R its amplitude, G how much it grows with
 // the wind (d ln A / d ln U at the node), B Hs and A Tp.
@@ -187,6 +193,19 @@ void vertex() {
 	sea_far_share = 0.0;
 	if (lake_waves_on) {
 		lake_wave_surface(rest, lake_shape_weights(rest), displacement, tangent_x, tangent_z, crest, total_steepness);
+		// The shape flattens in the near mesh's last tenth, so its edge lies flat like the far plane and
+		// does not show as a square (a sea spot's swell and long chop keep their full height that far out;
+		// Max, 11 December 2026). The far plane itself stays flat: its 100 m cells cannot carry a swell
+		// (a 40 to 50 m swell sampled every 100 m heaves in a coarse, wrong pattern); it draws the waves
+		// as shading only.
+		float shape = 0.0;
+		if (lake_displace) {
+			float out_share = max(abs(VERTEX.x), abs(VERTEX.z)) / max(lake_mesh_half_m, 1.0);
+			shape = 1.0 - smoothstep(0.9, 0.99, out_share);
+		}
+		displacement *= shape;
+		tangent_x = mix(vec3(1.0, 0.0, 0.0), tangent_x, shape);
+		tangent_z = mix(vec3(0.0, 0.0, 1.0), tangent_z, shape);
 	} else if (sea_displace) {
 		wave_surface(rest, displacement, tangent_x, tangent_z, crest, total_steepness);
 		// How far out on the near mesh (its middle 0, its edge 1; the mesh is a square round its node).
@@ -513,6 +532,13 @@ float swell_surf_foam(vec2 rest, float pixel_m, float depth_here_m) {
 }
 
 void fragment() {
+	// The far plane under the near mesh: the near mesh is drawn there (far_hole).
+	if (far_hole.z > 0.0) {
+		vec2 off = abs(world_position.xz - far_hole.xy);
+		if (max(off.x, off.y) < far_hole.z) {
+			discard;
+		}
+	}
 	float distance_m = length(VERTEX);
 	float near = clamp(1.0 - distance_m / ripple_fade_m, 0.0, 1.0);
 	// A lake's waves: the surface's normal and directions per pixel (see lake_displace).
