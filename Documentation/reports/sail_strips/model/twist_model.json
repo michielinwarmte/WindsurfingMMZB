@@ -4,8 +4,8 @@
  "rig_back_deg": 18.0,
  "deck_seal": 0.0,
  "spring": {
-  "stiffness": 84.4057303210434,
-  "hardening": 1.3874999999999997,
+  "stiffness": 111.12273310225757,
+  "hardening": 1.2937500000000002,
   "power": 1.0,
   "start": 0.31
  },

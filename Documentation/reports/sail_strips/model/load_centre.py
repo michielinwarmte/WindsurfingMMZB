@@ -1,5 +1,5 @@
 """Where along its chord a section's force acts, from the pressure round a section (Hou et al. 2024,
-Fig. 12), and what that does to where the strip sail's pull crosses the boom (S5, 11 December 2026).
+Fig. 12), and where the strip sail's pull crosses the boom (check B7; S5, 11 December 2026).
 
     python -I Documentation/reports/sail_strips/model/load_centre.py [bench csv of the strip sail]
     python -P Documentation/reports/sail_strips/model/load_centre.py digitize <Hou2024 pdf>
@@ -7,11 +7,11 @@ Fig. 12), and what that does to where the strip sail's pull crosses the boom (S5
 The first prints, from data/hou2024_fig12_pressure_part2.csv: the load's middle on the chord at each
 angle, the camber moment it stands for (the load's distance behind the quarter chord times the
 normal-force coefficient: thin-aerofoil theory says that product is one number for a section at every
-angle below the stall), and, past the stall, the free-streamline plate's centre beside it. Given the
-strip sail's bench (sail_bench.gd --strips=1, with its ce_along_boom_m column) it adds the table of
-where the pull crosses the boom as built (every attached strip's force at its quarter chord) and with
-the camber moment added. The twist is left as the bench has it: a refit of the spring would bring it
-back to the tunnel's twist.
+angle below the stall), and, past the stall, the free-streamline plate's centre beside it. That
+camber moment is in the strip sail since 11 December 2026 (sections.py, camber_moments();
+SailConfig.strip_camber_moment). Given the strip sail's bench (sail_bench.gd --strips=1, with its
+balance_on_boom_m column) it adds check B7: where a pull at one point of the boom would hold the sail,
+measured from the mast, against where Max's harness lines sit.
 
 The second reads the figure again: it is a picture in the paper (1600 x 1622 px, no vector lines), so
 the two curves of each panel are followed column by column. It needs PyMuPDF and Pillow (python -P,
@@ -45,6 +45,13 @@ SECTION_CAMBER = [0.085, 0.11, 0.10, 0.065, 0.047, 0.047]
 # The default 8.0 (SailConfig and sail_default.tres) and where its boom's front end is: on the mast,
 # which at the boom's height stands ahead of the tack-to-head line by the tracing's luff offset.
 AREA_M2, LUFF_M, AXIS_SHARE, FOOT_TO_TACK_SHARE, BOOM_HEIGHT_M = 8.0, 5.22, 0.95006, 0.03481, 1.5
+
+# Check B7 (the plan, section 5): Max's harness lines sit 0.6 to 0.8 m from the mast, "a bit back of
+# the centre of pressure". The game's hands are at 0.70 m (SailorConfig.hand_grip_m).
+LINES_M = 0.70
+AHEAD_ALLOWED_M = 0.25
+B7_WINDS = (12.0, 16.0, 20.0)
+B7_ANGLES = (9.0, 12.2, 15.0)
 
 
 def trapezoid(y, x):
@@ -97,15 +104,6 @@ def from_table(table, eta):
     return table[k] + (table[k + 1] - table[k]) * (x - k)
 
 
-def camber_at(eta):
-    if eta <= SECTION_HEIGHT[0]:
-        return SECTION_CAMBER[0]
-    for h0, h1, c0, c1 in zip(SECTION_HEIGHT, SECTION_HEIGHT[1:], SECTION_CAMBER, SECTION_CAMBER[1:]):
-        if eta <= h1:
-            return c0 + (c1 - c0) * (eta - h0) / (h1 - h0)
-    return SECTION_CAMBER[-1]
-
-
 def report(bench_path):
     curves = read_curves()
     print("Hou et al. 2024, Fig. 12: the pressure round the middle of Part 2 (section ii, camber 0.11 of the chord)")
@@ -126,33 +124,30 @@ def report(bench_path):
     if bench_path is None:
         return
     config = (HERE.parents[3] / "Game" / "sim" / "config" / "sail_config.gd").read_text(encoding="utf-8")
-    chords = table_of(config, "strip_chord_shape")
     offsets = table_of(config, "strip_luff_offset_shape")
     axis = LUFF_M * AXIS_SHARE
-    mean_chord = AREA_M2 / axis
     eta_boom = (BOOM_HEIGHT_M - LUFF_M * FOOT_TO_TACK_SHARE) / axis
     mast_ahead = -from_table(offsets, eta_boom) * axis
-    steps = 400
-    # The camber moment of the whole sail over the wind's pressure: each height's own (in proportion to
-    # Table 1's camber) times its chord squared times its width.
-    whole = sum(moment * camber_at((i + 0.5) / steps) / SECTION_CAMBER[1] * (from_table(chords, (i + 0.5) / steps) * mean_chord) ** 2
-                * axis / steps for i in range(steps))
-    print(f"\nThe default 8.0: the mast at the boom's height stands {mast_ahead:.3f} m ahead of the tack-to-head line; "
-          f"the sail's camber moment is {whole:.3f} m3 times the wind's pressure.")
-    print("Where the pull crosses the boom, from the mast (m): the strip sail as built -> with the camber moment added")
-    print("wind m/s  angle   the pull's line through the sail: up the mast, behind the tack-to-head line   on the boom")
+    print(f"\nThe default 8.0: the mast at the boom's height stands {mast_ahead:.3f} m ahead of the tack-to-head line (the strips' line).")
+    print(f"B7: where a pull at one point of the boom holds the strip sail, from the mast (m). Max's lines: {LINES_M:.2f} m (0.6 to 0.8);")
+    print(f"    the pull belongs at most {AHEAD_ALLOWED_M:.2f} m ahead of them and not behind, at {B7_WINDS[0]:.0f} to {B7_WINDS[-1]:.0f} m/s and 9 to 15 degrees.")
+    print("wind m/s  angle   the pull's line through the sail: up the mast, behind the strips' line (m)   on the boom, from the mast (m)")
     with open(bench_path, encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
+    judged = []
     for r in rows:
         wind, angle = float(r["wind_ms"]), float(r["alpha_target_deg"])
-        if r["case"] == "rigback" or angle not in (8.7, 12.2, 15.0, 18.0) or wind not in (8.0, 12.0, 16.0, 20.0):
+        if r["case"] == "rigback" or angle not in (5.3, 9.0, 12.2, 15.0, 18.0) or wind not in (8.0,) + B7_WINDS:
             continue
-        a = math.radians(float(r["alpha_deg"]))
-        normal = float(r["lift_n"]) * math.cos(a) + float(r["drag_n"]) * math.sin(a)
-        up, aft = float(r["ce_along_mast_m"]), float(r["ce_along_boom_m"])
-        shift = float(r["q_pa"]) * whole / normal
-        print(f"{wind:6.0f}   {angle:5.1f}   {up:.2f}, {aft:.2f} -> {aft + shift:.2f}"
-              f"                                    {aft * BOOM_HEIGHT_M / up + mast_ahead:.2f} -> {(aft + shift) * BOOM_HEIGHT_M / up + mast_ahead:.2f}")
+        on_boom = float(r["balance_on_boom_m"]) + mast_ahead
+        counts = wind in B7_WINDS and angle in B7_ANGLES
+        if counts:
+            judged.append(on_boom)
+        print(f"{wind:6.0f}   {angle:5.1f}   {float(r['ce_along_mast_m']):.2f}, {float(r['ce_along_boom_m']):.2f}"
+              f"                                                      {on_boom:.2f}" + ("" if counts else "   (shown)"))
+    ok = all(LINES_M - AHEAD_ALLOWED_M <= v <= LINES_M for v in judged)
+    print(f"B7 the pull's place on the boom: {min(judged):.2f} to {max(judged):.2f} m from the mast over the {len(judged)} judged cases "
+          f"({LINES_M - AHEAD_ALLOWED_M:.2f} to {LINES_M:.2f}): {'PASS' if ok else 'FAIL'}")
 
 
 # The figure's six pressure panels in the picture (px): left, right, top, bottom of each frame, and

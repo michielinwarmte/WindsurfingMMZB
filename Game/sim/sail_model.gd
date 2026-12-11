@@ -40,6 +40,7 @@ var _boom_square_to_mast: bool = false
 # The strip sail (SailConfig, "Strip sail"): the switch, the strips with their flow's states,
 # what they were cut for, and the steady curves the autopilot asks for.
 var _strip_on: bool = false
+var _boom_front_aft_m: float = 0.0
 var _strips: SailStrips = null
 var _strip_area_m2: float = 0.0
 var _strip_luff_m: float = 0.0
@@ -120,6 +121,19 @@ func copy_config() -> void:
 			_strips = SailStrips.new()
 			_strips.build(config)
 			_strip_curves = SailStrips.steady_curves(config)
+		_boom_front_aft_m = _strips.luff_aft_at(config.boom_height_m)
+	else:
+		_boom_front_aft_m = 0.0
+
+
+## Where the boom's front end (the mast at the boom's height) lies along the boom, measured from
+## the line the sail's force point is measured from (m). The sail without strips: 0, its force
+## point and the boom both start on the mast's line. The strip sail: its strips lie along the
+## straight line from the tack to the head, which is the game's mast line, and the real mast
+## bows ahead of that line (SailStrips.luff_aft_at()): negative, 0.24 m at the default boom.
+## The sim measures the rider's hands along the boom from here.
+func boom_front_aft_m() -> float:
+	return _boom_front_aft_m
 
 
 ## Puts the sail on the leeward side of a given apparent wind angle, keeping the current

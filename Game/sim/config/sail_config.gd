@@ -274,15 +274,33 @@ extends Resource
 ## its own chords up and down the luff (a bell curve's width). Chosen, not fitted: without it
 ## single strips flip on their own, which no sail does.
 @export var strip_stall_reach_chords: float = 0.50
-## Where along its chord the attached flow's force acts, from the luff, as a share of the chord:
-## the quarter chord (thin-aerofoil theory). Not fitted; checked against where the rigid tunnel
-## model's balance puts the pull behind the mast (Mok et al. 2023, Fig. 10e and 10f; check B6 of
-## the plan): from 6 to 18 degrees the strips' pull sits 0.035 of the mean chord aft of the
-## measured place (a third of the chord would sit some 0.13 aft).
+## Where along its chord the attached flow's force acts, from the luff, as a share of the chord.
+## A bellied section's force grows with its angle at the quarter chord (thin-aerofoil theory:
+## strip_load_centre_attached, not fitted), and on top of that the belly carries a moment of its
+## own that is the same at every angle below the stall (strip_camber_moment, a coefficient over
+## the strip's pressure x chord, at the six heights). Together: the force sits at
+##   0.25 + camber moment / the section's force coefficient square to its chord,
+## further aft the less the section carries, and never behind strip_load_centre_max (the
+## middle of the cloth: a strip that carries next to nothing has no set belly to hold a moment
+## with; a bound, not a fitted number: 0.38 instead, the furthest aft the source shows, gives
+## the same fit).
+## The camber moment's source: the pressure round the section a quarter of the way up the
+## rigid sail (Hou et al. 2024, Fig. 12: the load at 0.38, 0.31 and 0.31 of the chord at 6, 12
+## and 18 degrees, which is one moment, 0.054, within its scatter of 0.048 to 0.063; over the
+## wind square to the mast 0.0585). The other five heights have no such curves: they take it in
+## proportion to their camber (the paper's Table 1), as theory has it. An estimate.
+## Three sources disagree about this place and the game follows two of them: these pressure
+## curves and where Max's harness lines sit (0.6 to 0.8 m from the mast; check B7 of the plan).
+## The third, the same rigid model's measured yawing moment (Mok et al. 2023, Fig. 10e and 10f;
+## check B6), puts the pull further forward: with the quarter chord alone the strips sit 0.035
+## of the mean chord aft of it, with the camber moment 0.089 (B6 allowed 0.05: it fails, and is
+## kept in the plan as an open disagreement).
 ## The stalled part of a strip's force acts at a stalled plate's centre (0.31 to 0.5 of the
-## chord by its angle, the free-streamline result; SailStrips.solve()). Used for the twist's
-## opening moment and for where the sail's force pulls on the rig.
+## chord by its angle, the free-streamline result; SailStrips.solve()). All of it is used for
+## the twist's opening moment and for where the sail's force pulls on the rig.
 @export var strip_load_centre_attached: float = 0.25
+@export var strip_camber_moment: Array[float] = [0.045217, 0.058516, 0.053196, 0.034578, 0.025002, 0.025002]
+@export var strip_load_centre_max: float = 0.5
 ## The rig-back angle of the measurement the section numbers were fitted to (degrees): at any
 ## other rake the built-in twist meets the wind differently (the rake-and-twist term).
 @export var strip_fit_rig_back_deg: float = 16.5
@@ -292,7 +310,7 @@ extends Resource
 ##   stiffness x top x (top / 5 degrees)^(hardening - 1) = moment.
 ## The spring (stiffness, hardening) is fitted to the full-size tunnel's lift, force height and
 ## twist at 4 and 8 m/s, with 6 m/s held out as a check (Zhang et al. 2025, outhaul on; checks
-## A1 to A4 in the plan, of which the twist itself is up to 1.6 degrees off). The stiffness (N m
+## A1 to A4 in the plan, of which the twist itself is up to 2.2 degrees off). The stiffness (N m
 ## per radian at 5 degrees of twist) is the 8.0's; another size takes it in proportion to its
 ## area over strip_twist_stiffness_area_m2 (an estimate; a 7.4 in video 07's wind opens as the
 ## video shows with it).
@@ -300,9 +318,9 @@ extends Resource
 ## traced outline's chord is longest and the boom holds the leech). Video 07 shows the opening
 ## at six heights between the boom and 57 % of the way to the head, on a straight line from the
 ## boom; the tunnel measured the top batten only (plan, section 11, 11 December 2026).
-@export var strip_twist_stiffness_nm_per_rad: float = 84.41
+@export var strip_twist_stiffness_nm_per_rad: float = 111.1227
 @export var strip_twist_stiffness_area_m2: float = 8.0
-@export var strip_twist_hardening: float = 1.3875
+@export var strip_twist_hardening: float = 1.29375
 @export var strip_twist_power: float = 1.0
 @export var strip_twist_start: float = 0.31
 ## The top batten's height, where the twist is measured (share of the strip length).

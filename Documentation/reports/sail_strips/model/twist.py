@@ -21,9 +21,11 @@ twist_model_free_shape.json, kept for the record; FREE_SHAPE=1 fits the shape ag
     stiffness x top x (top / 5 degrees) ^ (hardening - 1)  =  opening moment
     opening moment = sum over the strips of  shape_i x (force square to the strip) x (its arm from the mast)
 
-The arm is the centre of the pull's distance behind the mast: a quarter of the chord for the
-attached part of a strip's force, the stalled plate's centre (sections.plate_centre(), 0.31 to
-0.5 of the chord) for the stalled part. The spring
+The arm is the centre of the pull's distance behind the mast: for the attached part of a
+strip's force a quarter of the chord plus its camber moment over its load (sections.py,
+camber_moments(): a bellied section's force sits behind the quarter chord, the further the less
+it carries); the stalled plate's centre (sections.plate_centre(), 0.31 to 0.5 of the chord) for
+the stalled part. The spring
 stiffens as it opens (the leech's tension rises as it is pulled open): that is what lets the
 load quadruple and the twist only double (RESEARCH.md section 2). `stiffness` is the spring's
 moment per radian when the top has opened 5 degrees; `hardening` 1 is a plain spring, 2 a
@@ -139,11 +141,12 @@ def opening_moment(line: ll.LiftingLine, model: TwistedSections, flow: ll.Flow, 
     """The wind's moment that opens the sail in the twist's shape (N m)."""
     sail = line.sail
     # Each part of a strip's force square to its chord times its arm from the luff: attached
-    # flow's at the quarter chord, the stalled plate's at the plate's centre (lifting_line._finish).
+    # flow's behind the quarter chord by its camber moment, the stalled plate's at the plate's
+    # centre (lifting_line._finish, which worked both places out).
     plate_force = flow.extra["plate_force"]
     square_plate = np.einsum("ij,ij->i", plate_force, sail.normal)
     square_attached = np.einsum("ij,ij->i", flow.strip_force - plate_force, sail.normal)
-    return float(np.sum(shape * sail.chord * (0.25 * square_attached + flow.extra["plate_centre"] * square_plate)))
+    return float(np.sum(shape * sail.chord * (flow.extra["centre_attached"] * square_attached + flow.extra["plate_centre"] * square_plate)))
 
 
 def settle(line: ll.LiftingLine, numbers: dict, rig_back_deg: float, speed: float, spring: dict,

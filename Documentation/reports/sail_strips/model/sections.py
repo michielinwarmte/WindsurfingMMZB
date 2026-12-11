@@ -100,6 +100,34 @@ TUNNEL_HALF_WIDTH = 1.25
 MODEL_BASE_HEIGHT = TUNNEL_HEIGHT - 0.30 - (MODEL_LUFF + MODEL_BASE_TO_TACK) * math.cos(math.radians(6.5))
 
 
+# The camber moment: the moment a bellied section carries about its quarter chord whatever its
+# angle (below the stall), as a coefficient over pressure x chord. It puts the attached flow's
+# force behind the quarter chord by moment / normal-force coefficient (lifting_line._finish()).
+# Hou et al. 2024, Fig. 12 gives the pressure round one section, the middle of Part 2 (section
+# ii, the fullest: camber 0.11 of the chord), at 6, 12 and 18 degrees: the load sits at 0.381,
+# 0.314 and 0.313 of the chord, which is 0.052, 0.048 and 0.063 behind the quarter chord times
+# the normal-force coefficient: one number within its scatter, 0.054 (load_centre.py; the curves
+# in data/hou2024_fig12_pressure_part2.csv). Thin-aerofoil theory for a plain arc of that depth
+# says pi x 0.11 = 0.35: the real section, with its mast and a flow that has partly let go at
+# the leech, carries a sixth of it. So the number is the CFD's, not theory's.
+# The other five heights have no pressure curves below the stall (Fig. 13 shows them at 28
+# degrees only): they take the moment in proportion to their camber (the paper's Table 1, at
+# exactly the six node heights), as theory has it for sections of one family. An estimate.
+# The paper's coefficients are over the whole wind's pressure; the strips work with the wind
+# square to the mast (at the CFD's rig-back of 16.5 degrees and these angles 0.923 of it), so
+# the strips' number is 0.054 / 0.923.
+# CAMBER_MOMENT=<number> in the environment: another value for section ii (0: the model as it
+# was until 11 December 2026, every attached strip's force at the quarter chord).
+HOU_CAMBER = (0.085, 0.11, 0.10, 0.065, 0.047, 0.047)
+CAMBER_MOMENT_SECTION_II = float(__import__("os").environ.get("CAMBER_MOMENT", "0.054"))
+
+
+def camber_moments() -> list[float]:
+    """The camber moment at the six node heights, over the pressure of the wind square to the mast."""
+    square_share = 1.0 - (math.sin(math.radians(MODEL_RIG_BACK_DEG)) * math.cos(math.radians(12.0))) ** 2
+    return [CAMBER_MOMENT_SECTION_II / square_share * camber / HOU_CAMBER[1] for camber in HOU_CAMBER]
+
+
 # How strongly neighbouring heights are held to stall alike (per radian of kink in the stall
 # angle or width up the luff, in the fit's units of lift coefficient). 0 = not at all.
 STALL_ALIKE = float(__import__("os").environ.get("STALL_ALIKE", "0.4"))
@@ -280,6 +308,7 @@ class SectionModel:
         self.stall = weights @ np.radians(numbers["stall_deg"])
         self.width = weights @ np.radians(numbers["width_deg"])
         self.cd0 = weights @ np.array(numbers.get("cd0", [0.0] * 6))
+        self.camber_moment = weights @ np.array(numbers.get("camber_moment", camber_moments()))
         self.plate_drag = float(numbers.get("plate_drag", 0.0))
         self.drag_rise = float(numbers.get("drag_rise", 0.0))
 
@@ -339,14 +368,15 @@ class SectionModel:
         attached = self.cd0 + self.drag_rise * (self.slope * (alpha - self.short - self.zero)) ** 2
         return f * attached + (1.0 - f) * self.stalled_drag_shape(alpha) * self.plate_drag
 
-    def plate_parts(self, alpha: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """The stalled plate's part of each strip's lift and drag, and where on the chord it
-        acts (for LiftingLine.solve())."""
+    def plate_parts(self, alpha: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """The stalled plate's part of each strip's lift and drag, where on the chord it acts,
+        and the attached share's camber moment (for LiftingLine.solve())."""
         stalled_share = 1.0 - self.attached_share(alpha)
         plate = self.plate_angle(alpha)
         return (stalled_share * self.plateau * plate_shape(plate) * np.cos(plate) / self.cos_sweep ** 2,
                 stalled_share * self.plate_drag * self.stalled_drag_shape(alpha),
-                plate_centre(plate))
+                plate_centre(plate),
+                (1.0 - stalled_share) * self.camber_moment)
 
     def stalled_drag_shape(self, alpha: np.ndarray) -> np.ndarray:
         plate = self.plate_angle(alpha)

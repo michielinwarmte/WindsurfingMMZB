@@ -44,6 +44,7 @@ var zero_rise: PackedFloat64Array = PackedFloat64Array()  # its rise per metre o
 var stall: PackedFloat64Array = PackedFloat64Array()      # the angle where half the flow has let go (rad)
 var stall_width: PackedFloat64Array = PackedFloat64Array()
 var cd0: PackedFloat64Array = PackedFloat64Array()
+var camber_moment: PackedFloat64Array = PackedFloat64Array()  # the belly's own moment, over pressure x chord
 var shape: PackedFloat64Array = PackedFloat64Array()      # the twist's shape: 0 below twist_start, 1 at the top batten
 var shape_rise: PackedFloat64Array = PackedFloat64Array()
 # count x count, row = the strip that feels it.
@@ -79,10 +80,12 @@ var along_wind_n: PackedFloat64Array = PackedFloat64Array()   # force along the 
 var across_wind_n: PackedFloat64Array = PackedFloat64Array()  # force square to it, toward the lee side (N)
 var opening_moment_nm: float = 0.0
 ## Where along its chord each strip's force acts, from the luff, as a share of the chord: the
-## attached part's at centre_attached (the quarter chord), the stalled plate's at the plate's
-## centre (_plate_centre), the two weighed by their forces square to the chord.
+## attached part's behind centre_attached (the quarter chord) by the strip's camber moment over
+## that part's force, at most at centre_max; the stalled plate's at the plate's centre
+## (_plate_centre); the two weighed by their forces square to the chord.
 var load_centre: PackedFloat64Array = PackedFloat64Array()
 var centre_attached: float = 0.25
+var centre_max: float = 0.5
 ## After steady(): the level force's arm about the vertical through the mast foot (m): how far
 ## behind the mast foot the sail pulls, as the tunnel's yawing moment measures it.
 var steady_yaw_arm_m: float = 0.0
@@ -104,6 +107,7 @@ static var _curve_mutex: Mutex = Mutex.new()
 var _wind_along: PackedFloat64Array = PackedFloat64Array()  # the strip's wind direction: its part along the chord (negative: from the leech's side)
 var _wind_onto: PackedFloat64Array = PackedFloat64Array()   # and its part onto the sail, both over the wind square to the mast
 var _luff_aft_m: PackedFloat64Array = PackedFloat64Array()  # the luff aft of the tack-to-head line at each strip
+var _luff_offset_shape: PackedFloat64Array = PackedFloat64Array()  # the traced luff curve, as the config gives it (build())
 var _table_ready: bool = false
 var _attached_used: PackedFloat64Array = PackedFloat64Array()   # the stall states the equations' table was made for
 var _pivot_inverse: PackedFloat64Array = PackedFloat64Array()
@@ -126,12 +130,13 @@ func build(config: SailConfig) -> void:
 	var mean_chord: float = area_m2 / axis_m
 	var chord_table: Array[float] = config.strip_chord_shape
 	var offset_table: Array[float] = config.strip_luff_offset_shape
-	for array: PackedFloat64Array in [eta, chord, width, along_m, zero, zero_rise, stall, stall_width, cd0, shape,
+	for array: PackedFloat64Array in [eta, chord, width, along_m, zero, zero_rise, stall, stall_width, cd0, camber_moment, shape,
 			shape_rise, gamma, attached, v_perp, angle_geo, tan_sweep, along_wind_n, across_wind_n, load_centre, _luff_aft_m, _wind_along, _wind_onto, _attached_used, _pivot_inverse, _cos_sweep, _plate_lift, _plate_drag, _plate_centre, _angle, _own]:
 		array.resize(count)
 	for array: PackedFloat64Array in [downwash, tilt, spread, _matrix]:
 		array.resize(count * count)
 
+	_luff_offset_shape = PackedFloat64Array(offset_table)
 	var offset_m: PackedFloat64Array = PackedFloat64Array()
 	offset_m.resize(count)
 	for i: int in count:
@@ -156,6 +161,7 @@ func build(config: SailConfig) -> void:
 		stall[i] = deg_to_rad(lerpf(config.strip_stall_deg[k0], config.strip_stall_deg[k0 + 1], t))
 		stall_width[i] = deg_to_rad(lerpf(config.strip_stall_width_deg[k0], config.strip_stall_width_deg[k0 + 1], t))
 		cd0[i] = lerpf(config.strip_cd0[k0], config.strip_cd0[k0 + 1], t)
+		camber_moment[i] = lerpf(config.strip_camber_moment[k0], config.strip_camber_moment[k0 + 1], t)
 		var start: float = config.strip_twist_start
 		shape[i] = pow(maxf((eta[i] - start) / (config.strip_twist_top - start), 0.0), config.strip_twist_power)
 	_rise(zero, zero_rise)
@@ -173,6 +179,7 @@ func build(config: SailConfig) -> void:
 	twist_hardening = config.strip_twist_hardening
 	twist_lag_s = config.strip_twist_lag_s
 	centre_attached = config.strip_load_centre_attached
+	centre_max = config.strip_load_centre_max
 	stall_lag_chords = config.strip_stall_lag_chords
 	stall_delay_max = deg_to_rad(config.strip_stall_delay_max_deg)
 	stall_refresh = config.strip_stall_refresh
@@ -312,16 +319,20 @@ func solve(rho: float, dt: float, lift_scale: float = 1.0, fixed_blend: float = 
 			square_attached = attached_across * cos_own + attached_along * sin_own
 		along_wind_n[i] = along
 		across_wind_n[i] = across
-		# Where the strip's force acts on its chord: the attached part's at the quarter chord
-		# (thin-aerofoil theory; the rigid model's measured yawing moment agrees, check B6 of the
-		# plan), the stalled plate's at the plate's centre; the two weighed by their sizes.
+		# Where the strip's force acts on its chord. The attached part's: behind the quarter
+		# chord by the belly's own moment (the same at every angle below the stall) over that
+		# part's force, so the further aft the less the strip carries, and never behind
+		# centre_max (SailConfig.strip_camber_moment has the source). A sail that flaps at next
+		# to no angle has no set belly: the moment fades with the lift (lift_scale). The stalled
+		# plate's part: at the plate's centre. The two are weighed by their sizes.
 		var size_attached: float = absf(square_attached) + 1e-12
 		var size_plate: float = absf(square_plate)
-		load_centre[i] = (centre_attached * size_attached + _plate_centre[i] * size_plate) / (size_attached + size_plate)
+		var attached_at: float = centre_attached + minf(camber_moment[i] * lift_scale * f * pressure / size_attached, centre_max - centre_attached)
+		load_centre[i] = (attached_at * size_attached + _plate_centre[i] * size_plate) / (size_attached + size_plate)
 		# The moment that opens the sail: each part's force square to the chord times its arm
 		# from the luff, weighted by the twist's shape.
 		if shape[i] > 0.0:
-			moment += shape[i] * c * (centre_attached * square_attached + _plate_centre[i] * square_plate)
+			moment += shape[i] * c * (attached_at * square_attached + _plate_centre[i] * square_plate)
 		# The stall state follows the angle averaged over the neighbours (as the plate's true
 		# angle) with its lag; but the lag holds the flow on by stall_delay_max at most: further
 		# past the stall than that it lets go at once.
@@ -439,6 +450,20 @@ func _start_stall_states() -> void:
 		attached[i] = 1.0 / (1.0 + exp(clampf((felt_true - stall[i]) / stall_width[i], -60.0, 60.0)))
 
 
+## How far the luff (the mast) lies aft of the strips' straight line from the tack to the head, at
+## a height along the mast from the mast foot (m). Negative: the mast bows AHEAD of that line, as
+## the traced luff curve does everywhere between the tack and the head (0.24 m at the boom of the
+## default 8.0). What hangs on the mast (the boom's front end, and so the rider's hands) is
+## measured from there; the strips' force point is measured from the straight line.
+func luff_aft_at(along_from_foot_m: float) -> float:
+	var last: int = _luff_offset_shape.size() - 1
+	if last < 1 or axis_m <= 0.0:
+		return 0.0
+	var x: float = clampf((along_from_foot_m - foot_to_tack_m) / axis_m, 0.0, 1.0) * last
+	var k: int = mini(int(floor(x)), last - 1)
+	return lerpf(_luff_offset_shape[k], _luff_offset_shape[k + 1], x - k) * axis_m
+
+
 ## The strips' total force (N, the rig's axes) from the last force_for_winds().
 func total_force() -> Vector3:
 	return _force
@@ -464,7 +489,8 @@ static func steady_curves(config: SailConfig) -> PackedFloat64Array:
 	var key: String = str([config.area_m2, config.luff_m, config.strip_count, config.strip_axis_share, config.strip_foot_to_tack_share,
 		config.strip_chord_shape, config.strip_luff_offset_shape, config.strip_zero_lift_deg, config.strip_stall_deg,
 		config.strip_stall_width_deg, config.strip_cd0, config.strip_slope_per_rad, config.strip_plateau, config.strip_plate_drag,
-		config.strip_drag_rise, config.strip_stall_reach_chords, config.strip_load_centre_attached, config.strip_fit_rig_back_deg, config.strip_twist_stiffness_nm_per_rad,
+		config.strip_drag_rise, config.strip_stall_reach_chords, config.strip_load_centre_attached, config.strip_camber_moment, config.strip_load_centre_max,
+		config.strip_fit_rig_back_deg, config.strip_twist_stiffness_nm_per_rad,
 		config.strip_twist_stiffness_area_m2, config.strip_twist_hardening, config.strip_twist_power, config.strip_twist_start,
 		config.strip_twist_top])
 	_curve_mutex.lock()

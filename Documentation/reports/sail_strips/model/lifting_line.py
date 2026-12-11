@@ -34,7 +34,6 @@ Nothing in this file is fitted. Run check_solver.py for the checks against theor
 from __future__ import annotations
 
 import math
-import os
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -45,6 +44,12 @@ FOUR_PI = 4.0 * math.pi
 # ---------------------------------------------------------------------------------------------
 # Geometry
 # ---------------------------------------------------------------------------------------------
+
+# The furthest aft an attached strip's force is placed, as a share of its chord from the luff
+# (_finish()): the middle of the cloth. A bound, not a fitted number: with the camber moment the
+# force's place is 0.25 + moment / load, which runs off the sail as the load goes to nothing.
+CENTRE_ATTACHED_MAX = float(__import__("os").environ.get("CENTRE_ATTACHED_MAX", "0.5"))   # (the environment: a what-if)
+
 
 @dataclass
 class Sail:
@@ -409,11 +414,12 @@ class LiftingLine:
               section_plate=None) -> Flow:
         """Any section curves: section_cl(alpha_eff array) -> cl array (one per strip), the same
         for section_cd. Newton's method from `start` (default: no circulation).
-        section_plate(alpha_eff) -> (cl, cd, centre) arrays: the part of each strip's lift and
-        drag that is a stalled plate's (already inside section_cl and section_cd), and where on
-        the chord that part acts (a share of the chord from the luff). That part acts square to
-        and along the wind as it comes; the rest is tilted by the trailing vortices and acts at
-        the quarter chord (_finish).
+        section_plate(alpha_eff) -> (cl, cd, centre, camber) arrays: the part of each strip's lift
+        and drag that is a stalled plate's (already inside section_cl and section_cd), where on
+        the chord that part acts (a share of the chord from the luff), and the attached flow's
+        camber moment (below). The plate's part acts square to and along the wind as it comes;
+        the rest is tilted by the trailing vortices and acts behind the quarter chord by the
+        camber moment over its own force (_finish).
 
         Why not simply repeat "work out the downwash, read the curve, set the circulation"? With
         strips much narrower than their chord, a strip's own trailing legs answer a change of its
@@ -458,10 +464,10 @@ class LiftingLine:
         alpha_eff = self.effective_angle(gamma)
         cl = section_cl(alpha_eff)
         cd = section_cd(alpha_eff) if section_cd is not None else np.zeros(s.n)
-        cl_plate, cd_plate, plate_centre = section_plate(alpha_eff) if section_plate is not None else (None, None, None)
+        cl_plate, cd_plate, plate_centre, camber = section_plate(alpha_eff) if section_plate is not None else (None, None, None, None)
         if section_cd is None:
             cd_plate = None
-        return self._finish(gamma, alpha_eff, cl, cd, iterations, float(np.max(np.abs(miss)) / scale), cl_plate, cd_plate, plate_centre)
+        return self._finish(gamma, alpha_eff, cl, cd, iterations, float(np.max(np.abs(miss)) / scale), cl_plate, cd_plate, plate_centre, camber)
 
     def from_circulation(self, gamma: np.ndarray, cd: np.ndarray | None = None,
                          cl_plate: np.ndarray | None = None, cd_plate: np.ndarray | None = None,
@@ -474,7 +480,7 @@ class LiftingLine:
         cl = gamma / (0.5 * self.v_perp * s.chord)
         return self._finish(gamma, alpha_eff, cl, cd if cd is not None else np.zeros(s.n), 0, 0.0, cl_plate, cd_plate, plate_centre)
 
-    def _finish(self, gamma, alpha_eff, cl, cd, iterations, residual, cl_plate=None, cd_plate=None, plate_centre=None) -> Flow:
+    def _finish(self, gamma, alpha_eff, cl, cd, iterations, residual, cl_plate=None, cd_plate=None, plate_centre=None, camber=None) -> Flow:
         s = self.sail
         half_vc = 0.5 * self.v_perp * s.chord
         gamma_plate = half_vc * cl_plate if cl_plate is not None else np.zeros(s.n)
@@ -499,26 +505,28 @@ class LiftingLine:
         plate_force = plate_force + (pressure * cd_plate)[:, None] * wind_perp / wind_speed[:, None]
         strip_force = attached_force + plate_force
         force = strip_force.sum(axis=0)
-        # Where the forces act along the chord: attached flow's at the quarter chord (the bound
-        # piece; thin-aerofoil theory's place, and where the rigid model's measured yawing moment
-        # puts it: check B6); the stalled plate's part at plate_centre of the chord from the luff.
+        # Where the forces act along the chord. The stalled plate's part: at plate_centre of the
+        # chord from the luff. Attached flow's: behind the quarter chord (the bound piece) by the
+        # section's camber moment over its own force square to the chord. A bellied section
+        # carries a moment of its own that is the same at every angle below its stall (the
+        # quarter chord is where a section's force GROWS with the angle, not where it sits), so
+        # its force sits at 0.25 + camber moment / normal-force coefficient of the chord:
+        # further aft the less the section carries. `camber` is that moment per strip, as a
+        # coefficient over the strip's pressure x chord, for the share of the flow that is
+        # attached (sections.camber_moments(); Hou et al. 2024, Fig. 12). The force is never
+        # placed behind CENTRE_ATTACHED_MAX of the chord: a strip that carries next to nothing
+        # (a feathered top, a luffing sail) has no set belly to hold a moment with.
+        normal_attached = np.einsum("ik,ik->i", attached_force, s.normal)
+        centre_attached = np.full(s.n, 0.25)
+        if camber is not None:
+            behind = np.asarray(camber, dtype=float) * pressure / np.maximum(np.abs(normal_attached), 1e-12)
+            centre_attached = 0.25 + np.minimum(behind, CENTRE_ATTACHED_MAX - 0.25)
+        attached_at = s.mid + s.chord_dir * ((centre_attached - 0.25) * s.chord)[:, None]
         plate_at = s.mid if plate_centre is None else s.mid + s.chord_dir * ((plate_centre - 0.25) * s.chord)[:, None]
-        moment = (np.cross(s.mid - s.joint[None, :], attached_force) + np.cross(plate_at - s.joint[None, :], plate_force)).sum(axis=0)
-        # A what-if of S5 (11 December 2026; nothing unless the environment gives CAMBER_MOMENT): a
-        # cambered section carries a moment of its own, the same at every angle below its stall,
-        # which puts its force aft of the quarter chord by moment x chord / normal-force coefficient
-        # (Hou et al. 2024, Fig. 12: 0.054 at the section 25 % up, camber 0.11; the other heights in
-        # proportion to Table 1's camber; load_centre.py). Added as a couple about the strip's own
-        # span, for the attached share of the flow. Not in the game; Max decides (the plan's F3).
-        camber_moment = float(os.environ.get("CAMBER_MOMENT", "0"))
-        if camber_moment != 0.0:
-            share = np.clip(1.0 - gamma_plate / np.where(np.abs(gamma) > 1e-9, gamma, 1.0), 0.0, 1.0)
-            camber = np.interp(s.eta, [0.083, 0.25, 0.417, 0.583, 0.75, 0.917], [0.085, 0.11, 0.10, 0.065, 0.047, 0.047]) / 0.11
-            couple = camber_moment * camber * share * pressure * s.chord
-            push = attached_force / np.maximum(np.linalg.norm(attached_force, axis=1), 1e-9)[:, None]
-            moment = moment + (np.cross(s.chord_dir, push) * couple[:, None]).sum(axis=0)
+        moment = (np.cross(attached_at - s.joint[None, :], attached_force) + np.cross(plate_at - s.joint[None, :], plate_force)).sum(axis=0)
         q_ref = 0.5 * self.rho * self.speed_ref ** 2
         return Flow(s, gamma, self.alpha_geo.copy(), alpha_eff, self.v_perp.copy(), cl, cd,
                     strip_force, force, moment, q_ref, iterations, residual,
                     {"cl_plate": gamma_plate / half_vc, "cd_plate": cd_plate, "plate_force": plate_force,
-                     "plate_centre": plate_centre if plate_centre is not None else np.full(s.n, 0.25)})
+                     "plate_centre": plate_centre if plate_centre is not None else np.full(s.n, 0.25),
+                     "centre_attached": centre_attached})

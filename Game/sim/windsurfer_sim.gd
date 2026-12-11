@@ -719,7 +719,11 @@ func _copy_configs() -> void:
 	_fin_load_twa_max_deg = sailor_config.fin_load_twa_max_deg
 	_fin_load_bank_upwind_deg = sailor_config.fin_load_bank_upwind_deg
 	_fin_load_twa_upwind_deg = sailor_config.fin_load_twa_upwind_deg
-	_hand_grip_m = sailor_config.hand_grip_m
+	# The hands' place along the boom is measured from the mast. The strip sail's line (and the
+	# rig's axes with it) is the straight line from the tack to the head; the mast, and the
+	# boom's front end on it, bow ahead of that line (SailModel.boom_front_aft_m(): nothing for
+	# the sail without strips).
+	_hand_grip_m = sailor_config.hand_grip_m + sail.boom_front_aft_m()
 	_hang_back_max_m = sailor_config.hang_back_max_m
 	_body_reach_share = sailor_config.body_reach_share
 	_height_m = sailor_config.height_m

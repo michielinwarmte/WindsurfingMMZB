@@ -122,6 +122,61 @@ func test_compute_gives_the_tunnel_case_with_the_sail_set_as_in_the_tunnel() -> 
 	assert_false(sail.is_luffing)
 
 
+## Where a pull at one point of the boom would hold the sail, along the boom from the mast's line
+## (m): where the line from the mast foot through the sail force's own line crosses the boom.
+## (The force's line is followed to the plane of mast and boom first; the board stands level
+## heading North, so the world's axes are the rig's.)
+func _pull_on_the_boom_m(sail: SailModel) -> float:
+	var mast: Vector3 = sail.mast_direction()
+	var boom: Vector3 = sail.boom_direction_local
+	var normal: Vector3 = mast.cross(boom).normalized()
+	var point: Vector3 = sail.ce_local - sail.config.mast_foot_local
+	var force: Vector3 = sail.force_world
+	var on_plane: Vector3 = point - force * (point.dot(normal) / force.dot(normal))
+	var c: float = mast.dot(boom)
+	var up: float = (on_plane.dot(mast) - c * on_plane.dot(boom)) / (1.0 - c * c)
+	var aft: float = (on_plane.dot(boom) - c * on_plane.dot(mast)) / (1.0 - c * c)
+	return aft * sail.config.boom_height_m / up
+
+
+func test_the_pull_crosses_the_boom_just_ahead_of_the_harness_lines() -> void:
+	# Check B7 of the plan. A bellied section's force sits behind its quarter chord by the belly's
+	# own moment over its load (SailConfig.strip_camber_moment). With that in the strips, the
+	# one point of the boom where a pull holds the sail lies 0.5 to 0.7 m from the mast in
+	# sailing winds: just ahead of where Max's harness lines sit (0.6 to 0.8 m, "a bit back of
+	# the centre of pressure"; the game's hands: 0.70 m). With every attached strip's force at
+	# its quarter chord it lay at 0.41 to 0.48 m, and the rider could not hold the sail.
+	# The tunnel's stance, as in the test above; the place is measured from the mast, which
+	# stands ahead of the strips' line (boom_front_aft_m()).
+	var config: SailConfig = _strip_config()
+	config.max_rake_deg = 18.0
+	config.sheet_angle_in_deg = 0.0
+	for case: Vector2 in [Vector2(12.0, 12.0), Vector2(12.0, 15.0), Vector2(20.0, 9.0)]:
+		var sail: SailModel = SailModel.new(config)
+		_settle(sail, _constant_wind(case.x, case.y), 1.0, 1.0)
+		var from_mast: float = _pull_on_the_boom_m(sail) - sail.boom_front_aft_m()
+		assert_between(from_mast, 0.45, 0.70, "%.0f m/s at %.0f deg: the pull crosses the boom %.2f m from the mast" % [case.x, case.y, from_mast])
+
+
+func test_the_hands_are_measured_from_the_mast_which_bows_ahead_of_the_strips_line() -> void:
+	# The strips lie on the straight line from the tack to the head. The traced mast bows ahead
+	# of that line: 0.24 m at the default boom's height. The boom starts on the mast, so the
+	# rider's hands (SailorConfig.hand_grip_m along the boom, from the mast) are that much
+	# nearer the line the strips' force is measured from.
+	var sail: SailModel = SailModel.new(_strip_config())
+	assert_almost_eq(sail.boom_front_aft_m(), -0.240, 0.003, "the mast at the boom stands 0.24 m ahead of the strips' line")
+	var plain: SailModel = SailModel.new(load("res://config/sail_default.tres"))
+	assert_eq(plain.boom_front_aft_m(), 0.0, "the sail without strips: the boom starts on the mast's line")
+	# The sim: the same hands with the switch off, 0.24 m nearer the line with it on.
+	var sim: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
+	var grip_m: float = sim.sailor_config.hand_grip_m
+	sim.reset(Vector3.ZERO, 0.0)
+	assert_eq(sim._hand_grip_m, grip_m, "the switch off: the hands as they were")
+	sim.sail_config.strip_sail = true
+	sim.reset(Vector3.ZERO, 0.0)
+	assert_almost_eq(sim._hand_grip_m, grip_m - 0.240, 0.003, "the switch on: measured from the bowed mast")
+
+
 func test_both_tacks_mirror() -> void:
 	var config: SailConfig = _strip_config()
 	var sail_a: SailModel = SailModel.new(config)

@@ -94,6 +94,7 @@ class GameSail:
         self.stall = weights @ np.radians(numbers["stall_deg"])
         self.stall_width = weights @ np.radians(numbers["width_deg"])
         self.cd0 = weights @ np.array(numbers["cd0"])
+        self.camber_moment = weights @ np.array(numbers.get("camber_moment", S.camber_moments()))
         self.drag_rise = float(numbers["drag_rise"])
         self.plateau = float(numbers["plateau"])
         self.plate_drag = float(numbers["plate_drag"])
@@ -158,20 +159,23 @@ class GameSail:
         felt = np.arctan(np.tan(np.clip(self.spread @ angle, -1.55, 1.55)) * cos_sweep)
         balance = 1.0 / (1.0 + np.exp(np.clip((felt - self.stall) / self.stall_width, -60.0, 60.0)))
         at_most = 1.0 / (1.0 + np.exp(np.clip((felt - math.radians(STALL_DELAY_MAX_DEG) - self.stall) / self.stall_width, -60.0, 60.0)))
-        # Where each strip's force acts on its chord, from the luff: the attached part's at the
-        # quarter chord, the stalled plate's at the free-streamline centre (sections.plate_centre()).
-        # Only the forces square to the chord count (a force along the chord has no arm on it).
-        # The strip's own load centre is the two weighed by the size of those forces.
+        # Where each strip's force acts on its chord, from the luff: the attached part's behind
+        # the quarter chord by the section's camber moment over that part's force (never behind
+        # ll.CENTRE_ATTACHED_MAX; lifting_line._finish()), the stalled plate's at the
+        # free-streamline centre (sections.plate_centre()). Only the forces square to the chord
+        # count (a force along the chord has no arm on it). The strip's own load centre is the
+        # two weighed by the size of those forces.
         cos_own, sin_own = np.cos(own), np.sin(own)
         square_attached = pressure * attached * ((attached_lift * np.cos(induced) + attached_drag * np.sin(induced)) * cos_own
                                                  + (attached_drag * np.cos(induced) - attached_lift * np.sin(induced)) * sin_own)
         square_plate = pressure * (1.0 - attached) * (plate_lift * cos_own + plate_drag * sin_own)
         plate_at = S.plate_centre(plate)
         size_attached, size_plate = np.abs(square_attached) + 1e-12, np.abs(square_plate)
-        self.load_centre = (0.25 * size_attached + plate_at * size_plate) / (size_attached + size_plate)
+        attached_at = 0.25 + np.minimum(self.camber_moment * attached * pressure / size_attached, ll.CENTRE_ATTACHED_MAX - 0.25)
+        self.load_centre = (attached_at * size_attached + plate_at * size_plate) / (size_attached + size_plate)
         # The twist follows the spring's balance with the wind's opening moment: each part's
         # force square to the chord times its arm from the luff.
-        moment = float(np.sum(self.shape * self.chord * (0.25 * square_attached + plate_at * square_plate)))
+        moment = float(np.sum(self.shape * self.chord * (attached_at * square_attached + plate_at * square_plate)))
         reference = T.SPRING_REFERENCE
         top_balance = reference * (max(moment, 0.0) / (self.spring["stiffness"] * reference)) ** (1.0 / self.spring["hardening"])
         self.attached = np.minimum(attached + (balance - attached) * stall_blend, at_most)
@@ -243,6 +247,7 @@ def main() -> None:
         r = game.steady(aoa, rig_back, speed)
         cases.append({"speed": speed, "aoa_deg": aoa, "rig_back_deg": rig_back, "lift": r["lift"], "drag": r["drag"], "zr": r["zr"], "yaw_arm": r["yaw_arm"], "top_deg": r["top_deg"]})
     reference = {"strips": n, "numbers_from": numbers_from, "numbers": numbers, "spring": spring,
+                 "camber_moment": S.camber_moments(), "centre_attached_max": ll.CENTRE_ATTACHED_MAX,
                  "axis_length": game.axis_length, "area": game.area, "foot_to_tack": game.foot_to_tack,
                  "chord_table": CHORD_TABLE.tolist(), "offset_table": OFFSET_TABLE.tolist(),
                  "chord": game.chord.tolist(), "downwash_row0": game.downwash[0].tolist(), "tilt_row0": game.tilt[0].tolist(),
