@@ -1,0 +1,87 @@
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6 -> 13 -> 6 kt at 60 s per knot, held 60 s at each end; overrides sailor.mass_kg=65, sail.area_m2=6.0
+TWA 90: ok
+  gets on the plane with the wind at 9.5 kt, board speed 13.6 kn
+  comes off the plane with the wind at 8.9 kt, board speed 12.5 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  end of the hold at 13.0 kt (high wind): board speed 23.5 kn, planing share 0.69; speed 25 s earlier 23.5 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+      6   |           3.1     0.01   0.2   1.37   |            8.1     0.25   3.9   1.07
+      7   |           3.5     0.01   0.1   1.37   |            9.6     0.32   3.8   1.03
+      8   |           4.0     0.02  -0.1   1.37   |           11.5     0.40   3.5   0.97
+      9   |           5.8     0.10   1.2   1.27   |           13.3     0.53   3.1   0.87
+     10   |          15.9     0.64   2.7   0.70   |           17.3     0.68   2.5   0.62
+     11   |          20.3     0.66   2.6   0.45   |           20.5     0.67   2.6   0.44
+     12   |          22.0     0.66   2.6   0.41   |           22.3     0.66   2.6   0.40
+     13   |          23.2     0.68   2.7   0.34   |           23.3     0.68   2.7   0.33
+
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6 -> 13 -> 6 kt at 60 s per knot, held 60 s at each end
+TWA 110: ok
+  gets on the plane with the wind at 10.5 kt, board speed 14.3 kn
+  comes off the plane with the wind at 9.9 kt, board speed 14.3 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 2.9 kn, planing share 0.01; speed 25 s earlier 2.9 kn
+  end of the hold at 13.0 kt (high wind): board speed 26.6 kn, planing share 0.69; speed 25 s earlier 26.6 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 2.9 kn, planing share 0.01; speed 25 s earlier 2.9 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+      6   |           3.0     0.01   0.5   1.37   |            3.0     0.01   0.5   1.37
+      7   |           3.3     0.01   0.4   1.37   |            7.3     0.20   3.6   1.19
+      8   |           3.7     0.02   0.3   1.37   |           10.3     0.34   4.1   1.10
+      9   |           4.3     0.02   0.2   1.37   |           12.2     0.42   3.8   1.04
+     10   |           7.7     0.21   3.3   1.19   |           15.8     0.57   3.4   0.86
+     11   |          15.9     0.60   3.2   0.90   |           22.3     0.73   2.9   0.42
+     12   |          23.6     0.70   2.7   0.44   |           25.3     0.70   2.6   0.36
+     13   |          26.3     0.68   2.5   0.37   |           26.4     0.68   2.5   0.37
+
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6 -> 13 -> 6 kt at 60 s per knot, held 60 s at each end; overrides board.friction_on_wet_width=1
+TWA 90: ok
+  gets on the plane with the wind at 9.8 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.3 kt, board speed 14.1 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  end of the hold at 13.0 kt (high wind): board speed 25.3 kn, planing share 0.67; speed 25 s earlier 25.3 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+      6   |           3.1     0.01   0.3   1.37   |            7.3     0.20   4.1   1.19
+      7   |           3.5     0.01   0.2   1.37   |            9.7     0.30   4.1   1.12
+      8   |           4.0     0.01  -0.1   1.37   |           11.8     0.39   3.8   1.06
+      9   |           4.8     0.05   1.0   1.32   |           13.9     0.49   3.5   0.97
+     10   |          14.2     0.53   3.3   0.86   |           17.2     0.68   2.7   0.69
+     11   |          20.4     0.69   2.9   0.48   |           20.8     0.69   2.9   0.46
+     12   |          23.5     0.67   2.8   0.35   |           23.7     0.68   2.8   0.34
+     13   |          24.9     0.67   2.7   0.31   |           25.1     0.67   2.7   0.31
+
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6.0 -> 14.0 -> 6.0 kt at 60 s per knot, held 60 s at each end; overrides board.planing_buoyancy_factor=0.85
+TWA 90: ok
+  gets on the plane with the wind at 9.9 kt, board speed 13.9 kn
+  comes off the plane with the wind at 9.2 kt, board speed 14.1 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  end of the hold at 14.0 kt (high wind): board speed 25.5 kn, planing share 0.68; speed 25 s earlier 25.5 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+    6.0   |           3.1     0.01   0.3   1.37   |            3.2     0.01   0.3   1.37
+    7.0   |           3.5     0.01   0.2   1.37   |            8.7     0.28   4.4   1.18
+    8.0   |           4.0     0.01  -0.1   1.37   |           11.2     0.39   4.1   1.10
+    9.0   |           4.7     0.04   0.7   1.34   |           13.5     0.48   3.7   1.01
+   10.0   |          12.4     0.47   3.6   0.96   |           16.8     0.68   2.8   0.73
+   11.0   |          20.1     0.69   2.9   0.52   |           20.5     0.70   2.9   0.49
+   12.0   |          23.1     0.67   2.8   0.41   |           23.3     0.67   2.8   0.39
+   13.0   |          24.5     0.66   2.7   0.37   |           24.6     0.66   2.7   0.37
+   14.0   |          25.3     0.67   2.7   0.36   |           25.4     0.68   2.6   0.36
+
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6.0 -> 14.0 -> 6.0 kt at 60 s per knot, held 60 s at each end; overrides board.planing_buoyancy_factor=0.7
+TWA 90: ok
+  gets on the plane with the wind at 10.0 kt, board speed 12.6 kn
+  comes off the plane with the wind at 9.1 kt, board speed 13.0 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  end of the hold at 14.0 kt (high wind): board speed 25.5 kn, planing share 0.68; speed 25 s earlier 25.5 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+    6.0   |           3.1     0.01   0.3   1.37   |            3.1     0.01   0.3   1.37
+    7.0   |           3.5     0.01   0.2   1.37   |            3.9     0.04   1.0   1.35
+    8.0   |           4.0     0.01  -0.1   1.37   |            9.9     0.39   4.8   1.17
+    9.0   |           4.7     0.04   0.4   1.35   |           12.7     0.49   4.0   1.08
+   10.0   |          10.6     0.40   4.0   1.07   |           16.4     0.67   2.9   0.79
+   11.0   |          19.9     0.70   2.9   0.54   |           20.4     0.71   2.9   0.50
+   12.0   |          23.0     0.67   2.8   0.41   |           23.3     0.67   2.8   0.40
+   13.0   |          24.6     0.66   2.7   0.37   |           24.6     0.67   2.7   0.37
+   14.0   |          25.2     0.68   2.7   0.36   |           25.4     0.68   2.7   0.36
+

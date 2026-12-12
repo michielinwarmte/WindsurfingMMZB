@@ -1,0 +1,52 @@
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6 -> 11 -> 6 kt at 30 s per knot, held 300 s at each end
+TWA 90: ok
+  gets on the plane with the wind at 10.1 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.2 kt, board speed 14.1 kn
+  end of the hold at  5.5 kt (low wind, before the rise): board speed 2.8 kn, planing share 0.01; speed 25 s earlier 2.8 kn
+  end of the hold at 10.5 kt (high wind): board speed 18.6 kn, planing share 0.69; speed 25 s earlier 18.6 kn
+  end of the hold at  5.5 kt (low wind, after the fall): board speed 2.8 kn, planing share 0.01; speed 25 s earlier 2.8 kn
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6 -> 11 -> 6 kt at 30 s per knot, held 300 s at each end
+TWA 90: ok
+  gets on the plane with the wind at 10.1 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.2 kt, board speed 14.1 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  end of the hold at 11.0 kt (high wind): board speed 20.6 kn, planing share 0.69; speed 25 s earlier 20.7 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 7 -> 12 -> 7 kt at 30 s per knot, held 300 s at each end
+TWA 90: ok
+  gets on the plane with the wind at 10.1 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.2 kt, board speed 14.1 kn
+  end of the hold at  6.5 kt (low wind, before the rise): board speed 3.2 kn, planing share 0.01; speed 25 s earlier 3.2 kn
+  end of the hold at 11.5 kt (high wind): board speed 22.0 kn, planing share 0.68; speed 25 s earlier 22.0 kn
+  end of the hold at  6.5 kt (low wind, after the fall): board speed 8.5 kn, planing share 0.24; speed 25 s earlier 8.5 kn
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 7 -> 12 -> 7 kt at 30 s per knot, held 300 s at each end
+TWA 90: ok
+  gets on the plane with the wind at 10.1 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.2 kt, board speed 14.1 kn
+  end of the hold at  7.0 kt (low wind, before the rise): board speed 3.5 kn, planing share 0.01; speed 25 s earlier 3.5 kn
+  end of the hold at 12.0 kt (high wind): board speed 23.2 kn, planing share 0.67; speed 25 s earlier 23.2 kn
+  end of the hold at  7.0 kt (low wind, after the fall): board speed 9.6 kn, planing share 0.30; speed 25 s earlier 9.6 kn
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 8 -> 13 -> 8 kt at 30 s per knot, held 300 s at each end
+TWA 90: ok
+  gets on the plane with the wind at 10.1 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.2 kt, board speed 14.1 kn
+  end of the hold at  7.5 kt (low wind, before the rise): board speed 3.7 kn, planing share 0.01; speed 25 s earlier 3.7 kn
+  end of the hold at 12.5 kt (high wind): board speed 24.2 kn, planing share 0.65; speed 25 s earlier 24.2 kn
+  end of the hold at  7.5 kt (low wind, after the fall): board speed 10.7 kn, planing share 0.35; speed 25 s earlier 10.7 kn
+
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6.5 -> 13.0 -> 6.5 kt at 60 s per knot, held 300 s at each end
+TWA 90: ok
+  gets on the plane with the wind at 9.8 kt, board speed 14.5 kn
+  comes off the plane with the wind at 9.3 kt, board speed 14.1 kn
+  end of the hold at  6.5 kt (low wind, before the rise): board speed 3.2 kn, planing share 0.01; speed 25 s earlier 3.2 kn
+  end of the hold at 13.0 kt (high wind): board speed 24.6 kn, planing share 0.66; speed 25 s earlier 24.6 kn
+  end of the hold at  6.5 kt (low wind, after the fall): board speed 8.5 kn, planing share 0.24; speed 25 s earlier 8.5 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+    6.5   |           3.3     0.01   0.2   1.37   |            9.3     0.28   4.2   1.12
+    7.5   |           3.7     0.01   0.1   1.37   |           10.8     0.35   3.9   1.07
+    8.5   |           4.4     0.02  -0.2   1.37   |           13.0     0.44   3.6   1.00
+    9.5   |           8.1     0.24   3.2   1.15   |           15.3     0.59   3.0   0.83
+   10.5   |          18.2     0.68   2.7   0.64   |           18.9     0.69   2.8   0.59
+   11.5   |          21.9     0.68   2.9   0.43   |           22.2     0.68   2.8   0.42
+   12.5   |          24.0     0.65   2.7   0.38   |           24.1     0.65   2.7   0.38
+On the plane = the water's lift carries half the weight or more (planing share 0.5). 'gets on' is the first moment the share passes 0.5 and its mean over the next 3 s stays there; 'comes off' is the last moment the share is 0.5 or more after 3 s of that, once the wind is falling. Wind and board speed are read at that moment. The table's rows are means over the time the wind was within half a knot of the row's value.

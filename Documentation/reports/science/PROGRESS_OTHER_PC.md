@@ -6,8 +6,9 @@ Started 12 December 2026 on the desktop PC (Ryzen 5800X3D, 8 cores), after the l
 
 - **Branch:** `physics/hull-science`, worktree `C:/Users/Max de Dikke/source/WindsurfingMMZB-hull-science`. The main folder `WindsurfingMMZB` is on `main` with another session's uncommitted work: left alone.
 - **In Bash, first:** `export GODOT="/c/Users/Max de Dikke/AppData/Local/Programs/Godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe"`
-- **Doing now:** step 2 of the handover (the checks of H1 with the switch on): the tests are done, the long runs are going. Beside it: the hull towed in waves and on flat water (a new tool, `Game/dev/hull_tow_waves.gd`), see the log.
-- **Next:** the verdict on H1 with all numbers; then hull.md section 10 (the rest of Phase 4).
+- **Doing now:** the rest of hull.md section 10: Hewitt 2011 read in detail (from the text copy); then the spec, the progress log and the backlog brought up to date.
+- **Next:** the science plan's Phase 2 (sailor), 3 (pumping), 5 (fin) as far as the text copies reach; then the autopilot on the new physics, first lead: keep the trim under the hull's own bounce limit (hull.md section 12) and hold it over short waves (section 6's end).
+- **Done so far here:** step 1 (baseline), step 2 (H1's checks: verdict, leave off for now), hull.md sections 11 (towed through waves), 12 (the flat-water bounce), 13 (planing onset, wind rising and falling), 4f.
 - **Raw output of the runs:** `.sim_output/otherpc/` (not in git); what matters is copied into the tables below and into [data/hull/](data/hull/).
 
 ## The instruction for this session (12 December 2026)
@@ -23,7 +24,11 @@ How this is read against the handover's rules (my reading, to be corrected if wr
 ## Waiting for a decision
 
 1. **Two Python packages are missing on this PC: pypdf and PyMuPDF.** They are only needed to read PDFs page by page as pictures (Smiley's TN 2583, whose text copy is garbled; new papers). The text copies from the zip cover the other open papers. Not installed; say "install" and the rest of the reading (hull.md section 10, point 2) can be done in full.
-2. The strip sail's seven decisions and the hull's five points (H1 to H5): unchanged, see the handover's section 4. H1's missing checks are being run now.
+2. The strip sail's seven decisions and the hull's points H2, H4, H5: unchanged, see the handover's section 4.
+3. **H1 (the friction on the wet width): the checks have run; my recommendation is now "leave it off for the moment"** (it was "turn it on"). Reasons and numbers: hull.md, the end of section 6, and step 2 below. Nothing to do unless you disagree.
+4. **Three questions about real sailing, for Max** (they decide H3 and one autopilot target):
+   - On flat water with a 6.5 and about 75 kg, without pumping: at what wind do you get planing on a beam reach? Once planing, how far can the wind drop before you fall off the plane? Does a board hold 9 to 10 kn in 7 kt of wind? (The game: gets going at 9.7 kt, then stays fast down to 6.5 kt. hull.md section 13.)
+   - Does a real slalom board ever rock by itself (nose up and down, about once a second) on flat water while it gets going or on a close reach? (The game's does, a little, on the close reach. hull.md section 12.)
 
 ## Log
 
@@ -115,3 +120,38 @@ So the baseline of this PC, every switch off: **7 reds in 1434 tests** (1 unit +
 | All 18 straight rides | 20 | 24 |
 
   Fewer falls on flat water and the open water's waves (5 to 1), more on Sotavento's sea (15 to 23), where three rides that were clean now have falls. Three starts per ride is too few to tell a real effect from chance: a ride over waves is chaotic, and any change of the drag changes which wave the board meets when. **So the same ten rides are being run again from nine starts each, off and on** (`--starts=0,...,8`; started 12:24). The verdict on H1 waits for that.
+
+**The nine-start result (12 December, about 14:30).** Table and tool: [data/hull/realism_9starts_friction_switch_off_vs_on.txt](data/hull/realism_9starts_friction_switch_off_vs_on.txt), [tools/compare_realism_runs.py](tools/compare_realism_runs.py). Falls, off then on, one digit per start:
+
+| Ride | Off | On | Fresh starts (3 to 8), off to on |
+|---|---|---|---|
+| Flat water, 30 kt | 101100110 = 5 | 000010100 = 2 | 3 to 2 |
+| Open water's waves, 35 kt | 111121211 = 11 | 001201121 = 8 | 8 to 7 |
+| Sotavento 20 kt out, 117 l | 000000000 = 0 | 100110001 = 4 | 0 to 3 |
+| Sotavento 20 kt in, 117 l | 000000000 = 0 | 000021000 = 3 | 0 to 3 |
+| Sotavento 25 kt out | 000110021 = 5 | 111212113 = 13 | 5 to 10 |
+| Sotavento 20 kt out, default gear | 000010010 = 2 | 101000000 = 2 | 2 to 0 |
+| Sotavento 28 kt out | 101001312 = 9 | 020002111 = 7 | 7 to 5 |
+| Sotavento 28 kt in | 021102000 = 6 | 122220300 = 12 | 3 to 7 |
+| Sotavento 35 kt out | 011220131 = 11 | 012130100 = 8 | 9 to 5 |
+| Sotavento 35 kt in | 314132321 = 20 | 313322232 = 21 | 12 to 14 |
+| All | 69 | 80 | 49 to 56 |
+
+The first three starts are the same rides as the earlier run (the suite repeats exactly), so only starts 3 to 8 are a fair test of what the earlier run pointed at.
+
+- All 90 rides: 69 to 80 falls, inside chance (30 rides with more, 22 with fewer; p = 0.33).
+- Sotavento at 20 to 25 kt, fresh starts: 7 to 16 (9 rides with more, 3 with fewer; p = 0.15; about two standard errors). Likely real, not shown.
+- Sotavento at 28 to 35 kt, fresh starts: 31 to 31. Flat and open water, fresh: 11 to 9.
+- Firm, over the 72 Sotavento rides: 5.3 points less of the ride on the plane (give or take 1.6) and 0.7 kn less mean speed (give or take 0.4), although the friction is lower in every ride. While planing the board is slower in 7 of the 8 rides and its pitch swings more in 6 of the 8.
+- How the falls happen was read from the traces of the 20 to 25 kt rides: the same kind off and on (in the air over a crest, the board heels 25 to 45 degrees, the sailor goes off to leeward).
+
+**The reality check's two "slower" speed rows** (the 62 cm board on the open water's waves: 27.7 to 24.8 and 30.6 to 24.9 kn) are not a slower board: nobody falls, and the means over the last 20 s are 26.0 to 26.2 and 28.9 to 28.2 kn. The check reads a 10 s median, and with the switch on that window happens to hold a slow stretch between waves.
+
+**Verdict on H1: leave it off for now (about 75 % sure).** It is a correct, sourced correction and breaks nothing, but today it would make flat water faster where the game is already 16 to 33 % above the validation's bands, and the short sea slower and probably rougher. Turn it on together with the answer to the low drag at 8 to 12 kn (H3) and with a pilot that holds the trim over short waves, and run these checks again then. Written into hull.md section 6 (end) and section 9.
+
+### Step 3: the rest of Phase 4 (hull.md section 10)
+
+- **4f (where the water's push acts), against Tuck and Dixon:** hull.md section 7. As a flat plate the game puts the push where Savitsky measured it, to 0.01 of the wet length at every speed; the default board is 0.02 to 0.05 further aft up to 20 kn. No change proposed; closed. Tool: [tools/push_centre_by_speed.py](tools/push_centre_by_speed.py).
+- **The planing onset with the wind rising and falling:** a new mode of the reach tool, `tools/reach_check.sh --twas=90 --ramp=<low>,<high>,<seconds per knot>[,<hold s>]`. Result (hull.md section 13): between 6.5 and 9.7 kt of wind the game has two steady states. Coming from below the board sails at 3 to 5 kn and jumps onto the plane at 9.7 kt; coming from above it stays fast (9.8 kn at 7 kt, 11.9 at 8, 13.9 at 9) and drops back between 6.5 and 6.0 kt, once its own speed is under about 8.5 kn. Ramps at 30, 60 and 120 s per knot agree within 0.2 kn, so these are steady states. This is the "jump with hysteresis" of Kato (2008), whose calculation puts the start of planing at 9.7 to 10.7 kn for a 65 kg sailor with a 6 m2 sail (the game with that sailor and sail: 9.5 kt). Kato's paper is a calculation of the same kind as the game, not a measurement, so the three questions above go to Max.
+- **The existing lever `planing_buoyancy_factor`** (1.0 today, 0.5 is the sourced value, spec F21) moves only the low end of that band: at 0.85 the fast side still lives at 7 kt, at 0.7 it ends between 7 and 8 kt; the jump stays at 9.9 to 10.0 kt and nothing changes from 11 kt up. A lower factor makes the flat-water bounce worse (hull.md section 12), so it is not free.
+- `run_reach.gd` no longer prints "flat water" when `--wave` is given.

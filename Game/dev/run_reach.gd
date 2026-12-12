@@ -23,6 +23,14 @@ extends SceneTree
 ##   science plan's Phase 4d: the board over waves of one length): crest to crest and crest to trough, travelling
 ##   downwind turned by the offset (positive clockwise from above); a trochoid of that size (its steepness is
 ##   the wave number times the amplitude)
+## [--ramp=<low kt>,<high kt>,<seconds per knot>[,<hold s>]] the planing onset with the wind rising and
+##   falling (the science plan's Phase 4, hull.md section 13): one ride per angle of --twas in place of the
+##   table of cases. The wind is held at the low value, rises one knot per that many seconds to the high
+##   value, is held there, falls back at the same rate and is held again (hold: 30 s unless given). Prints
+##   the wind and the board speed at which the board gets onto the plane on the way up and comes off it on
+##   the way down (the water's lift carrying half the weight; see the note the tool prints), and the
+##   board's speed and planing share per knot of wind, rising beside falling. With --out_dir it writes
+##   ramp_<twa>.csv.
 ## [--push=<level>] the push slider's level (0 to 1, a percentage, or eased / neutral / pushed),
 ##   applied to the scenario's pilot and controls every step as the game does (PushDial); the
 ##   --pilot. overrides then win field by field
@@ -89,7 +97,11 @@ func _initialize() -> void:
 	for key: String in _options:
 		if key.contains("."):
 			overrides.append("%s=%s" % [key, _options[key]])
-	print("Reach check: beam_reach scenario, flat water, steady wind, %.0f s per case, means over t >= %.0f s%s" % [seconds, from_s, ("; overrides " + ", ".join(overrides)) if not overrides.is_empty() else ""])
+	if _options.has("ramp"):
+		_run_ramps(twas, overrides)
+		return
+	var water: String = ("one wave of " + _options["wave"] + " (length m, height m)") if _options.has("wave") else "flat water"
+	print("Reach check: beam_reach scenario, %s, steady wind, %.0f s per case, means over t >= %.0f s%s" % [water, seconds, from_s, ("; overrides " + ", ".join(overrides)) if not overrides.is_empty() else ""])
 	print("wind  TWA   speed m/s (kt)  plan  front  wet   push  trim  pitchSD  harness  rig%  mast   fric  drive  area  | slip  finN  roll   up  stall%  heel | fell/NaN")
 	var bad: bool = false
 	for wind_kt: float in winds:
@@ -99,6 +111,191 @@ func _initialize() -> void:
 			bad = bad or result.fell or result.nan
 	print("Columns: front = front of the wet part from the tail (m), wet = wet length (m), push = centre of the water's push from the tail (m), trim (deg), pitchSD = steadiness (deg), harness = harness tension (N), rig% = the rig's share of the sailor's weight, mast = mast foot pushing down (N), fric/drive (N), area = the area the friction acts on (m2). Fin: slip (deg), finN = its lift (N), roll = its roll moment on the hull (N m), up = the upward part of its force (N), stall% = its lift coefficient as a share of the peak, heel = the board's heel (deg, minus = to port).")
 	quit(1 if bad else 0)
+
+
+## --ramp: one ride per angle with the wind rising and falling (see the top).
+func _run_ramps(twas: PackedFloat64Array, overrides: PackedStringArray) -> void:
+	var parts: PackedFloat64Array = _number_list(_options["ramp"])
+	if parts.size() < 3 or parts[1] <= parts[0] or parts[2] <= 0.0:
+		push_error("--ramp needs <low kt>,<high kt>,<seconds per knot>[,<hold s>] with high above low.")
+		quit(1)
+		return
+	var hold_s: float = parts[3] if parts.size() > 3 else 30.0
+	print("Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind %.1f -> %.1f -> %.1f kt at %.0f s per knot, held %.0f s at each end%s" % [
+		parts[0], parts[1], parts[0], parts[2], hold_s, ("; overrides " + ", ".join(overrides)) if not overrides.is_empty() else ""])
+	var bad: bool = false
+	for twa_deg: float in twas:
+		bad = _run_ramp(twa_deg, parts[0], parts[1], parts[2], hold_s) or bad
+	print("On the plane = the water's lift carries half the weight or more (planing share 0.5). 'gets on' is the first moment the share passes 0.5 and its mean over the next 3 s stays there; 'comes off' is the last moment the share is 0.5 or more after 3 s of that, once the wind is falling. Wind and board speed are read at that moment. The table's rows are means over the time the wind was within half a knot of the row's value.")
+	quit(1 if bad else 0)
+
+
+## The wind of the ramp at time t: held low, rising, held high, falling, held low.
+func _ramp_wind_kt(t: float, low_kt: float, high_kt: float, per_kt_s: float, hold_s: float) -> float:
+	var ramp_s: float = (high_kt - low_kt) * per_kt_s
+	if t < hold_s:
+		return low_kt
+	if t < hold_s + ramp_s:
+		return low_kt + (t - hold_s) / per_kt_s
+	if t < 2.0 * hold_s + ramp_s:
+		return high_kt
+	if t < 2.0 * hold_s + 2.0 * ramp_s:
+		return high_kt - (t - 2.0 * hold_s - ramp_s) / per_kt_s
+	return low_kt
+
+
+## One ride of the ramp, set up as _run_case sets up a case. Returns true when the sailor fell or a
+## number blew up.
+func _run_ramp(twa_deg: float, low_kt: float, high_kt: float, per_kt_s: float, hold_s: float) -> bool:
+	var scenario: SimScenario = (load("res://dev/scenarios/beam_reach.gd") as GDScript).new()
+	var ramp_s: float = (high_kt - low_kt) * per_kt_s
+	scenario.seconds = 3.0 * hold_s + 2.0 * ramp_s
+	scenario.wind_kt = low_kt
+	scenario.pilot.target_twa_deg = twa_deg
+
+	var sim: WindsurferSim = _make_sim()
+	sim.wind_config = sim.wind_config.duplicate()
+	sim.wind_config.speed_kt = low_kt
+	scenario.pilot.sail = sim.sail
+	scenario.pilot.sailor = sim.sailor_config
+	_apply_overrides({"pilot": scenario.pilot, "sailor": sim.sailor_config, "sail": sim.sail_config})
+	sim.wind_config.height_gradient_enabled = false
+	sim.wind_config.gusts_enabled = false
+	sim.wind_config.shifts_enabled = false
+	sim.wind = WindField.new(sim.wind_config)
+	sim.set_waves(false)
+	sim.reset(Vector3.ZERO, deg_to_rad(scenario.start_heading_deg))
+	scenario.setup(sim)
+	var from_bearing_rad: float = deg_to_rad(sim.wind_config.from_bearing_deg)
+
+	var file: FileAccess = null
+	var out_dir: String = _options.get("out_dir", "")
+	if out_dir != "":
+		DirAccess.make_dir_recursive_absolute(out_dir)
+		file = FileAccess.open("%s/ramp_%d.csv" % [out_dir, int(twa_deg)], FileAccess.WRITE)
+		if file != null:
+			file.store_line(Telemetry.csv_header())
+
+	# Per knot of wind, rising (0) and falling (1): count, speed, planing share, trim, friction area.
+	# Rows at the low wind plus whole knots; the last row also takes what lies above it.
+	var knots: int = int(floor(high_kt - low_kt + 0.499)) + 1
+	var sums: Array[PackedFloat64Array] = []
+	for i: int in 2 * knots:
+		sums.append(PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]))
+	# The whole ride's planing share, speed and wind, one value per step, read afterwards.
+	var window: int = int(3.0 / DT)
+	var shares: PackedFloat64Array = PackedFloat64Array()
+	var speeds: PackedFloat64Array = PackedFloat64Array()
+	var winds: PackedFloat64Array = PackedFloat64Array()
+	var fell: bool = false
+	var nan: bool = false
+	var push_level: float = PushDial.level_of(_options["push"]) if _options.has("push") else NAN
+	var push_curve: PushCurveConfig = PushDial.default_curve()
+	var steps: int = int(scenario.seconds / DT)
+	for i: int in steps:
+		var now_s: float = float(i) * DT
+		var wind_kt: float = _ramp_wind_kt(now_s, low_kt, high_kt, per_kt_s, hold_s)
+		sim.wind.set_wind(from_bearing_rad, wind_kt * SimMath.KNOT_MS)
+		if not is_nan(push_level):
+			PushDial.apply_level(push_level, push_curve, scenario.pilot, scenario.controls)
+			_apply_overrides({"pilot": scenario.pilot})
+		scenario.update(sim, DT)
+		sim.step(DT, scenario.controls)
+		var t: Telemetry = sim.telemetry
+		if file != null and i % CSV_EVERY_STEPS == 0:
+			file.store_line(t.to_csv_row())
+		if sim.sailor_state == WindsurferSim.SailorState.FALLEN:
+			fell = true
+		if is_nan(t.speed_ms) or is_nan(t.position.y) or is_nan(t.pitch_deg):
+			nan = true
+			break
+		shares.append(t.planing_ratio)
+		speeds.append(t.speed_ms)
+		winds.append(wind_kt)
+		var rising: bool = now_s >= hold_s and now_s < hold_s + ramp_s
+		var falling: bool = now_s >= 2.0 * hold_s + ramp_s
+		if rising or (falling and now_s < 2.0 * hold_s + 2.0 * ramp_s):
+			var row: int = clampi(int(round(wind_kt - low_kt)), 0, knots - 1) + (knots if falling else 0)
+			sums[row][0] += 1.0
+			sums[row][1] += t.speed_ms
+			sums[row][2] += t.planing_ratio
+			sums[row][3] += t.trim_deg
+			sums[row][4] += t.friction_area_m2
+
+	# Read the ride: the mean share over the 3 s before each step, and over the 3 s after it.
+	var count: int = shares.size()
+	var running: PackedFloat64Array = PackedFloat64Array()
+	running.resize(count + 1)
+	running[0] = 0.0
+	for i: int in count:
+		running[i + 1] = running[i] + shares[i]
+	var fall_from: int = int((2.0 * hold_s + ramp_s) / DT)
+	var on_wind_kt: float = NAN
+	var on_speed_ms: float = NAN
+	var off_wind_kt: float = NAN
+	var off_speed_ms: float = NAN
+	var off_time_s: float = NAN
+	var planing_at_top: bool = false
+	for i: int in count:
+		if shares[i] < 0.5:
+			continue
+		var after: float = (running[mini(i + window, count)] - running[i]) / float(maxi(mini(i + window, count) - i, 1))
+		var before: float = (running[i + 1] - running[maxi(i + 1 - window, 0)]) / float(maxi(mini(window, i + 1), 1))
+		if is_nan(on_wind_kt) and i < fall_from and after >= 0.5:
+			on_wind_kt = winds[i]
+			on_speed_ms = speeds[i]
+		if i >= int((hold_s + ramp_s) / DT) and i < fall_from and before >= 0.5:
+			planing_at_top = true
+		if i >= fall_from and before >= 0.5:
+			off_wind_kt = winds[i]
+			off_speed_ms = speeds[i]
+			off_time_s = float(i) * DT
+
+	print("")
+	print("TWA %.0f: %s" % [twa_deg, "FELL" if fell else ("NaN" if nan else "ok")])
+	if is_nan(on_wind_kt):
+		print("  gets on the plane: never, up to %.1f kt" % high_kt)
+	else:
+		print("  gets on the plane with the wind at %.1f kt, board speed %.1f kn" % [on_wind_kt, on_speed_ms / SimMath.KNOT_MS])
+	if not planing_at_top:
+		print("  comes off the plane: was not planing at the top")
+	elif is_nan(off_wind_kt):
+		print("  comes off the plane: before the wind began to fall")
+	elif off_time_s >= scenario.seconds - 2.0 * DT:
+		print("  comes off the plane: never; still planing at %.1f kt at the end, board speed %.1f kn" % [low_kt, off_speed_ms / SimMath.KNOT_MS])
+	else:
+		print("  comes off the plane with the wind at %.1f kt, board speed %.1f kn" % [off_wind_kt, off_speed_ms / SimMath.KNOT_MS])
+	# The last 5 s of each hold: where the board has settled at the low wind before the rise, at the
+	# high wind, and at the low wind again after the fall (the same wind, reached from the other side).
+	var hold_ends: PackedFloat64Array = PackedFloat64Array([hold_s, 2.0 * hold_s + ramp_s, 3.0 * hold_s + 2.0 * ramp_s])
+	var hold_names: PackedStringArray = PackedStringArray(["low wind, before the rise", "high wind", "low wind, after the fall"])
+	for h: int in 3:
+		var last: int = mini(int(hold_ends[h] / DT), count)
+		var first: int = maxi(last - int(5.0 / DT), 0)
+		if last <= first:
+			continue
+		var speed_sum: float = 0.0
+		var speed_start: float = 0.0
+		for i: int in range(first, last):
+			speed_sum += speeds[i]
+		# The change of speed over the hold's last 30 s tells whether it had settled.
+		var earlier: int = maxi(last - int(30.0 / DT), 0)
+		for i: int in range(earlier, mini(earlier + int(5.0 / DT), last)):
+			speed_start += speeds[i]
+		var n: float = float(last - first)
+		print("  end of the hold at %4.1f kt (%s): board speed %.1f kn, planing share %.2f; speed 25 s earlier %.1f kn" % [
+			winds[last - 1], hold_names[h], speed_sum / n / SimMath.KNOT_MS, (running[last] - running[first]) / n,
+			speed_start / float(maxi(mini(earlier + int(5.0 / DT), last) - earlier, 1)) / SimMath.KNOT_MS])
+	print("  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2")
+	for k: int in knots:
+		var up: PackedFloat64Array = sums[k]
+		var down: PackedFloat64Array = sums[k + knots]
+		var n_up: float = maxf(up[0], 1.0)
+		var n_down: float = maxf(down[0], 1.0)
+		print("  %5.1f   |         %5.1f     %4.2f  %4.1f   %4.2f   |          %5.1f     %4.2f  %4.1f   %4.2f" % [
+			low_kt + float(k), up[1] / n_up / SimMath.KNOT_MS, up[2] / n_up, up[3] / n_up, up[4] / n_up,
+			down[1] / n_down / SimMath.KNOT_MS, down[2] / n_down, down[3] / n_down, down[4] / n_down])
+	return fell or nan
 
 
 ## One case, set up as run_scenario.gd sets up `beam_reach --steady=1 --gradient=0`.

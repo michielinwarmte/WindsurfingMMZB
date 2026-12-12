@@ -218,11 +218,32 @@ The 12 kt beam reach goes from 24.4 to 24.9 kn: toward the 25 kn Max called poss
 
 **Recommendation to Max: turn it on, once the checks below have run on the other PC. About 75 % sure it is right.** For: it is a tank measurement, the same one the lift already uses, so the model becomes consistent with itself; nothing is fitted. Against, and the reason for 75 and not 95: TN 4187 measured plates at steady heel, and the game's board also meets waves across its width (the strips handle that the same way, but nothing measured covers it); and a faster close reach changes what the AI fleet and the validation's targets see. **Still to run before it can be switched on:** `tools/test.sh validation`, `tools/matrix.sh`, `python tools/video/reality_check.py`, the realism suite, and the 18 kt broad reach for 120 s.
 
+**The checks have run (12 December, the other PC), and the recommendation changes: leave it off for now. About 75 % sure.** All numbers are in [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md), step 2; the summary:
+
+- *Nothing breaks.* All 1434 tests with the switch on: the same 7 known reds, no new one. `tools/matrix.sh`: the same two falls (the 24 kt gybes) both ways. The reality check: the same 3 of 10 strict rows both ways.
+- *Flat water gets faster, as section 6 said.* Every planing reach 2 to 7 % (0.5 to 1.5 kn); the 18 kt broad reach is settled at 120 s (32.1 to 33.0 kn), so the laptop's one slower case was the snapshot it was thought to be. The flat-water bounce on the 18 kt close reach goes away (section 12).
+- *But the game is already faster than the validation's speed bands*, by 16 to 33 % (`test_polar_sweep`, a known red), and the switch adds 2.5 to 6 % on top.
+- *And on Sotavento's short sea the board sails worse with it.* Ten rides, nine starts each, off and on ([data/hull/realism_9starts_friction_switch_off_vs_on.txt](data/hull/realism_9starts_friction_switch_off_vs_on.txt), made by [tools/compare_realism_runs.py](tools/compare_realism_runs.py)). What is firm, over the 72 Sotavento rides: the friction is lower as intended in all eight rides (for example 95 to 76 N, 137 to 96 N), and yet the board spends less time on the plane (5.3 points of the ride less, give or take 1.6) and averages 0.7 kn less (give or take 0.4). While planing it is slower in seven of the eight rides (17.3 to 16.9, 21.1 to 19.4, 16.1 to 15.5 kn ...) and its pitch swings more in six of the eight (spread 4.0 to 5.6, 6.9 to 8.7 degrees ...). On flat water and the open water's waves it is the other way round, as expected: faster (32.5 to 32.9 and 26.0 to 27.1 kn while planing) and steadier.
+- *The falls: probably more in a medium wind, not proven.* Over all 90 rides the falls go from 69 to 80, which is inside chance (30 rides with more falls, 22 with fewer, 38 the same; sign test p = 0.33). The first three starts had pointed at Sotavento in 20 to 25 kt. On the six fresh starts of those four rides the falls go from 7 to 16 (9 rides with more, 3 with fewer, 12 the same; p = 0.15; 0.38 more falls per ride, give or take 0.18): about two standard errors, so likely real but not shown. Sotavento at 28 to 35 kt: 31 to 31 on the fresh starts. Flat water and the open water's waves: 11 to 9. The falls are of the kind already known (the board in the air over a crest, it heels 25 to 45 degrees, the sailor goes off to leeward); there is no new kind.
+- *Why the board planes less on the short sea is not understood.* What is measured: with the switch on the friction follows the wet width, so on a short sea it changes with every wave where it was nearly constant before. Whether that, or the lost nose-down pull of the friction (it acts below the centre of mass), is the cause has not been separated.
+
+So: the correction itself stands (a tank measurement, nothing fitted, the tests pass), but switching it on today would make the game faster on flat water, where it is already too fast, and slower and rougher on short waves. **It should go on together with two other things, not before them:** whatever is decided about the low drag at 8 to 12 kn (H3, and section 13), and the pilot holding the trim over short waves (the autopilot work this branch leads to). Then these same checks again; the tools are ready (`tools/h1_checks.sh`, `tools/compare_realism_runs.py`).
+
 ## 7. The other parts of Phase 4
 
 - **4e, the bottom's shape** (Matveev 2024, the one study of modern windsurf bottoms): paywalled, for Max to get. Skipped until then; the surfboard CFD papers are a trend at best.
-- **4f, the centre of pressure by speed** (Tuck and Dixon 1989, read on 11 December): the tow tables above give the game's "push at" by speed; the comparison with their figures 4 and 5 ([data/tuck_dixon_1989_fig4_fig5.csv](data/tuck_dixon_1989_fig4_fig5.csv)) is not written yet.
-- **The planing onset with the wind rising and falling** (does the board stay planing below the wind it needed to start?): no tool exists for it. Open.
+- **4f, the centre of pressure by speed** (Tuck and Dixon 1989, read on 11 December; written up on 12 December on the other PC with `tools/push_centre_by_speed.py` on the tow tables of section 2). The measure is the wet length over the distance from the wet part's aft end to where the push acts (Tuck and Dixon's l_W / l_P; 1.33 is three quarters of the way forward, 2.0 the middle):
+
+  | Speed | The game as a flat plate | Savitsky's plate (measured, deep water) | The game's default board | Tuck and Dixon's theory at the same load number C_F |
+  |---|---|---|---|---|
+  | 8 kn | 1.59 | 1.59 | 1.72 | 1.53 (C_F 0.17 to 0.23) |
+  | 12 kn | 1.43 | 1.42 | 1.56 | 1.52 |
+  | 16 kn | 1.39 | 1.38 | 1.49 | 1.51 |
+  | 20 kn | 1.37 | 1.36 | 1.39 | 1.51 |
+  | 24 kn | 1.35 | 1.35 | 1.15 | 1.50 (C_F 0.03 to 0.04) |
+
+  As a plate the game puts the push where Savitsky measured it, to 0.01 at every speed: the triangle of step 5 in `_apply_planing_lift` does what it was built for. The default board is 0.02 to 0.05 of the wet length further aft than the plate up to 20 kn and jumps forward from 22 kn (section 2, point H5). Tuck and Dixon's curve moves the same way as Savitsky's (toward the middle as the load grows against the speed), but a planing board lives at the lightest end of their figure (C_F 0.03 to 0.23 of a scale that runs to 2), where their curve is flat at 1.50 to 1.53. So their theory, made for a board on a film of water, neither confirms nor contradicts anything here. **No change proposed; 4f is closed.**
+- **The planing onset with the wind rising and falling** (does the board stay planing below the wind it needed to start?): the tool is built and the answer is yes, by about 3 knots of wind. Section 13.
 
 ## 8. How to repeat the measurements
 
@@ -255,9 +276,9 @@ The small helpers in [tools/](tools/): `hull_state.py` (the hull's state from a 
 
 | # | What | Options | Recommended | How sure |
 |---|---|---|---|---|
-| H1 | Friction on a heeled bottom's dry rail (section 6) | (a) switch on after the checks, (b) leave off | (a) | 75 % |
+| H1 | Friction on a heeled bottom's dry rail (section 6) | (a) switch on now, (b) leave off until H3 and the pilot's trim over short waves are done, then check again | (b): the checks have run, see the end of section 6 | 75 % |
 | H2 | The hump's shape (section 3) | (a) leave, (b) only the slow side (less drag at 1 to 3 kn), (c) the theory's whole curve | (a) for now; read Radojčić's tank data first | 60 % |
-| H3 | The game's plate has 10 to 31 % less drag than Savitsky's at 8 to 12 kn (section 2) | (a) leave, (b) lower `planing_buoyancy_factor` | (a): the game already planes late | 70 % |
+| H3 | The game's plate has 10 to 31 % less drag than Savitsky's at 8 to 12 kn (section 2) | (a) leave, (b) lower `planing_buoyancy_factor` | (a) until Max has answered section 13's question (how far the wind can drop before a real board falls off the plane): that answer decides it | 60 % |
 | H4 | The limit on a hard landing (section 4) | (a) leave, (b) the theory's curve | (a) | 70 % |
 | H5 | The push's centre at 0.85 to 0.89 above 22 kn (section 2) | belongs to F24's option, which waits for Michiel | pass the numbers on | |
 
@@ -267,11 +288,11 @@ None of these explains the light-wind gap (PH26) by itself. H1 helps a little (t
 
 (12 December, the other PC: point 1 is done, see [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md); De Luca of point 2 is done, section 11; sections 11 and 12 are new.)
 
-1. The checks for H1 that the laptop could not run (section 6, last line).
-2. Kato 2008, Hewitt 2011 and De Luca 2023 read in detail and written up; Smiley's TN 2583 page by page; Radojčić 2014 and Ghadimi 2016 fetched and read.
-3. 4f written up against Tuck and Dixon's figures.
-4. A tool for the planing onset with the wind rising and falling.
-5. `run_reach.gd` still prints "flat water" in its first line when `--wave` is given (cosmetic).
+1. ~~The checks for H1 that the laptop could not run.~~ Done: the end of section 6.
+2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. Open: Hewitt 2011 in detail; Smiley's TN 2583 page by page, Radojčić 2014 and Ghadimi 2016 (these three need the PDF tools, see PROGRESS_OTHER_PC.md, "Waiting for a decision").
+3. ~~4f written up against Tuck and Dixon's figures.~~ Done: section 7.
+4. ~~A tool for the planing onset with the wind rising and falling.~~ Done: section 13.
+5. ~~`run_reach.gd` prints "flat water" when `--wave` is given.~~ Fixed.
 6. Then the plan's Phase 2 (the sailor), 3 (pumping), 5 (the fin) and 6 (the wrap-up).
 
 ## 11. The hull towed through waves, the way a tank does it (added 12 December, the other PC)
@@ -372,3 +393,48 @@ python -P Documentation/reports/science/tools/wave_encounter.py <reach csv> ... 
 1. *For the pilot (the autopilot and the player's helper), not the physics:* keep the trim under the hull's own limit while getting onto the plane and on the close reach. F22 tried a trim target under the chart's limit and reverted it, because the chart is far too low for this hull above 20 kn (1.2 degrees at 24 kn where the game's hull is steady to 1.6, and the extrapolation below the chart falls to 0.5). The game's own limit, measured above, is the number to try instead. This is the first thing to take up when the autopilot is next worked on.
 2. *For the physics, a question and not yet a proposal:* the limit is 25 % low at 10 to 12 kn. The lever would be the share of the still water's buoyancy a planing bottom keeps (section 2 found the same speeds 10 to 31 % low in drag for the same reason), but `planing_buoyancy_factor` below 1 makes the towed bounce worse, not better, so that is not it. Not understood yet; left open.
 3. *For Max:* does a real slalom board ever rock by itself on flat water while it gets going, or on a close reach? If it never does, the sailed bounce on the close reach is something to remove (H1 does part of it).
+
+## 13. Getting onto the plane and coming off it, with the wind rising and falling (added 12 December, the other PC)
+
+**The tool:** `tools/reach_check.sh --twas=90 --ramp=<low kt>,<high kt>,<seconds per knot>[,<hold s>]` (the new `--ramp` of `Game/dev/run_reach.gd`). One ride on flat water: the wind is held low, rises slowly, is held high, falls back as slowly and is held low again. The autopilot holds the angle; it does not pump. The tool prints the board's speed, planing share, trim and wet area per knot of wind, rising beside falling, and where the board has settled at the end of each hold.
+
+**What the game does** (default gear: the 6.5 m2 sail, a 75 kg sailor, the default board; beam reach; [data/hull/onset_ramp_beam_reach_by_rate.txt](data/hull/onset_ramp_beam_reach_by_rate.txt)):
+
+| Wind | Board speed, wind rising | Board speed, wind falling | Planing share, rising and falling | Wet area, rising and falling |
+|---|---|---|---|---|
+| 6 kt | 3.1 kn | not settled (8.4, 7.5, 6.2 kn at 30, 60, 120 s per knot) | 0.01, falling away | 1.37, 1.2 m2 |
+| 7 kt | 3.5 kn | 9.8 kn | 0.01, 0.31 | 1.37, 1.11 m2 |
+| 8 kt | 4.0 kn | 11.9 kn | 0.01, 0.40 | 1.37, 1.04 m2 |
+| 9 kt | 4.8 kn | 13.9 kn | 0.05, 0.49 | 1.32, 0.96 m2 |
+| 10 kt | the jump (12.0, 14.2, 15.5 kn at 30, 60, 120 s per knot) | 17.1 kn | 0.53, 0.67 | 0.86, 0.70 m2 |
+| 11 kt | 20.2 kn | 20.6 kn | 0.68, 0.69 | 0.51, 0.48 m2 |
+| 12 kt | 23.1 kn | 23.3 kn | 0.66, 0.66 | 0.40, 0.39 m2 |
+| 13 kt | 24.3 kn | 24.4 kn | 0.66, 0.66 | 0.38, 0.38 m2 |
+
+(The middle columns are the ramp at 60 s per knot. At 30 and 120 s per knot the falling speeds from 7 kt up are the same within 0.2 kn, so they are steady states and not a board still slowing down.)
+
+- **Between 6.5 and 9.7 kt of wind the game has two steady states.** Coming from below the board sails in the water at 3 to 5 kn. At 9.7 kt of wind it jumps (9.7 at 120 s per knot, 9.8 at 60, 10.1 at 30, 10.8 at 10: the slower the ramp, the nearer the true edge) and within a knot of wind it does 15 to 20 kn. Coming from above it stays on the fast side: 13.9 kn at 9 kt, 11.9 at 8, 9.8 at 7.
+- **The fast side ends between 6.0 and 6.5 kt of wind.** Held for 300 s after the fall ([data/hull/onset_fast_branch_low_end.txt](data/hull/onset_fast_branch_low_end.txt)): 10.7 kn at 7.5 kt, 9.6 kn at 7.0 kt, 8.5 kn at 6.5 kt, each steady (the same 25 s earlier); at 6.0 and 5.5 kt the board is back at 3.0 and 2.8 kn. So the band is 3.2 kn of wind wide, and the board drops out once its own speed is under about 8.5 kn.
+- **That last number agrees with the one real figure in hand:** "a planing board drops off the plane below about 8 kn" of board speed (The Windsurf Loop, 2015; already the source of `test_polar_sweep`'s onset band).
+- **Below 9 kt of wind the fast side is not planing by the game's own measure.** The water's lift carries 24 to 49 % of the weight, 1.0 to 1.1 of the bottom's 1.37 m2 is wet, the trim is 3.5 to 4.2 degrees. The board does 1.3 to 1.5 times the wind's speed half sunk.
+- **Variants** ([data/hull/onset_ramp_variants.txt](data/hull/onset_ramp_variants.txt), 60 s per knot): a 65 kg sailor with a 6.0 m2 sail jumps at 9.5 kt; at 110 degrees off the wind the jump comes later, 10.5 kt, and the fast side ends between 6 and 7 kt; the friction switch of section 6 changes nothing here (9.8 kt, 9.7 kn at 7 kt).
+
+**Against Kato (2008).** Kato's paper (Japan Society of Mechanical Engineers, sports engineering symposium, Akita, November 2008; in Japanese, read from the text copy) is a calculation, not a measurement: the balance of forces and moments on sail, board, fin and sailor, solved for a 6 m2 sail, a 65 kg sailor and a board 0.6 m wide of 8 kg. What it finds on a beam reach:
+
+- At 5 m/s of wind (9.7 kn) the board never passes the wind's speed and the water's lift never passes the buoyancy; at 5.5, 6 and 7 m/s it does both. So the wind that starts the planing lies between 9.7 and 10.7 kn. The game with Kato's sailor and sail (on its own default board): 9.5 kn.
+- With the wind rising slowly the speed creeps up and then jumps to the planing speed; with the wind falling it stays on the planing side down to a lower wind and then drops back: "a jump with hysteresis", which Kato says is close to what one feels when a gust arrives (his figure 9). His reason for the jump: the drive grows slowly, but once the board lifts, the trim falls, and with it the pressure drag and the wet area. The game shows the same thing for the same reason (the table's trim and area columns).
+- The corner points of his figure 9 cannot be read from the text copy; its wind axis runs from 5.0 to 6.5 m/s, so his whole loop lies inside 9.7 to 12.6 kn and his band is at most 2.9 kn wide. The game's is 3.2 kn wide and lies lower (6.5 to 9.7 kn).
+
+A caution: Kato builds on Savitsky's plate and a friction line, as the game does. The agreement shows the game's balance behaves like an independent calculation of the same kind. It is not a measurement of a board.
+
+**What is not known, and a question for Max.** Nothing in hand says at what wind a real board with this gear gets going, or how far the wind may drop before it falls back. I suspect the game's fast side reaches too far down (a board holding 9.6 kn in 7 kt of wind, half sunk); that is my estimate, not a source. It would fit H3: at 8 to 12 kn the game's hull has 10 to 31 % less drag than Savitsky's plate (section 2). The existing lever moves the low end and nothing else: with `planing_buoyancy_factor` at 0.85 the fast side still lives at 7 kt (8.7 kn); at 0.7 it ends between 7 and 8 kt; the jump stays at 9.9 to 10.0 kt and from 11 kt up nothing changes. But a lower factor makes the flat-water bounce of section 12 worse, so it is not a free change.
+
+*The question:* on flat water with a 6.5 and about 75 kg, without pumping, (a) at what wind do you get planing on a beam reach, (b) once planing, how far can the wind drop before you fall off, and (c) does a board hold 9 to 10 kn in 7 kt of wind? The answers decide H3.
+
+**To repeat:**
+
+```
+tools/reach_check.sh --twas=90 --ramp=6,13,60,60                                   # the table (4 minutes)
+tools/reach_check.sh --twas=90 --ramp=6.5,13,60,300                                # the long hold at 6.5 kt
+tools/reach_check.sh --twas=90 --ramp=6,14,60,60 --board.planing_buoyancy_factor=0.7
+```
