@@ -21,6 +21,7 @@ The team are not very experienced programmers and rely on AI for most of the cod
 - Write simple, readable code: clear names, short functions, comments that explain the physics or the reason behind a choice. No clever tricks.
 - Verify your own work (tests, check, screenshots) before saying something works. Say clearly what you could not verify, such as how it feels to sail or how it sounds.
 - Stop at the end of each phase or package so the team can play-test. Stop and ask at a brief's Stops and stop rules, in plain language, with the options; proceed on your own for visuals-only work and verification.
+- Max's laptop is not stable for long unattended runs: in the night of 11 to 12 December 2026 it restarted itself during a single headless Godot run (and five times under full load before). No night runs on it; commit and push after every step and write findings into the documents as they come. Long runs go on Max's other PC.
 - Max answers decisions in short numbered lists and relays Michiel's decisions. Max has two budgets: his normal usage (Opus agents) and his Fable usage; when he says Fable is to spare, build the package yourself and spawn no agents. Agents cost about 0.3 to 0.9 M tokens each; keep a token ledger in the progress file of the work.
 
 ## Commands (run from the repo root)

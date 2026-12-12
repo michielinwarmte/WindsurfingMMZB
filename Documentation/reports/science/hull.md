@@ -179,7 +179,7 @@ Still to read: Hewitt 2011, De Luca 2023 in detail (text copies are made).
 |---|---|---|---|---|
 | 18 kt close reach | 4.9 deg | 0.650 m2 | 0.452 (70 %) | 102.3 N, 71.2 N |
 | 18 kt beam reach | 1.9 deg | 0.365 | 0.300 (82 %) | 127.3, 104.7 |
-| 12 kt beam reach | | 0.382 | 0.327 (86 %) | 92.1, 78.9 |
+| 12 kt beam reach | 1.9 deg | 0.382 | 0.327 (86 %) | 92.1, 78.9 |
 
 So 14 to 30 % too much friction at 2 to 5 degrees of heel.
 
