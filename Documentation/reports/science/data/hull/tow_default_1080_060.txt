@@ -1,0 +1,14 @@
+Hull tow: 1080 N resting 0.60 m ahead of the tail; the board 2.28 m long, 0.72 m wide; flat still water, no heel, no slip, no fin
+water 1025 kg/m3; the board's outline: 0.32 m wide at the transom, 0.49 at 0.3 m, 0.62 at 0.6 m, 0.70 at 0.9 m ahead of it
+kt    m/s   | trim  wet L  beam  wet A  push at | lift  buoy  | drag  = friction + pressure + wave + bow | drag/load | Fn(L)  Fn(wet)
+ 8.0   4.12 | 12.70  1.11  0.57  0.626  0.58    |  729   351  | 192.0 =  19.4 + 172.6 +   0.0 + -0.0 | 0.178     | 0.87   1.25
+10.0   5.14 |  9.18  1.07  0.56  0.599  0.61    |  794   286  | 164.3 =  28.0 + 136.3 +   0.0 +  0.0 | 0.152     | 1.09   1.59
+12.0   6.17 |  7.43  1.01  0.56  0.553  0.64    |  865   215  | 156.4 =  36.4 + 119.9 +   0.0 +  0.0 | 0.145     | 1.31   1.97
+14.0   7.20 |  6.11  0.96  0.55  0.527  0.66    |  916   164  | 150.3 =  46.2 + 104.1 +   0.0 + -0.0 | 0.139     | 1.52   2.34
+16.0   8.23 |  5.07  0.94  0.55  0.527  0.67    |  951   129  | 148.7 =  58.9 +  89.8 +   0.0 + -0.0 | 0.138     | 1.74   2.72
+18.0   9.26 |  4.23  0.93  0.54  0.493  0.67    |  973   107  | 145.2 =  68.2 +  77.0 +   0.0 + -0.0 | 0.134     | 1.96   3.07
+20.0  10.29 |  3.99  0.87  0.53  0.452  0.72    |  998    82  | 149.6 =  75.8 +  73.9 +   0.0 + -0.0 | 0.139     | 2.18   3.53
+22.0  11.32 |  4.05  0.73  0.51  0.362  0.85    | 1034    46  | 150.0 =  76.0 +  74.0 +   0.0 + -0.0 | 0.139     | 2.39   4.23
+24.0  12.35 |  3.57  0.71  0.51  0.348  0.87    | 1041    39  | 151.0 =  86.0 +  65.0 +   0.0 +  0.0 | 0.140     | 2.61   4.68
+28.0  14.40 |  2.81  0.69  0.50  0.332  0.89    | 1051    29  | 160.7 = 109.2 +  51.5 +   0.0 + -0.0 | 0.149     | 3.05   5.54
+trim: the bottom's angle to the level, bow up (deg). wet L: the wet length on the centreline (m). beam: the wet part's mean width (m). wet A: the area the friction acts on (m2). push at: where the planing push acts, as a share of the wet length ahead of its aft end (Savitsky's plate at speed: 0.75). lift, buoy: the planing lift and the buoyancy (N). drag: the hull's whole resistance (N) and its parts. Fn(L), Fn(wet): the Froude number on the board's length and on the wet length.
