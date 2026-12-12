@@ -13,7 +13,7 @@ Template for new entries:
 **Next:** where the next session should pick up
 ```
 
-## 12 December 2026, night - Pumping against the papers (science plan, Phase 3)
+## 12 December 2026, afternoon - Pumping against the papers (science plan, Phase 3)
 
 **Done:** (E01.S23 T5, `physics/hull-science`, pushed, not merged; Fable on Max's desktop PC, no agents; every number is in `Documentation/reports/science/pumping.md` and `Documentation/reports/science/PROGRESS_OTHER_PC.md`, step 6.) (1) Mok, Zhou and Zhang 2026 read in full with its figures, Ouadahi 2014 in full, and the abstracts of three studies of what pumping costs (PubMed). (2) A tool that puts three sail models on the tunnel's rocked wing (`Documentation/reports/science/tools/pump_rocked_wing.py`). (3) A bench that swings the game's own sails in an even wind (`Game/dev/pump_bench.gd`, a dev tool). (4) The light-wind reaches with the sail's lift raised, to size a pump against the game's hump. (5) The report, with a proposal for the pump model of PH39 (E01.S09 T1). Nothing the game plays has changed.
 
@@ -33,7 +33,7 @@ Template for new entries:
 
 **Next:** the science plan's Phase 3 (pumping), 5 (the fin) and 6 (the wrap-up); then the autopilot on this physics. Waiting on Max: H6, S1, S2; the three questions about real sailing; the strip sail's seven decisions.
 
-## 12 December 2026, evening - The hull against a tank series: a missing force found (F26, a switch, off), and Phase 4's reading list finished
+## 12 December 2026, afternoon - The hull against a tank series: a missing force found (F26, a switch, off), and Phase 4's reading list finished
 
 **Done:** (E01.S23 T4, `physics/hull-science`, pushed, not merged; Fable on Max's desktop PC, no agents; every number is in `Documentation/reports/science/PROGRESS_OTHER_PC.md`, step 4, and `Documentation/reports/science/hull.md`, sections 4 and 15.) (1) Radojčić 2014's tank series read in full and set beside the game's towed hull (`reports/science/tools/radojcic_hump.py`, new): from 7 to 10 kn the game has 36 to 57 % of the tank's drag. (2) A cause in the physics: the game's buoyancy pushes straight up at every speed, but behind a tail that runs dry the water's weight reaches the hull only through the bottom, square to it, and so also pulls back (Savitsky 1964: the pressure drag is the whole load times the tangent of the trim). Built as `BoardConfig.dry_transom_drag`, **off** (`HullModel._apply_dry_transom_drag`; the spec's F26; `test_hull_dry_transom.gd`, 8 tests). (3) Checked on Savitsky's flat plate: 31, 19, 10 % under his tank at 8, 10, 12 kn today; 12, 5, 1 % under with the switch on; and only with it on can the plate have his trim and his drag together (with 0.6 to 0.7 of the buoyancy kept). (4) Ghadimi 2016 read from the PDF: its strip model leaves the same pull out and is 5 to 26 % under Fridsma's tank in that speed range; Fridsma's flattest hulls put the game today below their band and the switch inside it. (5) Smiley's two NACA reports of 1951 read in full (the landing experiments fetched from NASA's archive): the game's rule for a hard landing is the measured one up to where its hand-set limit starts, which is where the measurements end. (6) A slip in the tow tool fixed (`hull_tow.gd` ignored `planing_buoyancy_factor` below 1 in its load balance; no committed table was affected).
 
