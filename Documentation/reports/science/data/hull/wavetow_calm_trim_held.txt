@@ -1,0 +1,46 @@
+The game's hull towed on flat water with the trim HELD by the carriage (it can only rise and fall), 1003 N at 0.80 m, dropped in (kicked) and braked (steady).
+Made by: hull_tow_waves.gd --calm=1 --start=kicked --hold_trim=<deg> --speeds_kt=10,14,18,24 --at=0.8 [the flat plate's --board. options]
+
+== calm_plate_hold3 (plate = 0.60 m rectangle, no vee, no rocker; default = the default board)
+kt     Fn(L) | start   | trim   pitch+-  bounce Hz  heave+-  | drag N  lift  buoy | limit trim | verdict
+ 10.0  1.09  | steady  |  3.00    0.00     0.00      0.000  |   76.3   381   622 |   9.31     | steady
+ 10.0  1.09  | kicked  |  3.00    0.00     0.00      0.000  |   76.3   381   622 |   9.31     | steady
+ 14.0  1.52  | steady  |  3.00    0.00     0.00      0.000  |  119.6   664   339 |   5.31     | steady
+ 14.0  1.52  | kicked  |  3.00    0.00     0.00      0.000  |  119.6   664   339 |   5.31     | steady
+ 18.0  1.96  | steady  |  3.00    0.00     0.00      0.000  |  136.5   877   126 |   2.83     | steady
+ 18.0  1.96  | kicked  |  3.00    0.00     0.00      0.000  |  136.5   877   126 |   2.83     | steady
+ 24.0  2.61  | steady  |  3.00    0.00     0.00      0.000  |  120.2   983    20 |   1.19     | steady
+ 24.0  2.61  | kicked  |  3.00    0.00     0.00      0.000  |  120.2   983    20 |   1.19     | steady
+
+== calm_plate_hold6 (plate = 0.60 m rectangle, no vee, no rocker; default = the default board)
+kt     Fn(L) | start   | trim   pitch+-  bounce Hz  heave+-  | drag N  lift  buoy | limit trim | verdict
+ 10.0  1.09  | steady  |  6.00    0.00     0.00      0.000  |  102.9   629   374 |   9.31     | steady
+ 10.0  1.09  | kicked  |  6.00    0.00     0.00      0.000  |  102.9   629   374 |   9.31     | steady
+ 14.0  1.52  | steady  |  6.00    0.00     0.00      0.000  |  135.9   905    98 |   5.36     | steady
+ 14.0  1.52  | kicked  |  6.00    0.00     0.00      0.000  |  135.9   905    98 |   5.36     | steady
+ 18.0  1.96  | steady  |  6.00    0.00     0.00      0.000  |  136.4   982    21 |   2.86     | steady
+ 18.0  1.96  | kicked  |  6.00    0.00     0.00      0.000  |  136.4   982    21 |   2.86     | steady
+ 24.0  2.61  | steady  |  6.00    0.00     0.00      0.000  |  133.3   985     7 |   1.26     | steady
+ 24.0  2.61  | kicked  |  6.00    0.00     0.00      0.000  |  133.3   985     7 |   1.26     | steady
+
+== calm_plate_hold9 (plate = 0.60 m rectangle, no vee, no rocker; default = the default board)
+kt     Fn(L) | start   | trim   pitch+-  bounce Hz  heave+-  | drag N  lift  buoy | limit trim | verdict
+ 10.0  1.09  | steady  |  9.00    0.00     0.00      0.000  |  151.5   781   222 |   9.31     | steady
+ 10.0  1.09  | kicked  |  9.00    0.00     0.00      0.000  |  151.5   781   222 |   9.31     | steady
+ 14.0  1.52  | steady  |  9.00    0.00     0.00      0.000  |  175.9   967    36 |   5.45     | steady
+ 14.0  1.52  | kicked  |  9.00    0.00     0.00      0.000  |  175.9   967    36 |   5.45     | steady
+ 18.0  1.96  | steady  |  9.00    0.00     0.00      0.000  |  189.9   989    14 |   2.91     | steady
+ 18.0  1.96  | kicked  |  9.00    0.00     0.00      0.000  |  189.9   989    14 |   2.91     | steady
+ 24.0  2.61  | steady  |  9.00    0.00     0.00      0.001  |  196.5   963    10 |   1.61     | steady
+ 24.0  2.61  | kicked  |  9.00    0.00     0.00      0.001  |  196.0   961    10 |   1.61     | steady
+
+== calm_default_hold4 (plate = 0.60 m rectangle, no vee, no rocker; default = the default board)
+kt     Fn(L) | start   | trim   pitch+-  bounce Hz  heave+-  | drag N  lift  buoy | limit trim | verdict
+ 10.0  1.09  | steady  |  4.00    0.00     0.00      0.000  |   87.6   448   555 |   9.34     | steady
+ 10.0  1.09  | kicked  |  4.00    0.00     0.00      0.000  |   87.6   448   555 |   9.34     | steady
+ 14.0  1.52  | steady  |  4.00    0.00     0.00      0.000  |  126.1   740   263 |   5.75     | steady
+ 14.0  1.52  | kicked  |  4.00    0.00     0.00      0.000  |  126.1   740   263 |   5.75     | steady
+ 18.0  1.96  | steady  |  4.00    0.00     0.00      0.000  |  138.0   894   109 |   3.74     | steady
+ 18.0  1.96  | kicked  |  4.00    0.00     0.00      0.000  |  138.0   894   109 |   3.74     | steady
+ 24.0  2.61  | steady  |  4.00    0.00     0.00      0.000  |  135.5   973    30 |   2.57     | steady
+ 24.0  2.61  | kicked  |  4.00    0.00     0.00      0.000  |  135.5   973    30 |   2.57     | steady

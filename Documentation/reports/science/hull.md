@@ -167,7 +167,7 @@ At a fixed height the shortest, steepest waves cost most. **Corrected on 12 Dece
 
 Beam reach (100 degrees), 29.9 kn on flat water: any wave gives 25.8 to 26.6 kn (11 to 14 % less). The friction area grows from 0.36 to 0.63 to 0.79 m2 and the friction from 127 to 168 to 208 N. The same with 7, 13 or 25 rows in the buoyancy grid, so it is not the grid. This is what led to section 6: part of that extra area is not wet.
 
-Still to read: Hewitt 2011 (a text copy is made). De Luca 2023 is read in full: section 11.
+De Luca 2023 is read in full: section 11. Hewitt 2011 is read in full: section 14.
 
 ## 6. The friction on a heeled bottom (new: F25, built behind a switch, off)
 
@@ -289,7 +289,7 @@ None of these explains the light-wind gap (PH26) by itself. H1 helps a little (t
 (12 December, the other PC: point 1 is done, see [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md); De Luca of point 2 is done, section 11; sections 11 and 12 are new.)
 
 1. ~~The checks for H1 that the laptop could not run.~~ Done: the end of section 6.
-2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. Open: Hewitt 2011 in detail; Smiley's TN 2583 page by page, Radojčić 2014 and Ghadimi 2016 (these three need the PDF tools, see PROGRESS_OTHER_PC.md, "Waiting for a decision").
+2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. ~~Hewitt 2011~~ too (section 14). Open: Smiley's TN 2583 page by page, Radojčić 2014 and Ghadimi 2016 (these three need the PDF tools, see PROGRESS_OTHER_PC.md, "Waiting for a decision").
 3. ~~4f written up against Tuck and Dixon's figures.~~ Done: section 7.
 4. ~~A tool for the planing onset with the wind rising and falling.~~ Done: section 13.
 5. ~~`run_reach.gd` prints "flat water" when `--wave` is given.~~ Fixed.
@@ -376,7 +376,7 @@ python -P Documentation/reports/science/tools/wave_encounter.py <reach csv> ... 
 | 24 kn | 0.134 | 1.58 to 1.62 | 1.17 |
 | 28 kn | 0.114 | 1.20 | 0.76 (below the chart, which ends at 0.13) |
 
-(From the braked start. Dropped in at 4 degrees the bounce starts 0.1 to 1.4 degrees lower: there is a band where the plate can run steady or bounce, depending on how it got there. Hewitt, Balmforth and McElwaine 2011 report exactly such a band for a planing plate.)
+(From the braked start. Dropped in at 4 degrees the bounce starts 0.1 to 1.4 degrees lower: there is a band where the plate can run steady or bounce, depending on how it got there. Hewitt, Balmforth and McElwaine 2011 found such a band for a paddle skipping on a stream, though at much steeper angles and by another mechanism: section 14.)
 
 **What it says.**
 
@@ -438,3 +438,21 @@ tools/reach_check.sh --twas=90 --ramp=6,13,60,60                                
 tools/reach_check.sh --twas=90 --ramp=6.5,13,60,300                                # the long hold at 6.5 kt
 tools/reach_check.sh --twas=90 --ramp=6,14,60,60 --board.planing_buoyancy_factor=0.7
 ```
+
+## 14. Skipping (Hewitt, Balmforth and McElwaine 2011), and the check it suggests (added 12 December, the other PC)
+
+**The paper** (*Continual skipping on water*, J. Fluid Mech. 669, 328 to 353; read in full from the text copy). A tank experiment: a flat rectangular paddle on a pivoted arm 0.35 m long rests on a thin fast stream (about 5 mm deep, 0.6 to 1.2 m/s, in a channel 0.1 m wide). The arm lets the paddle rise and fall; its angle to the water is fixed, from 24 degrees (the shallowest they used) to 70 and more. The weight on the paddle is the thing they vary.
+
+What they measured:
+
+- A heavy paddle or a slow stream: it planes steadily, with a foaming wedge of water piled up ahead of it. A light paddle or a fast stream: it bounces off the water again and again, with a fixed height and rhythm, for as long as the stream runs.
+- The weight at which the bouncing starts grows with the square of the stream's speed (their figure 10b). So what decides it is the weight over the speed squared, the same load number that Day and Haag's chart of section 12 is drawn against.
+- Between the two there can be a band where both happen, depending on how the paddle was put in. It is widest for paddles at 40 to 70 degrees and for wide ones; at shallower or steeper angles there was little or none.
+- Each bounce leaves the water faster than it came in. A lift that depends only on how deep the paddle sits cannot do that (it acts as a spring and gives back what it took). Their explanation: the wedge of water ahead of the paddle takes time to build and to fall, so the wet length lags behind the depth, and that lag feeds the bounce from the stream's forward motion. They say this in so many words about models that use measured fits for the lift on a planing object.
+- Their own theory reproduces this in kind only; they call the agreement in numbers poor, and they ask for experiments at shallower angles.
+
+**What it means for the game.** A board runs at 2 to 8 degrees, on deep water, free to pitch: far from this experiment. Nothing in it can set a number in the game. But it makes one clear statement that can be checked: a hull whose lift follows its depth without a delay cannot keep bouncing in rise and fall alone.
+
+**The check** (`hull_tow_waves.gd --calm=1 --start=kicked --hold_trim=<deg>`, new: the carriage also holds the pitch; [data/hull/wavetow_calm_trim_held.txt](data/hull/wavetow_calm_trim_held.txt)). The flat plate held at 3, 6 and 9 degrees and the default board held at 4 degrees, 1003 N, at 10, 14, 18 and 24 kn, dropped in: **steady in all 16 cases**, the rise and fall die out, also where the held trim is far above the trim at which the free plate bounces (9 degrees at 24 kn, where the free plate bounces from 1.6 degrees).
+
+So the game's bounce of section 12 is entirely the pitch-and-heave kind that Day and Haag charted (it needs the freedom to pitch), and the game has no bounce of Hewitt's kind. That is what its lift model should do: the wet length in `_apply_planing_lift` follows the hull's position at once, with no wedge of water that builds up over time. Whether a real board at 2 to 8 degrees has any of Hewitt's effect is not known (their shallowest angle was 24 degrees). **No change proposed.** If Max's answer to section 12's question is that a real board does bounce on flat water at speed in a way the pitch alone does not explain, this is the place to look.

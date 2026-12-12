@@ -33,6 +33,9 @@ extends SceneTree
 ##   are braked hard, so it finds its balance without a swing, and is then let go. --start=kicked: it
 ##   is dropped in at 4 degrees of trim and left alone. The two can end differently: a planing hull
 ##   can run steady and also bounce at the same speed (porpoising).
+## --hold_trim=<deg>: the carriage also holds the pitch, at this trim (bow up): the hull can only rise
+##   and fall. A hull whose lift follows its depth without a delay cannot keep bouncing that way
+##   (Hewitt, Balmforth and McElwaine 2011); this is the check of that. Use --start=kicked with it.
 ## --calm=1: flat water only, one line per speed: is the hull steady there, or does it bounce by
 ##   itself, how far and how fast, beside the trim Savitsky's porpoising limit allows for the load
 ##   (HullModel.critical_trim_deg, Day and Haag's tank tests).
@@ -57,6 +60,8 @@ var _waves_measured: int = 30
 var _from_deg: float = 0.0
 var _series_path: String = ""
 var _start_steady: bool = true
+var _hold_trim: bool = false
+var _hold_trim_deg: float = 0.0
 
 # One run's results (filled by _run).
 var _mean_drag_n: float = 0.0
@@ -86,6 +91,8 @@ func _initialize() -> void:
 	_from_deg = _options.get("from_deg", "0").to_float()
 	_series_path = _options.get("series", "")
 	_start_steady = _options.get("start", "steady") != "kicked"
+	_hold_trim = _options.has("hold_trim")
+	_hold_trim_deg = _options.get("hold_trim", "0").to_float()
 	var speeds_kt: PackedFloat64Array = _number_list(_options.get("speeds_kt", "8.6,11"))
 	var lengths_m: PackedFloat64Array = _number_list(_options.get("lengths_m", "2.3,3.4,4.6,5.7,6.8,9.1,13.7"))
 	var ratio: float = _options.get("ratio", "50").to_float()
@@ -139,7 +146,7 @@ func _calm_table(speeds_kt: PackedFloat64Array) -> void:
 			var verdict: String = "steady"
 			if _dry_share > 0.0:
 				verdict = "leaves the water (%.0f %% of the time dry)" % (100.0 * _dry_share)
-			elif _pitch_swing_deg > 0.25:
+			elif _pitch_swing_deg > 0.25 or (_hold_trim and _heave_swing_m > 0.005):
 				verdict = "bounces"
 			print("%5.1f  %4.2f  | %-7s | %5.2f  %6.2f   %6.2f     %6.3f  | %6.1f  %4.0f  %4.0f | %6.2f     | %s" % [
 				speed_kt, speed_ms / sqrt(gravity * board.length_m), "steady" if steady else "kicked", _mean_pitch_deg, _pitch_swing_deg,
@@ -209,7 +216,7 @@ func _run(speed_ms: float, length_m: float, height_m: float) -> void:
 	var com_offset: Vector3 = Vector3(0.0, -0.5 * board.thickness_m + _vcg_m, 0.5 * board.length_m - _at_m)
 	var pitch_inertia: float = _pitch_inertia_kgm2()
 	var inertia: Basis = Basis(Vector3(pitch_inertia, 0.0, 0.0), Vector3(0.0, 10.0 * pitch_inertia, 0.0), Vector3(0.0, 0.0, 10.0 * pitch_inertia))
-	body.basis = Basis(Vector3.RIGHT, deg_to_rad(4.0))
+	body.basis = Basis(Vector3.RIGHT, deg_to_rad(_hold_trim_deg if _hold_trim else 4.0))
 	body.set_mass_properties(mass_kg, inertia, com_offset)
 	body.set_origin_world(Vector3(0.0, 0.02, 0.0))
 	body.velocity = Vector3(0.0, 0.0, -speed_ms)
@@ -275,10 +282,10 @@ func _run(speed_ms: float, length_m: float, height_m: float) -> void:
 		var drag_n: float = force.z
 		body.clear_forces()
 		body.add_force(Vector3(0.0, force.y, 0.0))
-		body.add_torque(Vector3(torque.x, 0.0, 0.0))
+		body.add_torque(Vector3(0.0 if _hold_trim else torque.x, 0.0, 0.0))
 		body.integrate(sub_dt)
 		body.velocity = Vector3(0.0, body.velocity.y, -speed_ms)
-		body.angular_velocity = Vector3(body.angular_velocity.x, 0.0, 0.0)
+		body.angular_velocity = Vector3(0.0 if _hold_trim else body.angular_velocity.x, 0.0, 0.0)
 		body.position = Vector3(0.0, body.position.y, body.position.z)
 		if step < steps_braked:
 			body.velocity = Vector3(0.0, 0.97 * body.velocity.y, -speed_ms)
