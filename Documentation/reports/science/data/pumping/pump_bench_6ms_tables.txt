@@ -1,0 +1,150 @@
+pump_bench_6ms.csv: apparent wind 6.00 m/s
+pumping rates (Hz): 0.50 0.75 1.00 1.25 1.50; as reduced frequencies: 0.401 0.602 0.802 1.003 1.204
+
+The mast rocked to windward and back, amplitude 3 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.70 0.70 0.70 0.70 0.70 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.01 0.02 0.02 0.03 0.03 | largest moment N m  262  262  262  262  262
+    moved  lift 0.70 0.69 0.69 0.68 0.66 | drag  0.08  0.07  0.07  0.06  0.05 | power 0.01 0.02 0.03 0.04 0.05 | largest moment N m  342  370  400  433  452
+    strips lift 0.61 0.62 0.63 0.64 0.64 | drag  0.09  0.09  0.08  0.07  0.06 | power 0.02 0.03 0.04 0.06 0.08 | largest moment N m  351  420  497  577  659
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.93 0.93 0.93 0.93 0.93 | drag  0.12  0.12  0.12  0.12  0.12 | power 0.02 0.02 0.03 0.04 0.05 | largest moment N m  355  355  355  355  355
+    moved  lift 0.93 0.92 0.89 0.86 0.83 | drag  0.12  0.11  0.10  0.10  0.09 | power 0.02 0.03 0.04 0.04 0.05 | largest moment N m  416  419  419  419  419
+    strips lift 0.85 0.86 0.86 0.87 0.88 | drag  0.15  0.14  0.14  0.13  0.12 | power 0.02 0.03 0.05 0.07 0.09 | largest moment N m  467  538  615  696  780
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.07 drag 0.22
+    today  lift 0.99 0.99 0.99 0.99 0.99 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.02 0.02 0.03 0.04 0.05 | largest moment N m  379  379  379  379  379
+    moved  lift 0.99 0.97 0.94 0.92 0.90 | drag  0.14  0.14  0.14  0.14  0.13 | power 0.02 0.02 0.03 0.04 0.05 | largest moment N m  382  382  382  382  382
+    strips lift 1.07 1.07 1.07 1.08 1.09 | drag  0.22  0.22  0.21  0.21  0.20 | power 0.02 0.04 0.06 0.08 0.10 | largest moment N m  569  640  716  796  880
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.06 drag 0.40
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.20  0.20 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  302  302  302  302  302
+    moved  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.21  0.21  0.22  0.22 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  308  312  318  323  330
+    strips lift 1.08 1.11 1.14 1.18 1.21 | drag  0.39  0.39  0.39  0.39  0.39 | power 0.02 0.04 0.06 0.08 0.10 | largest moment N m  565  641  733  830  927
+
+The mast rocked to windward and back, amplitude 6 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.70 0.70 0.70 0.70 0.70 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.02 0.03 0.05 0.06 0.07 | largest moment N m  262  262  262  262  262
+    moved  lift 0.69 0.66 0.61 0.56 0.52 | drag  0.07  0.05  0.02 -0.00 -0.03 | power 0.03 0.05 0.08 0.11 0.14 | largest moment N m  400  453  454  453  454
+    strips lift 0.62 0.64 0.64 0.67 0.70 | drag  0.08  0.06  0.03  0.00 -0.03 | power 0.04 0.07 0.13 0.19 0.27 | largest moment N m  475  622  779  942 1102
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.92 0.92 0.92 0.92 0.92 | drag  0.12  0.12  0.12  0.12  0.12 | power 0.03 0.05 0.06 0.08 0.09 | largest moment N m  355  355  355  355  355
+    moved  lift 0.89 0.83 0.77 0.70 0.64 | drag  0.10  0.09  0.07  0.05  0.03 | power 0.04 0.05 0.07 0.09 0.11 | largest moment N m  419  419  419  419  421
+    strips lift 0.86 0.87 0.89 0.92 0.94 | drag  0.14  0.12  0.10  0.08  0.04 | power 0.05 0.09 0.14 0.20 0.28 | largest moment N m  591  737  900 1075 1251
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.07 drag 0.22
+    today  lift 0.99 0.99 0.99 0.99 0.99 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.03 0.05 0.06 0.08 0.10 | largest moment N m  379  379  379  379  379
+    moved  lift 0.94 0.90 0.85 0.79 0.74 | drag  0.14  0.13  0.13  0.12  0.11 | power 0.03 0.05 0.06 0.08 0.10 | largest moment N m  383  383  384  391  400
+    strips lift 1.06 1.07 1.10 1.12 1.11 | drag  0.21  0.20  0.19  0.16  0.16 | power 0.05 0.10 0.15 0.22 0.27 | largest moment N m  682  829  997 1181 1187
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.06 drag 0.40
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.20  0.20 | power 0.03 0.04 0.05 0.06 0.08 | largest moment N m  302  302  302  302  302
+    moved  lift 0.78 0.78 0.79 0.78 0.76 | drag  0.21  0.22  0.24  0.26  0.27 | power 0.03 0.04 0.06 0.07 0.09 | largest moment N m  318  330  344  362  382
+    strips lift 1.12 1.18 1.21 1.21 1.23 | drag  0.39  0.39  0.39  0.40  0.40 | power 0.06 0.10 0.15 0.20 0.25 | largest moment N m  692  870  964 1043 1142
+
+The boom pulled in and let out, amplitude 3 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.70 0.70 0.70 0.70 0.70 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.00 0.01 0.01 0.01 0.01 | largest moment N m  329  329  329  329  329
+    moved  lift 0.70 0.70 0.69 0.69 0.69 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.01 0.01 0.01 0.01 0.02 | largest moment N m  332  337  343  349  357
+    strips lift 0.61 0.61 0.61 0.61 0.61 | drag  0.10  0.10  0.10  0.10  0.10 | power 0.00 0.00 0.00 0.01 0.01 | largest moment N m  312  323  335  349  364
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.93 0.93 0.93 0.93 0.93 | drag  0.12  0.12  0.12  0.12  0.12 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  398  398  398  398  398
+    moved  lift 0.93 0.92 0.92 0.92 0.91 | drag  0.12  0.12  0.12  0.11  0.11 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  400  403  405  407  409
+    strips lift 0.85 0.85 0.85 0.85 0.85 | drag  0.15  0.15  0.15  0.15  0.15 | power 0.00 0.00 0.00 0.01 0.01 | largest moment N m  423  434  447  462  477
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.07 drag 0.22
+    today  lift 0.98 0.98 0.98 0.98 0.98 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  396  396  396  396  396
+    moved  lift 0.98 0.98 0.97 0.97 0.96 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  398  399  399  399  399
+    strips lift 1.07 1.07 1.07 1.07 1.07 | drag  0.22  0.22  0.22  0.22  0.22 | power 0.00 0.00 0.01 0.01 0.01 | largest moment N m  522  535  549  564  580
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.06 drag 0.40
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.20  0.20 | power 0.01 0.01 0.01 0.01 0.02 | largest moment N m  320  320  320  320  320
+    moved  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.21  0.21 | power 0.01 0.01 0.01 0.01 0.02 | largest moment N m  320  321  321  321  322
+    strips lift 1.08 1.08 1.08 1.09 1.10 | drag  0.40  0.40  0.40  0.40  0.40 | power 0.00 0.01 0.01 0.01 0.01 | largest moment N m  526  537  551  566  582
+
+The boom pulled in and let out, amplitude 6 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.67 0.67 0.67 0.67 0.67 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.01 0.01 0.02 0.02 0.03 | largest moment N m  356  356  356  356  356
+    moved  lift 0.67 0.67 0.67 0.66 0.64 | drag  0.08  0.08  0.08  0.07  0.06 | power 0.01 0.02 0.02 0.03 0.04 | largest moment N m  378  389  402  415  419
+    strips lift 0.60 0.61 0.61 0.61 0.61 | drag  0.10  0.10  0.10  0.09  0.09 | power 0.00 0.01 0.01 0.01 0.01 | largest moment N m  388  410  437  467  499
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.88 0.88 0.88 0.88 0.88 | drag  0.11  0.11  0.11  0.11  0.11 | power 0.01 0.02 0.02 0.03 0.04 | largest moment N m  397  397  397  397  396
+    moved  lift 0.87 0.86 0.85 0.83 0.81 | drag  0.11  0.11  0.11  0.10  0.10 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  405  409  411  413  415
+    strips lift 0.84 0.84 0.84 0.85 0.85 | drag  0.15  0.15  0.15  0.15  0.14 | power 0.00 0.01 0.01 0.01 0.02 | largest moment N m  497  521  548  579  612
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.07 drag 0.22
+    today  lift 0.94 0.94 0.94 0.94 0.94 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  396  396  396  396  396
+    moved  lift 0.93 0.92 0.91 0.90 0.89 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  402  404  405  405  407
+    strips lift 1.05 1.05 1.06 1.06 1.06 | drag  0.23  0.22  0.22  0.22  0.22 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  588  615  645  677  710
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.06 drag 0.40
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.21  0.21  0.21  0.21  0.21 | power 0.01 0.02 0.02 0.03 0.03 | largest moment N m  342  342  342  342  342
+    moved  lift 0.78 0.78 0.78 0.79 0.79 | drag  0.21  0.21  0.22  0.22  0.22 | power 0.01 0.02 0.02 0.03 0.03 | largest moment N m  343  344  345  346  348
+    strips lift 1.11 1.13 1.14 1.16 1.18 | drag  0.40  0.40  0.40  0.40  0.40 | power 0.01 0.01 0.02 0.02 0.03 | largest moment N m  602  633  667  704  745
+
+pump_bench_6ms_lag4_delay90.csv: apparent wind 6.00 m/s
+pumping rates (Hz): 0.50 0.75 1.00 1.25 1.50; as reduced frequencies: 0.401 0.602 0.802 1.003 1.204
+
+The mast rocked to windward and back, amplitude 3 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.70 0.70 0.70 0.70 0.70 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.01 0.02 0.02 0.03 0.03 | largest moment N m  262  262  262  262  262
+    moved  lift 0.70 0.69 0.69 0.68 0.66 | drag  0.08  0.07  0.07  0.06  0.05 | power 0.01 0.02 0.03 0.04 0.05 | largest moment N m  342  370  400  433  452
+    strips lift 0.61 0.62 0.63 0.63 0.64 | drag  0.09  0.09  0.08  0.07  0.06 | power 0.02 0.03 0.04 0.06 0.08 | largest moment N m  352  421  498  578  660
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.93 0.93 0.93 0.93 0.93 | drag  0.12  0.12  0.12  0.12  0.12 | power 0.02 0.02 0.03 0.04 0.05 | largest moment N m  355  355  355  355  355
+    moved  lift 0.93 0.92 0.89 0.86 0.83 | drag  0.12  0.11  0.10  0.10  0.09 | power 0.02 0.03 0.04 0.04 0.05 | largest moment N m  416  419  419  419  419
+    strips lift 0.85 0.86 0.86 0.87 0.87 | drag  0.15  0.14  0.14  0.13  0.12 | power 0.02 0.03 0.05 0.07 0.09 | largest moment N m  469  541  619  700  783
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.06 drag 0.22
+    today  lift 0.99 0.99 0.99 0.99 0.99 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.02 0.02 0.03 0.04 0.05 | largest moment N m  379  379  379  379  379
+    moved  lift 0.99 0.97 0.94 0.92 0.90 | drag  0.14  0.14  0.14  0.14  0.13 | power 0.02 0.02 0.03 0.04 0.05 | largest moment N m  382  382  382  382  382
+    strips lift 1.07 1.07 1.07 1.07 1.07 | drag  0.22  0.22  0.21  0.20  0.20 | power 0.02 0.04 0.06 0.08 0.10 | largest moment N m  576  648  725  804  884
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.04 drag 0.39
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.20  0.20 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  302  302  302  302  302
+    moved  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.21  0.21  0.22  0.22 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  308  312  318  323  330
+    strips lift 1.08 1.11 1.14 1.16 1.18 | drag  0.39  0.39  0.39  0.39  0.38 | power 0.02 0.04 0.06 0.08 0.10 | largest moment N m  575  652  744  839  931
+
+The mast rocked to windward and back, amplitude 6 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.70 0.70 0.70 0.70 0.70 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.02 0.03 0.05 0.06 0.07 | largest moment N m  262  262  262  262  262
+    moved  lift 0.69 0.66 0.61 0.56 0.52 | drag  0.07  0.05  0.02 -0.00 -0.03 | power 0.03 0.05 0.08 0.11 0.14 | largest moment N m  400  453  454  453  454
+    strips lift 0.62 0.64 0.64 0.67 0.70 | drag  0.08  0.06  0.03  0.00 -0.03 | power 0.04 0.07 0.13 0.19 0.27 | largest moment N m  477  628  790  954 1112
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.92 0.92 0.92 0.92 0.92 | drag  0.12  0.12  0.12  0.12  0.12 | power 0.03 0.05 0.06 0.08 0.09 | largest moment N m  355  355  355  355  355
+    moved  lift 0.89 0.83 0.77 0.70 0.64 | drag  0.10  0.09  0.07  0.05  0.03 | power 0.04 0.05 0.07 0.09 0.11 | largest moment N m  419  419  419  419  421
+    strips lift 0.86 0.88 0.89 0.92 0.94 | drag  0.14  0.12  0.10  0.07  0.04 | power 0.05 0.09 0.14 0.20 0.28 | largest moment N m  599  752  920 1095 1266
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.06 drag 0.22
+    today  lift 0.99 0.99 0.99 0.99 0.99 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.03 0.05 0.06 0.08 0.10 | largest moment N m  379  379  379  379  379
+    moved  lift 0.94 0.90 0.85 0.79 0.74 | drag  0.14  0.13  0.13  0.12  0.11 | power 0.03 0.05 0.06 0.08 0.10 | largest moment N m  383  383  384  391  400
+    strips lift 1.07 1.08 1.10 1.12 1.15 | drag  0.21  0.20  0.18  0.16  0.14 | power 0.06 0.10 0.15 0.22 0.30 | largest moment N m  705  857 1025 1207 1399
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.04 drag 0.39
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.20  0.20 | power 0.03 0.04 0.05 0.06 0.08 | largest moment N m  302  302  302  302  302
+    moved  lift 0.78 0.78 0.79 0.78 0.76 | drag  0.21  0.22  0.24  0.26  0.27 | power 0.03 0.04 0.06 0.07 0.09 | largest moment N m  318  330  344  362  382
+    strips lift 1.14 1.20 1.25 1.33 1.39 | drag  0.39  0.39  0.38  0.38  0.36 | power 0.06 0.10 0.16 0.23 0.30 | largest moment N m  722  905 1096 1302 1513
+
+The boom pulled in and let out, amplitude 3 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.70 0.70 0.70 0.70 0.70 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.00 0.01 0.01 0.01 0.01 | largest moment N m  329  329  329  329  329
+    moved  lift 0.70 0.70 0.69 0.69 0.69 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.01 0.01 0.01 0.01 0.02 | largest moment N m  332  337  343  349  357
+    strips lift 0.61 0.61 0.61 0.61 0.61 | drag  0.10  0.10  0.10  0.10  0.10 | power 0.00 0.00 0.00 0.01 0.01 | largest moment N m  313  323  335  349  364
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.93 0.93 0.93 0.93 0.93 | drag  0.12  0.12  0.12  0.12  0.12 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  398  398  398  398  398
+    moved  lift 0.93 0.92 0.92 0.92 0.91 | drag  0.12  0.12  0.12  0.11  0.11 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  400  403  405  407  409
+    strips lift 0.85 0.85 0.85 0.85 0.85 | drag  0.15  0.15  0.15  0.15  0.15 | power 0.00 0.00 0.00 0.01 0.01 | largest moment N m  424  434  447  462  477
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.06 drag 0.22
+    today  lift 0.98 0.98 0.98 0.98 0.98 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  396  396  396  396  396
+    moved  lift 0.98 0.98 0.97 0.97 0.96 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  398  399  399  399  399
+    strips lift 1.07 1.07 1.07 1.06 1.06 | drag  0.22  0.22  0.22  0.22  0.22 | power 0.00 0.00 0.01 0.01 0.01 | largest moment N m  526  537  550  565  579
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.04 drag 0.39
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.20  0.20 | power 0.01 0.01 0.01 0.01 0.02 | largest moment N m  320  320  320  320  320
+    moved  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.20  0.20  0.20  0.21  0.21 | power 0.01 0.01 0.01 0.01 0.02 | largest moment N m  320  321  321  321  322
+    strips lift 1.08 1.08 1.07 1.07 1.07 | drag  0.40  0.40  0.39  0.39  0.39 | power 0.00 0.01 0.01 0.01 0.01 | largest moment N m  527  538  549  562  575
+
+The boom pulled in and let out, amplitude 6 degrees (columns: the rates above)
+  mean angle 10 deg. Held still: today lift 0.70 drag 0.08; strips lift 0.61 drag 0.10
+    today  lift 0.67 0.67 0.67 0.67 0.67 | drag  0.08  0.08  0.08  0.08  0.08 | power 0.01 0.01 0.02 0.02 0.03 | largest moment N m  356  356  356  356  356
+    moved  lift 0.67 0.67 0.67 0.66 0.64 | drag  0.08  0.08  0.08  0.07  0.06 | power 0.01 0.02 0.02 0.03 0.04 | largest moment N m  378  389  402  415  419
+    strips lift 0.60 0.61 0.61 0.61 0.61 | drag  0.10  0.10  0.10  0.09  0.09 | power 0.00 0.01 0.01 0.01 0.01 | largest moment N m  389  411  438  468  500
+  mean angle 15 deg. Held still: today lift 0.93 drag 0.12; strips lift 0.85 drag 0.15
+    today  lift 0.88 0.88 0.88 0.88 0.88 | drag  0.11  0.11  0.11  0.11  0.11 | power 0.01 0.02 0.02 0.03 0.04 | largest moment N m  397  397  397  397  396
+    moved  lift 0.87 0.86 0.85 0.83 0.81 | drag  0.11  0.11  0.11  0.10  0.10 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  405  409  411  413  415
+    strips lift 0.84 0.84 0.84 0.85 0.85 | drag  0.15  0.15  0.15  0.15  0.14 | power 0.00 0.01 0.01 0.01 0.02 | largest moment N m  500  523  550  581  614
+  mean angle 20 deg. Held still: today lift 0.99 drag 0.14; strips lift 1.06 drag 0.22
+    today  lift 0.94 0.94 0.94 0.94 0.94 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  396  396  396  396  396
+    moved  lift 0.93 0.92 0.91 0.90 0.89 | drag  0.14  0.14  0.14  0.14  0.14 | power 0.01 0.02 0.03 0.03 0.04 | largest moment N m  402  404  405  405  407
+    strips lift 1.06 1.06 1.06 1.06 1.06 | drag  0.23  0.22  0.22  0.22  0.22 | power 0.01 0.01 0.01 0.02 0.02 | largest moment N m  598  622  650  680  712
+  mean angle 30 deg. Held still: today lift 0.78 drag 0.20; strips lift 1.04 drag 0.39
+    today  lift 0.78 0.78 0.78 0.78 0.78 | drag  0.21  0.21  0.21  0.21  0.21 | power 0.01 0.02 0.02 0.03 0.03 | largest moment N m  342  342  342  342  342
+    moved  lift 0.78 0.78 0.78 0.79 0.79 | drag  0.21  0.21  0.22  0.22  0.22 | power 0.01 0.02 0.02 0.03 0.03 | largest moment N m  343  344  345  346  348
+    strips lift 1.12 1.13 1.14 1.15 1.17 | drag  0.40  0.40  0.40  0.40  0.40 | power 0.01 0.01 0.02 0.02 0.03 | largest moment N m  608  635  667  704  744
+

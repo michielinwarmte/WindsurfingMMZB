@@ -1,0 +1,79 @@
+Light-wind reaches with the sail's lift raised (tools/reach_check.sh --winds=7,8,9,10 --twas=90,120 --sail.lift_slope_factor=F):
+what a steady gain in the sail's lift would do to the planing onset. 12 December 2026, branch physics/hull-science.
+
+== sail.lift_slope_factor 1.0
+Reach check: beam_reach scenario, flat water, steady wind, 40 s per case, means over t >= 25 s; overrides sail.lift_slope_factor=1.0
+wind  TWA   speed m/s (kt)  plan  front  wet   push  trim  pitchSD  harness  rig%  mast   fric  drive  area  | slip  finN  roll   up  stall%  heel | fell/NaN
+   7   90    1.78 ( 3.5)    0.01   2.28  2.28  1.22  0.17   0.00      219     23     281     8     63  1.37  |  7.1    37     8     0    73   -0.5 | ok
+   7  120    1.61 ( 3.1)    0.01   2.28  2.28  1.29  0.56   0.00      177     11     189     7     51  1.37  |  1.3     6     1    -0    14    0.2 | ok
+   8   90    2.06 ( 4.0)    0.02   2.28  2.28  1.18  -0.05   0.00      270     28     324    11     82  1.37  |  7.0    48    10     1    72   -0.7 | ok
+   8  120    1.83 ( 3.5)    0.01   2.28  2.28  1.28  0.48   0.00      206     13     201     9     67  1.37  |  1.3     7     2     0    14    0.2 | ok
+   9   90    2.58 ( 5.0)    0.02   2.28  2.28  1.13  -0.32   0.00      328     35     378    16    104  1.37  |  6.4    69    15     2    66   -0.9 | ok
+   9  120    2.07 ( 4.0)    0.02   2.28  2.28  1.27  0.39   0.00      235     14     213    11     84  1.37  |  1.3     9     2     0    14    0.2 | ok
+  10   90    8.21 (16.0)    0.66   1.33  1.33  1.10  2.74   0.02      662     65     516    80    161  0.76  |  3.7   406    86    34    38   -1.5 | ok
+  10  120    2.45 ( 4.8)    0.02   2.28  2.28  1.26  0.30   0.00      264     15     222    14    102  1.37  |  1.5    14     3     0    15    0.1 | ok
+Columns: front = front of the wet part from the tail (m), wet = wet length (m), push = centre of the water's push from the tail (m), trim (deg), pitchSD = steadiness (deg), harness = harness tension (N), rig% = the rig's share of the sailor's weight, mast = mast foot pushing down (N), fric/drive (N), area = the area the friction acts on (m2). Fin: slip (deg), finN = its lift (N), roll = its roll moment on the hull (N m), up = the upward part of its force (N), stall% = its lift coefficient as a share of the peak, heel = the board's heel (deg, minus = to port).
+
+== sail.lift_slope_factor 1.25
+Reach check: beam_reach scenario, flat water, steady wind, 40 s per case, means over t >= 25 s; overrides sail.lift_slope_factor=1.25
+wind  TWA   speed m/s (kt)  plan  front  wet   push  trim  pitchSD  harness  rig%  mast   fric  drive  area  | slip  finN  roll   up  stall%  heel | fell/NaN
+   7   90    1.97 ( 3.8)    0.01   2.28  2.28  1.19  -0.03   0.00      263     28     323    10     76  1.37  |  7.5    48    10     1    77   -0.6 | ok
+   7  120    1.75 ( 3.4)    0.01   2.28  2.28  1.27  0.48   0.00      193     12     195     8     61  1.37  |  1.8     9     2    -0    19    0.2 | ok
+   8   90    2.41 ( 4.7)    0.02   2.28  2.28  1.13  -0.33   0.00      327     35     379    14     99  1.37  |  7.2    69    15     2    75   -0.9 | ok
+   8  120    2.01 ( 3.9)    0.02   2.28  2.28  1.27  0.39   0.00      226     14     207    10     80  1.37  |  1.8    12     3     0    19    0.2 | ok
+   9   90    7.97 (15.5)    0.64   1.33  1.33  1.11  2.75   0.04      685     67     515    76    149  0.76  |  4.1   424    89    37    42   -1.6 | ok
+   9  120    2.37 ( 4.6)    0.02   2.28  2.28  1.25  0.27   0.00      261     15     222    14    100  1.37  |  1.9    18     4     0    20    0.1 | ok
+  10   90    9.88 (19.2)    0.66   1.04  1.04  0.88  2.73   0.05      692     62     414    87    168  0.57  |  3.2   514   108    53    33   -1.8 | ok
+  10  120    6.86 (13.3)    0.46   1.73  1.73  0.99  3.64   0.75      431     43     427    75    127  1.03  |  2.3   173    37     6    23   -0.7 | ok
+Columns: front = front of the wet part from the tail (m), wet = wet length (m), push = centre of the water's push from the tail (m), trim (deg), pitchSD = steadiness (deg), harness = harness tension (N), rig% = the rig's share of the sailor's weight, mast = mast foot pushing down (N), fric/drive (N), area = the area the friction acts on (m2). Fin: slip (deg), finN = its lift (N), roll = its roll moment on the hull (N m), up = the upward part of its force (N), stall% = its lift coefficient as a share of the peak, heel = the board's heel (deg, minus = to port).
+
+== sail.lift_slope_factor 1.5
+Reach check: beam_reach scenario, flat water, steady wind, 40 s per case, means over t >= 25 s; overrides sail.lift_slope_factor=1.5
+wind  TWA   speed m/s (kt)  plan  front  wet   push  trim  pitchSD  harness  rig%  mast   fric  drive  area  | slip  finN  roll   up  stall%  heel | fell/NaN
+   7   90    2.18 ( 4.2)    0.02   2.28  2.28  1.14  -0.25   0.00      312     34     368    12     88  1.37  |  7.6    59    13     1    78   -0.8 | ok
+   7  120    1.88 ( 3.7)    0.02   2.28  2.28  1.26  0.40   0.00      211     13     202     9     71  1.37  |  2.3    13     3     0    24    0.2 | ok
+   8   90    7.05 (13.7)    0.56   1.50  1.50  1.17  3.11   0.08      669     65     521    68    130  0.88  |  4.8   388    82    32    49   -1.5 | ok
+   8  120    2.20 ( 4.3)    0.02   2.28  2.28  1.25  0.27   0.00      249     15     218    12     92  1.37  |  2.3    19     4     0    24    0.1 | ok
+   9   90    8.88 (17.3)    0.63   1.22  1.22  1.04  2.50   0.04      730     68     467    84    155  0.69  |  3.9   504   106    52    40   -1.9 | ok
+   9  120    6.59 (12.8)    0.43   1.75  1.75  1.00  3.65   0.76      463     46     447    70    120  1.04  |  2.7   190    40     8    27   -0.8 | ok
+  10   90   10.48 (20.4)    0.64   0.92  0.92  0.79  2.90   0.06      716     62     378    84    170  0.49  |  3.1   557   116    63    32   -2.0 | ok
+  10  120    7.95 (15.5)    0.56   1.58  1.58  0.99  3.29   0.27      532     51     460    89    151  0.93  |  2.7   284    60    17    28   -1.1 | ok
+Columns: front = front of the wet part from the tail (m), wet = wet length (m), push = centre of the water's push from the tail (m), trim (deg), pitchSD = steadiness (deg), harness = harness tension (N), rig% = the rig's share of the sailor's weight, mast = mast foot pushing down (N), fric/drive (N), area = the area the friction acts on (m2). Fin: slip (deg), finN = its lift (N), roll = its roll moment on the hull (N m), up = the upward part of its force (N), stall% = its lift coefficient as a share of the peak, heel = the board's heel (deg, minus = to port).
+
+Time traces of four of these rides from rest (the reach check's CSV, read by the report's author):
+reach_10_90_x1.0.csv start v 0.0 m/s; v>3: 7.2 s; v>4: 9.0 s; v>5: 10.4 s; planing>0.5: 18.0 s; end v 8.6
+    t  2.0 v 1.83 aws 10.6 kt awa 63 alpha 17.9 drive 126 N plan 0.01
+    t  5.0 v 2.80 aws 10.7 kt awa 62 alpha 18.0 drive 127 N plan 0.06
+    t 10.0 v 4.77 aws 12.6 kt awa 48 alpha 18.0 drive 137 N plan 0.21
+    t 15.0 v 6.91 aws 15.3 kt awa 36 alpha 18.0 drive 148 N plan 0.43
+    t 20.0 v 7.64 aws 16.7 kt awa 33 alpha 18.0 drive 153 N plan 0.53
+    t 25.0 v 7.80 aws 17.3 kt awa 31 alpha 19.0 drive 157 N plan 0.64
+    t 30.0 v 8.05 aws 18.0 kt awa 30 alpha 19.0 drive 160 N plan 0.65
+    t 39.0 v 8.60 aws 18.9 kt awa 28 alpha 18.3 drive 162 N plan 0.68
+reach_8_90_x1.5.csv start v 0.0 m/s; v>3: 14.6 s; v>4: 16.8 s; v>5: 18.4 s; planing>0.5: 26.1 s; end v 7.1
+    t  2.0 v 1.70 aws 8.6 kt awa 60 alpha 17.9 drive 115 N plan 0.01
+    t  5.0 v 2.55 aws 8.9 kt awa 56 alpha 18.0 drive 116 N plan 0.02
+    t 10.0 v 2.71 aws 8.6 kt awa 60 alpha 18.1 drive 114 N plan 0.07
+    t 15.0 v 3.14 aws 9.4 kt awa 51 alpha 18.0 drive 116 N plan 0.14
+    t 20.0 v 5.79 aws 12.8 kt awa 33 alpha 18.0 drive 129 N plan 0.32
+    t 25.0 v 6.86 aws 14.3 kt awa 29 alpha 18.0 drive 131 N plan 0.49
+    t 30.0 v 7.09 aws 15.1 kt awa 27 alpha 17.0 drive 130 N plan 0.58
+    t 39.0 v 7.06 aws 15.3 kt awa 27 alpha 16.6 drive 129 N plan 0.58
+reach_9_90_x1.25.csv start v 0.0 m/s; v>3: 7.5 s; v>4: 9.3 s; v>5: 10.7 s; planing>0.5: 16.6 s; end v 8.0
+    t  2.0 v 1.80 aws 9.6 kt awa 61 alpha 17.9 drive 124 N plan 0.01
+    t  5.0 v 2.76 aws 9.7 kt awa 60 alpha 18.0 drive 125 N plan 0.05
+    t 10.0 v 4.54 aws 11.6 kt awa 45 alpha 18.0 drive 134 N plan 0.19
+    t 15.0 v 6.84 aws 14.5 kt awa 34 alpha 18.0 drive 144 N plan 0.45
+    t 20.0 v 7.43 aws 15.8 kt awa 30 alpha 18.0 drive 147 N plan 0.60
+    t 25.0 v 7.73 aws 16.8 kt awa 28 alpha 18.0 drive 150 N plan 0.63
+    t 30.0 v 7.96 aws 17.3 kt awa 27 alpha 17.2 drive 149 N plan 0.64
+    t 39.0 v 8.04 aws 17.5 kt awa 27 alpha 16.9 drive 148 N plan 0.65
+reach_9_90_x1.5.csv start v 0.0 m/s; v>3: 4.1 s; v>4: 6.1 s; v>5: 7.1 s; planing>0.5: 10.3 s; end v 8.9
+    t  2.0 v 1.97 aws 9.7 kt awa 60 alpha 17.9 drive 145 N plan 0.01
+    t  5.0 v 3.49 aws 10.4 kt awa 52 alpha 17.8 drive 145 N plan 0.44
+    t 10.0 v 6.83 aws 14.2 kt awa 34 alpha 18.0 drive 160 N plan 0.48
+    t 15.0 v 8.02 aws 16.4 kt awa 28 alpha 17.9 drive 163 N plan 0.64
+    t 20.0 v 8.74 aws 18.4 kt awa 25 alpha 15.1 drive 157 N plan 0.63
+    t 25.0 v 8.87 aws 18.9 kt awa 25 alpha 14.5 drive 155 N plan 0.62
+    t 30.0 v 8.88 aws 18.9 kt awa 24 alpha 14.5 drive 155 N plan 0.63
+    t 39.0 v 8.89 aws 18.9 kt awa 24 alpha 14.5 drive 155 N plan 0.63

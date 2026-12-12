@@ -52,7 +52,7 @@ Done when: the gybe is a carve on the first press and a flip on the second, with
 ### E07.S06 · Pumping
 Status: todo | Size: S | Owner: the lead | Milestone: M3 | Needs: E01.S09 T1 | Roadmap: PH39
 Done when: a pump key (or the body's rhythm on the mouse) gets the board onto the plane from a deep course and out of a lull, costs effort, and the AI pumps too.
-- [ ] T1 The key and the rhythm; the effort meter (no HUD number: the sailor's breathing in the sound?)
+- [ ] T1 The key and the rhythm; the effort meter (no HUD number: the sailor's breathing in the sound?). What a pump gains by its rate and size, and what it costs: `Documentation/reports/science/pumping.md` (12 Dec 2026)
 - [ ] T2 The time trial's start from rest uses it
 
 ### E07.S07 · Absorbing chop with timing
