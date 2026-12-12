@@ -180,6 +180,18 @@ const ONE_FOOT_M: float = 0.3048
 ## length Savitsky (1964) takes, as before; for a heeled flat bottom it is TN 4187's trapezoid.
 ## Off until Max decides (PHYSICS_SPEC.md section 5, F25; Documentation/reports/science/hull.md).
 @export var friction_on_wet_width: bool = false
+## At speed the water leaves the tail's end and the hard rails clean, and only the bottom is wet.
+## What the water's weight still gives the hull (the buoyancy the planing bottom keeps,
+## planing_buoyancy_factor) then comes through the bottom, square to it: up, and back by the tangent
+## of the bottom's slope against the water (weighted by the depth). Archimedes' force on the whole sunk part, which the
+## buoyancy grid gives, pushes straight up only. On, the hull gets the part that pushes back, phased
+## in over the same speeds as that factor (length Froude number 0.4 to 1.0, Faltinsen 2005). With it
+## the pressure drag is the whole load times the tangent of the trim, as Savitsky (1964) takes it;
+## without it only the dynamic lift pays, and the hull has about half the drag two series of tank
+## tests measured between 6 and 12 knots (Radojcic et al. 2014). Off, the model is as before. Off
+## until Max decides (PHYSICS_SPEC.md section 5, F26; Documentation/reports/science/hull.md
+## section 15).
+@export var dry_transom_drag: bool = false
 
 @export_group("Air under the board (PH43)")
 ## The apparent wind meets the dry part of the bottom, from the wet front to the nose, and

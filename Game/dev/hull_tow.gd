@@ -63,7 +63,10 @@ func _initialize() -> void:
 		_load_n, _at_m, board.length_m, board.width_m, "no heel" if _heel_deg == 0.0 else "heeled %.1f degrees" % _heel_deg])
 	print("water %.0f kg/m3; the board's outline: %.2f m wide at the transom, %.2f at 0.3 m, %.2f at 0.6 m, %.2f at 0.9 m ahead of it" % [
 		_sim.water_config.density_kg_m3, board.bottom_width_at(0.0), board.bottom_width_at(0.3), board.bottom_width_at(0.6), board.bottom_width_at(0.9)])
-	print("kt    m/s   | trim  wet L  beam  wet A  push at | lift  buoy  | drag  = friction + pressure + wave + bow | drag/load | Fn(L)  Fn(wet)")
+	# With BoardConfig.dry_transom_drag on (F26) the drag has a fifth part, the pull aft of the
+	# buoyancy the planing bottom keeps; off, the table is the one it always was.
+	var with_buoyancy_pull: bool = board.dry_transom_drag
+	print("kt    m/s   | trim  wet L  beam  wet A  push at | lift  buoy  | drag  = friction + pressure + wave + bow%s | drag/load | Fn(L)  Fn(wet)" % (" + buoyancy's pull" if with_buoyancy_pull else ""))
 	for speed_kt: float in speeds_kt:
 		var speed_ms: float = speed_kt * KNOT_MS
 		var trim_deg: float = _trim_for_balance(speed_ms)
@@ -77,9 +80,10 @@ func _initialize() -> void:
 		# Where the planing push acts, as a share of the wet length ahead of the wet part's aft end.
 		var push_from_transom_m: float = 0.5 * board.length_m - hull.cop_local.z
 		var push_share: float = (push_from_transom_m - hull.wetted_aft_m) / maxf(hull.wetted_length_m, 0.01)
-		print("%4.1f  %5.2f | %5.2f %5.2f  %4.2f  %5.3f  %4.2f    | %4.0f  %4.0f  | %5.1f = %5.1f + %5.1f + %5.1f + %4.1f | %5.3f     | %4.2f   %4.2f" % [
-			speed_kt, speed_ms, trim_deg, hull.wetted_length_m, hull.planing_beam_m, hull.friction_area_m2, push_share, hull.planing_lift_n, _sim.buoyancy.buoyancy_force_n,
-			hull.resistance_n, hull.friction_n, hull.planing_drag_n, hull.residuary_n, hull.resistance_n - hull.friction_n - hull.planing_drag_n - hull.residuary_n,
+		var bow_n: float = hull.resistance_n - hull.friction_n - hull.planing_drag_n - hull.residuary_n - hull.dry_transom_drag_n
+		print("%4.1f  %5.2f | %5.2f %5.2f  %4.2f  %5.3f  %4.2f    | %4.0f  %4.0f  | %5.1f = %5.1f + %5.1f + %5.1f + %4.1f%s | %5.3f     | %4.2f   %4.2f" % [
+			speed_kt, speed_ms, trim_deg, hull.wetted_length_m, hull.planing_beam_m, hull.friction_area_m2, push_share, hull.planing_lift_n, _kept_buoyancy_n(),
+			hull.resistance_n, hull.friction_n, hull.planing_drag_n, hull.residuary_n, bow_n, (" + %5.1f           " % hull.dry_transom_drag_n) if with_buoyancy_pull else "",
 			hull.resistance_n / _load_n, speed_ms / sqrt(gravity * board.length_m), speed_ms / sqrt(gravity * maxf(hull.wetted_length_m, 0.01))])
 	print("trim: the bottom's angle to the level, bow up (deg). wet L: the wet length on the centreline (m). beam: the wet part's mean width (m). wet A: the area the friction acts on (m2). push at: where the planing push acts, as a share of the wet length ahead of its aft end (Savitsky's plate at speed: 0.75). lift, buoy: the planing lift and the buoyancy (N). drag: the hull's whole resistance (N) and its parts. Fn(L), Fn(wet): the Froude number on the board's length and on the wet length.")
 	quit(0)
@@ -101,9 +105,15 @@ func _place_and_compute(speed_ms: float, trim_deg: float, height_m: float) -> vo
 	_sim.hull.compute(body, _sim.buoyancy, _sim.hull_water, 0.0, _sim.sim_config.gravity_ms2, _load_n / _sim.sim_config.gravity_ms2)
 
 
-## What the water carries at this state: the planing lift plus the buoyancy (N, upward).
+## What the water carries at this state: the planing lift plus the buoyancy the hull keeps
+## (N, upward). With BoardConfig.planing_buoyancy_factor below 1 (F21) a planing bottom keeps
+## only part of the grid's buoyancy; at 1.0, the shipped value, it keeps all of it.
 func _carried_n() -> float:
-	return _sim.hull.planing_lift_n + _sim.buoyancy.buoyancy_force_n
+	return _sim.hull.planing_lift_n + _kept_buoyancy_n()
+
+
+func _kept_buoyancy_n() -> float:
+	return maxf(_sim.buoyancy.buoyancy_force_n - _sim.hull.buoyancy_correction_n, 0.0)
 
 
 ## The board origin's height at which the water carries the load, at a speed and a trim

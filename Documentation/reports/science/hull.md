@@ -2,7 +2,7 @@
 
 State of 12 December 2026, branch `physics/hull-science` (from `physics/sail-strips`). Written by Fable in the night of 11 to 12 December and finished the next morning, after Max's laptop restarted itself in the middle of a run. **Not finished:** the list at the end says what is still open. To continue on another PC: [HANDOVER_12dec.md](HANDOVER_12dec.md).
 
-What this is: the hull model of the game (`Game/sim/hull_model.gd`) measured on its own, towed like a model in a tank, and compared with the papers of the plan's Phase 4. Nothing the game plays has changed. One finding is built, behind a switch that is off (section 6).
+What this is: the hull model of the game (`Game/sim/hull_model.gd`) measured on its own, towed like a model in a tank, and compared with the papers of the plan's Phase 4. Nothing the game plays has changed. Two findings are built, each behind a switch that is off (sections 6 and 15).
 
 **The short version**
 
@@ -12,6 +12,8 @@ What this is: the hull model of the game (`Game/sim/hull_model.gd`) measured on 
 4. The hand-set limit on a hard landing's force agrees with the theory of a plate entering the water up to hard landings, and is too low beyond (section 4). Not changed.
 5. Over waves the board loses most speed in waves of 8 to 12 m long, 3.5 to 5 board lengths (section 5). No paper to judge that against yet.
 6. **New finding, built behind a switch (off):** a heeled board is charged friction on its whole width, but its high rail is out of the water. With the switch on the game is 0.2 to 1.3 kn faster upwind and on a beam reach (section 6). For Max to decide, after the checks that could not be run on the laptop.
+
+7. **New finding, built behind a switch (off), 12 December:** between 6 and 12 kn the game's hull has about half the drag of tank-tested planing hulls of its weight and length. The cause: the buoyancy pushes straight up, where behind a dry tail it should push square to the bottom and so also pull back. With the switch on the flat plate is within 12 % of Savitsky's tank at 8 kn (31 % today) and the board needs 10.4 kt of wind to get going (9.8 today) (section 15). For Max to decide.
 
 The ladder of trust (the plan's rule): measured at full size, then a scaled model in a tank, then CFD that was checked, then theory, then an estimate. GPS never sets a number.
 
@@ -87,7 +89,7 @@ As a share of the wet length ahead of its aft end, the game's push sits at 0.58 
 
 ### Still to read for 4b
 
-Kato 2008 (a text copy is made; in Japanese), Radojčić 2014 (the download gave a web page, not the PDF: fetch it again), Ghadimi 2016.
+Ghadimi 2016. (Read since: Kato 2008, section 13; Radojčić 2014, section 15.)
 
 ## 3. The hump (Phase 4a)
 
@@ -120,7 +122,7 @@ What it says:
 
 What was seen on the water (Gourlay and Martellotta 2011, GPS on RS:X boards, 2.86 m long): the wave drag peaks at Fr 0.5, 5.1 kn for that board. Average sailors stay stuck near hull speed, 4.1 kn. Top sailors pump through and hold 6 to 8 kn, "marginal planing". The planing hump is at 4.8 kn at the most trim, with the sailor in the back straps.
 
-**A proposal, not built:** replace the bell by the theory's curve (zero when slow, a longer fall after the peak), behind a switch. I recommend **not building it yet**, about 60 % sure: (a) it is theory against a hand fit, and no tank test of a board exists; (b) the second gap would add drag at 7 to 12 kn, and the game already planes late (PH16: the onset check is red on purpose, 13.4 kn against the 8 to 10 kn of real boards), so it would move the game away from what is seen on the water unless something else is found first; (c) the first gap (slow speeds) is safe and small, and could be done alone if Max finds drifting too sticky. Radojčić 2014's tank regressions for the hump should be read first.
+**A proposal, not built:** replace the bell by the theory's curve (zero when slow, a longer fall after the peak), behind a switch. I recommend **not building it yet**, about 60 % sure: (a) it is theory against a hand fit, and no tank test of a board exists; (b) the second gap would add drag at 7 to 12 kn, and the game already planes late (PH16: the onset check is red on purpose, 13.4 kn against the 8 to 10 kn of real boards), so it would move the game away from what is seen on the water unless something else is found first; (c) the first gap (slow speeds) is safe and small, and could be done alone if Max finds drifting too sticky. Radojčić 2014's tank regressions for the hump should be read first. *(12 December: read, section 15. The tank series confirms the second gap, too little drag from 6 to 12 kn, and a cause other than the bell's shape was found for most of it. The slow side, 1 to 3 kn, is below the series' speeds: still theory against a hand fit.)*
 
 ## 4. A hard landing (Phase 4c)
 
@@ -277,19 +279,20 @@ The small helpers in [tools/](tools/): `hull_state.py` (the hull's state from a 
 | # | What | Options | Recommended | How sure |
 |---|---|---|---|---|
 | H1 | Friction on a heeled bottom's dry rail (section 6) | (a) switch on now, (b) leave off until H3 and the pilot's trim over short waves are done, then check again | (b): the checks have run, see the end of section 6 | 75 % |
-| H2 | The hump's shape (section 3) | (a) leave, (b) only the slow side (less drag at 1 to 3 kn), (c) the theory's whole curve | (a) for now; read Radojčić's tank data first | 60 % |
-| H3 | The game's plate has 10 to 31 % less drag than Savitsky's at 8 to 12 kn (section 2) | (a) leave, (b) lower `planing_buoyancy_factor` | (a) until Max has answered section 13's question (how far the wind can drop before a real board falls off the plane): that answer decides it | 60 % |
+| H2 | The hump's shape (section 3) | (a) leave, (b) only the slow side (less drag at 1 to 3 kn), (c) the theory's whole curve | (a): the fast side's gap has another cause (H6); the slow side only if Max finds drifting too sticky | 65 % |
+| H3 | The game's plate has 10 to 31 % less drag than Savitsky's at 8 to 12 kn (section 2) | (a) leave, (b) lower `planing_buoyancy_factor` | (a): two thirds of this gap is H6's missing pull, not the factor. With the pull on, a factor of 0.6 to 0.7 fits Savitsky's trim and drag together (section 15), but the factor has known costs (the bounce of section 12) | 70 % |
 | H4 | The limit on a hard landing (section 4) | (a) leave, (b) the theory's curve | (a) | 70 % |
 | H5 | The push's centre at 0.85 to 0.89 above 22 kn (section 2) | belongs to F24's option, which waits for Michiel | pass the numbers on | |
+| H6 | The buoyancy's pull aft behind a dry tail (section 15; `dry_transom_drag`, built, off) | (a) switch on now, (b) leave off until the light-wind power (the sail in light wind, pumping) is looked at, then switch on together, (c) never | (b): the physics is the model's own standard (Savitsky) and the plate check supports it, but by itself it makes the late planing (PH16) and the weak light wind (PH26) a little worse; Max's answers to section 13's questions would settle how soon | 70 % that it belongs in the game, 60 % for waiting |
 
-None of these explains the light-wind gap (PH26) by itself. H1 helps a little (the 12 kt beam reach 24.4 to 24.9 kn).
+None of these explains the light-wind gap (PH26) by itself. H1 helps a little (the 12 kt beam reach 24.4 to 24.9 kn). H6 goes the other way: the hull was too slippery on the way onto the plane, so the light-wind weakness lies in the sail and the sailor more than was thought.
 
 ## 10. Still open in Phase 4
 
 (12 December, the other PC: point 1 is done, see [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md); De Luca of point 2 is done, section 11; sections 11 and 12 are new.)
 
 1. ~~The checks for H1 that the laptop could not run.~~ Done: the end of section 6.
-2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. ~~Hewitt 2011~~ too (section 14). Open: Smiley's TN 2583 page by page, Radojčić 2014 and Ghadimi 2016 (these three need the PDF tools, see PROGRESS_OTHER_PC.md, "Waiting for a decision").
+2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. ~~Hewitt 2011~~ too (section 14), and ~~Radojčić 2014~~ (section 15). Open: Smiley's TN 2583 page by page and Ghadimi 2016 (the PDFs can be read on this PC without installing anything: `pdftotext` and `tools/pdf_page_png.ps1`).
 3. ~~4f written up against Tuck and Dixon's figures.~~ Done: section 7.
 4. ~~A tool for the planing onset with the wind rising and falling.~~ Done: section 13.
 5. ~~`run_reach.gd` prints "flat water" when `--wave` is given.~~ Fixed.
@@ -466,3 +469,120 @@ What they measured:
 **The check** (`hull_tow_waves.gd --calm=1 --start=kicked --hold_trim=<deg>`, new: the carriage also holds the pitch; [data/hull/wavetow_calm_trim_held.txt](data/hull/wavetow_calm_trim_held.txt)). The flat plate held at 3, 6 and 9 degrees and the default board held at 4 degrees, 1003 N, at 10, 14, 18 and 24 kn, dropped in: **steady in all 16 cases**, the rise and fall die out, also where the held trim is far above the trim at which the free plate bounces (9 degrees at 24 kn, where the free plate bounces from 1.6 degrees).
 
 So the game's bounce of section 12 is entirely the pitch-and-heave kind that Day and Haag charted (it needs the freedom to pitch), and the game has no bounce of Hewitt's kind. That is what its lift model should do: the wet length in `_apply_planing_lift` follows the hull's position at once, with no wedge of water that builds up over time. Whether a real board at 2 to 8 degrees has any of Hewitt's effect is not known (their shallowest angle was 24 degrees). **No change proposed.** If Max's answer to section 12's question is that a real board does bounce on flat water at speed in a way the pitch alone does not explain, this is the place to look.
+
+## 15. The drag on the way onto the plane against a tank series, and the buoyancy's pull aft (new: F26, built behind a switch, off) (added 12 December, the other PC)
+
+**The short of it.** Between 6 and 12 kn the game's hull has about half the drag that tank-tested planing hulls of the same weight and length have. A cause was found in the physics: the game lets the buoyancy push straight up at every speed, but behind a tail that runs dry the water can only push through the bottom, square to it, so on a bottom that is tilted bow up the buoyancy also pulls back. Built as `BoardConfig.dry_transom_drag`, **off**; off, the game is the same to the last digit. On, the flat plate comes from 31, 19 and 10 % below Savitsky's tank at 8, 10 and 12 kn to 12, 5 and 1 % below; the board needs 10.4 kt of wind to get going where it needed 9.8, and the too-wide band of section 13 shrinks from 3.2 to about 2 kt. For Max to decide (H6 in section 9).
+
+### The tank series
+
+Radojčić, Zgradić, Kalajdžić and Simić (2014), *Resistance Prediction for Hard Chine Hulls in the Pre-Planing Regime*, Polish Maritime Research 21(2), 9 to 26 (open access, doi 10.2478/pomr-2014-0014; the handover's file was a web page, the real PDF was fetched from the link in it and read in full, the appendix from the page's picture). The paper turns two families of tank-tested planing hulls with hard rails (the US Coast Guard's series and the Technical University of Nova Scotia's) into formulas. Its "Simple model" gives the mean drag over weight from two numbers only: the speed (as a Froude number on the cube root of the displaced volume) and the slenderness (the length over that cube root). It is given for a hull of 100000 lb; the friction is brought to the board's size here with the ITTC 1957 line, as the paper does it.
+
+| | What the series covers | The default board with 1010 N on it |
+|---|---|---|
+| Speed (volume Froude number) | 0.6 to 3.5 | that is 2.5 to 14.5 kn |
+| Length over the cube root of the displaced volume | 3.9 to 6.9 | 4.90 |
+| Length over width | 2.5 to 4.6 | 3.2 |
+| Where the weight rests, ahead of the tail | 0.27 to 0.41 of the length | that is 0.62 to 0.93 m |
+| Vee of the bottom | 12 to 24 degrees | 1 degree |
+
+So a sailboard is inside the series in everything but the vee, and it has no spray rails. The hulls are motorboats; the Simple model is a mean over them, and the paper itself says it is weaker near the edges. On the ladder this is a tank measurement, but of other hulls: **a band to compare against, not a number to set.** The vee matters little at the hump and a lot at the fast end (the paper's figures 31 and 32, read by eye: at the top of the speed range the flattest hulls have about 0.12 to 0.13 of their weight in drag, the deepest 0.20), so a flat board should sit near the mean at 6 to 9 kn and clearly under it from 12 kn up.
+
+**The tool:** [tools/radojcic_hump.py](tools/radojcic_hump.py) holds the paper's Appendix 1 (checked against its figure 11) and prints the tank's drag over weight beside a tow table of the game.
+
+### The game against the series
+
+The default board towed with 1010 N, the weight 0.75 m and 0.90 m ahead of the tail (both inside the series; [data/hull/tank_series_radojcic_vs_game.txt](data/hull/tank_series_radojcic_vs_game.txt)). Drag over weight:
+
+| Speed | The tank series, at the board's size | Game today, weight at 0.75 m | Game today, weight at 0.90 m | Switch on, at 0.75 m | Switch on, at 0.90 m |
+|---|---|---|---|---|---|
+| 5 kn | 0.138 | 0.156 (1.13 of the tank) | 0.112 (0.81) | 0.174 (1.26) | 0.127 (0.92) |
+| 6 kn | 0.161 | 0.114 (0.71) | 0.089 (0.56) | 0.153 (0.95) | 0.121 (0.75) |
+| 7 kn | 0.173 | 0.092 (0.53) | 0.069 (0.40) | 0.145 (0.84) | 0.112 (0.65) |
+| 8 kn | 0.176 | 0.088 (0.50) | 0.063 (0.36) | 0.147 (0.84) | 0.111 (0.63) |
+| 9 kn | 0.172 | 0.090 (0.52) | 0.068 (0.40) | 0.145 (0.84) | 0.114 (0.66) |
+| 10 kn | 0.166 | 0.094 (0.57) | 0.077 (0.46) | 0.140 (0.85) | 0.117 (0.71) |
+| 12 kn | 0.153 | 0.109 (0.71) | 0.097 (0.64) | 0.141 (0.93) | 0.129 (0.84) |
+| 14 kn | 0.159 | 0.123 (0.78) | 0.119 (0.75) | 0.146 (0.92) | 0.144 (0.90) |
+
+- **Today the game has 36 to 57 % of the tank's drag from 7 to 10 kn.** The tank's drag keeps rising to a top at 8 kn and stays high to 10; the game's falls from 5 kn on into a hollow at 8 kn. This is section 3's "too little drag between the hump and planing" again, now against measurements instead of a theory.
+- With the switch on it is 63 to 85 % of the tank's mean there, and the hollow is nearly gone (0.145 to 0.147 from 7 to 9 kn with the weight at 0.75 m).
+- At 5 kn with the weight far aft the game was already above the tank and goes further above (1.13 to 1.26). There the game's hand-fitted hump (the bell of section 3) and the new pull may count some of the same drag twice. With the weight at 0.90 m it stays under (0.92).
+
+### The cause: buoyancy that pushes straight up behind a dry tail
+
+The game gives the hull two forces from the water under it: the planing lift, square to the bottom (so it also pulls back, by the tangent of the trim), and the buoyancy, Archimedes' force, straight up. Archimedes' force is what the water's own weight does to a body that is wet all round: the pressure on the bottom, on the rails and on the tail's end face, added up, points straight up.
+
+At speed the water leaves the tail's end and the hard rails clean. That is what a planing hull is, and it is why a board's wake starts as a hollow behind the tail. Then the tail's end face is in air, the pressure that pushed it forward is gone, and what is left of the water's weight pushes only on the bottom, square to it. On a bottom tilted bow up, that push leans back. Savitsky's 1964 method, the game's own standard, says exactly this: the pressure drag of a planing hull is its **whole** load times the tangent of the trim, and his lift formula has the buoyancy's part inside it. The game charges that tangent on the planing lift only.
+
+How much it is: at planing speed almost nothing (on the 12 kt beam reach the hull has 31 N of buoyancy at 2.75 degrees: 1.5 N). On the way onto the plane a lot: at 8 kn the towed board carries 563 to 735 N of its 1010 N on buoyancy at 3 to 6 degrees, which is 48 to 59 N of pull, where its whole drag today is 64 to 89 N.
+
+### What was built
+
+`BoardConfig.dry_transom_drag` (off). With it on, `HullModel._apply_dry_transom_drag` adds a pull aft at the centre of buoyancy:
+
+- the buoyancy the hull keeps (after F21's `planing_buoyancy_factor`, 1.0 today, so all of it)
+- times the slope of the wet bottom against the water. The slope is taken the way the water's weight feels it: weighted by the depth, along the wet part of the centreline. For a flat bottom that is the tangent of the trim; a long, shallow, curved-up nose counts for little; on a wave the water's own slope is in it; and when the tail has lifted clear of the water it is zero. It is held at 0.5 (27 degrees) at the most;
+- phased in between length Froude numbers 0.4 and 1.0 (3.7 to 9.2 kn for this board), the same speeds over which F21 lets a planing bottom lose buoyancy. Below 3.7 kn the tail's end is wet and nothing changes.
+
+Unit tests: `Game/tests/unit/test_hull_dry_transom.gd` (8 tests: off there is no pull; on a flat plate it is the buoyancy times the tangent of the trim within 5 % at 3, 5 and 8 degrees; it is in the resistance and acts level and aft; none at rest or below Froude 0.4; none with the tail clear; half with half the buoyancy kept; never negative and never above its cap on the shipped board).
+
+A slip found on the way: `hull_tow.gd` balanced the load against the planing lift plus the grid's whole buoyancy, also when `planing_buoyancy_factor` was below 1. Fixed (it now counts the buoyancy the hull keeps). No table in this report was made with that factor below 1 before today, and the tables at 1.0 come out the same to the last digit.
+
+### The check on Savitsky's plate
+
+The 0.77 m flat plate of section 2 (1080 N resting 0.60 m ahead of its aft end), towed with the pull off and on and with different shares of the buoyancy kept ([data/hull/plate077_savitsky_by_buoyancy_share.txt](data/hull/plate077_savitsky_by_buoyancy_share.txt)). Drag against Savitsky's tank formula, and in brackets the trim against his:
+
+| | 8 kn | 10 kn | 12 kn | 14 kn | 16 kn | 18 to 24 kn |
+|---|---|---|---|---|---|---|
+| Today (pull off, share 1.0) | -31 % (-1.2 deg) | -19 % (-0.7) | -10 % (-0.4) | -5 % (-0.2) | -2 % (-0.1) | -1 to 0 % |
+| **Pull on, share 1.0** | **-12 % (-1.2)** | **-5 % (-0.7)** | **-1 % (-0.4)** | **+1 % (-0.2)** | **+1 % (-0.1)** | +1.5 to +0.6 % |
+| Pull on, share 0.8 | -5 % (-0.5) | 0 % (-0.4) | +1 % (-0.2) | +2 % (-0.1) | +2 % (-0.1) | +1.6 to +0.4 % |
+| Pull on, share 0.7 | -2 % (-0.2) | +2 % (-0.2) | +2 % (-0.1) | +2 % (-0.1) | +2 % (0.0) | +1.6 to +0.3 % |
+| Pull on, share 0.6 | +1 % (+0.2) | +4 % (+0.1) | +3 % (0.0) | +3 % (0.0) | +2 % (0.0) | +1.7 to +0.2 % |
+| Pull on, share 0.5 | +5 % (+0.6) | +6 % (+0.3) | +4 % (+0.1) | +3 % (+0.1) | +2 % (0.0) | +1.7 to +0.1 % |
+| Pull off, share 0.7 | -18 % (-0.1) | -9 % (-0.1) | -5 % (-0.1) | -2 % (-0.1) | -1 % (0.0) | 0 % |
+| Pull off, share 0.6 | -13 % (+0.2) | -6 % (+0.1) | -3 % (0.0) | -1 % (0.0) | 0 % (0.0) | 0 % |
+| Pull off, share 0.5 | -8 % (+0.6) | -2 % (+0.3) | -1 % (+0.1) | 0 % (+0.1) | +1 % (0.0) | 0 % |
+
+What it says:
+
+- **The pull alone takes two thirds of the gap away** (31, 19, 10 % down to 12, 5, 1 %) and costs up to 1.5 % too much from 14 kn up. The trim does not move: the pull acts low, at the centre of the sunk part, about level with where the load rests.
+- **Only with the pull on can the plate have Savitsky's trim and his drag at the same time**: with 0.6 to 0.7 of the buoyancy kept the trim is within 0.2 degrees and the drag within 2 to 4 % at every speed. With the pull off, the share that gives his trim (0.6 to 0.7) leaves the drag 13 to 18 % short at 8 kn, and the share that comes nearest in drag (0.5) has the trim 0.6 degrees too high. That is the best evidence here that the pull belongs in the model, and it does not rest on the motorboat series.
+- The few percent too much above 14 kn with the pull on: the game's friction area on the plate is a little larger than Savitsky's (90.9 N of friction against his 87.2 N at 18 kn). Until now the missing pull hid that.
+- **A second thing this shows, not acted on:** on this plate the share of the buoyancy that fits Savitsky is 0.6 to 0.7, not the 1.0 the game uses and not the 0.5 the spec's F21 names as the sourced value. F21's lever has known costs (the bounce of section 12 gets worse, the spec's F21 notes), so it stays where it is; this is one more measurement for it.
+
+### What the switch does in the game (share 1.0, the game's value)
+
+**Getting onto the plane and coming off** (section 13's ramp, 60 s per knot, the long holds; [data/hull/onset_ramp_dry_transom_on.txt](data/hull/onset_ramp_dry_transom_on.txt)):
+
+| | Today | Switch on | Kato's calculation (section 13) |
+|---|---|---|---|
+| Wind at the jump onto the plane | 9.8 kt | 10.4 kt | 10.3 kn (his lighter sailor and smaller sail; the game with those: 9.5 kt today) |
+| Wind at which the fast side ends | between 6.0 and 6.5 kt | between 8.0 and 8.5 kt | 9.6 kn |
+| Board speed there | 8.5 kn | 7.7 kn | 16 kn |
+| Width of the band | 3.2 kt | about 2 kt | 0.7 kn |
+| Held for 300 s after the fall | 10.7 kn at 7.5 kt, 9.6 at 7.0, 8.5 at 6.5; back to 3.0 kn at 6.0 kt | 12.4 kn at 9.5 kt, 10.1 at 9.0, 7.7 at 8.5; back to 4.0 kn at 8.0 kt | |
+
+The board no longer holds 9.6 kn in 7 kt of wind, half sunk (section 13's suspicion); it drops out once it is under about 7.7 kn, still close to the one real figure in hand (about 8 kn, The Windsurf Loop). From 11 kt of wind up nothing changes (19.7 against 20.2 kn at 11 kt rising, 23.0 against 23.1 at 12).
+
+**The reach check** (40 s per case from a standing start; [data/hull/reach_check_dry_transom_on.txt](data/hull/reach_check_dry_transom_on.txt)): seven of the nine cases move by 0.0 to 0.7 kn (the 12 kt beam reach 24.4 to 23.7 kn after 40 s). The two that change are the broad reaches that were already marginal (GP11): in 12 kt at 135 degrees the board no longer gets over the hump in 40 s (10.8 to 5.0 kn), and in 18 kt at 135 degrees it is slower (19.8 to 17.5 kn).
+
+**The price:** the game already planes late (PH16) and is too weak in light wind (PH26). This switch makes both a little worse (0.6 kt more wind to get going, and deep courses in 12 kt stay stuck), because it takes away drag the hull was wrongly spared. If the hull is right with it, the missing light-wind power has to come from where a real sailor gets it: the sail in light wind and pumping (the plan's Phase 3), not from a slippery hull.
+
+### What is measured and what is estimated
+
+- *Measured (tank):* Savitsky's plate; the series' mean. *Physics that follows from the model's own standard:* the whole load times the tangent of the trim.
+- *Estimated:* the speeds over which the tail runs dry (F21's 0.4 to 1.0 on the length; no source read for a board). A rule of thumb from studies of transom sterns, from memory and not read for this report, puts it at a speed of about 2.5 to 3 times the square root of gravity times the tail's depth, which for a tail 5 to 10 cm deep is 3.5 to 6 kn, earlier than the 9.2 kn at which the game's phase ends. If that is right the pull comes in sooner and the hump is higher still. Not changed: one sourced step at a time.
+- *Not known:* how a nearly flat 2.3 m board differs from the series' vee hulls at the hump; no tank test of a board exists in what was read.
+
+**To repeat:**
+
+```
+tools/godot.sh --headless --no-header --path Game -s res://dev/hull_tow.gd -- --load=1010 --at=0.75 --speeds_kt=4,5,6,7,8,9,10,12,14,16,18,20,24 --board.dry_transom_drag=1 > tow_on.txt
+python -I Documentation/reports/science/tools/radojcic_hump.py Documentation/reports/science/data/hull/tow_default_1010_at0.75.txt tow_on.txt
+tools/godot.sh --headless --no-header --path Game -s res://dev/hull_tow.gd -- --load=1080 --at=0.60 --speeds_kt=8,10,12,14,16,18,20,22,24 --board.width_m=0.77 --board.tail_width_m=0.77 --board.nose_width_m=0.77 --board.deadrise_deg=0 --board.nose_rocker_m=0 --board.dry_transom_drag=1 --board.planing_buoyancy_factor=0.7
+tools/reach_check.sh --board.dry_transom_drag=1
+tools/reach_check.sh --twas=90 --ramp=6,13,60,60 --board.dry_transom_drag=1
+tools/test.sh unit -gselect=dry_transom
+```

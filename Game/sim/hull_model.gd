@@ -34,6 +34,8 @@ extends RefCounted
 
 const MIN_SPRAY_ROOT_ANGLE_RAD: float = 0.01745  # one degree
 const STRIPS: int = 12  # strips along the wet bottom
+const DRY_TRANSOM_SLOPE_MAX: float = 0.5  # the most the wet bottom's slope against the water counts for (F26): 27 degrees
+const DRY_TRANSOM_STEPS: int = 8  # steps along the wet centreline for that slope
 const TRANSOM_RELIEF_BEAMS: float = 0.5  # the pressure falls to nothing over this many beams before the aft end
 ## A section entering the water is wet pi/2 times as far out from its deepest point as the
 ## still surface cuts it (Wagner 1932): the still surface's cut is 2/pi of the water's reach.
@@ -83,6 +85,7 @@ var _bow_drag_cd: float = 0.0
 var _strip_suction_heads: float = 0.0
 var _push_at_savitsky_centre: bool = false
 var _heel_as_rolled_plate: float = 0.0
+var _dry_transom_drag: bool = false
 var _friction_on_wet_width: bool = false
 var _density_kg_m3: float = 0.0
 var _kinematic_viscosity_m2_s: float = 0.0
@@ -103,6 +106,9 @@ var _span_forward_m: float = 0.0
 # Results of the last compute().
 var friction_n: float = 0.0
 var residuary_n: float = 0.0
+## The pull aft of the water's static pressure on the sloping bottom, behind a transom and rails
+## that run dry (BoardConfig.dry_transom_drag, F26); 0 with the switch off.
+var dry_transom_drag_n: float = 0.0
 var lateral_n: float = 0.0
 var resistance_n: float = 0.0  # friction + residuary + pressure drag, along the flow
 var planing_lift_n: float = 0.0  # vertical component of the planing force
@@ -235,6 +241,7 @@ func copy_config() -> void:
 	_push_at_savitsky_centre = board.push_at_savitsky_centre or board.strip_suction_heads > 0.0
 	_heel_as_rolled_plate = board.heel_as_rolled_plate
 	_friction_on_wet_width = board.friction_on_wet_width
+	_dry_transom_drag = board.dry_transom_drag
 	_density_kg_m3 = water.density_kg_m3
 	_kinematic_viscosity_m2_s = water.kinematic_viscosity_m2_s
 
@@ -337,6 +344,11 @@ func compute(body: SimRigidBody, buoyancy: BuoyancyModel, surface: WaterSurface,
 	# 4b. The buoyancy a planing bottom does not get (off at the default factor of 1).
 	_apply_planing_buoyancy(time_s, gravity_ms2, buoyancy_force_n, centre_of_buoyancy)
 
+	# 4b'. Behind a transom and rails that run dry, the buoyancy the bottom keeps pushes back as
+	# well as up (F26; off by default).
+	if _dry_transom_drag:
+		_apply_dry_transom_drag(aft, forward, gravity_ms2, buoyancy_force_n, centre_of_buoyancy)
+
 	# 4c. What the hull carries, and how much of it is dynamic.
 	hull_load_n = planing_lift_n + maxf(buoyancy_force_n - buoyancy_correction_n, 0.0)
 	planing_share = clampf(planing_lift_n / hull_load_n, 0.0, 1.0) if hull_load_n > 0.0 else 0.0
@@ -351,7 +363,7 @@ func compute(body: SimRigidBody, buoyancy: BuoyancyModel, surface: WaterSurface,
 	# 6. A rail skidding sideways meets the water with its edge.
 	_apply_rail_grip(aft, forward, time_s, rho, dt)
 
-	resistance_n = friction_n + residuary_n + planing_drag_n + bow_drag_n
+	resistance_n = friction_n + residuary_n + planing_drag_n + bow_drag_n + dry_transom_drag_n
 
 
 func _apply_lateral_drag(time_s: float, rho: float) -> void:
@@ -714,6 +726,51 @@ func _apply_planing_buoyancy(time_s: float, gravity_ms2: float, buoyancy_force_n
 	buoyancy_correction_n = lost_share * planing * buoyancy_force_n
 	_surface.sample_at(centre.x, centre.z, time_s, _sea_at_centre_of_buoyancy, 0)
 	_body.add_force_at(centre, -WaterSurface.sample_normal(_sea_at_centre_of_buoyancy, 0) * buoyancy_correction_n)
+
+
+## Behind a transom and rails that run dry (BoardConfig.dry_transom_drag, F26). The buoyancy grid
+## gives the hull Archimedes' force: the water's static pressure on every face of the sunk part, the
+## tail's end and the rails included, which sums to a force straight up from the water. At speed the
+## water leaves the tail's end and the hard rails clean, and only the bottom is wet: what the water's
+## weight still gives the hull, it gives through the bottom, square to it, as the planing lift does.
+## So the buoyancy the planing bottom keeps (F21) also pushes back, by the tangent of the bottom's
+## slope against the water: the pressure drag becomes the whole load times that tangent, which is
+## what Savitsky (1964) takes for a planing hull.
+##
+## The slope is the one the static pressure itself sees: along the wet bottom's centreline the
+## pressure grows with the depth d, so its pull aft is the sum of d times the bottom's slope, which
+## is half the depth squared at the aft end of the wet part; over the sum of d, that is the slope
+## weighted by the depth. For a flat bottom it is the tangent of the trim; a long shallow wet nose
+## with rocker counts for little; on a wave the depths are below the wave's own surface, so the
+## water's slope is in it; and when the tail has lifted clear (no depth at the aft end) it is zero.
+## Added as a pull aft at the centre of buoyancy, phased in over the same speeds as F21 (the
+## transom runs dry between length Froude numbers 0.4 and 1.0).
+func _apply_dry_transom_drag(aft: float, forward: float, gravity_ms2: float, buoyancy_force_n: float, centre_of_buoyancy: Vector3) -> void:
+	dry_transom_drag_n = 0.0
+	if forward_speed_ms <= 0.0 or buoyancy_force_n <= 0.0 or forward <= aft:
+		return
+	var froude_on_length: float = forward_speed_ms / sqrt(gravity_ms2 * _length_m)
+	var dry: float = smoothstep(FROUDE_DISPLACEMENT, FROUDE_PLANING, froude_on_length)
+	if dry <= 0.0:
+		return
+	var depth_aft: float = _bottom_depth_at(aft, 0.0)
+	if depth_aft <= 0.0:
+		return
+	# The sum of the depth along the wet centreline (trapezoid rule).
+	var step: float = (forward - aft) / float(DRY_TRANSOM_STEPS)
+	var depth_sum_m2: float = 0.5 * depth_aft * step
+	for i: int in range(1, DRY_TRANSOM_STEPS + 1):
+		var depth: float = maxf(_bottom_depth_at(aft + float(i) * step, 0.0), 0.0)
+		depth_sum_m2 += (0.5 if i == DRY_TRANSOM_STEPS else 1.0) * depth * step
+	if depth_sum_m2 <= 1e-9:
+		return
+	var slope: float = minf(0.5 * depth_aft * depth_aft / depth_sum_m2, DRY_TRANSOM_SLOPE_MAX)
+	var aft_level: Vector3 = SimMath.horizontal(_body.aft_axis())
+	if aft_level.length_squared() < 1e-9:
+		return
+	var kept_n: float = maxf(buoyancy_force_n - buoyancy_correction_n, 0.0)
+	dry_transom_drag_n = dry * kept_n * slope
+	_body.add_force_at(centre_of_buoyancy, aft_level.normalized() * dry_transom_drag_n)
 
 
 ## When the deck at the bow goes under (a nose dive, a wave over the nose), the water
@@ -1124,6 +1181,7 @@ static func critical_trim_deg_for(load_n: float, speed_ms: float, beam_m: float,
 func _clear() -> void:
 	friction_n = 0.0
 	residuary_n = 0.0
+	dry_transom_drag_n = 0.0
 	lateral_n = 0.0
 	resistance_n = 0.0
 	planing_lift_n = 0.0
