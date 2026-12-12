@@ -75,4 +75,43 @@ So the baseline of this PC, every switch off: **7 reds in 1434 tests** (1 unit +
 
   This is the point against H1 that the laptop could not see: the game already sails 16 to 33 % faster than this test's bands on every course from 60 to 120 degrees, and the switch adds another 2.5 to 6 %. The correction itself is sourced (a tank measurement); the bands are not set from it. But it moves a known gap the wrong way, so it does not go on by itself: see the recommendation at the end of this step.
 
-**The 120 s reach, the manoeuvre matrix, the reality check, the realism suite, off and on side by side:** running (`tools/h1_checks.sh`, started 11:59; output in `.sim_output/otherpc/h1/`).
+**The 120 s reach, the manoeuvre matrix, the reality check, the realism suite, off and on side by side** (`tools/h1_checks.sh`, 20.5 minutes; raw output in `.sim_output/otherpc/h1/`, the reach and matrix tables copied to [data/hull/](data/hull/)).
+
+*The reach check, 120 s per case, means over the last 30 s* (flat water, steady wind; this is the run the laptop died in):
+
+| Wind, course | Speed off to on | Friction off to on | Pitch's swing off to on |
+|---|---|---|---|
+| 12 kt, 60 | 13.4 to 13.5 kn | 64 to 62 N | 0.00 to 0.00 deg |
+| 12 kt, 100 | 24.7 to 25.2 | 91 to 81 | 0.23 to 0.00 |
+| 12 kt, 135 | 11.2 to 11.1 | 56 to 56 | 0.00 to 0.00 |
+| 18 kt, 60 | 20.1 to 21.3 | 102 to 78 | 0.33 to 0.00 |
+| 18 kt, 100 | 30.1 to 31.0 | 129 to 113 | 0.08 to 0.02 |
+| 18 kt, 135 | 32.1 to 33.0 | 153 to 140 | 0.08 to 0.02 |
+| 24 kt, 60 | 21.2 to 22.7 | 105 to 77 | 0.44 to 0.22 |
+| 24 kt, 100 | 33.3 to 34.5 | 161 to 138 | 0.03 to 0.05 |
+| 24 kt, 135 | 37.4 to 38.6 | 211 to 190 | 0.04 to 0.07 |
+
+  - **The laptop's one slower case is settled:** the 18 kt broad reach, given the time to get onto the plane, is 32.1 kn off and 33.0 kn on. The 19.8 against 19.5 kn of the 40 s run was a snapshot of the board still accelerating, as hull.md guessed.
+  - Every planing case is 0.5 to 1.5 kn faster with the switch on, 2 to 7 %. Nobody fell either way.
+  - A side effect nobody asked for, and a good one: on the close reaches the board's small steady bounce on flat water (0.33 and 0.44 degrees of swing) goes to 0.00 and 0.22.
+
+*The manoeuvre matrix* (27 cases: tacks, gybes, runs, irons, straights at 12, 18, 24 kt): the same verdicts off and on. Both have the same two falls (the two 24 kt gybes tip over at 26.8 and 28.0 s, to the tenth of a second the same moment); no manoeuvre is left unfinished either way.
+
+*The reality check* (`tools/video/reality_check.py`): 3 of 10 strict rows pass, off and on, the same three (the wet length twice, the heel). No verdict changes. Two indicative speed rows move the other way than on flat water: the 62 cm board on the open water's waves, 27.7 to 24.8 kn at 24 kt and 30.6 to 24.9 kn at 30 kt. That needs the next table before anything is said about it.
+
+*The realism suite* (`tools/realism.sh`, 18 straight rides and 11 press rides, three starts each): strict rows 64 of 119 off, 65 on; all rows 129 of 284 off, 128 on. Off's 64 is the number the sail-strips log has for today's sail, so this PC measures the same. But the falls on the straight rides move:
+
+| Ride | Falls in 3 starts, off | on |
+|---|---|---|
+| Flat water, 30 kt, race gear | 2 | 0 |
+| Open water's waves, 35 kt, race gear | 3 | 1 |
+| Sotavento, 20 kt, out, the 117 l | 0 | 1 |
+| Sotavento, 25 kt, out | 0 | 3 |
+| Sotavento, 28 kt, out | 2 | 2 |
+| Sotavento, 28 kt, in | 3 | 5 |
+| Sotavento, 35 kt, out | 2 | 3 |
+| Sotavento, 35 kt, in | 8 | 7 |
+| Sotavento, 20 kt, out, default gear | 0 | 2 |
+| All 18 straight rides | 20 | 24 |
+
+  Fewer falls on flat water and the open water's waves (5 to 1), more on Sotavento's sea (15 to 23), where three rides that were clean now have falls. Three starts per ride is too few to tell a real effect from chance: a ride over waves is chaotic, and any change of the drag changes which wave the board meets when. **So the same ten rides are being run again from nine starts each, off and on** (`--starts=0,...,8`; started 12:24). The verdict on H1 waits for that.

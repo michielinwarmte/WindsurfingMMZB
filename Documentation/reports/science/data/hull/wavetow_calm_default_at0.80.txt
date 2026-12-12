@@ -1,0 +1,26 @@
+Hull tow in waves: 1003 N (102.2 kg) resting 0.80 m ahead of the tail, 0.00 m above the bottom; pitch radius of gyration 0.25 of the length (33.2 kg m2); the board 2.28 m long, 0.72 m wide; waves from 0 degrees off the bow
+flat water, each speed from both starts (steady: braked to its balance, then let go; kicked: dropped in at 4 degrees)
+kt     Fn(L) | start   | trim   pitch+-  bounce Hz  heave+-  | drag N  lift  buoy | limit trim | verdict
+  6.0  0.65  | steady  |  8.10    0.00     0.00      0.000  |  102.2   336   667 |   9.34     | steady
+  6.0  0.65  | kicked  |  8.10    0.07     0.00      0.000  |  102.2   336   667 |   9.34     | steady
+  8.6  0.93  | steady  |  4.75    0.38     0.69      0.002  |   79.0   395   608 |   9.34     | bounces
+  8.6  0.93  | kicked  |  4.54    2.94     0.68      0.014  |   79.5   390   599 |   9.34     | bounces
+ 10.0  1.09  | steady  |  3.91    1.92     0.76      0.011  |   87.7   440   559 |   9.34     | bounces
+ 10.0  1.09  | kicked  |  3.91    3.84     0.74      0.023  |   93.8   459   525 |   9.14     | bounces
+ 11.0  1.20  | steady  |  3.53    2.39     0.81      0.015  |   96.1   481   516 |   8.73     | bounces
+ 11.0  1.20  | kicked  |  3.52    4.07     0.78      0.027  |  103.2   503   481 |   8.33     | bounces
+ 12.0  1.31  | steady  |  3.26    3.94     0.84      0.027  |  107.0   528   469 |   7.45     | bounces
+ 12.0  1.31  | kicked  |  3.49    4.21     0.81      0.029  |  114.1   557   438 |   7.47     | bounces
+ 14.0  1.52  | steady  |  3.04    4.54     0.89      0.037  |  128.5   626   373 |   5.50     | bounces
+ 14.0  1.52  | kicked  |  3.08    4.56     0.87      0.037  |  131.5   643   351 |   5.55     | bounces
+ 16.0  1.74  | steady  |  2.91    3.88     0.94      0.036  |  147.5   718   297 |   4.23     | bounces
+ 16.0  1.74  | kicked  |  2.86    3.87     0.94      0.036  |  146.8   715   297 |   4.22     | bounces
+ 18.0  1.96  | steady  |  2.70    3.18     1.03      0.032  |  160.5   781   238 |   3.26     | bounces
+ 18.0  1.96  | kicked  |  2.58    3.18     1.03      0.032  |  158.1   770   232 |   3.19     | bounces
+ 20.0  2.18  | steady  |  2.32    2.50     1.10      0.027  |  170.3   809   192 |   2.47     | bounces
+ 20.0  2.18  | kicked  |  2.27    2.50     1.10      0.027  |  170.7   810   194 |   2.47     | bounces
+ 24.0  2.61  | steady  |  2.09    0.00     0.00      0.000  |  177.7   925    78 |   1.70     | steady
+ 24.0  2.61  | kicked  |  2.04    0.56     1.89      0.003  |  176.1   913    76 |   1.67     | bounces
+ 28.0  3.05  | steady  |  1.49    1.88     1.77      0.023  |  203.9   927    66 |   1.12     | bounces
+ 28.0  3.05  | kicked  |  1.29    1.53     1.54      0.022  |  227.8   895   105 |   1.05     | bounces
+trim: the mean pitch, bow up (deg). pitch+-, heave+-: half the swing from lowest to highest over the measured time. bounce Hz: how often the pitch swings. limit trim: the trim above which Savitsky's porpoising limit says a planing hull with this load bounces (the mean over the run of HullModel.critical_trim_deg).

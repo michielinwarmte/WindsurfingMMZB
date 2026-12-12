@@ -163,11 +163,11 @@ Waves all 0.20 m high:
 |---|---|---|---|---|---|---|---|
 | Speed (kn) | 12.0 | 13.2 | 14.4 | 14.3 | 15.4 | 16.5 | 19.0 |
 
-At a fixed height the shortest, steepest waves cost most. De Luca, Pensa and Pigazzini (2023) towed planing motorboat hulls and found the added drag peaking at waves of 2.5 to 3 hull lengths; the game shows no such peak at a fixed height. Their hulls are heavy and towed at a fixed speed; a board is light and sailed. A trend only, and not yet read against their figures in detail.
+At a fixed height the shortest, steepest waves cost most. **Corrected on 12 December (the other PC), after reading De Luca, Pensa and Pigazzini (2023) in full:** their peak at 2.5 to 3 hull lengths is found at a fixed steepness (their Figure 5 has one curve per length-to-height ratio), not at a fixed height. So the table to set beside it is the first one above, and that one does have a peak, at 3.5 to 5 board lengths. A sailed board that slows down and falls off the plane is still not a model towed at a fixed speed; section 11 tows the hull the tank's way and compares properly.
 
 Beam reach (100 degrees), 29.9 kn on flat water: any wave gives 25.8 to 26.6 kn (11 to 14 % less). The friction area grows from 0.36 to 0.63 to 0.79 m2 and the friction from 127 to 168 to 208 N. The same with 7, 13 or 25 rows in the buoyancy grid, so it is not the grid. This is what led to section 6: part of that extra area is not wet.
 
-Still to read: Hewitt 2011, De Luca 2023 in detail (text copies are made).
+Still to read: Hewitt 2011 (a text copy is made). De Luca 2023 is read in full: section 11.
 
 ## 6. The friction on a heeled bottom (new: F25, built behind a switch, off)
 
@@ -265,9 +265,110 @@ None of these explains the light-wind gap (PH26) by itself. H1 helps a little (t
 
 ## 10. Still open in Phase 4
 
+(12 December, the other PC: point 1 is done, see [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md); De Luca of point 2 is done, section 11; sections 11 and 12 are new.)
+
 1. The checks for H1 that the laptop could not run (section 6, last line).
 2. Kato 2008, Hewitt 2011 and De Luca 2023 read in detail and written up; Smiley's TN 2583 page by page; Radojčić 2014 and Ghadimi 2016 fetched and read.
 3. 4f written up against Tuck and Dixon's figures.
 4. A tool for the planing onset with the wind rising and falling.
 5. `run_reach.gd` still prints "flat water" in its first line when `--wave` is given (cosmetic).
 6. Then the plan's Phase 2 (the sailor), 3 (pumping), 5 (the fin) and 6 (the wrap-up).
+
+## 11. The hull towed through waves, the way a tank does it (added 12 December, the other PC)
+
+**Why.** Section 5 sailed the board over waves and looked at the speed it lost. A tank does something cleaner: it tows the model at a fixed speed, lets it rise, fall and pitch freely, and reads the towing force. De Luca, Pensa and Pigazzini (2023) did that with two planing hulls. To set the game beside them the game's hull has to be towed the same way.
+
+**The tool:** `Game/dev/hull_tow_waves.gd` (its header has the options). A rigid weight rests on the hull at one point; the hull is held on its course at the towing speed; the buoyancy and the hull models run substep by substep in the order `WindsurferSim.step` runs them. The mean backward force over 30 wave meetings, less the same on flat water, is the extra drag of the waves. Three checks of the tool itself:
+
+- It meets the waves as often as theory says (deep-water waves met at the towing speed): equal to 0.01 Hz in every run.
+- On flat water it settles where the still tow of section 2 (`hull_tow.gd`) finds the balance: 1003 N at 0.80 m, 8.55 kn: 79.0 N and 4.75 degrees against 79.2 N and 4.76.
+- The answers do not depend on the time step: 3 substeps (the game's) and 12 give the same bounce (section 12) within 2 %.
+
+**What De Luca measured** (page numbers of the paper; the numbers in their figures could not be read off on this PC, which has no PDF renderer yet, so only what the text states is used):
+
+- Two hulls of the Naples series, 1.44 m on the waterline, 26.5 and 20.9 kg, pitch radius of gyration 0.25 of the length, towed at 3.5 and 4.5 m/s: Froude numbers on the length of 0.93 and 1.20 (p. 3). Head waves from 1/100 to 1/20 steep; 1/50 is the reference.
+- The mean extra drag has one peak, at the same wave length for every steepness: 2.5 hull lengths at the lower speed, 3.0 at the higher (p. 5). The hull's slenderness does not move it.
+- Worked out here from their numbers: those two peaks are one and the same meeting frequency, 1.63 and 1.64 Hz. That is their own explanation (p. 5: "the same encounter/critical frequency is reached with longer waves when traveling at a higher speed"), and the arithmetic confirms it.
+- At 1/50 the peak is about 70 % (the wider hull) and 80 % higher at the higher speed; at 3.0 lengths the extra drag is 88 and 118 % higher (p. 6). (The paper calls the speed step "18 %"; its two speeds differ by 29 %.)
+- The extra drag grows faster than the wave's height, and follows the bow's accelerations more than the heave or the pitch; its peak is at shorter waves than the motions' peak (p. 6).
+
+**The game's hull at the same two Froude numbers** (8.55 and 11.03 kn for the 2.28 m board), 1003 N on it, the same radius of gyration. Two set-ups that run steady on flat water at both speeds: the hull as a flat plate 0.60 m wide with the weight at 0.80 m (trim 5.7 and 4.7 degrees), and the default board with the weight forward at 1.00 m (trim 1.0 degree). The default board with the weight at 0.80 m bounces by itself at 11 kn (section 12), so it has no clean flat-water drag to take off. The extra drag in N, and in brackets as the usual number without units (over rho g amplitude^2 width^2 / length):
+
+*The flat plate, weight at 0.80 m* ([data/hull/wavetow_plate060_at0.80_ratio100.txt](data/hull/wavetow_plate060_at0.80_ratio100.txt), `_ratio50`, `_ratio25`):
+
+| Wave length / board length | 1/100: 8.6 kn | 11.0 kn | 1/50: 8.6 kn | 11.0 kn | 1/25: 8.6 kn | 11.0 kn |
+|---|---|---|---|---|---|---|
+| 1.0 | -2 | -3 | 3 (3.6) | 1 (0.9) | 42 (12.7) | 32 (9.9) |
+| 1.5 | -1 | -3 | 21 (11.1) | 23 (12.2) | 92 (12.4) | 52 (7.1) |
+| 2.0 | 1 (1.0) | -2 | 39 (11.7) | 51 (15.5) | 153 (11.6) | 120 (9.1) |
+| 2.25 | 2 (2.4) | -1 | 33 (7.9) | 60 (14.4) | 151 (9.0) | 182 (10.9) |
+| 2.5 | 6 (4.6) | 1 (0.9) | 32 (6.3) | 39 (7.6) | 167 (8.1) | 230 (11.1) |
+| 2.75 | 10 (6.1) | 4 (2.5) | 39 (6.3) | 27 (4.3) | 171 (6.9) | 256 (10.3) |
+| 3.0 | 13 (7.1) | 7 (3.9) | 47 (6.4) | 36 (4.8) | 126 (4.2) | 262 (8.8) |
+| 3.5 | 22 (8.7) | 17 (6.6) | 65 (6.4) | 52 (5.1) | 143 (3.5) | 246 (6.1) |
+| 4.0 | 30 (8.9) | 29 (8.8) | 79 (6.0) | 65 (4.9) | 158 (3.0) | 188 (3.6) |
+| 5.0 | 30 (5.9) | 33 (6.4) | 80 (3.9) | 84 (4.0) | 183 (2.2) | 162 (2.0) |
+| 6.0 | 27 (3.6) | 24 (3.3) | 63 (2.1) | 71 (2.4) | 193 (1.6) | 181 (1.5) |
+
+Flat-water drag: 80.2 N at 8.6 kn, 99.0 N at 11.0 kn. At 1/50 the pitch swings 7.7 degrees each way at 2.0 lengths (8.6 kn) and 9 to 11 degrees from 2.0 to 2.5 lengths (11.0 kn), then drops to 4 and climbs again to 12 degrees at 6 lengths.
+
+*The default board, weight forward at 1.00 m* (`data/hull/wavetow_default_at1.00_ratio*.txt`): no peak at all. The number without units falls steadily from 8 to 16 at one board length to 1 to 4 at six, at every steepness and both speeds. A board trimmed to 1 degree meets every wave with its nose rocker; nothing like the tank's model.
+
+**What agrees with the tank (trends; rule 5: motorboats give trends, not numbers):**
+
+1. There is a peak: the extra drag, counted the tank's way, is largest for waves a few board lengths long and falls off on both sides. The plate: 2.0 to 4.0 lengths, depending on the steepness; the tank: 2.5 to 3.0.
+2. At the tank's reference steepness the peak moves to longer waves and grows at the higher speed: from 2.0 to 2.0 to 2.25 lengths and by a third (11.7 to 15.5), where the tank has 2.5 to 3.0 and 70 to 80 %. The same direction, smaller steps.
+3. In the smallest waves (1/100) the extra drag is largest where the bow's up-and-down acceleration is largest (4 board lengths: 0.8 g at 8.6 kn, 2.0 g at 11 kn, root mean square), one step before the pitch's largest swing (5 lengths). That is the tank's order: the drag follows the bow's accelerations, and peaks at shorter waves than the motions. In steeper waves the game adds a second hump at 2 lengths that the bow's acceleration does not show (point 4).
+
+**What does not:**
+
+4. **The game's peak moves with the steepness** (4 lengths in the smallest waves, 2 at 1/50, 1 to 2.75 at 1/25), where the tank has one wave length for every steepness. In small waves the game's hull answers smoothly; in steeper ones it is kicked into the bounce of section 12, and that bounce has its own frequency.
+5. **In long waves the game's hull pitches far more than the wave slopes.** A hull on waves much longer than itself follows the water: its pitch swings about as far as the wave's own slope. The plate swings 2.4 to 4.2 times the slope at five and six board lengths (12.6 degrees each way at 1/50, where the wave slopes 3.6 degrees). The waves meet it there 0.66 to 0.87 times a second, and that is the bounce's own frequency.
+6. At 3.0 lengths and 1/50 the plate's extra drag is 23 % lower at the higher speed (47 to 36 N); the tank's is 88 to 118 % higher. The plate's peak lies at shorter waves than the tank's, so 3.0 lengths is on the far side of it.
+
+So over waves the game's hull has the tank's main trend (a peak a few lengths long that moves out and grows with speed), and one thing of its own: a slow bounce that waves excite too easily. Section 12 is about that bounce. **Nothing changed in the game.**
+
+To repeat:
+
+```
+tools/godot.sh --headless --no-header --path Game -s res://dev/hull_tow_waves.gd -- --speeds_kt=8.55,11.03 --lengths_m=2.28,3.42,4.56,5.13,5.70,6.27,6.84,7.41,7.98,9.12,11.40,13.68 --ratio=50 --at=0.8 --board.width_m=0.6 --board.tail_width_m=0.6 --board.nose_width_m=0.6 --board.deadrise_deg=0 --board.nose_rocker_m=0 --board.tail_rocker_m=0
+tools/godot.sh --headless --no-header --path Game -s res://dev/hull_tow_waves.gd -- --speeds_kt=8.55,11.03 --lengths_m=2.28,3.42,4.56,5.13,5.70,6.27,6.84,7.41,7.98,9.12,11.40,13.68 --ratio=50 --at=1.0
+python -P Documentation/reports/science/tools/wave_encounter.py <reach csv> ...      # the sailed runs of section 5: how often the board meets the wave, how far it pitches
+```
+
+## 12. The bounce on flat water (porpoising), against the tank's limit (added 12 December, the other PC)
+
+**What was seen.** Towed on flat water with a rigid weight (`hull_tow_waves.gd --calm=1`), the default board with 1003 N at 0.80 m from the tail does not run steady between 8.6 and 20 kn: its pitch swings 0.4 to 4.5 degrees each way, 0.7 to 1.1 times a second, and never dies out ([data/hull/wavetow_calm_default_at0.80.txt](data/hull/wavetow_calm_default_at0.80.txt)). A planing hull that rocks by itself on flat water is porpoising. Tanks have measured where it starts: above a limit trim that falls as the hull gets lighter for its speed (Day and Haag 1952, in Savitsky 1964, figure 21; the game computes it as `HullModel.critical_trim_deg` and steers nothing with it: spec F22). The spec's F22 ends: "it is not known whether the chart or the model is nearer a real board". This section measures the model's own limit, which nobody had.
+
+**Not the tool, not the grid, not one switch.** The bounce is the same with 12 substeps as with 3. It is there with a finer buoyancy grid (13 and 25 rows), without the hard landing's factor (`spray_root_factor_max` 1), with a lag on the lift, with the push at Savitsky's centre, with less planing buoyancy (worse), with a lighter or heavier pitch inertia (radius of gyration 0.15 to 0.35 of the length: smaller or larger swing, still there), and with the weight 0.30 m higher. What does decide it is **where the weight rests**: at 1.00 m the board trims to 1 degree and runs dead steady at every speed; at 0.60 m it trims to 8 to 11 degrees and bounces hard, as the tank's limit says it should there.
+
+**The clean test: the hull as a flat plate** (0.60 m wide rectangle, no vee, no rocker: the shape the tank's models had), 1003 N, the weight moved aft in steps of 5 cm until the bounce starts ([data/hull/wavetow_calm_plate060_by_weight_place.txt](data/hull/wavetow_calm_plate060_by_weight_place.txt)):
+
+| Speed | The load number x = sqrt(C_L / 2) | The game's plate: last steady trim to first bouncing trim | The tank's limit (Day and Haag, flat bottom) |
+|---|---|---|---|
+| 10 kn | 0.320 | 7.0 to 7.6 deg | 9.3 (the chart ends at 0.30) |
+| 12 kn | 0.267 | 5.3 to 5.8 | 7.5 |
+| 14 kn | 0.229 | 4.2 to 4.4 | 5.0 |
+| 16 kn | 0.200 | 3.3 to 3.5 | 3.8 |
+| 18 kn | 0.178 | 2.7 to 2.8 | 2.8 |
+| 20 kn | 0.160 | 2.2 to 2.3 | 2.05 |
+| 24 kn | 0.134 | 1.58 to 1.62 | 1.17 |
+| 28 kn | 0.114 | 1.20 | 0.76 (below the chart, which ends at 0.13) |
+
+(From the braked start. Dropped in at 4 degrees the bounce starts 0.1 to 1.4 degrees lower: there is a band where the plate can run steady or bounce, depending on how it got there. Hewitt, Balmforth and McElwaine 2011 report exactly such a band for a planing plate.)
+
+**What it says.**
+
+- **The game's hull has a porpoising limit, and as a plate it is the tank's within about a quarter over the chart's whole range:** 25 % low where the hull is slow and heavy (10 to 12 kn), right at 16 to 18 kn, 10 to 40 % high where it is fast and light (20 to 24 kn). Nothing in the model is fitted to that chart; the limit comes out of the strips. This answers F22's open question for the chart's range: the model is near the chart. It is a point for the hull model, like the plate's drag of section 2.
+- A fit of the game's own limit, for later use: about `7.3 x (x / 0.32)^1.75` degrees (within 0.3 degrees of every row above).
+- **The default board bounces at lower trims than the plate.** At 11 kn it bounces at 3.5 degrees where the plate is steady to 5.3 and more. Its bottom is not a plate: the nose's rocker starts 0.68 m from the tail, and at 11 to 16 kn the wet part is 1.5 to 1.6 m long, so more than half of the wet bottom is on the rocker. A bottom with rocker lifts less than a flat one at the same trim (the hull model's own rule for convex buttocks, after Savitsky 1964 and Savitsky and Brown 1976), and its wet front sits on a slope that grows forward. Which of the two lowers the limit, and whether a real board's rocker does the same, is not measured: no tank test of a board's porpoising exists.
+- **The sailed board rides on that limit.** On the 18 kt close reach (19.8 kn, flat water, steady wind) the board's pitch swings 0.8 degrees each way at 1.2 Hz and does not die out (the laptop's CSV; `tools/wave_encounter.py` and the reach check's pitchSD column, 0.33 degrees). Its trim there is 2.4 to 2.6 degrees at x of about 0.17, where the chart's limit is 2.4. The broad reach bounces 1 degree each way while it gets onto the plane and settles once it is fast. With H1's switch on the close reach's bounce is gone (0.33 to 0.00, [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md)).
+- **Over waves the same bounce is what the hull does too much of** (section 11, points 4 and 5).
+
+**What this is not.** A rider is not a rigid weight: the legs give, the rig presses on the mast foot, and the pilot trims. The towed bounce says what the hull does by itself, and where the rider and the pilot have to keep the trim to stay out of it. It does not say the sailed game bounces everywhere between 9 and 20 kn; the reach check shows where it does.
+
+**Proposals, nothing built:**
+
+1. *For the pilot (the autopilot and the player's helper), not the physics:* keep the trim under the hull's own limit while getting onto the plane and on the close reach. F22 tried a trim target under the chart's limit and reverted it, because the chart is far too low for this hull above 20 kn (1.2 degrees at 24 kn where the game's hull is steady to 1.6, and the extrapolation below the chart falls to 0.5). The game's own limit, measured above, is the number to try instead. This is the first thing to take up when the autopilot is next worked on.
+2. *For the physics, a question and not yet a proposal:* the limit is 25 % low at 10 to 12 kn. The lever would be the share of the still water's buoyancy a planing bottom keeps (section 2 found the same speeds 10 to 31 % low in drag for the same reason), but `planing_buoyancy_factor` below 1 makes the towed bounce worse, not better, so that is not it. Not understood yet; left open.
+3. *For Max:* does a real slalom board ever rock by itself on flat water while it gets going, or on a close reach? If it never does, the sailed bounce on the close reach is something to remove (H1 does part of it).

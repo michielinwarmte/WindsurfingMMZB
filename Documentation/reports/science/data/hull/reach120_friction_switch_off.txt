@@ -1,0 +1,12 @@
+Reach check: beam_reach scenario, flat water, steady wind, 120 s per case, means over t >= 90 s
+wind  TWA   speed m/s (kt)  plan  front  wet   push  trim  pitchSD  harness  rig%  mast   fric  drive  area  | slip  finN  roll   up  stall%  heel | fell/NaN
+  12   60    6.89 (13.4)    0.59   1.45  1.45  1.27  2.89   0.00      697     69     534    64    143  0.85  |  5.7   441    93    49    58   -2.7 | ok
+  12  100   12.69 (24.7)    0.66   0.75  0.75  0.60  2.74   0.23      657     54     326    91    192  0.37  |  2.1   554   115    61    22   -2.0 | ok
+  12  135    5.76 (11.2)    0.39   1.82  1.82  1.03  4.01   0.00      229     18     244    56     96  1.08  |  1.0    52    11     0    10   -0.2 | ok
+  18   60   10.36 (20.1)    0.52   1.12  1.12  0.88  2.87   0.33      763     66     390   102    221  0.63  |  3.8   666   139   120    39   -5.0 | ok
+  18  100   15.50 (30.1)    0.68   0.75  0.75  0.58  2.11   0.08      654     51     312   129    260  0.36  |  1.5   586   122    66    15   -1.9 | ok
+  18  135   16.51 (32.1)    0.70   0.78  0.78  0.61  1.92   0.08      667     51     316   153    254  0.38  |  1.2   556   116    60    13   -1.9 | ok
+  24   60   10.91 (21.2)    0.53   1.06  1.06  0.81  2.86   0.44      741     63     386   105    255  0.58  |  3.5   684   143   123    36   -4.8 | ok
+  24  100   17.12 (33.3)    0.70   0.78  0.78  0.60  1.80   0.03      656     50     322   161    316  0.38  |  1.3   603   126    69    13   -1.8 | ok
+  24  135   19.24 (37.4)    0.73   0.82  0.82  0.63  1.52   0.04      670     49     324   211    331  0.40  |  0.9   553   116    58     9   -1.7 | ok
+Columns: front = front of the wet part from the tail (m), wet = wet length (m), push = centre of the water's push from the tail (m), trim (deg), pitchSD = steadiness (deg), harness = harness tension (N), rig% = the rig's share of the sailor's weight, mast = mast foot pushing down (N), fric/drive (N), area = the area the friction acts on (m2). Fin: slip (deg), finN = its lift (N), roll = its roll moment on the hull (N m), up = the upward part of its force (N), stall% = its lift coefficient as a share of the peak, heel = the board's heel (deg, minus = to port).
