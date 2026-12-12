@@ -66,6 +66,6 @@ In this order:
 
 ## 7. What was and was not checked before this handover
 
-Checked on the laptop on 12 December, after the restart: `tools/check.sh`; the new unit test file (6 tests, 31 asserts, all pass); the reach check with the switch off is identical to before the hull work, line for line.
+Checked on the laptop on 12 December, after the restart, on the pushed state: `tools/check.sh` (600 files, none failed); the whole unit suite on two processes (1384 tests, 1383 pass; the one red is the known `test_feet_press`); the new unit test file (6 tests, 31 asserts, all pass); the reach check with the switch off is identical to before the hull work, line for line.
 
-**Not checked** (the laptop was not trusted with long runs any more): the whole unit suite and the validation after the last change to `hull_model.gd`. That change only runs when the switch is on, and the switch is off, so the game is the same as on `physics/sail-strips`; step 1 of section 5 confirms it.
+**Not checked** (the laptop was not trusted with long runs any more): the validation after the hull work. The new code only runs when the switch is on, and the switch is off, so the game is the same as on `physics/sail-strips`; step 1 of section 5 confirms it. And nothing of the switch on beyond the reach check and the tow.
