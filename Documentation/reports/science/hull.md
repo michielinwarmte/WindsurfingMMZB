@@ -9,7 +9,7 @@ What this is: the hull model of the game (`Game/sim/hull_model.gd`) measured on 
 1. At planing speed the game's hull is right: towed as a flat plate it gives Savitsky's measured drag within 1 % from 18 to 24 kn (section 2). No lever for the light-wind gap was found there.
 2. Gourlay and Martellotta's theory for the RS:X gives 35 to 40 % less drag than Savitsky's tank at 12 to 16 kn. Savitsky's is a measurement and wins; the game follows Savitsky (section 2).
 3. The hump (the wave drag before planing) has the right height and place, but the wrong shape on both sides: too much drag at 1 to 3 kn, too little from 7 to 12 kn (section 3). Not changed; a proposal.
-4. The hand-set limit on a hard landing's force agrees with the theory of a plate entering the water up to hard landings, and is too low beyond (section 4). Not changed.
+4. A hard landing's force: below its hand-set limit the game's rule is the one NACA measured on landing flat plates (1951), and the limit starts where those measurements end; a theory of a plate entering the water is 10 to 25 % lower there (section 4). Not changed.
 5. Over waves the board loses most speed in waves of 8 to 12 m long, 3.5 to 5 board lengths (section 5). No paper to judge that against yet.
 6. **New finding, built behind a switch (off):** a heeled board is charged friction on its whole width, but its high rail is out of the water. With the switch on the game is 0.2 to 1.3 kn faster upwind and on a beam reach (section 6). For Max to decide, after the checks that could not be run on the laptop.
 
@@ -89,7 +89,7 @@ As a share of the wet length ahead of its aft end, the game's push sits at 0.58 
 
 ### Still to read for 4b
 
-Ghadimi 2016. (Read since: Kato 2008, section 13; Radojčić 2014, section 15.)
+Nothing. (Read since: Kato 2008, section 13; Radojčić 2014 and Ghadimi 2016, section 15.)
 
 ## 3. The hump (Phase 4a)
 
@@ -143,9 +143,23 @@ The theory: Reinhard, Korobkin and Cooker (2013), section 5: a flat plate at a s
 
 chi = 1 at 12 m/s and 3 degrees of trim is a sink speed of 0.63 m/s: a firm landing off a piece of chop.
 
-What it says: with the limit the game stays between 7 % under and 33 % over the theory up to chi = 2, and falls too low beyond (very hard landings). Without the limit it would be 25 to 45 % too high everywhere. So the hand-set limit does a reasonable job. The theory's own curve could replace both the formula and the limit; it is two-dimensional (a wide plate) where the game's strips are the slender limit, so again a trend. **No change proposed.** The theory also finds pressure below the air's near the trailing edge, which bears on the suction question (F24, Savitsky 2003).
+What it says: with the limit the game stays between 7 % under and 33 % over the theory up to chi = 2, and falls too low beyond (very hard landings). Without the limit it would be 25 to 45 % above the theory everywhere. (Read against the theory alone, the hand-set limit does a reasonable job; the measurements below change that reading up to chi = 1.) The theory's own curve could replace both the formula and the limit; it is two-dimensional (a wide plate) where the game's strips are the slender limit, so again a trend. **No change proposed.** The theory also finds pressure below the air's near the trailing edge, which bears on the suction question (F24, Savitsky 2003).
 
-Smiley's NACA TN 2583 (1951): the scan's text is garbled, read at summary level only (the shape of the pressure along the length depends only on the normal load coefficient). A page-by-page reading from images is open.
+### The same question against measurements: NACA's flat-plate landings (added 12 December, the other PC)
+
+Smiley's two NACA reports of 1951 were read in full on the other PC (TN 2583 from its text copy, which is run together but readable; TN 2453, the experiments it builds on, fetched from NASA's open archive and read as text and from the pages' pictures).
+
+**The experiment (TN 2453, measured at full model size in the Langley impact basin).** A flat rectangular plate, 1 ft wide and 5 ft long, was landed on smooth water at fixed trims of 6, 9, 12, 15, 30 and 45 degrees, at 25 to 86 ft/s, with the path pointing down by 1.8 to 21 degrees, and also towed in steady planing. Pressures at 19 places on the bottom, the draft, the wet length, the speeds and the whole load were recorded; the load from the accelerometer and the load from adding up the pressures agree (its figure 4).
+
+**What it found.**
+
+- The pressures on a landing plate are those of a steadily planing plate with the same trim and wet length, at the "equivalent planing speed": the forward speed plus the sink speed over the tangent of the trim. Landing and planing pressures along the centreline, scaled that way, fall on one curve at 6, 15 and 30 degrees (its figure 9). In the words of section 4's table: the push goes with `(1 + chi)^2`.
+- That is exactly the game's rule below its limit. The game's strips push by the speed of the bottom into the water times the speed at which the spray root runs forward, and each of the two grows by `1 + chi` when the hull sinks.
+- The slowing-down of the plate itself changes the pressures by less than the measurements can show (two loadings, one twice as heavy as the other, give the same pressures).
+- For wet lengths shorter than 1.5 times the width the pressures are **higher** than that rule, and more so the steeper the path: the water piled up ahead of a short plate also moves forward. A planing board is wet over 1.0 to 1.5 of its width, so it is in that range.
+- The range that was tested (its table 1, as chi = tangent of the path's angle over the tangent of the trim): 0.35 to 0.55 and one landing at 1.27 at 6 degrees of trim; 0.2 to 0.8 at 9 to 15 degrees; under 0.7 at 30 and 45 degrees. At the low trims the gauges read low at the pressure's peak (the gauges were too large for it, the report says), so the peak is less sure there than the rest.
+
+**What that changes in this section.** Measured in a tank beats theory on the ladder. Up to chi = 1 the game is not "10 to 33 % above" anything: it is the measured rule, and Reinhard's two-dimensional theory is the one that is low (it has no flow round the sides and a wet length that it solves for itself). The hand-set limit starts at chi = 1, which is where the measurements end (one landing at 1.27). Beyond that nothing in hand is measured: the measured rule carried on would give 6.25, 9 and 16 at chi 1.5, 2 and 3, the game gives 5, 6 and 8, the theory 4.6, 6.5 and 11.3. **Still no change proposed**, and now with a better reason: where there are measurements the game follows them, and where the limit acts there are none. Two things to keep in mind: a landing from half a metre up at 12 m/s and 3 to 6 degrees of trim is chi 2.5 to 5, far beyond every test; and on a board's short wet length the real push is, if anything, higher than the game's.
 
 ## 5. Over waves (Phase 4d)
 
@@ -281,7 +295,7 @@ The small helpers in [tools/](tools/): `hull_state.py` (the hull's state from a 
 | H1 | Friction on a heeled bottom's dry rail (section 6) | (a) switch on now, (b) leave off until H3 and the pilot's trim over short waves are done, then check again | (b): the checks have run, see the end of section 6 | 75 % |
 | H2 | The hump's shape (section 3) | (a) leave, (b) only the slow side (less drag at 1 to 3 kn), (c) the theory's whole curve | (a): the fast side's gap has another cause (H6); the slow side only if Max finds drifting too sticky | 65 % |
 | H3 | The game's plate has 10 to 31 % less drag than Savitsky's at 8 to 12 kn (section 2) | (a) leave, (b) lower `planing_buoyancy_factor` | (a): two thirds of this gap is H6's missing pull, not the factor. With the pull on, a factor of 0.6 to 0.7 fits Savitsky's trim and drag together (section 15), but the factor has known costs (the bounce of section 12) | 70 % |
-| H4 | The limit on a hard landing (section 4) | (a) leave, (b) the theory's curve | (a) | 70 % |
+| H4 | The limit on a hard landing (section 4) | (a) leave, (b) the theory's curve | (a): NACA's landing tests confirm the game's rule up to where the limit starts; beyond it nothing is measured | 80 % |
 | H5 | The push's centre at 0.85 to 0.89 above 22 kn (section 2) | belongs to F24's option, which waits for Michiel | pass the numbers on | |
 | H6 | The buoyancy's pull aft behind a dry tail (section 15; `dry_transom_drag`, built, off) | (a) switch on now, (b) leave off until the light-wind power (the sail in light wind, pumping) is looked at, then switch on together, (c) never | (b): the physics is the model's own standard (Savitsky) and the plate check supports it, but by itself it makes the late planing (PH16) and the weak light wind (PH26) a little worse; Max's answers to section 13's questions would settle how soon | 70 % that it belongs in the game, 60 % for waiting |
 
@@ -292,7 +306,7 @@ None of these explains the light-wind gap (PH26) by itself. H1 helps a little (t
 (12 December, the other PC: point 1 is done, see [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md); De Luca of point 2 is done, section 11; sections 11 and 12 are new.)
 
 1. ~~The checks for H1 that the laptop could not run.~~ Done: the end of section 6.
-2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. ~~Hewitt 2011~~ too (section 14), and ~~Radojčić 2014~~ (section 15). Open: Smiley's TN 2583 page by page and Ghadimi 2016 (the PDFs can be read on this PC without installing anything: `pdftotext` and `tools/pdf_page_png.ps1`).
+2. ~~De Luca 2023~~ (section 11) and ~~Kato 2008~~ (section 13) are read and written up. ~~Hewitt 2011~~ too (section 14), and ~~Radojčić 2014~~ (section 15). ~~Smiley's TN 2583~~ and the experiments behind it (TN 2453) too, section 4. ~~Ghadimi 2016~~: section 15. (The PDFs can be read on this PC without installing anything: `pdftotext` and `tools/pdf_page_png.ps1`.) **The reading list of Phase 4 is done.**
 3. ~~4f written up against Tuck and Dixon's figures.~~ Done: section 7.
 4. ~~A tool for the planing onset with the wind rising and falling.~~ Done: section 13.
 5. ~~`run_reach.gd` prints "flat water" when `--wave` is given.~~ Fixed.
@@ -566,14 +580,51 @@ What it says:
 
 The board no longer holds 9.6 kn in 7 kt of wind, half sunk (section 13's suspicion); it drops out once it is under about 7.7 kn, still close to the one real figure in hand (about 8 kn, The Windsurf Loop). From 11 kt of wind up nothing changes (19.7 against 20.2 kn at 11 kt rising, 23.0 against 23.1 at 12).
 
-**The reach check** (40 s per case from a standing start; [data/hull/reach_check_dry_transom_on.txt](data/hull/reach_check_dry_transom_on.txt)): seven of the nine cases move by 0.0 to 0.7 kn (the 12 kt beam reach 24.4 to 23.7 kn after 40 s). The two that change are the broad reaches that were already marginal (GP11): in 12 kt at 135 degrees the board no longer gets over the hump in 40 s (10.8 to 5.0 kn), and in 18 kt at 135 degrees it is slower (19.8 to 17.5 kn).
+**The reach check, settled** (120 s per case, means over the last 30 s; [data/hull/reach120_dry_transom_on.txt](data/hull/reach120_dry_transom_on.txt) against section 6's off run): eight of the nine cases are the same within 0.5 kn (the 12 kt close reach 13.4 to 12.9 kn, the 12 kt beam reach 24.7 to 24.6, the 18 kt broad reach 32.1 to 32.0, the 24 kt cases within 0.2). A planing board does not notice the switch. After 40 s the same reaches show the later start (the 12 kt beam reach 24.4 to 23.7 kn, the 18 kt broad reach 19.8 to 17.5; [data/hull/reach_check_dry_transom_on.txt](data/hull/reach_check_dry_transom_on.txt)).
 
-**The price:** the game already planes late (PH16) and is too weak in light wind (PH26). This switch makes both a little worse (0.6 kt more wind to get going, and deep courses in 12 kt stay stuck), because it takes away drag the hull was wrongly spared. If the hull is right with it, the missing light-wind power has to come from where a real sailor gets it: the sail in light wind and pumping (the plan's Phase 3), not from a slippery hull.
+**The one case that changes: the broad reach in marginal wind** (135 degrees off the wind; [data/hull/broad_reach_135_dry_transom_off_on.txt](data/hull/broad_reach_135_dry_transom_off_on.txt)):
+
+| Wind | Today | Switch on |
+|---|---|---|
+| 8 to 11 kt | 3.2 to 4.7 kn, in the water | the same |
+| 11.2 kt | 10.1 kn | |
+| 11.5 kt | | 5.0 kn, the nose see-sawing |
+| 12 kt | 11.2 kn | 5.0 kn, the nose see-sawing |
+| 12.2 kt | | 8.0 kn |
+| 13 kt | 12.5 kn | 9.3 kn |
+| 14 kt | 13.9 kn | 11.2 kn |
+
+- The wind needed to get over the hump on this course goes from about 11.1 to about 12.1 kt, and above it the board is 2.7 to 3.2 kn slower up to 14 kt (it is half sunk there with either setting: the water's lift carries 0.3 to 0.5 of the weight).
+- **A side effect to fix with the autopilot, not in the hull:** just under that wind (11.5 and 12 kt) the board see-saws with the switch on: the nose rises to 9 degrees, the board fails to get over, the nose drops to -3 degrees, and again, every 6 seconds, at a steady 5 kn. With the switch off it is steady on both sides of its threshold (11.0 and 11.2 kt). My reading from the code, not yet tested by changing it: the sailor's rule for the hump (`SailorConfig.hump_trim_deg`, in `WindsurferSim`) steps the weight back as soon as the board passes its hump speed of 2.7 m/s (5.2 kn) and lets it forward again below that speed, with nothing in between. The board sits right at that speed here: the step back lifts the nose, the drag grows, the speed drops under 2.7 m/s, the weight comes forward, the nose drops, the speed comes back, and so on. With the switch off the board breaks through on the first step back at the wind where it first reaches that speed, so the rule's on-and-off never showed. A real sailor in that wind would stay forward and level, or head up to build speed. It changes the rider, so it is a proposal for the sailor's phase: a band instead of one speed, or stepping back only when the sail's drive can carry the board through.
+
+**The 15 kt polar** (`test_polar_sweep`, 50 s from rest, off to on): 60 to 120 degrees off the wind the same within 0.1 kn; 40 degrees 9.2 to 10.5 kn; the deep courses slower, 135 degrees 14.8 to 13.0 kn, 150 degrees 11.2 to 8.0 and 165 degrees 9.4 to 8.0, which moves them further under their real-world references (21, 14 and 8.3 kn).
+
+**All tests with the switch on** (a frozen copy of the game with only the switch's default flipped, as for H1): 1442 tests, 1431 pass, 9 red and 2 "not met yet"; with it off 1434 pass, 7 red (the known seven) and 1 "not met yet". What differs:
+
+- one new test is red by construction (it checks that the shipped board has the switch off);
+- `test_speeds_settle`: on the 15 kt polar at 45 degrees the speed still moves 10.9 % over the last 10 s, the limit is 10 %;
+- **the AI skipper's race test:** the all-rounder no longer finishes the T1 course in 12 kt in the time allowed (at 18 and 24 kt it does). Its deep legs in 12 kt no longer get over the hump. This is the same thing as the broad-reach table above, seen in a race;
+- the wet-front target of the 18 kt broad reach is "not met yet" after 40 s (the later start; settled it is unchanged);
+- one of the two known fleet-start reds happens to pass.
+
+The manoeuvre matrix (27 cases): the same two falls as with the switch off (the two gybes in 24 kt), nothing unfinished.
+
+**The price:** the game already planes late (PH16) and is too weak in light wind (PH26). This switch makes both a little worse (0.6 kt more wind to get going on a beam reach, a knot more on a broad reach, and the AI's 12 kt race no longer finishes in time), because it takes away drag the hull was wrongly spared. If the hull is right with it, the missing light-wind power has to come from where a real sailor gets it: the sail in light wind and pumping (the plan's Phase 3), not from a slippery hull.
+
+### Three more checks, from Ghadimi, Tavakoli and Dashtimanesh (2016)
+
+*Calm Water Performance of Hard-Chine Vessels in Semi-Planing and Planing Regimes*, Polish Maritime Research 23(4), 23 to 45 (open access, doi 10.1515/pomr-2016-0068; fetched and read in full on the other PC, the equations and figures from the pages' pictures). A strip model of a planing hull, carried down into the speeds before planing, and set beside three tank series (Fridsma's, the US Coast Guard's, Southampton's). On the ladder: a calculation that was checked against tanks.
+
+1. **The speeds over which the tail's effect comes in.** The model uses Garme's (2005) transom function: towards the tail the pressure falls away to the air's over a length that grows with the speed. For the buoyancy the authors let that length grow in a straight line from nothing at a beam Froude number of 1 to Garme's planing value at 2 (their equations 19 and 20; the plan's note had these from a garbled copy, now checked in the PDF). For a board 0.6 m wide that is 4.7 to 9.4 kn. The game's phase for F21 and for the new pull runs from 3.7 to 9.2 kn. So the two agree on where the change happens. It is the authors' assumption, not a measurement; with it their trims are 11 to 24 % off near a beam Froude number of 1 and closer above.
+2. **The share of the buoyancy that is kept.** Worked out here from their function for a wedge of water under a flat bottom (my own sum, not a figure of theirs): on the plate of the check above 0.9 at 8 kn, 0.75 to 0.8 at 10 kn, 0.7 at 12, 0.65 at 14, 0.6 at 16 and 0.5 at 24 kn. The plate check found 0.6 to 0.7 from 8 to 16 kn. The same range, and it says the share falls with speed rather than being one number.
+3. **A model with the same gap as the game has the same shortfall.** Their drag is friction plus the *planing* push times the sine of the trim (their equation 27); the buoyancy pulls nothing back, exactly as in the game today. Against Fridsma's tank hulls with a 10 degree vee, the flattest tested (their figure 9, cases 1 and 2, read off the picture to about 0.005), their drag is under the tank at every speed below a beam Froude number of 2.5: 26, 14, 12 and 14 % under at 1.03, 1.27, 1.65 and 2.3 in case 1, and 19, 13, 15, 5, 14 and 7 % under from 1.03 to 2.0 in case 2. They note the underprediction themselves for one case and give no cause.
+
+Fridsma's measured drag over weight in those two cases, at the beam Froude numbers of the board at 7 to 10 kn (1.5 to 2.1): 0.12 to 0.14 (case 1, light, the weight at 30 % of the length) and 0.11 to 0.12 (case 2, twice as heavy for its width, the weight at 35 %). The game today: 0.09 with the weight at 33 % and 0.06 to 0.08 at 39 %. With the switch on: 0.14 to 0.15 and 0.11 to 0.12. These hulls are slimmer than a board (five times as long as wide, a board 3.2 to 3.8) and the numbers are read from a small chart, so this is a band again; but it is a second tank series, with nearly the board's flat bottom, and it puts the game today below the band and the switch inside it.
 
 ### What is measured and what is estimated
 
 - *Measured (tank):* Savitsky's plate; the series' mean. *Physics that follows from the model's own standard:* the whole load times the tangent of the trim.
-- *Estimated:* the speeds over which the tail runs dry (F21's 0.4 to 1.0 on the length; no source read for a board). A rule of thumb from studies of transom sterns, from memory and not read for this report, puts it at a speed of about 2.5 to 3 times the square root of gravity times the tail's depth, which for a tail 5 to 10 cm deep is 3.5 to 6 kn, earlier than the 9.2 kn at which the game's phase ends. If that is right the pull comes in sooner and the hump is higher still. Not changed: one sourced step at a time.
+- *Estimated:* the speeds over which the pull comes in (F21's 0.4 to 1.0 on the length, 3.7 to 9.2 kn; Ghadimi's model above takes nearly the same range, 4.7 to 9.4 kn, as an assumption; nothing measured on a board). A tail may well run dry sooner than 9 kn: a rule of thumb from studies of transom sterns, from memory and not read for this report, puts it at about 2.5 to 3 times the square root of gravity times the tail's depth, which for a tail 5 to 10 cm deep is 3.5 to 6 kn. But at those speeds the game's hand-fitted hump (the bell of section 3, 0.09 of the buoyancy at its top) already stands for the pressure drag: in the tow tables the bell fades out from 5 to 8 kn (68, 41, 16, 4 N with the weight at 0.90 m) while the pull fades in (15, 32, 43, 48 N), and their sum falls smoothly from 83 to 52 N. Bringing the pull in sooner without touching the bell would count the same drag twice at 4 to 6 kn (it is already above the tank at 5 kn with the weight aft). So the slow phase is kept as the hand-over from the bell to the pull. The clean way would be one curve for both, checked against a tank test of a board; there is none.
 - *Not known:* how a nearly flat 2.3 m board differs from the series' vee hulls at the hump; no tank test of a board exists in what was read.
 
 **To repeat:**
