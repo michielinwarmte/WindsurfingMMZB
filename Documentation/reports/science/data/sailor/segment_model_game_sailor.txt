@@ -1,0 +1,80 @@
+Body 1.75 m, 85 kg; feet 0.22 m out; boom 1.50 m up the mast.
+Segments (m): shank 0.430, thigh 0.429, trunk 0.504, upper arm 0.326, forearm to the grip 0.350; reach of the arm 0.675
+Standing straight, arms down: the centre of mass at 0.564 of the height (the game: 0.57)
+
+Columns: the centre of mass out from the centreline, out from the feet, up from the deck under the feet;
+the line from the feet to the centre of mass (degrees from upright); the hips' height; the knee's,
+the hip's and the elbow's bend (degrees); the weight's moment about the centreline.
+
+1. The rig's lean to windward (boom along the centreline, mast not raked, hips at least 0.30 m up)
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+rig lean  0 deg                     0.59   0.37    0.83      24    0.71      0    64     2     493
+rig lean  5 deg                     0.66   0.44    0.82      28    0.68      0    56     3     553
+rig lean 10 deg                     0.73   0.51    0.73      35    0.58      0    67     2     612
+rig lean 15 deg                     0.80   0.58    0.74      38    0.58      0    48     4     667
+rig lean 20 deg                     0.86   0.64    0.70      43    0.54      0    42     3     719
+rig lean 25 deg                     0.92   0.70    0.62      49    0.44      0    46     3     768
+rig lean 30 deg                     0.97   0.75    0.58      53    0.42      0    35     2     812
+rig lean 35 deg                     1.02   0.80    0.49      58    0.33      1    38     1     851
+rig lean 40 deg                     1.06   0.84    0.45      62    0.33      0    23     3     886
+rig lean 45 deg                     1.10   0.88    0.39      66    0.30      0    13     2     915
+
+2. How low the hips may hang (rig lean 25 deg)
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+hips at least 0.0 m up              0.92   0.70    0.62      49    0.44      0    46     3     768
+hips at least 0.1 m up              0.92   0.70    0.62      49    0.44      0    46     3     768
+hips at least 0.2 m up              0.92   0.70    0.62      49    0.44      0    46     3     768
+hips at least 0.3 m up              0.92   0.70    0.62      49    0.44      0    46     3     768
+hips at least 0.4 m up              0.92   0.70    0.62      49    0.44      0    46     3     768
+hips at least 0.5 m up              0.92   0.70    0.66      47    0.51      0    34     3     766
+
+3. Legs kept straight, as on the video (hips at least 0.30 m up)
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+rig lean 15 deg, straight legs      0.80   0.58    0.74      38    0.58      0    48     4     667
+rig lean 25 deg, straight legs      0.92   0.70    0.62      48    0.45      0    44     5     768
+rig lean 35 deg, straight legs      1.02   0.80    0.51      58    0.35      0    33     3     852
+rig lean 45 deg, straight legs      1.10   0.88    0.39      66    0.30      0    13     2     915
+
+4. The mast raked aft and the hands off the mast's plane (rig lean 25 deg, hips at least 0.30 m up)
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+rake  0 deg, hands 0.00 m to lee    0.92   0.70    0.62      49    0.44      0    46     3     768
+rake 17 deg, hands 0.00 m to lee    0.93   0.71    0.61      49    0.43      0    46     0     772
+rake 31 deg, hands 0.00 m to lee    0.93   0.71    0.58      51    0.40      0    50     2     774
+rake  0 deg, hands 0.15 m to lee    0.85   0.63    0.69      43    0.52      0    49     2     712
+rake  0 deg, hands 0.30 m to lee    0.78   0.56    0.74      37    0.58      0    55     1     650
+rake 17 deg, hands 0.15 m to lee    0.86   0.64    0.67      44    0.50      0    51     3     716
+rake 31 deg, hands 0.15 m to lee    0.86   0.64    0.60      47    0.42      0    65     3     718
+
+5. The boom's height (rig lean 25 deg, hips at least 0.30 m up)
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+boom 1.30 m                         0.93   0.71    0.56      52    0.37      2    56     0     775
+boom 1.40 m                         0.93   0.71    0.58      51    0.40      0    51     1     773
+boom 1.50 m                         0.92   0.70    0.62      49    0.44      0    46     3     768
+boom 1.60 m                         0.91   0.69    0.68      46    0.52      0    34     3     759
+
+6. Hooked in: the hook on the front of the trunk, held a line's length from the boom (the line within 0.02 m).
+   Max's lines put the hook 0.30 to 0.40 m from the boom. Rig lean 25 deg, hips at least 0.20 m up.
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+rake  0 deg, hook 0.35 m from boom  0.64   0.42    0.89      25    0.85     11   -10   128     535
+rake  0 deg, hook 0.40 m from boom  0.75   0.53    0.83      33    0.79      8   -10    89     625
+rake  0 deg, hook 0.45 m from boom  0.81   0.59    0.80      36    0.75      2   -10    66     671
+rake  0 deg, hook 0.55 m from boom  0.88   0.66    0.74      42    0.67      0    -2     7     733
+rake 31 deg, hook 0.35 m from boom  0.83   0.61    0.76      39    0.72      2   -10    38     694
+rake 31 deg, hook 0.40 m from boom  0.86   0.64    0.74      41    0.69      0    -6     7     719
+rake 31 deg, hook 0.45 m from boom  0.88   0.66    0.73      42    0.64      0     5     4     734
+rake 31 deg, hook 0.55 m from boom  0.91   0.69    0.68      45    0.56      2    24     1     756
+   (the hook 0.10 m above the hips and 0.12 m in front of them; 0.05 m above and 0.20 m in front, a hook that
+   stands off the body, gives 0.03 to 0.06 m more at the short lines)
+
+7. The hands where video 07 has them, from the front ankle (video_body_scale.py): 0.23 m to windward and 0.92 m up
+   on the body rebuilt from real lengths; 0.54 m and 1.22 m by the trunk's scale
+                                     out   from      up    body    hips   knee   hip  elbow   weight's
+                                       m   feet       m    line    up m   bend  fold  bend     N m
+rebuilt: 0.23 m out, 0.92 m up      0.92   0.70    0.49      55    0.30      0    69     1     764
+trunk's scale: 0.54 m out, 1.22 m up  0.98   0.76    0.56      54    0.40      0    38     2     817

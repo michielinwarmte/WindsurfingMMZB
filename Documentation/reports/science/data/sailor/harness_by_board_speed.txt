@@ -1,0 +1,53 @@
+The harness line's force with the game's board slowed by extra drag at the fin (FinConfig.cd_viscous_factor, 0.5 = today), beam reach (100 deg), flat water, steady wind.
+tools/reach_check.sh --winds=14[,18] --twas=100 --fin.cd_viscous_factor=<n> --csv=1 ; the second lines are means of the trace's columns over t >= 25 s.
+Columns of the first lines as in the reach check: wind, TWA, speed m/s (kn), planing ratio, front, wet, push, trim, pitchSD, harness N, the rig's share of the sailor's weight %, mast foot N, friction N, drive N, area | fin: slip, lift N, roll, up, stall %, heel
+
+A. The default gear: 8.0 m2 sail, 85 kg rider
+== fin.cd_viscous_factor=0.5
+  14  100   13.75 (26.7)    0.68   0.74  0.74  0.59  2.48   0.06      644     52     310   103    216  0.36  |  1.8   560   117    61    19   -1.9 | o
+  18  100   15.38 (29.9)    0.68   0.75  0.75  0.59  2.14   0.08      652     51     312   127    261  0.36  |  1.5   581   121    65    15   -1.9 | o
+    14 lean 0.96  rig lean 24.3  sailor out 1.05  sheet 0.96  rake 0.58  hand force 662 N
+    18 lean 0.93  rig lean 23.7  sailor out 1.02  sheet 0.88  rake 0.58  hand force 668 N
+== fin.cd_viscous_factor=10
+  14  100   12.72 (24.7)    0.68   0.76  0.76  0.61  2.72   0.14      658     52     319    93    238  0.38  |  2.1   557   116    59    22   -1.9 | o
+  18  100   14.38 (28.0)    0.69   0.77  0.77  0.62  2.27   0.07      658     51     319   118    283  0.38  |  1.7   571   119    61    17   -1.8 | o
+    14 lean 0.95  rig lean 23.9  sailor out 1.04  sheet 0.94  rake 0.61  hand force 674 N
+    18 lean 0.92  rig lean 23.2  sailor out 1.01  sheet 0.87  rake 0.61  hand force 672 N
+== fin.cd_viscous_factor=30
+  14  100    9.42 (18.3)    0.70   1.15  1.15  0.97  2.69   0.14      656     59     438    87    280  0.64  |  3.2   461    98    37    33   -1.4 | o
+  18  100   12.38 (24.1)    0.72   0.81  0.81  0.65  2.66   0.05      658     50     333    96    325  0.41  |  2.1   538   113    51    22   -1.7 | o
+    14 lean 0.83  rig lean 20.5  sailor out 0.91  sheet 0.87  rake 0.69  hand force 657 N
+    18 lean 0.88  rig lean 22.2  sailor out 0.97  sheet 0.82  rake 0.64  hand force 670 N
+== fin.cd_viscous_factor=60
+  14  100    6.87 (13.3)    0.45   1.70  1.70  0.97  3.54   0.50      505     47     426    73    249  1.01  |  3.4   265    58    11    35   -1.1 | o
+  18  100    9.72 (18.9)    0.68   1.14  1.14  0.96  2.54   0.52      737     60     435    91    415  0.63  |  3.3   514   111    43    34   -1.6 | o
+    14 lean 0.56  rig lean 13.8  sailor out 0.62  sheet 0.71  rake 0.48  hand force 506 N
+    18 lean 0.82  rig lean 20.6  sailor out 0.90  sheet 0.76  rake 0.75  hand force 736 N
+== fin.cd_viscous_factor=100
+  14  100    5.51 (10.7)    0.34   1.85  1.85  1.05  3.88   0.97      463     42     415    52    238  1.09  |  3.7   186    41     3    39   -0.8 | o
+  18  100    7.20 (14.0)    0.50   1.63  1.63  1.02  3.45   0.01      609     50     429    77    396  0.96  |  3.9   332    74    15    40   -1.4 | o
+    14 lean 0.40  rig lean 9.7  sailor out 0.44  sheet 0.60  rake 0.23  hand force 464 N
+    18 lean 0.68  rig lean 16.7  sailor out 0.75  sheet 0.62  rake 0.57  hand force 610 N
+
+B. Walls and Gale's gear and rider: a 6.5 m2 sail (the fields of sail_6_5.tres: luff 4.6, boom 1.95, boom height 1.4, mast 4.6, rig 8 kg) and an 82 kg rider, 14 kt
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=0.5
+  14  100   14.45 (28.1)    0.66   0.58  0.58  0.47  2.71   0.12      627     45     218    88    211  0.27  |  1.7   595   124    67    18   -1.8 | o
+    14 lean 0.93  rig lean 23.5  sailor out 1.02  sheet 1.00  rake 0.71  hand force 638 N  up 359 N
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=20
+  14  100    8.65 (16.8)    0.67   1.36  1.36  1.04  2.87   0.01      518     50     411    90    222  0.79  |  2.8   341    72    21    29   -1.1 | o
+    14 lean 0.55  rig lean 13.4  sailor out 0.61  sheet 0.82  rake 0.70  hand force 533 N  up 400 N
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=30
+  14  100    7.83 (15.2)    0.55   1.58  1.58  0.95  3.29   0.59      466     44     381    87    214  0.93  |  2.8   278    59    13    29   -0.9 | o
+    14 lean 0.47  rig lean 11.4  sailor out 0.52  sheet 0.77  rake 0.60  hand force 472 N  up 351 N
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=45
+  14  100    6.91 (13.4)    0.47   1.69  1.69  0.94  3.53   0.87      423     40     366    74    205  1.00  |  2.9   223    48     7    29   -0.8 | o
+    14 lean 0.38  rig lean 9.2  sailor out 0.41  sheet 0.71  rake 0.48  hand force 427 N  up 319 N
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=10
+  14  100   12.80 (24.9)    0.65   0.70  0.70  0.57  2.71   0.10      670     48     252    86    246  0.34  |  2.3   608   127    69    24   -1.9 | o
+    14 lean 0.91  rig lean 22.4  sailor out 1.00  sheet 0.99  rake 0.74  hand force 678 N  up 388 N
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=14
+  14  100   10.79 (21.0)    0.72   0.91  0.91  0.75  2.86   0.20      598     49     325    85    242  0.48  |  2.6   494   104    46    27   -1.6 | o
+    14 lean 0.78  rig lean 19.2  sailor out 0.86  sheet 0.93  rake 0.73  hand force 599 N  up 393 N
+== 6.5 m2, 82 kg, fin.cd_viscous_factor=17
+  14  100    9.38 (18.2)    0.73   1.17  1.17  0.95  2.76   0.22      541     50     392    88    229  0.66  |  2.7   389    82    27    28   -1.2 | o
+    14 lean 0.63  rig lean 15.4  sailor out 0.69  sheet 0.86  rake 0.73  hand force 551 N  up 402 N
