@@ -19,6 +19,10 @@ extends SceneTree
 ## Arguments after "--": [--winds=12,18,24] [--twas=60,100,135] [--seconds=40] [--from=25]
 ## [--out_dir=<absolute dir>: write each case's CSV there, one row per 0.1 s]
 ## [--pilot.<field>=<n> --sailor.<field>=<n> --sail.<field>=<n> --board.<field>=<n> --fin.<field>=<n>]
+## [--wave=<length m>,<height m>[,<offset deg>]] one regular wave on the water in place of flat water (the
+##   science plan's Phase 4d: the board over waves of one length): crest to crest and crest to trough, travelling
+##   downwind turned by the offset (positive clockwise from above); a trochoid of that size (its steepness is
+##   the wave number times the amplitude)
 ## [--push=<level>] the push slider's level (0 to 1, a percentage, or eased / neutral / pushed),
 ##   applied to the scenario's pilot and controls every step as the game does (PushDial); the
 ##   --pilot. overrides then win field by field
@@ -55,6 +59,24 @@ class CaseResult:
 	var fin_up_n: float = 0.0
 	var fin_load_share: float = 0.0
 	var heel_deg: float = 0.0
+
+
+## --wave=<length>,<height>[,<offset>]: one regular wave travelling downwind (see the top).
+func _set_one_wave(sim: WindsurferSim, text: String) -> void:
+	var parts: PackedStringArray = text.split(",")
+	var wave: GerstnerWaveConfig = GerstnerWaveConfig.new()
+	wave.group = GerstnerWaveConfig.Group.CHOP
+	wave.wavelength_m = parts[0].to_float()
+	wave.amplitude_m = 0.5 * parts[1].to_float()
+	wave.steepness = wave.wave_number() * wave.amplitude_m
+	wave.direction_offset_deg = parts[2].to_float() if parts.size() > 2 else 0.0
+	var waves: Array[GerstnerWaveConfig] = []
+	waves.append(wave)
+	var wave_set: WaveSetConfig = WaveSetConfig.new()
+	wave_set.enable_waves = true
+	wave_set.waves = waves
+	sim.wave_set_config = wave_set
+	sim.set_waves(true)
 
 
 func _initialize() -> void:
@@ -99,6 +121,8 @@ func _run_case(wind_kt: float, twa_deg: float, seconds: float, from_s: float) ->
 	sim.wind_config.shifts_enabled = false
 	sim.wind = WindField.new(sim.wind_config)
 	sim.set_waves(false)
+	if _options.has("wave"):
+		_set_one_wave(sim, _options["wave"])
 	sim.reset(Vector3.ZERO, deg_to_rad(scenario.start_heading_deg))
 	scenario.setup(sim)
 

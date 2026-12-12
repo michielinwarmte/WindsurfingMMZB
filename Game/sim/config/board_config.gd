@@ -169,6 +169,17 @@ const ONE_FOOT_M: float = 0.3048
 ## counted once. Level, that is Savitsky's lift exactly at every wet length. Off until Michiel
 ## decides (PHYSICS_SPEC.md section 5, F23).
 @export var heel_as_rolled_plate: float = 0.0
+## The area the water's friction acts on, where the bottom is not wet across its whole width. A
+## heeled bottom's high rail is dry over 2 b tan(heel) / (pi tan(trim)) more of the length than
+## its low rail (NACA TN 4187, equation 2), so its wet part is a trapezoid, or a triangle; a
+## wave's slope across the board does the same. false = as before: the wet length along the
+## deepest line (the low rail of a heeled board), less half the vee's chine-dry part, times the
+## full mean width, so a board heeled 5 degrees at speed counts about a third more area than it
+## wets. true = strip by strip: each strip's width times the share of it the water reaches, the
+## same wet widths the planing lift's strips use (F23). For a level vee that is the mean wetted
+## length Savitsky (1964) takes, as before; for a heeled flat bottom it is TN 4187's trapezoid.
+## Off until Max decides (PHYSICS_SPEC.md section 5, F25; Documentation/reports/science/hull.md).
+@export var friction_on_wet_width: bool = false
 
 @export_group("Air under the board (PH43)")
 ## The apparent wind meets the dry part of the bottom, from the wet front to the nose, and

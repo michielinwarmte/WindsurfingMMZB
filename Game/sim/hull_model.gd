@@ -83,6 +83,7 @@ var _bow_drag_cd: float = 0.0
 var _strip_suction_heads: float = 0.0
 var _push_at_savitsky_centre: bool = false
 var _heel_as_rolled_plate: float = 0.0
+var _friction_on_wet_width: bool = false
 var _density_kg_m3: float = 0.0
 var _kinematic_viscosity_m2_s: float = 0.0
 
@@ -233,6 +234,7 @@ func copy_config() -> void:
 	_strip_suction_heads = board.strip_suction_heads
 	_push_at_savitsky_centre = board.push_at_savitsky_centre or board.strip_suction_heads > 0.0
 	_heel_as_rolled_plate = board.heel_as_rolled_plate
+	_friction_on_wet_width = board.friction_on_wet_width
 	_density_kg_m3 = water.density_kg_m3
 	_kinematic_viscosity_m2_s = water.kinematic_viscosity_m2_s
 
@@ -301,6 +303,10 @@ func compute(body: SimRigidBody, buoyancy: BuoyancyModel, surface: WaterSurface,
 		# area is the mean wetted length (the keel's, less half the chine-dry part) times
 		# the width (Savitsky 1964).
 		var dynamic_area_m2: float = (wetted_length_m - 0.5 * chine_dry_length_m) * planing_beam_m
+		# A heeled bottom, or one on a wave's slope, is not wet across its whole width
+		# (BoardConfig.friction_on_wet_width, F25): the area strip by strip instead.
+		if _friction_on_wet_width:
+			dynamic_area_m2 = _wet_bottom_area(aft, forward)
 		var wetted_area_m2: float = maxf(grid_wetted_area_m2, dynamic_area_m2)
 		friction_area_m2 = wetted_area_m2
 		var reference_length: float = maxf(maxf(grid_wetted_length_m, wetted_length_m), 0.3)
@@ -948,6 +954,27 @@ func _wet_part(middle: float, slope: float, a: float, b: float) -> Vector3:
 		return Vector3.ZERO
 	var moment: float = 0.5 * middle * (b * b - a * a) + slope * (b * b * b - a * a * a) / 3.0
 	return Vector3(b - a, area, moment)
+
+
+## The wet bottom's area between two points along the length: the span times the mean width
+## (as the rule without the switch), times the share of the outline the water reaches. That
+## share is summed strip by strip: each strip's width times the wet part of it (_wet_width:
+## the vee's dry front, a heeled bottom's dry high rail, a wave's slope across the board; the
+## water's climb is in it). On a level vee that is the mean wetted length times the width
+## (Savitsky 1964), as without the switch; on a heeled flat bottom the trapezoid NACA TN 4187
+## measured (equation 2). The same strips as the planing lift's.
+func _wet_bottom_area(aft: float, forward: float) -> float:
+	var strip_length: float = (forward - aft) / float(STRIPS)
+	var outline_m2: float = 0.0
+	var wet_m2: float = 0.0
+	for k: int in STRIPS:
+		var x: float = aft + (float(k) + 0.5) * strip_length
+		var strip_m2: float = _width_at(x) * strip_length
+		outline_m2 += strip_m2
+		wet_m2 += strip_m2 * _wet_width(x).x
+	if outline_m2 <= 0.0:
+		return 0.0
+	return (forward - aft) * planing_beam_m * wet_m2 / outline_m2
 
 
 ## Width of the bottom at a distance forward of the transom: the board's outline less any
