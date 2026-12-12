@@ -297,7 +297,7 @@ The small helpers in [tools/](tools/): `hull_state.py` (the hull's state from a 
 | H3 | The game's plate has 10 to 31 % less drag than Savitsky's at 8 to 12 kn (section 2) | (a) leave, (b) lower `planing_buoyancy_factor` | (a): two thirds of this gap is H6's missing pull, not the factor. With the pull on, a factor of 0.6 to 0.7 fits Savitsky's trim and drag together (section 15), but the factor has known costs (the bounce of section 12) | 70 % |
 | H4 | The limit on a hard landing (section 4) | (a) leave, (b) the theory's curve | (a): NACA's landing tests confirm the game's rule up to where the limit starts; beyond it nothing is measured | 80 % |
 | H5 | The push's centre at 0.85 to 0.89 above 22 kn (section 2) | belongs to F24's option, which waits for Michiel | pass the numbers on | |
-| H6 | The buoyancy's pull aft behind a dry tail (section 15; `dry_transom_drag`, built, off) | (a) switch on now, (b) leave off until the light-wind power (the sail in light wind, pumping) is looked at, then switch on together, (c) never | (b): the physics is the model's own standard (Savitsky) and the plate check supports it, but by itself it makes the late planing (PH16) and the weak light wind (PH26) a little worse; Max's answers to section 13's questions would settle how soon | 70 % that it belongs in the game, 60 % for waiting |
+| H6 | The buoyancy's pull aft behind a dry tail (section 15; `dry_transom_drag`, built, off) | (a) switch on now, (b) leave off until the light-wind power (the sail in light wind, pumping) is looked at, then switch on together, (c) never | (b): the physics is the model's own standard (Savitsky) and the plate check supports it, but by itself it makes the late planing (PH16) and the weak light wind (PH26) a little worse, and on a strong-wind short sea the board is off the plane more (7 points; falls unchanged); Max's answers to section 13's questions would settle how soon | 70 % that it belongs in the game, 60 % for waiting |
 
 None of these explains the light-wind gap (PH26) by itself. H1 helps a little (the 12 kt beam reach 24.4 to 24.9 kn). H6 goes the other way: the hull was too slippery on the way onto the plane, so the light-wind weakness lies in the sail and the sailor more than was thought.
 
@@ -609,7 +609,16 @@ The board no longer holds 9.6 kn in 7 kt of wind, half sunk (section 13's suspic
 
 The manoeuvre matrix (27 cases): the same two falls as with the switch off (the two gybes in 24 kt), nothing unfinished.
 
-**The price:** the game already planes late (PH16) and is too weak in light wind (PH26). This switch makes both a little worse (0.6 kt more wind to get going on a beam reach, a knot more on a broad reach, and the AI's 12 kt race no longer finishes in time), because it takes away drag the hull was wrongly spared. If the hull is right with it, the missing light-wind power has to come from where a real sailor gets it: the sail in light wind and pumping (the plan's Phase 3), not from a slippery hull.
+**The realism suite** (all 29 rides from three starts, then the ten wave rides from nine starts each, off and on; [data/hull/realism_9starts_dry_transom_off_vs_on.txt](data/hull/realism_9starts_dry_transom_off_vs_on.txt), made by [tools/compare_realism_runs.py](tools/compare_realism_runs.py)):
+
+- *Falls: no difference.* 26 off and 25 on over the 87 rides of the whole suite; 69 off and 74 on over the 90 wave rides, 0.06 more per ride, give or take 0.11.
+- *Flat water and the open water's waves, 18 to 30 kt: the same.* Every ride within 0.6 kn and within 4 points of its time on the plane (the 35 kt ride on open water differs by more from start to start than between off and on).
+- *Sotavento's short sea at 20 kt: the same.* Three rides, 27 pairs: the time on the plane 0.2 points lower, give or take 1.6.
+- *Sotavento's short sea at 25 to 35 kt: the board is off the plane more.* Five rides, 45 pairs: 7.1 points less of the ride on the plane (give or take 2.8) and 1.2 kn slower (give or take 0.5). The 35 kt ride going out carries most of it (49 to 32 % on the plane, 20.8 to 16.7 kn).
+
+This is the direction H1 had on the same sea (section 6). A likely cause, not measured: a wave that knocks the board off the plane leaves it just under planing speed, which is where this pull is largest, so it takes longer to climb back.
+
+**The price:** the game already planes late (PH16) and is too weak in light wind (PH26). This switch makes both a little worse (0.6 kt more wind to get going on a beam reach, a knot more on a broad reach, and the AI's 12 kt race no longer finishes in time), and on a short sea in 25 kt and more the board spends 7 points less of the ride on the plane, because it takes away drag the hull was wrongly spared. If the hull is right with it, the missing light-wind power has to come from where a real sailor gets it: the sail in light wind and pumping (the plan's Phase 3), not from a slippery hull.
 
 ### Three more checks, from Ghadimi, Tavakoli and Dashtimanesh (2016)
 
