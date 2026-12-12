@@ -423,11 +423,21 @@ python -P Documentation/reports/science/tools/wave_encounter.py <reach csv> ... 
 
 - At 5 m/s of wind (9.7 kn) the board never passes the wind's speed and the water's lift never passes the buoyancy; at 5.5, 6 and 7 m/s it does both. So the wind that starts the planing lies between 9.7 and 10.7 kn. The game with Kato's sailor and sail (on its own default board): 9.5 kn.
 - With the wind rising slowly the speed creeps up and then jumps to the planing speed; with the wind falling it stays on the planing side down to a lower wind and then drops back: "a jump with hysteresis", which Kato says is close to what one feels when a gust arrives (his figure 9). His reason for the jump: the drive grows slowly, but once the board lifts, the trim falls, and with it the pressure drag and the wet area. The game shows the same thing for the same reason (the table's trim and area columns).
-- The corner points of his figure 9 cannot be read from the text copy; its wind axis runs from 5.0 to 6.5 m/s, so his whole loop lies inside 9.7 to 12.6 kn and his band is at most 2.9 kn wide. The game's is 3.2 kn wide and lies lower (6.5 to 9.7 kn).
+- His figure 9, read off the page's picture (to about 0.05 m/s of wind and 0.3 m/s of board speed; the page rendered with `tools/pdf_page_png.ps1`): with the wind rising the board does 3.1 m/s (6 kn) in 4.5 m/s of wind and 4.0 m/s (7.8 kn) in 5.3 m/s (10.3 kn), where it jumps to 9.8 m/s (19 kn); it reaches 12.6 m/s in 6.5 m/s of wind. With the wind falling it stays on the planing side down to 4.95 m/s of wind (9.6 kn), still doing 8.2 m/s (16 kn), and there drops to 3.8 m/s (7.4 kn). **His band is 0.35 m/s wide: 0.7 kn of wind.**
+
+| | Kato's calculation (65 kg, 6 m2) | The game (65 kg, 6.0 m2 on the default board) | The game, default gear |
+|---|---|---|---|
+| Wind at the jump onto the plane | 10.3 kn | 9.5 kn | 9.7 kn |
+| Board speed just before and after the jump | 7.8 and 19 kn | 5.8 and about 16 kn | 4.8 and about 15 kn |
+| Wind at which the fast side ends | 9.6 kn | between 6 and 7 kn | between 6.0 and 6.5 kn |
+| Board speed there | 16 kn | about 8 to 9.6 kn | 8.5 kn |
+| Width of the band | 0.7 kn | about 3 kn | 3.2 kn |
+
+  The jump onto the plane sits within a knot of Kato's. The difference is the way down: Kato's board leaves the fast side while it is still planing at 16 kn; the game's slides on down to 8.5 kn, half sunk, before it lets go, so its band is four to five times as wide.
 
 A caution: Kato builds on Savitsky's plate and a friction line, as the game does. The agreement shows the game's balance behaves like an independent calculation of the same kind. It is not a measurement of a board.
 
-**What is not known, and a question for Max.** Nothing in hand says at what wind a real board with this gear gets going, or how far the wind may drop before it falls back. I suspect the game's fast side reaches too far down (a board holding 9.6 kn in 7 kt of wind, half sunk); that is my estimate, not a source. It would fit H3: at 8 to 12 kn the game's hull has 10 to 31 % less drag than Savitsky's plate (section 2). The existing lever moves the low end and nothing else: with `planing_buoyancy_factor` at 0.85 the fast side still lives at 7 kt (8.7 kn); at 0.7 it ends between 7 and 8 kt; the jump stays at 9.9 to 10.0 kt and from 11 kt up nothing changes. But a lower factor makes the flat-water bounce of section 12 worse, so it is not a free change.
+**What is not known, and a question for Max.** Nothing in hand says at what wind a real board with this gear gets going, or how far the wind may drop before it falls back. I suspect the game's fast side reaches too far down (a board holding 9.6 kn in 7 kt of wind, half sunk). Kato's calculation points the same way (a band of 0.7 kn against 3.2), but it is a calculation; so this is an estimate, not a measurement. It would fit H3: at 8 to 12 kn the game's hull has 10 to 31 % less drag than Savitsky's plate (section 2). The existing lever moves the low end and nothing else: with `planing_buoyancy_factor` at 0.85 the fast side still lives at 7 kt (8.7 kn); at 0.7 it ends between 7 and 8 kt; the jump stays at 9.9 to 10.0 kt and from 11 kt up nothing changes. But a lower factor makes the flat-water bounce of section 12 worse, so it is not a free change.
 
 *The question:* on flat water with a 6.5 and about 75 kg, without pumping, (a) at what wind do you get planing on a beam reach, (b) once planing, how far can the wind drop before you fall off, and (c) does a board hold 9 to 10 kn in 7 kt of wind? The answers decide H3.
 
