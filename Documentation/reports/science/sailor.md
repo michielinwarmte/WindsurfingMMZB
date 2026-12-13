@@ -225,7 +225,20 @@ What it says:
 - **It takes away a third of the falls on the waves.** The nine-start wave rides fall 38 times instead of 61, a difference no chance explains (sign test, p < 0.01); the worst rides gain most (open35_race 8 to 0). The falls that go are the standing sailor's "fell off"; the catapults go up from 1 to 6. A sailor further in holds less sail (the harness line 13 % lighter on the beam reach, 1 to 3 kn slower on flat water) and is thrown less by a lull, more by a gust.
 - **It is a different sailor for every test that pins the body.** The six new reds are the body's own numbers and what follows from a shorter reach (less heel by the feet, less hold by the hands), not faults.
 
-**For Max (the Stop of step 5):** S1 as planned buys fewer falls on the waves with a hang that no longer matches the video and 1 to 3 kn on flat water. A middle value (`lean_max_m` 1.00, `lean_height_drop_m` 0.375: halfway) is being measured the same way to see whether it keeps the falls' gain with the hang inside the video's band; its numbers follow below when they are in. Nothing is switched on.
+**For Max (the Stop of step 5):** S1 as planned buys fewer falls on the waves with a hang that no longer matches the video and 1 to 3 kn on flat water. A middle value (`lean_max_m` 1.00, `lean_height_drop_m` 0.375: halfway) was measured the same way (below). Nothing is switched on.
+
+**The middle value (14 December 2026, 00:31 to 00:49, chain1 on 12 cores).** Run with `--extra="--sailor.lean_max_m=1.0 --sailor.lean_height_drop_m=0.375"` on the worktree. First a check that `--extra` gives the same rides as S1's frozen copy: three rides, starts 0 to 3, S1's values by `--extra` (`s1x_check`) against the copy (`s1_on_9starts`): **12 of 12 rows identical**, field for field. Then:
+
+| | on | middle (1.00, 0.375) | S1 (0.92, 0.315) |
+|---|---|---|---|
+| Nine-start wave rides: falls (90 rides) | 61 | **51** (p = 0.38 against on) | 38 (p < 0.01) |
+| the same, fall kinds: fell off / catapult / tipped over | 65 / 1 / 2 | 56 / 8 / 1 | 48 / 6 / 1 |
+| 87-ride suite: falls | 22 | 20 (p = 1.00) | 19 (p = 0.58) |
+| The hang within 0.75 ± 0.10 m (18 rides) | 10 | **9** (flat and open 0.65 to 0.74, open35 0.61) | 2 |
+| Realism, strict rows / all rows | 67 of 119 / 141 of 284 | 66 of 119 / 141 of 284 | 67 of 119 / 127 of 284 |
+| Nine starts: strict / all rows | 16 of 49 / 40 of 134 | 17 of 49 / 41 of 134 | 17 of 49 / 36 of 134 |
+
+So the middle value keeps the hang in the video's band and every realism row, but buys under half of S1's fewer falls on the waves (10 of its 23), within the noise (p = 0.38), and it has more catapults than on (8 against 1), as S1 has (6). The falls on the waves come with the hang: there is no value here that gives both. The data: [data/realism_on/s1/](data/realism_on/s1/) (`realism9_compare_on_vs_mid.txt`, `realism9_compare_s1_vs_mid.txt`, `realism_compare_on_vs_mid.txt`, `s1x_check_vs_s1_copy.txt`, `fall_kinds_9starts_on_mid_s1.txt`).
 
 ## 6. The harness line's force
 

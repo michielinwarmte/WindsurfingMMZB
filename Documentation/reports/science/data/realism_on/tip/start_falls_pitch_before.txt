@@ -1,0 +1,11 @@
+.sim_output/suite/finS3_today_131: 10 falls, {'fell off': 9, 'tipped over': 1}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 0, over 25 9; speed at the fall median 0.7 kt
+  tipped over: pitch in the 2 s before: under 12 1, 12 to 25 0, over 25 0; speed at the fall median 23.0 kt
+.sim_output/suite/onS3_131: 43 falls, {'fell off': 43}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 6, over 25 37; speed at the fall median 0.8 kt
+.sim_output/suite/onS3_131_np: 38 falls, {'fell off': 38}
+  fell off: pitch in the 2 s before: under 12 1, 12 to 25 6, over 25 31; speed at the fall median 0.9 kt
+.sim_output/suite/finS_today_121: 12 falls, {'fell off': 12}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 2, over 25 10; speed at the fall median 1.1 kt
+.sim_output/suite/onS_121: 26 falls, {'fell off': 26}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 13, over 25 13; speed at the fall median 4.0 kt

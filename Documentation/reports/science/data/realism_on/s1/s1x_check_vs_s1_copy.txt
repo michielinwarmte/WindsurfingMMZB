@@ -1,0 +1,27 @@
+A = .sim_output/otherpc/s1_copy/.sim_output/realism/s1_on_9starts
+B = .sim_output/realism/s1x_check
+
+Table 1: falls per start (one digit each), the sum, the mean speed (kn) and the time on the plane (%)
+ride                   A per start   sum | B per start   sum | fresh A  B | speed A -> B  | planing A -> B
+open35_race            000000000       0 | 0000            0 |     0   0 |  29.1 ->  28.4 |  71 ->  72
+sota25_out_c25         000010000       1 | 0000            0 |     1   0 |  16.5 ->  16.0 |  50 ->  50
+sota35_in_race         221320202      14 | 2213            8 |    14   8 |  18.1 ->  17.4 |  38 ->  36
+all starts: falls 8 -> 8 over 12 rides; rides with a fall 4 -> 4; B minus A per ride 0.00 (standard error 0.00); more falls in B 0, fewer 0, the same 12; sign test p = 1.00
+starts from 0 on: falls 8 -> 8 over 12 rides; rides with a fall 4 -> 4; B minus A per ride 0.00 (standard error 0.00); more falls in B 0, fewer 0, the same 12; sign test p = 1.00
+
+Table 2: between the falls (sailing, after 15 s)
+ride                   run | sailed s | in the air % | speed kn | speed on the plane | on the plane % | heel spread | pitch spread | friction N | area m2
+flat30_race             A  |    2382  |     0.1     |   35.2   |        35.7        |       92       |     3.5     |      2.1     |    203     | 0.46
+open35_race             A  |    2162  |     0.1     |   27.9   |        27.8        |       71       |     6.4     |      3.1     |    177     | 0.60
+open35_race             B  |    1080  |     0.0     |   27.3   |        27.1        |       72       |     3.7     |      3.1     |    173     | 0.61
+sota20_out_mid          A  |    2406  |     0.2     |   17.0   |        17.3        |       58       |     4.7     |      4.7     |     94     | 0.80
+sota20_in_mid           A  |    2430  |     0.1     |   20.1   |        20.1        |       64       |     4.1     |      3.7     |    125     | 0.78
+sota25_out_c25          A  |    2406  |     0.2     |   15.6   |        15.9        |       56       |     5.4     |      5.2     |     69     | 0.69
+sota25_out_c25          B  |    1080  |     0.3     |   15.2   |        15.4        |       56       |     5.1     |      4.8     |     65     | 0.68
+sota28_out_race         A  |    2344  |     0.6     |   15.5   |        16.7        |       55       |     5.5     |      6.3     |     67     | 0.67
+sota28_in_race          A  |    2248  |     0.5     |   16.3   |        17.7        |       54       |     5.4     |      7.2     |     76     | 0.70
+sota35_out_race         A  |    2262  |     0.9     |   16.2   |        18.0        |       55       |     5.7     |      7.0     |     71     | 0.64
+sota35_in_race          A  |    1956  |     1.0     |   15.5   |        17.5        |       49       |    30.9     |      8.3     |     69     | 0.69
+sota35_in_race          B  |     911  |     0.7     |   15.0   |        16.6        |       49       |     6.4     |      7.7     |     64     | 0.70
+sota20_out_default      A  |    2406  |     0.3     |   17.3   |        17.8        |       63       |     5.1     |      4.4     |     96     | 0.79
+rides.csv compared field by field, starts 0 to 3 of open35_race, sota25_out_c25, sota35_in_race: identical rows 12, differing 0 (14 December 2026)
