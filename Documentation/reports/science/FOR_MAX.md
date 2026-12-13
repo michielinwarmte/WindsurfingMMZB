@@ -26,6 +26,14 @@ Your answers decide more than any paper could: nobody has measured these. They a
 
 Where each comes from: 1 and 2 [hull.md](hull.md) section 13, 3 section 12, 4 and 5 [pumping.md](pumping.md) section 9.
 
+**Max's answers (13 December 2026)**, and what they settle (the full text is in QUESTIONS.md, Q70 to Q74):
+
+1. "Seems about right": the game's 9.7 kt stands. H6 alone would make it 10.4, so H6 only comes together with more light-wind power.
+2. "Also ok": the game's staying on the plane down to 6.5 kt is right. My suspicion was wrong; H3 stays "leave".
+3. "No, but you can if you want it to": a real board does not rock by itself. The game's own rocking on the close reach is to be removed by the rider's trim, the autopilot's next job. H1 (which also removes it) gains a point.
+4. "10 knots": still open whether that is without or with pumping. The game gets planing at 10 kt without a pump, so if it is without, the game is right.
+5. "Too hard to tell, a big session in itself": the pump (P1) waits for its own session on the technique before anything is built.
+
 ## 2. The proposals that need your yes or no
 
 In the order I would take them. "Built, off" means you can have it switched on for a test without anything else changing.

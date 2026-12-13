@@ -391,28 +391,28 @@ Numbered from Q70: Q68 and Q69 are left free for other branches. Five questions 
 Why it matters: the game's board gets going at 9.7 kt of wind. Set beside tank tests its hull has about half the drag it should have on the way onto the plane; a fix is built and off (`BoardConfig.dry_transom_drag`, H6), and with it the board needs 10.4 kt. Your number says how much power the sail and a pump must bring before that fix is switched on (`Documentation/reports/science/hull.md`, sections 13 and 15).
 Options: a wind in knots, or a range; for another sail or weight if that is what you know.
 Recommendation: your own experience is enough.
-Answer:
+Answer (Max, 13 December 2026): "seems about right". The game's 9.7 kt of wind for the jump onto the plane stands. For H6: with it the board needs 10.4 kt, 0.7 kt later, so H6 needs the light-wind power that comes with it (as recommended), not less.
 
 ### Q71 · Once planing, how far can the wind drop before you fall off the plane? Does a board hold 9 to 10 kn in 7 kt of wind?
 Why it matters: in the game the board, once planing, stays fast down to 6.5 kt of wind and does 9.8 kn in 7 kt, half sunk. A calculation (Kato 2008) gives a band a quarter as wide; nothing is measured. I suspect the game's board stays on the plane too far down (hull.md, section 13).
 Options: a wind in knots at which you drop off after planing at 10 to 12 kt; yes or no on the 9 to 10 kn in 7 kt.
 Recommendation: your own experience is enough.
-Answer:
+Answer (Max, 13 December 2026): "also ok". The game's band (planing down to 6.5 kt once going, 9.8 kn in 7 kt) is right; my suspicion that it reached too far down was wrong. H3 stays "leave".
 
 ### Q72 · Does a real slalom board ever rock by itself on flat water (nose up and down, about once a second) while it gets going or on a close reach?
 Why it matters: the game's board does, a little, on the close reach, and a towed board with a fixed weight on it rocks from 8.6 to 20 kn. Tanks have measured that planing hulls do this above a limit of trim; the game's limit is near the tank's chart. If a real board never does, the sailor's legs and trim stop it, and the autopilot should too (hull.md, section 12).
 Options: a) Never. b) Yes, when (speed, course, where you stand). c) Only with a mistake in trim.
 Recommendation: a short description.
-Answer:
+Answer (Max, 13 December 2026): "no but you can if you want it to". A real board does not rock by itself on flat water; a rider can make it rock on purpose. So the game's own rocking on the close reach is something to remove, by the rider's trim: the autopilot's next job (hull.md section 12). H1, which takes the close reach's rocking away, gains a point.
 
 ### Q73 · With the 8.0 on the slalom board: in how little wind do you get planing without pumping, and in how little with? How long do you pump to get there?
 Why it matters: it sets the strength of the pump (PH39; proposal P1 in `Documentation/reports/science/pumping.md`, section 9). In the game a quarter more sail lift buys 1 kt of wind at the planing onset, and from rest it takes 10 to 18 s. The two experiments that exist used small rigid models, so the size on a real sail comes from you.
 Options: two winds in knots, and the seconds or the number of pumps.
 Recommendation: your own experience is enough.
-Answer:
+Answer (Max, 13 December 2026): "10 knots". Open: is that without pumping or with it? The game, from rest on a beam reach with the 8.0, gets planing at 10 kt without a pump (pumping.md section 6), so without pumping the game is right; with pumping it would be about 1 kt late without one.
 
 ### Q74 · How do you pump a fin board onto the plane: the rig pulled to windward and back, the boom pulled in and let out, or both at once, and about how many a second?
 Why it matters: each motion was measured once, on a model (the rig rocked: Mok 2026; the sheet pumped: Bertrand 2026). The pump is built on the motion you use, and its pace decides how much it gains.
 Options: a) The rig to windward and back. b) The boom in and out. c) Both at once. And a pace (pumps a second).
 Recommendation: a short description; a video of fin pumping would also do.
-Answer:
+Answer (Max, 13 December 2026): "too hard to tell you know. this is one big session in itself or more". So the pump (P1) waits for its own session on the technique (video or a long talk), before anything is built.
