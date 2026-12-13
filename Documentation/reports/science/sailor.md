@@ -154,6 +154,25 @@ The rider on the video hangs at the body's limit, and that limit is 0.7 m.
 | Open water's waves, 18 to 35 kt (7 rides) | 0.63 to 0.77 m: at or just above it |
 | Sotavento's short sea, 20 to 35 kt (8 rides) | 0.42 to 0.68 m: under it (a median over rides with waves and falls) |
 
+### A known length on the frames (13 December 2026, NEXT_PLAN.md step 5, S2)
+
+The videos folder was gone from this PC, so video 07 was fetched again (`tools/video/video.py fetch`, the same Short, 1080 x 1920, 17.9 s; outside git) and the four frames were looked at with this question in mind. The joints of `sailor_forces.py` still sit on the body (its `--overlays`), so the pixel positions of 26 November hold. The ruler is a length that does not belong to the body: **the board, 72 cm wide** (INDEX.md: a 72 cm board and a 7.4). Its dark outline, seen from ahead, was read end to end on fine grids (`grid_overlay.py --step 10 --scale 2`): 317, 323, 329 and 343 pixels at 1, 3, 5 and 7 s, each end about +-8 pixels. Tool and table: [tools/video07_board_scale.py](tools/video07_board_scale.py), [data/sailor/video07_board_scale.txt](data/sailor/video07_board_scale.txt).
+
+| Frame | Pixels per metre, by the board | Centre of mass out from the front ankle | By the trunk (26 November) | The legs by the board's scale (a 1.75 m body: 0.43 m each) |
+|---|---|---|---|---|
+| 1 s | 440 | 0.83 m | 1.17 m | shank 0.49, thigh 0.55 |
+| 3 s | 448 | 0.86 m | 1.04 m | 0.57, 0.50 |
+| 5 s | 457 | 0.70 m | 0.93 m | 0.39, 0.50 |
+| 7 s | 477 | 0.77 m | 1.03 m | 0.48, 0.45 |
+| **Median** | | **0.80 m** (0.70 to 0.86) | 1.03 m | |
+
+What it says:
+
+- **The board rules 1.03 m out.** An independent ruler puts the rider 0.70 to 0.86 m out, never above 0.9: the trunk's scale was the wrong one, as section 4 found from the arithmetic.
+- **The board's ruler is itself a little short for the body.** By its scale the legs come out 5 to 30 % longer than a 1.75 m body's. A camera can only shorten a segment, so either the rider is taller than 1.75 m or the outline read is narrower than 72 cm where it was read. The frames show why the second is likely: the board planes nose up and the camera is low and ahead, so the dark outline is mostly the bottom of the nose, seen head-on, which is narrower than the widest section by the straps. Scaled by the legs instead, the 0.80 m becomes about 0.69 m, section 4's rebuilt body.
+- **So the video says 0.69 to 0.80 m.** The reality check's row `com_out` (`tools/realism/cases.json`; NEXT_PLAN.md names `tools/video/reality_cases.json`, but the row is in the realism suite) goes from 1.03 +- 0.15 m to **0.75 +- 0.10 m**, which holds both readings and all eight per-frame values but one (0.86).
+- **For S1 this is weaker than section 4 made it.** The game's sailor hangs 0.77 to 0.83 m out on the beam reaches (0.86 at a full hike), inside the board-scaled band and above the body-scaled one. The video alone cannot say the game's sailor hangs too far; the body model (0.70 m, section 3) still does. S1 is measured on the new physics all the same (section 5's last part, NEXT_PLAN.md step 5.4), and the choice stays Max's.
+
 ## 5. Against the game
 
 Section 1's table beside section 3's: at the rig lean the game has (23 to 24 degrees on a beam reach) a body reaches 0.67 to 0.69 m out from its feet. The game's sailor is at 0.77 to 0.83 m there and can go to 0.86 m. In righting moment about the centreline (the weight times the distance): the body 768 N m at most, the game 826 to 876 N m on those reaches and 900 N m at a full hike. **The game's sailor holds 8 to 14 % more than a body can, 17 % at the limit.**
