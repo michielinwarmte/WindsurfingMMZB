@@ -2,7 +2,8 @@ extends GutTest
 ## The fin's flat-plate drag past the stall only (the physics realism audit, 7 November 2026,
 ## Documentation/reports/physics/realism_audit_7nov2026.md): FinConfig.cd_plate_post_stall. A foil
 ## below its stall has its profile and induced drag; the plate's 1.2 sin^2(slip) is separated flow's
-## (Viterna and Corrigan 1982). Off by default until the steering is retuned on it.
+## (Viterna and Corrigan 1982). On by default since 13 December 2026, together with the fin's
+## end_plate_factor 1.0 (Max, proposal F2; Documentation/reports/science/fin.md section 9).
 
 
 func _fin(post_stall: bool) -> FinModel:
@@ -11,9 +12,22 @@ func _fin(post_stall: bool) -> FinModel:
 	return FinModel.new(config)
 
 
-func test_off_by_default() -> void:
-	assert_false(FinConfig.new().cd_plate_post_stall, "the old drag at every slip until Michiel's review")
-	assert_false((load("res://config/fin_default.tres") as FinConfig).cd_plate_post_stall, "and in the default fin")
+func test_on_by_default_with_the_mirror_at_one() -> void:
+	assert_true(FinConfig.new().cd_plate_post_stall, "the plate drag past the stall only (F2, 13 December 2026)")
+	var shipped: FinConfig = load("res://config/fin_default.tres") as FinConfig
+	assert_true(shipped.cd_plate_post_stall, "and in the default fin")
+	# Never the switch alone (fin.md section 5): the pair goes with the hull as a half mirror.
+	assert_almost_eq(FinConfig.new().end_plate_factor, 1.0, 1e-9, "the script's mirror")
+	assert_almost_eq(shipped.end_plate_factor, 1.0, 1e-9, "the default fin's mirror")
+	for path: String in DirAccess.get_files_at("res://gear/fins"):
+		if path.ends_with(".tres"):
+			var item: GearItem = load("res://gear/fins/" + path) as GearItem
+			var fin: FinConfig = item.config as FinConfig
+			assert_not_null(fin, "%s: a fin" % path)
+			if fin == null:
+				continue
+			assert_true(fin.cd_plate_post_stall, "%s: the switch on" % path)
+			assert_almost_eq(fin.end_plate_factor, 1.0, 1e-9, "%s: the mirror at 1.0" % path)
 
 
 func test_on_there_is_no_plate_drag_below_the_stall() -> void:

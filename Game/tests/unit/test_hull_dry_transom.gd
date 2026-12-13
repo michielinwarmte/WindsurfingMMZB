@@ -162,9 +162,14 @@ func test_on_the_shipped_board_the_pull_stays_within_its_cap() -> void:
 				"trim %.0f, height %.2f: within the cap" % [trim_deg, height_m])
 
 
-func test_off_the_shipped_board_is_untouched() -> void:
-	# The shipped board carries the switch off: the default is the game as it was.
+func test_the_shipped_board_has_it_on_and_off_is_the_old_model() -> void:
+	# On since 13 December 2026 (Max: H6). The shipped board and the script's default carry it on.
 	var board: BoardConfig = load("res://config/board_default.tres")
-	assert_false(board.dry_transom_drag, "the shipped board has the switch off")
-	var hull: HullModel = _hull_at(_shipped(false), 4.0, -0.03, 6.0)
-	assert_eq(hull.dry_transom_drag_n, 0.0, "and no pull")
+	assert_true(board.dry_transom_drag, "the shipped board has the switch on")
+	assert_true(BoardConfig.new().dry_transom_drag, "and so has the script's default")
+	var on: HullModel = _hull_at(_shipped(true), 4.0, -0.03, 6.0)
+	assert_gt(on.dry_transom_drag_n, 0.0, "on: the sunk tail at 6 m/s pulls back")
+	# Off is still the model as it was before F26: no pull, the resistance the four old parts.
+	var off: HullModel = _hull_at(_shipped(false), 4.0, -0.03, 6.0)
+	assert_eq(off.dry_transom_drag_n, 0.0, "off: no pull")
+	assert_eq(off.resistance_n, off.friction_n + off.residuary_n + off.planing_drag_n + off.bow_drag_n, "off: the four old parts")

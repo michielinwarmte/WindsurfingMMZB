@@ -71,11 +71,15 @@ func test_a_fin_brought_down_from_wetted_never_ventilates() -> void:
 
 func test_the_washout_slip_falls_with_the_speed() -> void:
 	# The research's table for this fin: 8.5 deg at 5 m/s, 2.1 deg at 10 m/s, worked out with the
-	# linear lift slope (5.0 per rad). At 5 m/s the needed coefficient (0.746) is past the curve's
-	# linear end at 8 deg (0.698), where the curve rises more slowly: 9.2 deg on the game's curve.
+	# linear lift slope of the hull as a full mirror (5.0 per rad; 9.2 deg on the game's curve then).
+	# Since 13 December 2026 the hull is a half mirror (end_plate_factor 1.0, F2): 4.17 per rad, the
+	# curve's linear end at 8 deg is 0.583 and its peak at 12 deg 0.733. At 5 m/s the needed coefficient
+	# (0.746) is above the peak: the fin cannot make that lift unstalled, and the washout slip is the
+	# stall's angle. At 10 m/s it needs 0.186: 2.56 deg on the linear part. (The ventilation is off in
+	# the game, FinConfig.ventilates; the finding is noted at ROADMAP PH6.)
 	var fin: FinModel = _fin()
-	assert_almost_eq(fin.washout_slip_deg(5.0, SPAN_M), 9.2, 0.2, "5 m/s")
-	assert_almost_eq(fin.washout_slip_deg(10.0, SPAN_M), 2.1, 0.2, "10 m/s")
+	assert_almost_eq(fin.washout_slip_deg(5.0, SPAN_M), fin.config.stall_peak_deg, 0.01, "5 m/s: the stall's angle")
+	assert_almost_eq(fin.washout_slip_deg(10.0, SPAN_M), 2.56, 0.05, "10 m/s")
 
 
 func test_no_air_path_no_ventilation() -> void:

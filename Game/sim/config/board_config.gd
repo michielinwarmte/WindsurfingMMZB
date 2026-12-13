@@ -188,10 +188,11 @@ const ONE_FOOT_M: float = 0.3048
 ## in over the same speeds as that factor (length Froude number 0.4 to 1.0, Faltinsen 2005). With it
 ## the pressure drag is the whole load times the tangent of the trim, as Savitsky (1964) takes it;
 ## without it only the dynamic lift pays, and the hull has about half the drag two series of tank
-## tests measured between 6 and 12 knots (Radojcic et al. 2014). Off, the model is as before. Off
-## until Max decides (PHYSICS_SPEC.md section 5, F26; Documentation/reports/science/hull.md
-## section 15).
-@export var dry_transom_drag: bool = false
+## tests measured between 6 and 12 knots (Radojcic et al. 2014). Off, the model is as before.
+## On since 13 December 2026 (Max: each part of the game right by itself; the planing onset moves
+## from 9.8 to 10.4 kt of wind). Sources: Documentation/reports/science/hull.md section 15
+## (Radojcic et al. 2014's tank series, Savitsky 1964's plate); PHYSICS_SPEC.md section 5, F26.
+@export var dry_transom_drag: bool = true
 
 @export_group("Air under the board (PH43)")
 ## The apparent wind meets the dry part of the bottom, from the wet front to the nose, and

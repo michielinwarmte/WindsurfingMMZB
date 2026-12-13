@@ -19,7 +19,10 @@ func _body_moving(v_body: Vector3) -> SimRigidBody:
 func test_aspect_ratio_and_slope() -> void:
 	var fin: FinModel = _fin()
 	assert_almost_eq(fin.config.aspect_ratio(), 3.956, 0.01)
-	assert_almost_eq(fin.config.effective_aspect_ratio(), 7.912, 0.02)
+	# The hull as a half mirror, not a full one (end_plate_factor 1.0 since 13 December 2026, F2): the
+	# tank test under a board's tail (Sutherland 1993) and CFD (Cardoso de Brito 2021) measured 21 to 44 %
+	# and 11 % less lift per degree than the full mirror's 7.91 gives (fin.md sections 4 and 9).
+	assert_almost_eq(fin.config.effective_aspect_ratio(), 3.956, 0.01)
 	var ar: float = fin.config.effective_aspect_ratio()
 	assert_almost_eq(fin.lift_slope_per_rad(), 2.0 * PI * ar / (ar + 2.0), 1e-6)
 

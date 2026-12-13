@@ -17,9 +17,14 @@ extends Resource
 @export var root_local: Vector3 = Vector3(0.0, -0.06, 0.90)
 ## The fin's force acts this fraction of the span below the root.
 @export var cop_span_fraction: float = 0.4
-## The hull acts as an end plate for the fin, which raises the effective aspect ratio.
-## For a keel under a hull the effective ratio is about twice the geometric one.
-@export var end_plate_factor: float = 2.0
+## The hull acts as an end plate for the fin, which raises the effective aspect ratio: 2 would be a
+## perfect mirror (a keel under a big hull). Under a board's tail the one tank test of fins measured
+## 21 to 44 % less lift per degree than the mirror gives (Sutherland 1993, figure 8.13), CFD with a
+## perfect mirror 11 % less (Cardoso de Brito 2021, Appendix B): 1.0, the fin's own aspect ratio, is
+## nearer both (0.073 per degree against the mirror's 0.0875). Taken together with cd_plate_post_stall
+## on 13 December 2026 (Max, proposal F2: the two cancel in the board's speed);
+## Documentation/reports/science/fin.md sections 4, 5 and 9. The fin files store it themselves.
+@export var end_plate_factor: float = 1.0
 
 @export_group("Planform: the chord along the span")
 ## The chord narrows from the root to the tip and the tip is rounded, as in the 3-D model
@@ -97,10 +102,12 @@ extends Resource
 ## The plate drag only past the stall, faded in over cd_plate_blend_deg from stall_peak_deg: a stalled,
 ## separated fin pushes like a plate; an attached one does not (the physics realism audit, 7 November
 ## 2026; Viterna and Corrigan 1982, Hoerner). Upwind it takes a third off the fin's drag (+3 % speed),
-## but the controller and the AI were tuned on the old drag: with it on, the lake suite's Shift-carve
+## but the controller and the AI were tuned on the old drag: with it on alone, the lake suite's Shift-carve
 ## tacks at 18 and 24 kt fell five times and the skipper's 12 kt race and the fleet's starts got slower.
-## So false (at every slip, as before) until Michiel has looked at it and the steering is retuned on it.
-@export var cd_plate_post_stall: bool = false
+## On since 13 December 2026, together with end_plate_factor 1.0 (Max, proposal F2): the pair keeps the
+## nine reaches within 0.2 kn of before and the fin's drag within 3 N (fin.md sections 5 and 9); never
+## this switch alone, which makes the fin better than any measured one.
+@export var cd_plate_post_stall: bool = true
 @export var cd_plate_blend_deg: float = 6.0
 
 @export_group("Strip loads: the fin answers the forces on it (E01.S22)")
