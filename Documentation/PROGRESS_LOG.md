@@ -13,6 +13,18 @@ Template for new entries:
 **Next:** where the next session should pick up
 ```
 
+## 13 December 2026, evening - The realism switches on (NEXT_PLAN.md, steps 1, 2 and S2)
+
+Branch `physics/realism-on` (from `physics/hull-science` e4f559c; pushed, not merged), on Max's desktop PC, Opus 5.5. **The physics the game plays changed: Max took H6 and F2.**
+
+**Done:** the hull's pull aft behind a dry tail (`BoardConfig.dry_transom_drag`, spec F26) and the fin's pair (`FinConfig.end_plate_factor` 1.0 with `cd_plate_post_stall` on, in the code and every fin file) are on. The tests that pinned the old defaults follow the sources (the fin's aspect ratio 3.956, the washout test, the stiff fin's slip 1.75 deg). The video's sailor measured on a known length (S2): video 07 fetched again (Max's copy was deleted), the board's width as the ruler, the centre of mass 0.80 m out (0.70 to 0.86), 1.03 ruled out; the realism suite's `com_out` reference 0.75 +- 0.10 m.
+
+**Verified:** the baseline on `physics/hull-science` (the matrix and the reach check identical to 12 December; 8 of 177 realism rides differed in the last digit under an overloaded PC, clean repeats identical: at most 12 jobs from now on). With both on: the realism suite's falls 26 to 22, the nine-start rides 69 to 61 (no difference); the planing onset 9.8 to 10.4 kt of wind; the 12 kt broad reach still under the hump; Sotavento's short sea at 25 to 35 kt slower; the lake suite 1815.4 to 1916.7 (three cases at 14 to 16 kt no longer plane); all tests 1430 of 1442 pass, four new reds (the polar settling at 45 deg, the skipper's 12 kt T1 race, the broad reach on waves at 120 deg, the stiff fin's slip, re-pinned). Every number: `Documentation/reports/science/data/realism_on/`, the spec's F26.
+
+**Decisions:** Max, 13 December: H6 and F2 on ("each part of the game right by itself"). The reds they give the AI are not loosened: they are worked on in NEXT_PLAN step 3, fixes behind switches, off, to Max first.
+
+**Next:** NEXT_PLAN step 3 (the reds; the 12 kt race: the board never planes on the old angles), the AI's starts on the new physics, step 4 (the trim under the bounce limit), step 5's S1. The log as it happens: `Documentation/reports/science/PROGRESS_OTHER_PC.md`, step 9.
+
 ## 12 December 2026, afternoon to evening - The fin against the papers and the wrap-up (science plan, Phases 5 and 6)
 
 Branch `physics/hull-science` (pushed, not merged), on Max's desktop PC. **Nothing the game plays changed.**

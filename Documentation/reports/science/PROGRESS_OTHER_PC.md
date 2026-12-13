@@ -6,7 +6,9 @@ Started 12 December 2026 on the desktop PC (Ryzen 5800X3D, 8 cores), after the l
 
 - **Branch:** `physics/hull-science`, worktree `C:/Users/Max de Dikke/source/WindsurfingMMZB-hull-science`. The main folder `WindsurfingMMZB` is on `main` with another session's uncommitted work: left alone.
 - **In Bash, first:** `export GODOT="/c/Users/Max de Dikke/AppData/Local/Programs/Godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe"`
-- **Doing now:** F26 (the buoyancy's pull aft behind a dry tail, `BoardConfig.dry_transom_drag`, built, **off**) is finished and written up (hull.md section 15, the spec's F26, step 4 below). Its realism runs are in (step 4's last point). The science plan's Phase 2 (the sailor) is finished and written up: [sailor.md](sailor.md), step 5 below. Phase 3 (pumping) is finished and written up: [pumping.md](pumping.md), step 6 below. Phase 5 (the fin) is finished and written up: [fin.md](fin.md), step 7 below. Phase 6 (the wrap-up) is finished: [FOR_MAX.md](FOR_MAX.md), step 8 below. **The session ended on 12-13 December when the weekly Fable limit was hit; everything is committed and pushed.**
+- **Branch now:** `physics/realism-on` (from `physics/hull-science` e4f559c; pushed, not merged): H6 and F2 on (Max, 13 December 2026). `physics/hull-science` stays as it was (every switch off).
+- **Doing now (13 December 2026, evening, Opus 5.5; step 9 below):** NEXT_PLAN.md. Steps 1, 2 (2a to 2f) and 5's S2 done and pushed; step 3 (the reds the switch-on gives the AI) under way; the AI's starts on the new physics (3e) and the bounce limit's tow (4.1) run in the chain `s2e_rest` (`.sim_output/otherpc/realism_on/`); then step 4 (the trim under the bounce limit, behind a switch, off) and step 5's S1. A frozen copy of the old physics for replays is in `.sim_output/otherpc/off_copy/` (README there). Runs: at most 12 jobs on 0x55FF, nothing beside a measuring run (step 9's step 1).
+- **Earlier (12 December):** F26 (the buoyancy's pull aft behind a dry tail, `BoardConfig.dry_transom_drag`) was built, **off**, and written up (hull.md section 15, the spec's F26, step 4 below).
 - **Next (13 December 2026):** [NEXT_PLAN.md](NEXT_PLAN.md), after Max's decisions: H6 and F2 on together (step 2), the AI's steering on the new physics (step 3), the trim under the bounce limit (step 4), S2 then S1 on the videos (step 5). Earlier text: the science plan is done; what waits for Max is in [FOR_MAX.md](FOR_MAX.md) (and Q70 to Q74 in the backlog's QUESTIONS.md). The next work needs no decision: the autopilot on the new physics, first lead: keep the trim under the hull's own bounce limit (hull.md section 12, the fit `7.3 x (x / 0.32)^1.75` degrees) and hold it over short waves (section 6's end). Read first: `_running_trim_target_deg` in `Game/sim/windsurfer_sim.gd` and the spec's F22 rows (a trim target from Savitsky's chart was tried on 19 October and reverted because the chart is far too low above 20 kn; the game's own limit is the number to try instead). Behind a switch, off; measured before and after.
 - **Done so far here:** step 1 (baseline), step 2 (H1's checks: verdict, leave off for now), hull.md sections 11 (towed through waves), 12 (the flat-water bounce), 13 (planing onset, wind rising and falling), 14 (Hewitt), 4f, and Radojčić's tank series (section 15); F26 and its checks (step 4); Phase 2, the sailor (step 5); Phase 3, pumping (step 6); Phase 5, the fin (step 7); Phase 6, the wrap-up (step 8).
 - **Raw output of the runs:** `.sim_output/otherpc/` (not in git); what matters is copied into the tables below and into [data/hull/](data/hull/).
@@ -245,3 +247,33 @@ Max's instruction: "do all steps" of [NEXT_PLAN.md](NEXT_PLAN.md), the full CPU 
   - *What is left: the load.* The two base runs ran with 15 to 17 Godot processes on 12 processors (the matrix and the quick look of step 2c beside them); the clean repeats had 6. No GDScript on the ride's path reads the clock or a thread (searched: `get_ticks`, `WorkerThreadPool`, `Thread`, `randomize`, caches); the cause inside the engine is not found. **Rule from here: at most 12 jobs in all, nothing started beside a measuring run.** The baseline for the comparisons is `h1_off` and `h1_off_9starts` (12 December), which the clean repeats reproduce.
 
 **NEXT_PLAN step 2c, the quick look (H6 and F2 together, on the command line before any file was changed):** the onset at 10.4 kt of wind (9.8 today; off the plane at 9.7, today 9.3); the 120 s reaches within -0.6 to +0.2 kn (12 kt close reach 13.4 to 12.8, the sum of H6's -0.5 and F2's -0.1; 12 kt broad reach 11.2 to 5.0 kn, not over the hump in 120 s, as H6 alone); the slip 0.0 to 1.1 degrees more. As the separate runs said, no surprise. Files: `reach40_both_on.txt`, `reach120_both_on.txt`, `onset_both_on.txt`, `onset_base.txt`.
+
+**NEXT_PLAN step 2d, the switch-on: done** (branch `physics/realism-on` from `physics/hull-science` e4f559c, pushed; 3203116). `BoardConfig.dry_transom_drag` true; `FinConfig.end_plate_factor` 1.0 and `cd_plate_post_stall` true; `fin_default.tres` and the ten fins of `Game/gear/fins/` at 1.0 (the sails keep 1.4). The tests that pinned the old defaults follow the sources: `test_hull_dry_transom` (the shipped board has it on, off is the old model), `test_fin_plate_drag` (on by default, every fin file at 1.0), `test_fin` (the effective aspect ratio 3.956), `test_fin_ventilation` (the washout: at 5 m/s the new fin needs CL 0.746 above its peak 0.733, so it reads the peak angle; 10 m/s 2.56°; noted at PH6). Two settings checked separately before (step 2c), so no surprise was expected and none came.
+
+**NEXT_PLAN step 2e, the full checks: done** (data: [data/realism_on/](data/realism_on/)).
+
+| Check | Off (12 Dec) | On (13 Dec) |
+|---|---|---|
+| Realism suite, strict rows / all rows | 64 of 119 / 129 of 284 | 67 of 119 / 131 of 284 |
+| Realism suite, falls (87 rides) | 26 | 22 |
+| Nine-start wave rides, falls (90 rides) | 69 | 61 (p = 0.57: no difference) |
+| flat30_race / open35_race (kn) | 33.5 / 27.9 | 34.9 / 30.8 |
+| sota35_out_race (kn, % planing) | 20.8, 49 | 15.6, 39 |
+| sota25_out_c25 (kn, % planing) | 16.9, 45 | 15.9, 37 |
+| Planing onset, on / off again (kt of wind) | 9.8 / 9.3 | 10.4 / 9.7 |
+| Falling wind: speed at 8 kt (kn) | 11.9 | 5.3 |
+| 120 s reach, 12 kt close / beam / broad (kn) | 13.4 / 24.7 / 11.2 | 12.8 / 24.6 / 5.0 |
+| 120 s reach, 18 and 24 kt | the same within 0.2 kn | |
+| Matrix | 27 done, two 24 kt gybes tip over | the same; 12 kt tack exit 6.55 -> 4.98 m/s |
+| Lake suite (cost, lower is better) | 1815.4 | 1916.7 (start 322.7 -> 395.0, reach 275.6 -> 360.0) |
+| Lake broad reach in gusts x1.0 (km/h) | 26.7 | 16.3 (three cases at 14 to 16 kt no longer plane) |
+| All tests | 1442: 1434 pass (the known reds) | 1442: 1430 pass, 10 red |
+
+The four new reds: `test_speeds_settle` at TWA 45 (12.7 %, the limit 10 %; H6 alone 10.9 %); the skipper's T1 race in 12 kt (no finish); `test_broad_reach_on_waves` at TWA 120 (-15.3 % against flat, the limit 15 %; F2 alone -10.2 %); the stiff fin's slip in `test_fin_bend` (1.7528 against a band ending at 1.75: F2's half mirror, re-pinned to 1.75 with its reason, bdda6a7). Passing now: `test_rules_in_race` (step 3a) and the T1 fleet start. The baseline's known reds are unchanged (the feet press, the polar sweep's three, push_warning, the living fleet's lake start).
+
+**NEXT_PLAN step 5, S2: done** (69b22f4). Max's video folder was gone (deleted by accident; the Recycle Bin empty, no copy on D, F, H, J), so video 07 was fetched again from its source (`WindsurfingMMZB-videos/07_unknown_front_drone/`). The board's width as the ruler on four frames ([tools/video07_board_scale.py](tools/video07_board_scale.py), [data/sailor/video07_board_scale.txt](data/sailor/video07_board_scale.txt)): the centre of mass 0.80 m out (0.70 to 0.86); the legs by the same scale say 0.69; 1.03 is ruled out. The realism suite's `com_out` row: 0.75 +- 0.10 m (was 1.03 +- 0.15; `tools/realism/cases.json`). sailor.md section 4's new subsection.
+
+**NEXT_PLAN step 3, the reds: under way.**
+
+- 3a, `test_rules_in_race`: passes with both on. Nothing to do.
+- 3b, the all-rounder's T1 race in 12 kt: replayed on and off with traces (`run_race.gd --course=t1_loop --skippers=allrounder --wind_kt=12`). Off it finishes in 11:50; on it is still on its fourth leg after 23 minutes. On, the board never gets onto the plane on any leg: the beat 3.37 m/s at 66° off the wind with 8.6° of slip (VMG 1.00 m/s; off 4.82 m/s at 55°, 24 % planing, VMG 2.33), the run 2.90 m/s at 109° (off 5.35 m/s at 125°). The skipper sails the angles it learnt on the old physics. Open: the fix (bear away to get going, behind a switch) or the limit (12 kt is under the training method's planing winds, rule 8: 14 kt and up; the 750 s limit is the game's own old time).

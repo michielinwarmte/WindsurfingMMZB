@@ -201,6 +201,8 @@ The water-tunnel test (Tansley, through Santos) saw the tip bend more with speed
 
 ## 9. The proposal, and what Max decides
 
+**Taken on 13 December 2026.** Max took F2 together with the hull's H6 ("each part of the game right by itself"): `end_plate_factor` 1.0 in `fin_config.gd`, `fin_default.tres` and the ten fins of `Game/gear/fins/` (they store it themselves), `cd_plate_post_stall` on, on `physics/realism-on`. The fin tests follow the new fin: the effective aspect ratio 3.956; the washout angle at 10 m/s 2.56°; at 5 m/s the fin needs CL 0.746, above its peak of 0.733, so it stalls (ventilation is off; a note for PH6); the stiff fin's slip 1.75° (1.7528 with both on, 1.7517 with F2 alone). The numbers of the pair with H6: PHYSICS_SPEC F26's last bullets and [data/realism_on/](data/realism_on/); the reds they give the AI: [NEXT_PLAN.md](NEXT_PLAN.md) step 3.
+
 **F1. No change is needed for the game to be right in what the fin does to the sailing.** Its loads, its share of the drag, its stall and its bend agree with the sources.
 
 **F2. A pair of settings, to be taken together or not at all:** `FinConfig.end_plate_factor` 2.0 to 1.0, and `FinConfig.cd_plate_post_stall` on (the open switch of the realism audit of 7 November, story E01.S19 T2). Together:
