@@ -1,0 +1,43 @@
+The realism suite's ten wave rides from nine starts each: A = h1_off_9starts (12 December, every switch off), B = on_13dec_9starts (physics/realism-on 3203116: dry_transom_drag on, end_plate_factor 1.0, cd_plate_post_stall on).
+Tool: Documentation/reports/science/tools/compare_realism_runs.py
+
+A = .sim_output/realism/h1_off_9starts
+B = .sim_output/realism/on_13dec_9starts
+
+Table 1: falls per start (one digit each), the sum, the mean speed (kn) and the time on the plane (%)
+ride                   A per start   sum | B per start   sum | fresh A  B | speed A -> B  | planing A -> B
+flat30_race            101100110       5 | 000011000       2 |     5   2 |  33.5 ->  34.9 |  87 ->  91
+open35_race            111121211      11 | 001111211       8 |    11   8 |  27.9 ->  30.8 |  54 ->  57
+sota20_out_mid         000000000       0 | 100110001       4 |     0   4 |  18.0 ->  17.8 |  53 ->  50
+sota20_in_mid          000000000       0 | 000000000       0 |     0   0 |  21.4 ->  20.1 |  63 ->  64
+sota25_out_c25         000110021       5 | 111011011       7 |     5   7 |  16.9 ->  15.9 |  45 ->  37
+sota28_out_race        101001312       9 | 020100000       3 |     9   3 |  17.1 ->  16.5 |  44 ->  47
+sota28_in_race         021102000       6 | 120100200       6 |     6   6 |  18.4 ->  19.1 |  50 ->  52
+sota35_out_race        011220131      11 | 002231002      10 |    11  10 |  20.8 ->  15.6 |  49 ->  39
+sota35_in_race         314132321      20 | 223222223      20 |    20  20 |  19.0 ->  17.5 |  33 ->  30
+sota20_out_default     000010010       2 | 000000100       1 |     2   1 |  17.5 ->  17.9 |  50 ->  51
+all starts: falls 69 -> 61 over 90 rides; rides with a fall 46 -> 41; B minus A per ride -0.09 (standard error 0.10); more falls in B 22, fewer 27, the same 41; sign test p = 0.57
+starts from 0 on: falls 69 -> 61 over 90 rides; rides with a fall 46 -> 41; B minus A per ride -0.09 (standard error 0.10); more falls in B 22, fewer 27, the same 41; sign test p = 0.57
+
+Table 2: between the falls (sailing, after 15 s)
+ride                   run | sailed s | in the air % | speed kn | speed on the plane | on the plane % | heel spread | pitch spread | friction N | area m2
+flat30_race             A  |    2310  |     0.2     |   31.5   |        32.5        |       92       |     3.4     |      2.7     |    196     | 0.55
+flat30_race             B  |    2118  |     0.0     |   33.5   |        34.3        |       94       |     3.3     |      2.2     |    216     | 0.53
+open35_race             A  |    2181  |     0.5     |   24.6   |        26.0        |       61       |     5.0     |      6.1     |    157     | 0.67
+open35_race             B  |    1988  |     0.3     |   27.4   |        28.8        |       62       |    18.0     |      4.7     |    192     | 0.66
+sota20_out_mid          A  |    2430  |     0.5     |   17.3   |        17.3        |       56       |     5.5     |      4.7     |     95     | 0.78
+sota20_out_mid          B  |    2334  |     0.4     |   16.6   |        17.1        |       55       |     5.3     |      5.8     |     90     | 0.80
+sota20_in_mid           A  |    2430  |     0.3     |   21.2   |        21.1        |       63       |     4.4     |      4.0     |    137     | 0.77
+sota20_in_mid           B  |    2430  |     0.3     |   20.1   |        20.1        |       64       |     4.1     |      4.1     |    122     | 0.78
+sota25_out_c25          A  |    2310  |     0.7     |   15.4   |        16.1        |       53       |     5.6     |      6.9     |     67     | 0.69
+sota25_out_c25          B  |    2262  |     0.4     |   13.3   |        14.9        |       48       |     5.7     |      9.6     |     56     | 0.74
+sota28_out_race         A  |    2214  |     1.1     |   15.1   |        16.0        |       54       |     5.9     |      6.7     |     63     | 0.67
+sota28_out_race         B  |    2208  |     0.7     |   15.1   |        15.9        |       55       |    24.0     |      5.7     |     63     | 0.65
+sota28_in_race          A  |    2118  |     1.5     |   17.1   |        18.7        |       56       |    18.1     |      7.1     |     82     | 0.66
+sota28_in_race          B  |    1882  |     1.0     |   18.0   |        19.2        |       58       |    21.4     |      6.5     |     89     | 0.65
+sota35_out_race         A  |    2169  |     1.4     |   18.6   |        21.8        |       61       |     6.4     |      8.2     |     88     | 0.63
+sota35_out_race         B  |    2197  |     1.3     |   13.6   |        14.8        |       50       |     6.3     |     10.1     |     51     | 0.66
+sota35_in_race          A  |    1963  |     1.8     |   15.4   |        17.4        |       48       |     6.6     |     10.1     |     67     | 0.71
+sota35_in_race          B  |    1975  |     1.3     |   13.9   |        16.3        |       44       |     6.4     |     11.3     |     57     | 0.74
+sota20_out_default      A  |    2382  |     0.4     |   16.3   |        17.0        |       56       |     5.7     |      6.9     |     86     | 0.79
+sota20_out_default      B  |    2414  |     0.3     |   17.1   |        17.1        |       56       |     5.2     |      5.0     |     95     | 0.80

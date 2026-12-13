@@ -1150,12 +1150,12 @@
    "rides": "@straight_rides",
    "stat": "median",
    "column": "com_out_m",
-   "real": 1.03,
-   "tol": 0.15,
+   "real": 0.75,
+   "tol": 0.1,
    "kind": "about",
    "unit": "m",
    "strict": false,
-   "source": "Video 07, the same four frames (tools/video/sailor_forces.py): 1.03 m (0.93 to 1.17 m) from the front foot's ankle, the body's line 60 degrees from the vertical (55 to 62). An estimate from a single camera, not strict."
+   "source": "Video 07, the same four frames (tools/video/sailor_forces.py), scaled by a known length (13 December 2026, Documentation/reports/science/sailor.md section 4): by the board's width (72 cm) 0.80 m (0.70 to 0.86) from the front foot's ankle; by the body's own lengths 0.69 m (0.67 to 0.71); 0.75 +- 0.10 holds both. Until 13 December 1.03 m, scaled by the trunk, which the picture shortens. An estimate from a single camera, not strict."
   }
  ]
 }
