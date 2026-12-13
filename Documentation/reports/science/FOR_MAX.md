@@ -26,12 +26,12 @@ Your answers decide more than any paper could: nobody has measured these. They a
 
 Where each comes from: 1 and 2 [hull.md](hull.md) section 13, 3 section 12, 4 and 5 [pumping.md](pumping.md) section 9.
 
-**Max's answers (13 December 2026)**, and what they settle (the full text is in QUESTIONS.md, Q70 to Q74):
+**Max's answers (13 December 2026)**, and what they settle (the full text is in QUESTIONS.md, Q70 to Q74). (Corrected 13 December 2026: the game's runs here use the sim's default gear, the 8.0 m2 sail and an 85 kg sailor (`config/sail_default.tres`, `config/sailor_default.tres`), not the 6.5 m2 and 75 kg written before. The power for the weight is close (0.094 against 0.087 m2 per kg), so Max's answers fit both.)
 
 1. "Seems about right": the game's 9.7 kt stands. H6 alone would make it 10.4, so H6 only comes together with more light-wind power.
 2. "Also ok": the game's staying on the plane down to 6.5 kt is right. My suspicion was wrong; H3 stays "leave".
 3. "No, but you can if you want it to": a real board does not rock by itself. The game's own rocking on the close reach is to be removed by the rider's trim, the autopilot's next job. H1 (which also removes it) gains a point.
-4. "10 knots": still open whether that is without or with pumping. The game gets planing at 10 kt without a pump, so if it is without, the game is right.
+4. "10 knots": still open whether that is without or with pumping. The game, with the 8.0 and 85 kg, gets planing at 9.7 to 10 kt without a pump, so if it is without, the game is right.
 5. "Too hard to tell, a big session in itself": the pump (P1) waits for its own session on the technique before anything is built.
 
 ## 2. The proposals that need your yes or no
@@ -46,6 +46,15 @@ In the order I would take them. "Built, off" means you can have it switched on f
 | S1 | **The sailor hangs further out than a body can.** A 1.75 m body holding the boom reaches 0.70 m out from its feet; the game's sailor hangs 0.77 to 0.86 m out (8 to 17 % more righting moment) | Not built: it is two numbers in the sailor's settings, and it changes the rider (0.5 to 1.1 kn slower on close and beam reaches, a lighter harness, steadier close reaches) | Take it into the next round of work on the rider, with the full checks before and after | 80 % that the body's limit is about 0.7 m; 65 % that the game is better with it | [sailor.md](sailor.md) sections 3 to 5 and 8 |
 | S2 | **The reality check's number for the hang is too big.** Its 1.03 m from video 07 scales the picture by the trunk, which the picture shortens. From a body's real lengths the same video gives 0.69 m | A look at the four frames on the PC that has the videos, reading one known length (the boom's width, the board's width at the straps) | That look, and then the row to about 0.69 m, give or take 0.10 | 85 % that 1.03 m is too big; 70 % for 0.69 m | [sailor.md](sailor.md) section 4 |
 | F2 | **Two fin settings that belong together.** The game treats the hull as a perfect mirror for the fin, which no source supports (a tank test under a real board's tail: 21 to 44 % less lift per degree; CFD 11 % less). And the fin has a flat-plate drag at every angle that belongs to a stalled fin only. The two cancel | Both are settings that exist (`end_plate_factor` 2.0 to 1.0 with `cd_plate_post_stall` on). Together the game's speeds stay (within 0.4 kn on the polar, 1.3 km/h on the lake), the turns the same, the AI's starts change only within chance | Take it together with the next work on the steering (the AI's helm and starts), with the full checks before and after, not on its own now: the physics is better, the sailing the same, and the AI needs a look at its starts in company and at the two-board race | 75 % that the pair is nearer the truth than today; 60 % for waiting | [fin.md](fin.md) section 9 |
+
+**Max's decisions (13 December 2026)** and what follows:
+
+- **Strip sail:** Max asked whether it is more realistic, and with or without the twist. Answered: more realistic in how the board rides (the realism suite 64 to 90 of 119 rows, falls on a straight course 20 to 3, the tail clear of the water 5 to 17 of 18 rides) and better founded; less realistic in light wind (the 12 kt beam reach 19.1 kn, where Max says 25 is possible) and its tacks fall until the helm is adapted. It always twists (its top opens as the wind rises, as a real sail's does); the open question is only how the twist is made (the spring, recommended, or the tunnel's law). Not yet the game's sail; Max to sail it against today's.
+- **H6:** "if it is more realistic yes on". The hull with it is more realistic (the tank series), but switched on alone the board gets going at 10.4 kt of wind, where Max's answers say 9.7 to 10 is right. Today's hull is too slippery and today's sail too strong in light wind, and the two cancel, as the fin's two settings do. So it stays off until it can go on together with the sail's light-wind part, so that the onset stays at 9.7 to 10 kt; told to Max.
+- **P1:** "later yes". Built after the session on the pumping technique.
+- **S1:** Max does not know. The lead decides from the data: do it, in the next round of work on the rider, with the full checks before and after (the body's limit is about 0.70 m by two independent ways).
+- **S2:** "check it yourself next time". A task for the next session on the PC that has the videos (they are not on the desktop PC): read one known length in video 07's four frames and set the reality check's `com_out` row.
+- **F2:** Max asked for more information; explained in plain words (the fin grips too well and drags too much, and the two cancel). Waiting for his word.
 
 ## 3. Settled unless you disagree
 

@@ -415,7 +415,7 @@ python -P Documentation/reports/science/tools/wave_encounter.py <reach csv> ... 
 
 **The tool:** `tools/reach_check.sh --twas=90 --ramp=<low kt>,<high kt>,<seconds per knot>[,<hold s>]` (the new `--ramp` of `Game/dev/run_reach.gd`). One ride on flat water: the wind is held low, rises slowly, is held high, falls back as slowly and is held low again. The autopilot holds the angle; it does not pump. The tool prints the board's speed, planing share, trim and wet area per knot of wind, rising beside falling, and where the board has settled at the end of each hold.
 
-**What the game does** (default gear: the 6.5 m2 sail, a 75 kg sailor, the default board; beam reach; [data/hull/onset_ramp_beam_reach_by_rate.txt](data/hull/onset_ramp_beam_reach_by_rate.txt)):
+**What the game does** (default gear: the 8.0 m2 sail, an 85 kg sailor, the default board; (Corrected 13 December 2026: the game's runs here use the sim's default gear, the 8.0 m2 sail and an 85 kg sailor (`config/sail_default.tres`, `config/sailor_default.tres`), not the 6.5 m2 and 75 kg written before. The power for the weight is close (0.094 against 0.087 m2 per kg), so Max's answers fit both.); beam reach; [data/hull/onset_ramp_beam_reach_by_rate.txt](data/hull/onset_ramp_beam_reach_by_rate.txt)):
 
 | Wind | Board speed, wind rising | Board speed, wind falling | Planing share, rising and falling | Wet area, rising and falling |
 |---|---|---|---|---|
