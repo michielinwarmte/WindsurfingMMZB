@@ -90,7 +90,9 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## dry_transom_drag; hull.md section 15) had the weight go back and forward every few seconds, the nose between -3
 ## and 9 degrees every 6 s. With this band the weight, once back, stays back until the board is this much slower
 ## than its hump speed (m/s): a sailor who has stepped back to get planing does not walk forward for a moment's
-## slowing.
+## slowing. Measured worse (reports/science/data/realism_on/hump_step_band.txt): the pitch's SD at 11.5 and 12 kt 2.2
+## and 4.1 degrees at 0, 5.5 and 6.1 at 0.5, 7.3 at 11.5 kt at 1.0; the weight held back rocks the nose more. Kept
+## off; not proposed.
 @export var hump_step_band_ms: float = 0.0
 ## The two felt rules (the nose dive and the bow high) read the pitch averaged over this time: a dive
 ## of a second or two is felt, the waves' bobbing at 1 to 2 Hz hardly moves the weight (at 0.5 s a 1 Hz
@@ -171,6 +173,10 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## trims) is above the limit the game's hull shows towed with a rigid weight (HullModel.bounce_limit_deg_for, hull.md
 ## section 12). On, the aim is the lower of today's and that limit less bounce_limit_margin_deg, for the hull's load,
 ## speed and wet width of the moment. The rider's own ask on top (SimControls.trim_aim_extra_deg) is not capped.
+## Measured worse (reports/science/data/realism_on/reach120_trim_under_bounce_limit.txt): with margin 0 the trims fall
+## (18 kt beam reach 2.11 to 1.23 degrees) and the board pitches more and is slower on every planing reach (18 kt close
+## reach pitch SD 0.34 to 1.39; 18 kt broad reach 16.5 to 10.7 m/s): the sailed board runs steady well above the
+## towed plate's limit at speed. Kept off; not proposed.
 @export var trim_under_bounce_limit: bool = false
 ## How far under the limit the aim stays, degrees.
 @export var bounce_limit_margin_deg: float = 0.0
