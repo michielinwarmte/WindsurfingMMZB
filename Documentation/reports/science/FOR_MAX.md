@@ -1,0 +1,94 @@
+# The science work, wrapped up: what waits for Max, in one list
+
+State of 12 December 2026, branch `physics/hull-science` (pushed as a backup, not merged), written by Fable on Max's desktop PC. This is the last phase of the science plan ([PLAN.md](PLAN.md), Phase 6). It measures nothing new: it gathers what the five reports found and what each one proposes. Every number here comes from one of them, and every line says which.
+
+**Nothing the game plays has changed.** Two things were built for the hull, each behind a switch that is off (H1 and H6 below). The strip sail of the days before is behind its own switch, off. With the switches off the game sails exactly as before.
+
+## The short version
+
+1. **The plan's six phases are done:** the sail, the sailor, pumping, the hull and the water, the fin, and this wrap-up. The reports: [sail.md](sail.md) with the strip sail's [morning report](../sail_strips/MORNING_REPORT_12dec.md), [hull.md](hull.md), [sailor.md](sailor.md), [pumping.md](pumping.md), [fin.md](fin.md).
+2. **Most of the game stands up against the measurements:** the sail's lift below the stall, the hull's hard landings and its bounce limit, the jump onto the plane, the fin's loads, stall and bend, the harness line once the board's speed is taken out (section 4).
+3. **Five places do not, and each has a proposal** (section 2): the sail's drag, its force past the stall and its rake (the strip sail); the hull's drag on the way onto the plane (H6); how far the sailor hangs out (S1); the pump, which the game does not have (P1); and two fin settings that are both wrong and cancel (F2).
+4. **The weak light wind (PH26) is not the hull.** On the way onto the plane the game's hull has about half the drag of hulls measured in a tank: it was too slippery, not too sticky. So the weakness sits in the sail and the sailor, and a pump is worth about one knot of wind.
+5. **What I need from you:** five answers about real sailing (section 1), and a yes or no on six proposals (section 2). The rest needs nothing unless you disagree (section 3).
+
+## 1. Five questions about real sailing
+
+Your answers decide more than any paper could: nobody has measured these. They are also in the backlog's question list as Q70 to Q74 ([QUESTIONS.md](../../backlog/QUESTIONS.md), section L).
+
+| # | The question | What the game does | What your answer decides |
+|---|---|---|---|
+| 1 | On flat water with a 6.5 and about 75 kg, without pumping: at what wind do you get planing on a beam reach? | It gets going at 9.7 kt of wind | H6 and H3: how much drag the hull should have at the hump |
+| 2 | Once planing, how far can the wind drop before you fall off the plane? Does a board hold 9 to 10 kn in 7 kt of wind? | It stays fast down to 6.5 kt, doing 9.8 kn in 7 kt. I suspect that reaches too far down | The same two, and a target for the autopilot |
+| 3 | Does a real slalom board ever rock by itself on flat water, nose up and down about once a second, while it gets going or on a close reach? | The game's does, a little, on the close reach | Whether the autopilot should trim it away or the hull needs a look |
+| 4 | With the 8.0 on the slalom board: in how little wind do you get planing without pumping, and in how little with? How long do you pump to get there? | A quarter more sail lift buys 1 kt of wind at the onset; from rest it takes 10 to 18 s | The strength of the pump (P1) |
+| 5 | How do you pump a fin board onto the plane: the rig pulled to windward and back, the boom pulled in and let out, or both, and about how many a second? | No pump | Which of the two measured motions the pump is built on |
+
+Where each comes from: 1 and 2 [hull.md](hull.md) section 13, 3 section 12, 4 and 5 [pumping.md](pumping.md) section 9.
+
+## 2. The proposals that need your yes or no
+
+In the order I would take them. "Built, off" means you can have it switched on for a test without anything else changing.
+
+| # | What it is | State | My recommendation | How sure | Read |
+|---|---|---|---|---|---|
+| Strip sail | The sail as strips that twist under the wind's load, built from the tunnel's data. More like the videos (the realism suite 64 to 90 of 119 rows, falls on a straight course 20 to 3), slower in light wind (the 12 kt beam reach 24.4 to 19.1 kn), and the player's tacks at 18 and 24 kt fall | Built, off. `tools/play_strips.sh [lake\|sotavento] [--old=1] [--foot=0]` sails both | Seven decisions, each with its own recommendation: the foot's own drag to 0; sail it first, then the helm behind its own switch; the twist law behind a switch, not urgent; accept the cost for now; the rake's stop stays at 25; today's sail on the threads, yes; keep the strip sail as an experiment | 50 to 80 % by item | [morning report](../sail_strips/MORNING_REPORT_12dec.md), "The decisions that are yours" |
+| H6 | **The hull's drag on the way onto the plane.** Between 7 and 10 kn the towed hull has 36 to 57 % of the drag a tank series measured. A cause was found: behind a tail that runs dry the water's weight pushes square to the bottom, so it also pulls back | Built, off (`BoardConfig.dry_transom_drag`). On: the board needs 10.4 kt of wind to get going (9.8 today) and stays fast after the wind drops over about 2 kt (3.2 today). On a short sea in 25 kt and more it is off the plane more; falls unchanged | It belongs in the game, switched on together with the work on light-wind power (the sail in light wind, the pump), not before: alone it makes the late planing and the weak light wind a little worse | 70 % that it belongs, 60 % for waiting | [hull.md](hull.md) section 15 |
+| P1 | **A pump.** The game has none and its sail cannot make one: it does not feel its own motion. Measured on a rocked wing: 1.6 times the standing lift at 15 degrees, 2.8 times at 30. On a model of a real sail's shape pumped by the sheet: the same lift, but only 3 to 17 % more than standing at 15 degrees and 27 to 46 % at 30, because a real sail is not stalled at 15 | Not built; a pump is a new control. Three parts behind a switch: the rig's own motion in the sail's wind, a lift held toward the unstalled line while the rig swings, the sailor's power as the limit (about 200 W held, an estimate) | Build it with the pump's control and figure (E01.S09, E07.S06), after your answers 4 and 5 | The shape is measured, on rigid models; the size on a soft full-size sail is measured nowhere | [pumping.md](pumping.md) section 9 |
+| S1 | **The sailor hangs further out than a body can.** A 1.75 m body holding the boom reaches 0.70 m out from its feet; the game's sailor hangs 0.77 to 0.86 m out (8 to 17 % more righting moment) | Not built: it is two numbers in the sailor's settings, and it changes the rider (0.5 to 1.1 kn slower on close and beam reaches, a lighter harness, steadier close reaches) | Take it into the next round of work on the rider, with the full checks before and after | 80 % that the body's limit is about 0.7 m; 65 % that the game is better with it | [sailor.md](sailor.md) sections 3 to 5 and 8 |
+| S2 | **The reality check's number for the hang is too big.** Its 1.03 m from video 07 scales the picture by the trunk, which the picture shortens. From a body's real lengths the same video gives 0.69 m | A look at the four frames on the PC that has the videos, reading one known length (the boom's width, the board's width at the straps) | That look, and then the row to about 0.69 m, give or take 0.10 | 85 % that 1.03 m is too big; 70 % for 0.69 m | [sailor.md](sailor.md) section 4 |
+| F2 | **Two fin settings that belong together.** The game treats the hull as a perfect mirror for the fin, which no source supports (a tank test under a real board's tail: 21 to 44 % less lift per degree; CFD 11 % less). And the fin has a flat-plate drag at every angle that belongs to a stalled fin only. The two cancel | Both are settings that exist (`end_plate_factor` 2.0 to 1.0 with `cd_plate_post_stall` on). Together the game's speeds stay (within 0.4 kn on the polar, 1.3 km/h on the lake), the turns the same, the AI's starts change only within chance | Take it together with the next work on the steering (the AI's helm and starts), with the full checks before and after, not on its own now: the physics is better, the sailing the same, and the AI needs a look at its starts in company and at the two-board race | 75 % that the pair is nearer the truth than today; 60 % for waiting | [fin.md](fin.md) section 9 |
+
+## 3. Settled unless you disagree
+
+| # | What | Where it stands | Read |
+|---|---|---|---|
+| H1 | The friction on a heeled board's dry rail (`BoardConfig.friction_on_wet_width`, built, off) | Leave it off for now. The checks ran: no test turns red, but on a short sea the board planes less with it and I have not found out why. Again after H6 and the autopilot's trim over short waves | [hull.md](hull.md) section 6 |
+| H2 | The shape of the drag hump at low speed | Leave. The gap on its fast side has another cause (H6). Its slow side only if you find drifting too sticky | section 3 |
+| H3 | The game's flat plate has 10 to 31 % less drag than the tank's at 8 to 12 kn | Leave. Two thirds of it is H6's missing pull | sections 2 and 15 |
+| H4 | The limit on a hard landing | Leave. NACA's landing tests confirm the game's rule up to where the limit starts; beyond that nothing is measured | section 4 |
+| H5 | The push's centre far forward above 22 kn | It belongs to Michiel's open option F24; the numbers are passed on | section 2 |
+| S3 | The harness line's force against the one measurement (Walls and Gale 2001) | Nothing to change in the sailor. 40 % of the gap is the board's speed, and the paper's number is an average over a whole reach, not a full hike | [sailor.md](sailor.md) section 6 |
+| S4 | The spec paired that paper's two forces with the wrong sails | Corrected on 12 December (415 N belongs to the 6.5 m², 382 N to the 5.0 m²). No number in the game changes | the spec's [W1] row |
+| P2 | The sailor's body during the pump | For the build of the figure (E07.S06), after video of fin pumping | [pumping.md](pumping.md) section 8 |
+| P3 | Until a pump exists | Nothing in either sail should be tuned to make shaking the sheet pay: on the bench it gives nothing, and that is right for a sail without the pump's flow | section 9 |
+| F1 | The fin's loads, its share of the drag, its stall and its bend | No change needed | [fin.md](fin.md) sections 3, 6 and 7 |
+
+## 4. The game against the measurements, part by part
+
+| Part | Where the game agrees | Where it does not |
+|---|---|---|
+| **The sail** (today's) | The lift per degree below the stall and the angle of no lift; where it stalls (18 degrees; the tunnel's model 15 to 21); the force coming down as the rig rakes back | Its drag in the working range is low (best lift over drag 8.4; the tunnel's model, with an open foot, 6.0 to 6.3; the truth lies between). Between 25 and 45 degrees past the stall its force is 30 to 35 % low. Raking the rig changes nothing in its forces (the model: 21 % less lift at 10 degrees of attack from 6.5 to 26.5 degrees of rig-back). Its force sits 0.28 to 0.39 m lower than measured |
+| **The hull** | A hard landing up to where the limit starts (NACA's flat-plate landings). The speed at which a planing plate starts to rock, within about a quarter of the tank's chart. The jump onto the plane and the staying on it as the wind drops, as in Kato's calculation (2008) | On the way onto the plane it has about half the measured drag (H6). The friction on a heeled bottom counts the dry rail (H1). It may stay on the plane too far down (question 2) |
+| **The sailor** | The largest reach against the foil model's chart, within 0.04 m up to 40 degrees of rig lean. The harness line's force once the board's speed is taken out | It hangs 0.77 to 0.86 m out where a body reaches 0.70 m (S1). The reality check's own number for the hang, 1.03 m, is too big (S2) |
+| **Pumping** | That shaking the sheet gives nothing on a sail without the pump's flow | There is no pump, and neither sail could make the measured force (P1) |
+| **The fin** | The side force (440 to 684 N on the loaded reaches; the sources 300 to 600), the drag (29 to 58 N; 20 to 50), its share of all the drag (16 to 20 %; "one sixth"), the stall (the tank's peak at 12 to 13 degrees), the bend (0.11 mm per newton at the tip; a calibrated calculation 0.092 to 0.108) | The lift per degree is high (0.0875; the tank 0.050 to 0.071, CFD 0.080) and an unstalled fin carries a stalled fin's plate drag. The two cancel (F2) |
+
+## 5. What nobody has measured
+
+These stay estimates in the game, whatever is decided above.
+
+- **A windsurf board in a towing tank.** No test exists in what was read. The drag on the way onto the plane and the bounce limit are set beside hulls with a vee and beside flat plates.
+- **The wind at which a real board with this gear gets planing and falls off again.** Your answers 1, 2 and 4 are the only source.
+- **What a pump gains on a soft, twisted, full-size sail.** Both experiments used rigid models, at a quarter and a thirtieth of the size.
+- **The lift per degree of a slalom fin under a planing board at sailing speed,** and what the fin's bend does to the size of its force (two calculations of the same fin disagree in sign). No number for ventilation either.
+- **The sail's twist above 8 m/s of wind,** except by one video.
+- **The controls.** No paper measures what a sailor does with the rake, the sheet, the rail or the feet.
+
+And four things in the game itself that I measured but do not understand yet: why the board planes less on a short sea with H1 or H6 on; why the hull's own bounce limit is 25 % low at 10 to 12 kn; why the 24 kt broad reach is 1.2 kn faster with the hang bounded by the body; and what makes the last 30 % of the harness line's gap to the one measurement.
+
+## 6. The order I would take
+
+1. **Your five answers** (section 1). Ten minutes, and they settle H6's timing, P1's strength and one target for the autopilot.
+2. **Sail the strip sail against today's** (`tools/play_strips.sh`) and decide its seven points.
+3. **Light-wind power as one job:** the sail in light wind (the strip sail's decisions on the foot's drag and the twist), the pump (P1), and H6 switched on with them, so the board planes at the right wind for the right reason.
+4. **The rider as one job:** S1, after S2's look at the video frames, with the full checks before and after.
+5. **The fin (F2)** with the next work on the AI's steering, its starts in company first.
+6. **Meanwhile, needing no decision:** the autopilot learns to hold the board's trim under the hull's own bounce limit and over short waves ([hull.md](hull.md) sections 6 and 12). That is what I work on next.
+
+## 7. Where things are
+
+- The plan and its log: [PLAN.md](PLAN.md). The work on this PC as it happened, with every run: [PROGRESS_OTHER_PC.md](PROGRESS_OTHER_PC.md).
+- The papers: [the science shelf](../../Science/README.md). The repository is public, so the subscription papers and every page copied from a paper stay on the PCs, outside git.
+- The measurements behind the tables: [data/](data/) and the tools in [tools/](tools/); each report's last section says how to repeat its numbers.
+- The switches, all off: `BoardConfig.friction_on_wet_width` (H1), `BoardConfig.dry_transom_drag` (H6), `SailConfig.strip_sail` (the strip sail), `FinConfig.cd_plate_post_stall` (half of F2).

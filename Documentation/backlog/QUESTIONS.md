@@ -382,3 +382,37 @@ Why it matters: on the tour the seeded riders skip the early rounds (Max, 28 Nov
 Options: a) Seeds 1 to 16 come in at the quarter-finals, 17 to 32 at the second round, 33 to 64 sail the first round; from the second elimination on seeds 1 to 16 are the last elimination's semi-finalists, then the others by the standings. b) The same, but every seed by the standings (not by the last elimination). c) Another split (tell the lead).
 Recommendation: a. (28 Nov 2026: built as a, so Max sees it in the game; one word from Max changes it.)
 Answer:
+
+## L. The science work (12 December 2026; E01.S23)
+
+Numbered from Q70: Q68 and Q69 are left free for other branches. Five questions about real sailing that no paper answers; the reports and what each answer decides are in one list, `Documentation/reports/science/FOR_MAX.md`. Searched first, no earlier answer found: this list, the spec, the progress log and the archive.
+
+### Q70 · On flat water with a 6.5 and about 75 kg, without pumping: at what wind do you get planing on a beam reach?
+Why it matters: the game's board gets going at 9.7 kt of wind. Set beside tank tests its hull has about half the drag it should have on the way onto the plane; a fix is built and off (`BoardConfig.dry_transom_drag`, H6), and with it the board needs 10.4 kt. Your number says how much power the sail and a pump must bring before that fix is switched on (`Documentation/reports/science/hull.md`, sections 13 and 15).
+Options: a wind in knots, or a range; for another sail or weight if that is what you know.
+Recommendation: your own experience is enough.
+Answer:
+
+### Q71 · Once planing, how far can the wind drop before you fall off the plane? Does a board hold 9 to 10 kn in 7 kt of wind?
+Why it matters: in the game the board, once planing, stays fast down to 6.5 kt of wind and does 9.8 kn in 7 kt, half sunk. A calculation (Kato 2008) gives a band a quarter as wide; nothing is measured. I suspect the game's board stays on the plane too far down (hull.md, section 13).
+Options: a wind in knots at which you drop off after planing at 10 to 12 kt; yes or no on the 9 to 10 kn in 7 kt.
+Recommendation: your own experience is enough.
+Answer:
+
+### Q72 · Does a real slalom board ever rock by itself on flat water (nose up and down, about once a second) while it gets going or on a close reach?
+Why it matters: the game's board does, a little, on the close reach, and a towed board with a fixed weight on it rocks from 8.6 to 20 kn. Tanks have measured that planing hulls do this above a limit of trim; the game's limit is near the tank's chart. If a real board never does, the sailor's legs and trim stop it, and the autopilot should too (hull.md, section 12).
+Options: a) Never. b) Yes, when (speed, course, where you stand). c) Only with a mistake in trim.
+Recommendation: a short description.
+Answer:
+
+### Q73 · With the 8.0 on the slalom board: in how little wind do you get planing without pumping, and in how little with? How long do you pump to get there?
+Why it matters: it sets the strength of the pump (PH39; proposal P1 in `Documentation/reports/science/pumping.md`, section 9). In the game a quarter more sail lift buys 1 kt of wind at the planing onset, and from rest it takes 10 to 18 s. The two experiments that exist used small rigid models, so the size on a real sail comes from you.
+Options: two winds in knots, and the seconds or the number of pumps.
+Recommendation: your own experience is enough.
+Answer:
+
+### Q74 · How do you pump a fin board onto the plane: the rig pulled to windward and back, the boom pulled in and let out, or both at once, and about how many a second?
+Why it matters: each motion was measured once, on a model (the rig rocked: Mok 2026; the sheet pumped: Bertrand 2026). The pump is built on the motion you use, and its pace decides how much it gains.
+Options: a) The rig to windward and back. b) The boom in and out. c) Both at once. And a pace (pumps a second).
+Recommendation: a short description; a video of fin pumping would also do.
+Answer:
