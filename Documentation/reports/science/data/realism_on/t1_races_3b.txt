@@ -1,0 +1,17 @@
+NEXT_PLAN.md step 3b, 13 December 2026: the all-rounder alone on T1 (run_race.gd --course=t1_loop --skippers=allrounder --finish_window=900), one race each, the same seed.
+np = the candidate polar (--polar=res://config/skipper_polar_realism_on.tres); old = today's polar; pf80 = --skipper.plane_first_twa_deg=80; bh = --sailor.stance_bow_high_deg; rate05 = --sailor.stance_rate_per_s=0.5
+
+s3b/off                All-rounder    11:50.3    +0:00.0  6/6 steps  splits 0:00.7 4:00.9 6:07.6 9:12.5 11:33.7 11:50.3  falls 0  tacks 3  gybes 3
+s3b/on                 All-rounder        DNF          -  4/6 steps  splits 0:17.4 9:37.7 15:34.6 23:01.9  falls 0  tacks 5  gybes 1  to mark 4S 356 m
+s3b_np/np_12           All-rounder        DNF          -  4/6 steps  splits 1:03.3 11:41.0 15:31.1 20:34.7  falls 0  tacks 7  gybes 3  to mark 4S 50 m
+s3b_np/np_pf80_12      All-rounder        DNF          -  3/6 steps  splits 1:03.3 10:07.3 21:26.2  falls 0  tacks 9  gybes 4  to mark 1 362 m
+s3b_np/np_18           All-rounder     7:46.0    +0:00.0  6/6 steps  splits 0:01.3 2:40.7 4:01.1 6:06.3 7:34.7 7:46.0  falls 0  tacks 3  gybes 3
+s3b_np/np_24           All-rounder     6:41.1    +0:00.0  6/6 steps  splits 0:02.5 2:25.9 3:23.6 5:21.7 6:30.4 6:41.1  falls 0  tacks 3  gybes 3
+s3b_np/old_18          All-rounder     7:58.2    +0:00.0  6/6 steps  splits 0:01.5 2:42.4 4:04.9 6:14.9 7:46.4 7:58.2  falls 0  tacks 3  gybes 3
+s3b_np/old_24          All-rounder     6:48.8    +0:00.0  6/6 steps  splits 0:02.3 2:28.9 3:30.8 5:27.5 6:38.2 6:48.8  falls 0  tacks 3  gybes 3
+s3f/np_bh4_12          All-rounder        DNF          -  4/6 steps  splits 1:25.8 11:24.9 15:11.9 20:16.4  falls 0  tacks 7  gybes 3  to mark 4S 7 m
+s3f/np_pf80_bh4_12     All-rounder        DNF          -  3/6 steps  splits 1:25.8 8:32.6 19:11.7  falls 0  tacks 9  gybes 4  to mark 1 104 m
+s3f/np_bh2_12          All-rounder        DNF          -  4/6 steps  splits 1:16.1 11:45.3 15:33.3 20:36.5  falls 0  tacks 7  gybes 3  to mark 4S 49 m
+s3f/np_pf80_bh2_12     All-rounder        DNF          -  3/6 steps  splits 1:16.1 11:38.8 22:07.2  falls 0  tacks 9  gybes 4  to mark 1 461 m
+s3f/old_bh2_12         All-rounder        DNF          -  4/6 steps  splits 1:19.6 8:46.1 14:40.3 21:44.5  falls 0  tacks 8  gybes 0  to mark 4S 408 m
+s3h/np_rate05_12       All-rounder    18:09.8    +0:00.0  6/6 steps  splits 0:04.4 6:05.4 9:49.4 13:55.7 17:49.6 18:09.8  falls 1  tacks 4  gybes 3

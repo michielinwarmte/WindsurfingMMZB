@@ -1,0 +1,45 @@
+onS3_131_np against onS3_131, on the 50 races both have
+races                       50.0      50.0       +0.0
+boards                     150.0     150.0       +0.0
+start %                     81.3      76.7       -4.7
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                   88.7      88.0       -0.7
+not over early %            98.7      98.0       -0.7
+no penalty %                94.0      94.7       +0.7
+clean wind %                93.3      90.0       -3.3
+untangled %                 78.7      76.0       -2.7
+start median s               5.2       5.9       +0.7
+gun speed median             5.9       5.3       -0.6
+gun behind median m         14.0      14.8       +0.8
+score median m              64.2      73.0       +8.9
+score mean m                70.5      72.5       +2.0
+cross speed median           7.0       7.0       +0.0
+near s mean                  3.9       5.1       +1.2
+dirty s mean                 0.7       1.2       +0.5
+wind lost s mean             0.1       0.1       +0.0
+penalties                    9.0       8.0       -1.0
+felt/mean wind               1.0       1.0       -0.0
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   6  broken  13   p 0.968  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   6  broken   7   p 0.500  ok
+  not over early   fixed   1  broken   2   p 0.500  ok
+  no penalty       fixed   8  broken   7   p 0.696  ok
+  clean wind       fixed   9  broken  14   p 0.202  ok
+  untangled        fixed  14  broken  18   p 0.298  not judged
+  median after gun 5.2 -> 5.9 s  WORSE
+  start fixed:  r0001/1 r0008/1 r0019/2 r0022/2 r0039/0 r0048/0
+  start broken: r0001/0 r0001/2 r0009/1 r0013/1 r0015/2 r0017/1 r0020/2 r0021/2 r0026/2 r0035/0 r0039/1 r0039/2 r0041/2
+  no fall broken: r0004/1 r0004/2 r0008/0 r0019/1 r0031/0 r0031/2 r0049/1
+  not over early broken: r0013/1 r0026/2
+  no penalty broken: r0003/2 r0024/1 r0041/1 r0044/0 r0048/2 r0049/0 r0050/2
+  clean wind broken: r0003/0 r0007/2 r0010/1 r0017/1 r0024/0 r0024/1 r0028/1 r0034/1 r0042/0 r0044/1 r0044/2 r0048/0 r0048/1 r0048/2
+  untangled broken: r0003/0 r0003/2 r0010/0 r0010/1 r0024/0 r0028/0 r0028/1 r0041/0 r0041/1 r0042/0 r0044/0 r0044/2 r0045/1 r0045/2 r0046/1 r0048/0 r0048/1 r0048/2
+
+the start's score, board by board (better / worse by more than 5 m):
+  better  70  worse  48   p 0.026  pass;  mean change +2.0 m, median +2.3 m
+  most worse: r0040/0 -383 r0009/1 -310 r0044/0 -291 r0041/2 -198 r0039/2 -174 r0001/2 -159
+  most better: r0019/2 +422 r0047/0 +348 r0041/1 +309 r0048/0 +238 r0040/2 +218 r0039/0 +211

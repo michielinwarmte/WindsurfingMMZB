@@ -1,0 +1,23 @@
+onS_121_np against onS_121, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     73.0      67.0       -6.0
+stuck %                    100.0     100.0       +0.0
+aground %                   96.0      98.0       +2.0
+no fall %                   92.0      88.0       -4.0
+not over early %            89.0      87.0       -2.0
+start median s               7.6       8.2       +0.6
+gun speed median             5.8       5.5       -0.3
+gun behind median m         13.6      10.6       -3.1
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   4  broken  10   p 0.971  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   2  broken   0   p 1.000  ok
+  no fall          fixed   2  broken   6   p 0.145  ok
+  not over early   fixed   1  broken   3   p 0.312  ok
+  median after gun 7.6 -> 8.2 s  WORSE
+  start fixed:  r0011 r0019 r0031 r0097
+  start broken: r0001 r0014 r0042 r0046 r0054 r0063 r0067 r0082 r0088 r0094
+  no fall broken: r0008 r0015 r0031 r0053 r0065 r0079
+  not over early broken: r0046 r0067 r0085
