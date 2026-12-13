@@ -1,0 +1,58 @@
+The lake suite (tools/lake_suite.sh --cases=1): A = fin_today (12 December, every switch off, physics/hull-science), B = realism_on (13 December, physics/realism-on 3203116: H6 and F2 on).
+The suite repeats to the last digit (fin_today twice identical, 12 December). Cost: lower is better; plane s: seconds to get onto the plane (-1 = never).
+
+A:
+fin_today: 152.5 s
+| scenario | cost | falls |
+|---|---:|---:|
+| start | 322.7 | 0 |
+| strong | 257.9 | 0 |
+| reach | 275.6 | 0 |
+| guards | 959.2 | 14 |
+| **total** | **1815.4** | 14 |
+
+Speed in the gusts (km/h, the mean over the gear and places): beam x1.0 42.05, beam x1.3 44.98, broad x1.0 26.71, broad x1.3 34.53
+
+B:
+realism_on: 171.4 s
+| scenario | cost | falls |
+|---|---:|---:|
+| start | 395.0 | 0 |
+| strong | 259.7 | 0 |
+| reach | 360.0 | 0 |
+| guards | 901.9 | 13 |
+| **total** | **1916.7** | 13 |
+
+Speed in the gusts (km/h, the mean over the gear and places): beam x1.0 41.52, beam x1.3 45.15, broad x1.0 16.28, broad x1.3 33.45
+
+case                                 | cost A -> B      | falls | wind at the board kt, mean A -> B | plane s A -> B  | mean km/h A -> B
+small/beam_between_1330_x1.3         |   -3.7 ->   -6.2 | 0 -> 0 | 23.24  -> 23.38  |   5.15 ->  10.55 |  44.64 ->  45.38
+medium/beam_between_1330_x1.3        |   -1.0 ->   -2.4 | 0 -> 0 | 23.26  ->  23.4  |   4.85 ->   7.45 |  44.15 ->  44.41
+big/beam_between_1330_x1.3           |    4.0 ->    3.1 | 0 -> 0 | 23.41  -> 23.52  |   4.48 ->   8.42 |  42.08 ->  41.71
+small/start_camping_1330_100         |   86.1 ->   85.4 | 0 -> 0 | 15.33  -> 16.13  |   -1.0 ->   -1.0 |  19.39 ->   8.98
+big/start_between_1430_120           |   25.4 ->   24.9 | 0 -> 0 | 18.27  -> 18.32  |   5.67 ->   6.38 |   36.3 ->  35.38
+big/strong_between_1330_130          |   53.5 ->   53.3 | 0 -> 0 | 25.75  -> 25.75  |    5.2 ->   5.22 |  37.24 ->  37.68
+medium/strong_between_1330_130       |   50.6 ->   50.6 | 0 -> 0 | 25.78  ->  25.8  |   5.75 ->   6.05 |  36.62 ->   36.6
+big/start_middle_1530_90p            |   25.7 ->   25.8 | 0 -> 0 |  16.6  -> 16.64  |   6.95 ->   7.62 |  30.86 ->   30.0
+big/strong_middle_1430_100           |   34.2 ->   34.4 | 0 -> 0 | 18.57  -> 18.76  |   4.75 ->   5.18 |  35.82 ->  34.66
+big/beam_south_1500_x1.0p            |   -4.8 ->   -4.6 | 0 -> 0 | 22.11  ->  22.1  |   7.97 ->    9.1 |  43.63 ->  43.53
+small/strong_between_1330_130        |   47.1 ->   47.5 | 0 -> 0 | 25.76  -> 25.85  |   5.58 ->   6.75 |  34.79 ->  35.11
+big/broad_between_1530_x1.0          |   46.5 ->   46.9 | 0 -> 0 |  15.7  -> 15.39  |  36.82 ->   43.4 |   25.9 ->  24.64
+medium/beam_south_1500_x1.0p         |   -7.8 ->   -7.4 | 0 -> 0 | 22.04  -> 22.04  |   9.62 ->  12.05 |  45.27 ->   44.7
+medium/start_middle_1530_90p         |   27.9 ->   28.5 | 0 -> 0 | 16.66  -> 16.64  |    8.7 ->  10.08 |  28.02 ->  25.84
+medium/strong_middle_1430_100        |   35.1 ->   35.7 | 0 -> 0 | 18.81  -> 19.06  |   5.38 ->   6.67 |  34.21 ->  32.58
+small/strong_middle_1430_100         |   37.4 ->   38.2 | 0 -> 0 | 19.08  -> 19.36  |    6.4 ->    8.0 |  32.53 ->  30.71
+big/beam_middle_1430_x1.0            |   17.7 ->   18.8 | 0 -> 0 | 15.69  -> 15.66  |    6.4 ->   7.12 |   33.9 ->  32.87
+medium/beam_middle_1430_x1.0         |   13.4 ->   14.7 | 0 -> 0 | 15.68  -> 15.66  |   7.13 ->   8.22 |  33.52 ->   32.0
+small/beam_south_1500_x1.0p          |   -8.3 ->   -6.7 | 0 -> 0 | 22.01  -> 22.01  |  11.77 ->  14.65 |  45.84 ->  45.11
+big/broad_middle_1430_x1.3           |   31.6 ->   33.2 | 0 -> 0 | 21.13  -> 21.24  |   4.55 ->   5.18 |  31.38 ->  30.67
+small/broad_middle_1430_x1.3         |   35.8 ->   37.7 | 0 -> 0 | 21.63  -> 22.05  |   7.55 ->   9.95 |   30.0 ->  29.41
+medium/broad_middle_1430_x1.3        |   33.1 ->   35.4 | 0 -> 0 | 21.34  -> 21.62  |   6.13 ->   7.67 |  30.54 ->  29.95
+small/start_middle_1530_90p          |   33.6 ->   36.4 | 0 -> 0 | 16.54  -> 16.34  |  11.98 ->  15.78 |  23.83 ->   17.5
+small/beam_middle_1430_x1.0          |   18.6 ->   21.8 | 0 -> 0 |  15.8  -> 16.22  |   10.4 ->   15.2 |  31.78 ->  29.47
+big/start_camping_1330_100           |   30.7 ->   33.9 | 0 -> 0 | 16.28  ->  16.0  |  10.32 ->  14.57 |  31.58 ->  28.73
+medium/start_between_1430_120        |   29.1 ->   35.8 | 0 -> 0 | 18.49  -> 18.85  |   6.95 ->  12.08 |  33.64 ->  31.47
+small/start_between_1430_120         |   31.8 ->   39.0 | 0 -> 0 | 18.71  ->  19.0  |   8.32 ->  14.82 |  30.77 ->  28.45
+small/broad_between_1530_x1.0        |   52.6 ->   90.1 | 0 -> 0 | 15.24  -> 14.34  |   -1.0 ->   -1.0 |  22.96 ->    9.2
+medium/broad_between_1530_x1.0       |   47.8 ->   85.8 | 0 -> 0 | 15.57  ->  14.3  |  68.25 ->   -1.0 |  24.42 ->   10.0
+medium/start_camping_1330_100        |   32.4 ->   85.4 | 0 -> 0 | 15.94  -> 15.41  |  13.78 ->   -1.0 |  27.96 ->  16.97
