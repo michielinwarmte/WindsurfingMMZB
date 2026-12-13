@@ -15,3 +15,11 @@ s3f/np_bh2_12          All-rounder        DNF          -  4/6 steps  splits 1:16
 s3f/np_pf80_bh2_12     All-rounder        DNF          -  3/6 steps  splits 1:16.1 11:38.8 22:07.2  falls 0  tacks 9  gybes 4  to mark 1 461 m
 s3f/old_bh2_12         All-rounder        DNF          -  4/6 steps  splits 1:19.6 8:46.1 14:40.3 21:44.5  falls 0  tacks 8  gybes 0  to mark 4S 408 m
 s3h/np_rate05_12       All-rounder    18:09.8    +0:00.0  6/6 steps  splits 0:04.4 6:05.4 9:49.4 13:55.7 17:49.6 18:09.8  falls 1  tacks 4  gybes 3
+
+The wind steps (00:08, 14 Dec; s3i, on the spare cores, one race each): np = the candidate polar on the new physics; old = today's polar; off = the frozen copy of the old physics (every switch off).
+s3i/np_12.5            All-rounder    16:00.9    +0:00.0  6/6 steps  splits 0:02.6 4:42.3 7:57.0 12:20.1 15:43.4 16:00.9  falls 0  tacks 4  gybes 4
+s3i/np_13              All-rounder    13:43.3    +0:00.0  6/6 steps  splits 0:05.9 4:20.4 7:13.7 10:26.6 13:26.8 13:43.3  falls 0  tacks 3  gybes 3
+s3i/old_13             All-rounder    14:26.5    +0:00.0  6/6 steps  splits 0:01.7 4:19.0 7:21.0 11:02.7 14:10.2 14:26.5  falls 0  tacks 5  gybes 3
+s3i/np_14              All-rounder    11:32.2    +0:00.0  6/6 steps  splits 0:01.3 3:42.5 6:01.0 8:51.6 11:18.3 11:32.2  falls 0  tacks 3  gybes 3
+s3i/off_12.5           All-rounder    11:47.4    +0:00.0  6/6 steps  splits 0:06.0 4:21.5 6:21.8 9:16.3 11:32.2 11:47.4  falls 0  tacks 5  gybes 3
+s3i/off_13             All-rounder    10:51.6    +0:00.0  6/6 steps  splits 0:02.6 3:39.1 5:39.4 8:25.8 10:37.3 10:51.6  falls 0  tacks 3  gybes 3

@@ -340,6 +340,7 @@ var _running_trim_rough_fast_deg: float = 0.0
 var _rough_bounce_from_dps: float = 0.0
 var _rough_bounce_full_dps: float = 0.0
 var _stance_rate_per_s: float = 0.0
+var _stance_aft_rate_per_s: float = 0.0
 var _stance_balance_share: float = 0.0
 var _stance_dive_from_deg: float = 0.0
 var _stance_dive_full_deg: float = 0.0
@@ -772,6 +773,7 @@ func _copy_configs() -> void:
 	_rough_bounce_from_dps = sailor_config.rough_bounce_from_dps
 	_rough_bounce_full_dps = sailor_config.rough_bounce_full_dps
 	_stance_rate_per_s = sailor_config.stance_rate_per_s
+	_stance_aft_rate_per_s = sailor_config.stance_aft_rate_per_s
 	_stance_balance_share = sailor_config.stance_balance_share
 	_stance_dive_from_deg = sailor_config.stance_dive_from_deg
 	_stance_dive_full_deg = sailor_config.stance_dive_full_deg
@@ -1512,6 +1514,10 @@ func _update_sailor(dt: float) -> void:
 	var nose_room: float = clampf((_board_thickness_m - nose_depth) / _nose_dive_ramp_m, 0.0, 1.0)
 	stance_target = lerpf(stance_target, -1.0, clampf(_controls_step_forward, 0.0, 1.0) * nose_room)
 	var stance_rate: float = _step_rate_per_s if stepping else _stance_rate_per_s
+	# Moving aft toward the straps may be slower than moving forward (SailorConfig.stance_aft_rate_per_s; 0: the
+	# same rate both ways). From the rest stance aft only: coming back from the step round the mast is not slowed.
+	if not stepping and _stance_aft_rate_per_s > 0.0 and stance_target > stance and stance >= 0.0:
+		stance_rate = minf(stance_rate, _stance_aft_rate_per_s)
 	if not _controls_freeze_fore_aft:
 		stance = move_toward(stance, stance_target, stance_rate * dt)
 		body_stance = move_toward(body_stance, stance, _stance_rate_per_s * dt)

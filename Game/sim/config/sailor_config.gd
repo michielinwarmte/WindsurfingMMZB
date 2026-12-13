@@ -103,6 +103,15 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 @export var stance_felt_after_flip_s: float = 5.0
 ## How fast the sailor can move fore and aft (fraction of the full stance per second).
 @export var stance_rate_per_s: float = 1.0
+## How fast the sailor moves aft, toward the straps, when that is slower than stance_rate_per_s (fraction of
+## the full stance per second; 0: the same rate both ways, as before), from the rest stance aft. Not the step round
+## the mast in a tack (step_rate_per_s) nor the way back from it. NEXT_PLAN.md step 3b (13 December 2026): with the hull's dry-transom drag on, a board at
+## its hump speed in marginal wind (12 kt) cycled every 2.5 s: the weight went all the way back in 1 s, the
+## bow rose to 9 to 14 degrees, the board slowed under the hump speed and the weight came forward again. At
+## half the rate the bow comes up while the weight is still on its way and the hump rule holds it there.
+## An estimate (a sailor puts the back foot in its strap, then the front foot, over a second or two), not
+## measured. Off; a candidate for Max.
+@export var stance_aft_rate_per_s: float = 0.0
 ## Trimming with the feet once over the hump: the sailor presses the back foot to free the
 ## nose when the bow is below running_trim_deg and the front foot when it rises above it,
 ## moving the feet's pressure this far aft or forward of the stance (the two feet are
