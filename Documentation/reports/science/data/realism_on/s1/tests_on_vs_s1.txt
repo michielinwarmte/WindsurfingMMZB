@@ -1,0 +1,25 @@
+only in .sim_output/otherpc/realism_on/tests_on_logs
+  ('tests/validation/test_waves.gd', 'test_broad_reach_on_waves')
+only in .sim_output/otherpc/realism_on/s1/tests_s1_logs
+  ('tests/unit/test_rider_balance.gd', 'test_switched_off_the_same_sail_is_held_for_nothing')
+  ('tests/unit/test_rider_balance.gd', 'test_the_gamepads_hands_let_the_sail_slip_at_the_balance')
+  ('tests/unit/test_sail_strips.gd', 'test_compute_gives_the_tunnel_case_with_the_sail_set_as_in_the_tunnel')
+  ('tests/unit/test_sail_strips.gd', 'test_the_curves_the_autopilot_asks_for_come_from_the_strips')
+  ('tests/unit/test_sail_strips.gd', 'test_the_steady_cases_are_the_python_models')
+  ('tests/unit/test_sail_strips.gd', 'test_the_strips_and_their_tables_are_the_references')
+  ('tests/unit/test_sailor_body.gd', 'test_the_centre_of_mass_is_never_further_from_the_feet_than_one_body')
+  ('tests/validation/test_recovery.gd', 'test_no_flying_off_at_speed')
+  ('tests/validation/test_rig_lean_and_fin_loading.gd', 'test_the_rake_first_hold_keeps_the_rig_leaned_and_the_course')
+  ('tests/validation/test_rig_lean_and_fin_loading.gd', 'test_the_sailor_heels_the_board_as_far_as_aimed_and_the_fin_lifts_more')
+both
+  ('tests/unit/test_feet_press.gd', 'test_left_in_the_middle_the_board_sails_exactly_as_before')
+  ('tests/validation/test_fin_bend.gd', 'test_stiff_fin_slip_lift_and_upward_force_as_measured')
+  ('tests/validation/test_living_skipper_fleet.gd', 'test_the_fleet_gathers_and_starts_on_the_lake')
+  ('tests/validation/test_polar_sweep.gd', 'test_planing_onset_and_fully_planing')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_are_in_the_real_world_range')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_settle')
+  ('tests/validation/test_polar_sweep.gd', 'test_top_speed')
+  ('tests/validation/test_push_warning.gd', 'test_the_sailor_strains_before_a_catapult_and_the_fin_does_not_warn')
+  ('tests/validation/test_skipper.gd', 'test_the_allrounder_finishes_t1_without_a_fall_in_12_18_and_24_kt')
+sys	0m0.135s
+Tests 1442, passing 1421, failing 19, pending 0, in 10.3 minutes

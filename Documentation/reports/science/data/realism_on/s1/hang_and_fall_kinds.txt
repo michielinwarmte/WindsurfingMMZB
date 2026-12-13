@@ -1,0 +1,33 @@
+The hang (com_out: the centre of mass out to windward of the feet, m, the mean while sailing) per ride, against video 07: 0.75 +- 0.10 (0.80, 0.70 to 0.86 by the board's width; 0.69 by the body's lengths; sailor.md section 4).
+on = on_13dec re-scored with the 0.75 (tools/realism.sh --skip-runs), S1 = s1_on (the sailor bounded: lean_max_m 0.92, lean_height_drop_m 0.315).
+
+| ride | on (m) | S1 (m) |
+|---|---:|---:|
+| flat20_mid | 0.814 in | 0.658 in |
+| flat30_race | 0.737 in | 0.594 out |
+| flat20_default | 0.796 in | 0.631 out |
+| open18_mid_up | 0.762 in | 0.653 in |
+| open20_mid | 0.746 in | 0.630 out |
+| open23_race | 0.749 in | 0.635 out |
+| open28_race | 0.723 in | 0.599 out |
+| open35_race | 0.684 in | 0.557 out |
+| open20_default | 0.718 in | 0.624 out |
+| sota20_out_mid | 0.543 out | 0.490 out |
+| sota20_in_mid | 0.522 out | 0.511 out |
+| sota25_out_c25 | 0.532 out | 0.463 out |
+| sota28_out_race | 0.489 out | 0.448 out |
+| sota28_in_race | 0.449 out | 0.401 out |
+| sota35_out_race | 0.435 out | 0.481 out |
+| sota35_in_race | 0.435 out | 0.363 out |
+| sota20_out_default | 0.626 out | 0.590 out |
+| michiel_open18 | 0.745 in | 0.627 out |
+
+Within 0.75 +- 0.10: on 10 of 18 rides, S1 2 of 18.
+
+Strict rows / all rows: on re-scored 67 of 119 / 141 of 284; S1 67 of 119 / 127 of 284. Nine starts: on re-scored 16 of 49 / 40 of 134; S1 17 of 49 / 36 of 134.
+
+Fall kinds (each start of a fall in the traces):
+.sim_output/realism/on_13dec {'fell off': 28, 'catapult': 1}
+.sim_output/otherpc/s1_copy/.sim_output/realism/s1_on {'fell off': 25}
+.sim_output/realism/on_13dec_9starts {'fell off': 65, 'catapult': 1, 'tipped over': 2}
+.sim_output/otherpc/s1_copy/.sim_output/realism/s1_on_9starts {'fell off': 48, 'catapult': 6, 'tipped over': 1}

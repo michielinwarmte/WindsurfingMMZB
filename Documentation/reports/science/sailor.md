@@ -200,6 +200,33 @@ The game's own full hike (a straight body 30 degrees above the water, 0.86 m out
 
 This was measured on flat water in steady wind only. Before it could become the default it needs the whole test suite, the manoeuvre matrix and the reality check's rides, as the hull's two switches had.
 
+### The full checks on the new physics (13 December 2026, NEXT_PLAN.md step 5.4)
+
+A frozen copy of `physics/realism-on` (cb17f30: H6 and F2 on, every step-3 switch off) with only the two numbers changed, in `sailor_default.tres` and the script's defaults (`.sim_output/otherpc/s1_copy`, outside git), measured with the same tools as the switch-on (step 2e), against those runs. Data: [data/realism_on/s1/](data/realism_on/s1/).
+
+| Check | On (13 December) | S1 (the hang bounded) |
+|---|---|---|
+| **The hang against video 07** (`com_out`, 0.75 +- 0.10 m, the mean while sailing; the on run re-scored against the new number) | **10 of 18 rides within**; flat and open water 0.68 to 0.81 m (9 of 9) | **2 of 18**; flat and open water 0.56 to 0.66 m (2 of 9) |
+| Realism suite, 87 rides: falls | 22 (fell off 28 times, 1 catapult) | 19 (25 fell off), p = 0.58: no difference |
+| **Nine-start wave rides, 90 rides: falls** | **61** (65 fell off, 1 catapult, 2 tipped over) | **38** (48 fell off, **6 catapults**, 1 tipped over); fewer on 30 rides, more on 10: **p < 0.01** |
+| Their worst rides (falls / speed kn) | open35_race 8 / 30.8, sota25_out_c25 7 / 15.9, sota35_in_race 20 / 17.5 | 0 / 29.1, 1 / 16.5, 14 / 18.1 |
+| Speed on flat and open water (kn) | flat20_mid 29.2, open20_mid 26.5, open28_race 33.6 | 27.5, 23.7, 30.6 (1 to 3 kn slower) |
+| Speed on Sotavento's sea (kn) | sota35_out_race 15.1, sota28_out_race 16.0 | 20.7, 17.0 (and planing more) |
+| Realism suite, strict rows / all rows | 67 of 119 / 141 of 284 (re-scored) | 67 of 119 / 127 of 284 |
+| Reach check, 120 s, flat (m/s) | 12 kt beam 12.67, 18 kt close 10.37, 18 kt beam 15.51, 24 kt close 11.00 | 11.97, 9.69, 15.03, 10.34 (the broad reaches +0.1) |
+| Harness line, 18 kt beam reach | 653 N | 566 N |
+| Matrix | 27 done, the two 24 kt gybes tip over | the same verdicts; straight 18 kt 13.17 to 12.34 m/s, the 18 kt tack's exit 10.43 to 9.71 |
+| Lake suite (cost, lower is better) | 1916.7, 13 falls | 2000.1, 14 falls (beam reach in gusts 41.5 to 40.6 km/h) |
+| All tests (1442) | 10 red | 19 red: 4 of them only the copy (`test_sail_strips` reads `Documentation/`, which the copy lacks); **6 new**: the sailor's own body numbers (`test_sailor_body`: the hips 0.62 m above the deck, not 0.5; the centre of mass 0.94 of a body from the feet, not 1.0), `test_rider_balance` (two: the hands hold less, a gamepad board at 9.5 m/s, not over 10), `test_rig_lean_and_fin_loading` (the sailor heels the board 6 degrees where 9 and 12 are asked; the helm), `test_recovery` (submersion 0.013, the limit 0.015); the 18 kt T1 race 8:14 (the limit 8:00); **one fewer**: `test_broad_reach_on_waves` passes |
+
+What it says:
+
+- **The bound pulls the hang under the video.** The game's sailor today does not sit at its full reach: its mean while sailing is 0.68 to 0.81 m on flat and open water, inside video 07's 0.70 to 0.86. Bounding the reach at 0.70 m (the body model's limit, section 3) moves the whole range down, to 0.56 to 0.66 m. The plan's question ("does the video agree with the body model's 0.70 m?") has a split answer: the video's rider is at 0.80 by the board's scale and 0.69 by the legs' scale, the game's unbounded sailor already sails between those, and the bounded one sails under both.
+- **It takes away a third of the falls on the waves.** The nine-start wave rides fall 38 times instead of 61, a difference no chance explains (sign test, p < 0.01); the worst rides gain most (open35_race 8 to 0). The falls that go are the standing sailor's "fell off"; the catapults go up from 1 to 6. A sailor further in holds less sail (the harness line 13 % lighter on the beam reach, 1 to 3 kn slower on flat water) and is thrown less by a lull, more by a gust.
+- **It is a different sailor for every test that pins the body.** The six new reds are the body's own numbers and what follows from a shorter reach (less heel by the feet, less hold by the hands), not faults.
+
+**For Max (the Stop of step 5):** S1 as planned buys fewer falls on the waves with a hang that no longer matches the video and 1 to 3 kn on flat water. A middle value (`lean_max_m` 1.00, `lean_height_drop_m` 0.375: halfway) is being measured the same way to see whether it keeps the falls' gain with the hang inside the video's band; its numbers follow below when they are in. Nothing is switched on.
+
 ## 6. The harness line's force
 
 Three numbers exist for the force in the harness line:
