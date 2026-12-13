@@ -96,6 +96,17 @@ enum StartTack { EITHER, STARBOARD, PORT }
 ## wind for 30 s did not turn the board at that speed and spilled the sail (angle of attack 3 to 5 deg): 2 m/s for 40 s,
 ## 58 s late. get_going_twa_deg (after the gun, any slow board) measured too: start 70 -> 72 %, but legs 92 -> 88 %.
 @export_range(0.0, 150.0) var go_reach_twa_deg: float = 0.0
+## Planing first (NEXT_PLAN.md step 3b, 13 December 2026; 0: off, as before): after the gun, off the plane for
+## Skipper.PLANE_FIRST_AFTER_S (not in a manoeuvre) on a course more than Skipper.PLANE_FIRST_BAND_DEG from this
+## angle, it sails this wind angle on its tack until the board planes (Telemetry.is_planing for
+## Skipper.PLANE_FIRST_HOLD_S), then takes the race's course again, on which a planing board stays planing; at most
+## Skipper.PLANE_FIRST_MAX_S at a time. A sailor bears away to a reach to get onto the plane and heads up once
+## planing (the player's heading hold has the same idea, PlayerController.plane_bear_away_deg). Measured on the
+## race's open water in 12 kt from rest, the angle held (run_push.gd --point_from_ms=0, 13 December 2026): with the
+## hull's pull aft and the fin's pair on, only 80 degrees planed within 60 s (at 52 s); 55 and 60 (the beat) and 110
+## to 129 (the run) stayed at 2.2 to 2.8 m/s; before, 80 and 90 planed in 16 and 20 s
+## (Documentation/reports/science/data/realism_on/plane_first_from_rest.txt).
+@export_range(0.0, 150.0) var plane_first_twa_deg: float = 0.0
 ## Before its start, while it is not holding back (going for the line, back to its spot) and not on a slalom's start,
 ## stuck in a crawl (slower than this, m/s, with the stick asking to head up for crawl_stuck_s), it lets go of the stick
 ## toward the wind: the board gathers speed on its heading (bearing away it still may) until

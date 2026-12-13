@@ -314,6 +314,9 @@ var _lean_path_m: float = 1.0
 var _lean_height_drop_m: float = 0.0
 var _hold_feel_time_s: float = 0.0
 var _hump_trim_deg: float = 0.0
+## The step back's margin (SailorConfig.hump_step_band_ms) and whether the weight went back over the hump.
+var _hump_step_band_ms: float = 0.0
+var _hump_stepped: bool = false
 var _lean_feel_time_s: float = 0.0
 var _lean_max_m: float = 0.0
 var _lean_rate_per_s: float = 0.0
@@ -566,6 +569,7 @@ func reset(origin_xz: Vector3, heading_rad: float) -> void:
 	stance_felt_pitch_deg = 0.0
 	_stance_last_sail_side = 0
 	_since_sail_flip_s = 1000.0
+	_hump_stepped = false
 	felt_bounce_dps = 0.0
 	launch_coupling = 0.0
 	rider_inertia_kgm2 = 0.0
@@ -741,6 +745,7 @@ func _copy_configs() -> void:
 	_lean_height_drop_m = sailor_config.lean_height_drop_m
 	_hold_feel_time_s = sailor_config.hold_feel_time_s
 	_hump_trim_deg = sailor_config.hump_trim_deg
+	_hump_step_band_ms = sailor_config.hump_step_band_ms
 	_lean_feel_time_s = sailor_config.lean_feel_time_s
 	_lean_max_m = sailor_config.lean_max_m
 	_lean_rate_per_s = sailor_config.lean_rate_per_s
@@ -931,6 +936,7 @@ func _fall(side: int, kind: String, tack: float) -> void:
 	stance_felt_pitch_deg = 0.0
 	_stance_last_sail_side = 0
 	_since_sail_flip_s = 1000.0
+	_hump_stepped = false
 	felt_bounce_dps = 0.0
 	knee_bend_m = 0.0
 	leg_sway_m = 0.0
@@ -957,6 +963,7 @@ func waterstart() -> void:
 	stance_felt_pitch_deg = 0.0
 	_stance_last_sail_side = 0
 	_since_sail_flip_s = 1000.0
+	_hump_stepped = false
 	felt_bounce_dps = 0.0
 	_felt_push_ms2 = 0.0
 	_felt_lift_ms2 = 0.0
@@ -1472,7 +1479,13 @@ func _update_sailor(dt: float) -> void:
 	# plane. (Until Session 39 the stance followed the bow in proportion, so the sailor
 	# walked forward as soon as the bow began to rise and pressed it down again mid-hump.)
 	var hump_speed: float = _board_residuary_peak_froude * sqrt(_gravity_ms2 * _board_length_m)
+	# With a margin (SailorConfig.hump_step_band_ms), once back the weight stays back down to the hump speed less
+	# the band; 0: only above the hump speed, as before.
 	if forward_speed > hump_speed:
+		_hump_stepped = true
+	elif forward_speed < hump_speed - _hump_step_band_ms:
+		_hump_stepped = false
+	if forward_speed > hump_speed or (_hump_step_band_ms > 0.0 and _hump_stepped):
 		var bow_deg: float = rad_to_deg(body.pitch_rad())
 		var bow_low: bool = bow_deg < _hump_trim_deg
 		# A board standing on its tail (the bow more than stance_bow_high_deg above hump_trim_deg) lets

@@ -84,6 +84,14 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## lets it forward again to what the speed and the pull ask for. 0: held as before (the default: in the
 ## lake suite's turns it let the weight forward in the gybes' exits and three sailors fell).
 @export var stance_bow_high_deg: float = 0.0
+## The step back through the hump, with a margin (NEXT_PLAN.md step 3d, 13 December 2026; 0: off, as before). The
+## rule above (hump_trim_deg) holds the weight back only while the board is faster than its hump speed, and a
+## board that sits at that speed (the broad reach in 11.5 to 12 kt with the hull's pull aft, BoardConfig.
+## dry_transom_drag; hull.md section 15) had the weight go back and forward every few seconds, the nose between -3
+## and 9 degrees every 6 s. With this band the weight, once back, stays back until the board is this much slower
+## than its hump speed (m/s): a sailor who has stepped back to get planing does not walk forward for a moment's
+## slowing.
+@export var hump_step_band_ms: float = 0.0
 ## The two felt rules (the nose dive and the bow high) read the pitch averaged over this time: a dive
 ## of a second or two is felt, the waves' bobbing at 1 to 2 Hz hardly moves the weight (at 0.5 s a 1 Hz
 ## swing comes through at a third). 0: the pitch as it is.

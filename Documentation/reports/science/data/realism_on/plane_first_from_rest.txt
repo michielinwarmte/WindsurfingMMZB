@@ -1,0 +1,15 @@
+12 kt from rest, the race's open water (waves, steady wind), the case's angle held from the start (run_push.gd --point_from_ms=0)
+TWA | planing from s (off -> on) | speed m/s at 20 s | at 40 s | at 60 s | most planing share
+   55 |  -1.0 ->  -1.0 |  2.6 ->  2.5 |  2.5 ->  2.6 |  2.6 ->  2.5 | 0.34 -> 0.10
+   60 |  59.0 ->  -1.0 |  3.0 ->  2.8 |  5.6 ->  2.8 |  5.7 ->  2.5 | 0.75 -> 0.38
+   70 |  -1.0 ->  -1.0 |  6.8 ->  3.5 |  6.7 ->  5.9 |  6.7 ->  5.9 | 0.88 -> 0.72
+   80 |  20.0 ->  52.5 |  7.7 ->  5.3 |  7.7 ->  6.9 |  7.8 ->  7.1 | 0.94 -> 0.84
+   90 |  16.0 ->  -1.0 |  7.5 ->  4.1 |  8.2 ->  6.6 |  8.3 ->  6.8 | 0.78 -> 0.68
+  100 |  53.5 ->  -1.0 |  6.6 ->  2.6 |  7.3 ->  3.0 |  7.3 ->  5.6 | 1.00 -> 0.48
+  110 |  -1.0 ->  -1.0 |  2.9 ->  2.8 |  2.4 ->  2.2 |  2.8 ->  2.8 | 0.43 -> 0.39
+  120 |  -1.0 ->  -1.0 |  2.5 ->  2.5 |  2.7 ->  2.7 |  2.6 ->  2.6 | 0.23 -> 0.18
+  129 |  -1.0 ->  -1.0 |  2.2 ->  2.2 |  2.5 ->  2.5 |  2.4 ->  2.4 | 0.04 -> 0.04
+
+off = .sim_output/otherpc/off_copy (physics/hull-science, every switch off); on = physics/realism-on (H6 and F2 on). 'planing from' = the first moment the planing share stays at 0.5 or more for 3 s (sampled every 0.5 s); -1 = not within 60 s.
+Command: Game/dev/run_push.gd -- --winds=12 --twas=55,60,70,80,90,100,110,120,129 --seconds=60 --from=0 --gusts=0 --point_from_ms=0 --trace_every=30 --trace=<csv>
+Table: Documentation/reports/science/tools/plane_from_rest_table.py, 13 December 2026.

@@ -1,0 +1,27 @@
+NEXT_PLAN.md step 3c and the waves red (13 December 2026): the runs of test_polar_sweep (45 deg) and test_waves (120 deg, flat and on the default sea), 15 kt, from rest, sailed for 50 (the tests' own time), 100 and 150 s; the settled speed and its spread (max - min) over the last 10 s.
+off = .sim_output/otherpc/off_copy (physics/hull-science, every switch off); on = physics/realism-on (H6 and F2 on).
+Script: Documentation/reports/science/tools/settle_long.gd (run with godot --headless --path Game -s <the script>).
+
+off:
+TWA 45 flat 50 s: settled 5.80 m/s, spread 5.6 %, planing 0.50
+TWA 120 flat 50 s: settled 15.09 m/s, spread 0.3 %, planing 0.68
+TWA 120 waves 50 s: settled 13.22 m/s, spread 2.9 %, planing 0.68, waves against flat -12.3 %
+TWA 45 flat 100 s: settled 5.58 m/s, spread 0.8 %, planing 0.48
+TWA 120 flat 100 s: settled 15.09 m/s, spread 0.1 %, planing 0.68
+TWA 120 waves 100 s: settled 13.43 m/s, spread 1.8 %, planing 0.67, waves against flat -11.0 %
+TWA 45 flat 150 s: settled 5.59 m/s, spread 0.1 %, planing 0.48
+TWA 120 flat 150 s: settled 15.09 m/s, spread 0.1 %, planing 0.68
+TWA 120 waves 150 s: settled 13.48 m/s, spread 2.0 %, planing 0.68, waves against flat -10.7 %
+
+on:
+TWA 45 flat 50 s: settled 5.62 m/s, spread 12.7 %, planing 0.48
+TWA 120 flat 50 s: settled 15.03 m/s, spread 0.9 %, planing 0.69
+TWA 120 waves 50 s: settled 12.73 m/s, spread 11.9 %, planing 0.70, waves against flat -15.3 %
+TWA 45 flat 100 s: settled 5.25 m/s, spread 3.5 %, planing 0.45
+TWA 120 flat 100 s: settled 15.08 m/s, spread 0.1 %, planing 0.68
+TWA 120 waves 100 s: settled 13.38 m/s, spread 2.0 %, planing 0.69, waves against flat -11.3 %
+TWA 45 flat 150 s: settled 5.24 m/s, spread 0.5 %, planing 0.45
+TWA 120 flat 150 s: settled 15.08 m/s, spread 0.1 %, planing 0.68
+TWA 120 waves 150 s: settled 13.47 m/s, spread 2.1 %, planing 0.67, waves against flat -10.7 %
+
+The 45-degree speed every second, 50 s (on): 7.5 m/s at 9 s, 4.2 at 26 s, 5.9 at 40 s, 5.2 at 50 s; off: 7.9, 5.0, 5.9, 5.6. A slow swing of about 30 s at the edge of planing (planing share 0.45 to 0.5), the same shape on and off, deeper and slower to die out with the hull's pull.

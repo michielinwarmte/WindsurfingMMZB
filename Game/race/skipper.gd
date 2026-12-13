@@ -246,6 +246,15 @@ const GET_GOING_BELOW_MS: float = 2.5
 const GET_GOING_AFTER_S: float = 6.0
 const GET_GOING_UNTIL_MS: float = 5.0
 const GET_GOING_MAX_S: float = 25.0
+## Planing first (SkipperConfig.plane_first_twa_deg): off the plane for PLANE_FIRST_AFTER_S (not in a manoeuvre,
+## after the gun) on a course more than PLANE_FIRST_BAND_DEG from the planing angle (20 let a beat footed off to
+## 64 to 69 degrees crawl at 2.7 m/s for five minutes in 12 kt: the band has to be narrow), it sails the planing angle
+## until the board has planed for PLANE_FIRST_HOLD_S, or for PLANE_FIRST_MAX_S at most (then the race's course for
+## as long before the next try).
+const PLANE_FIRST_AFTER_S: float = 6.0
+const PLANE_FIRST_BAND_DEG: float = 5.0
+const PLANE_FIRST_HOLD_S: float = 2.0
+const PLANE_FIRST_MAX_S: float = 60.0
 ## The leeway and the speed it expects are smoothed over this long, seconds; the leeway is measured
 ## above MEASURE_LEEWAY_FROM_MS.
 const MEASURE_SMOOTH_S: float = 3.0
@@ -704,6 +713,12 @@ var aim_point: Vector2 = Vector2.INF
 var _slow_s: float = 0.0
 var _getting_going: bool = false
 var _getting_going_from_s: float = -INF
+## Planing first: how long the board has been off the plane, how long planing since it bore away, whether it
+## sails the planing angle now and since when.
+var _off_plane_s: float = 0.0
+var _planed_s: float = 0.0
+var _planing_first: bool = false
+var _planing_first_from_s: float = -INF
 ## Whether the leg it is sailing is one of tacks or gybes (a beat, a run, or the target on the other
 ## tack): set by _course_to() at every decision, read by _keep_off_the_shore().
 var _leg_turns: bool = false
@@ -852,6 +867,10 @@ func _forget_the_race() -> void:
 	_slow_s = 0.0
 	_getting_going = false
 	_getting_going_from_s = -INF
+	_off_plane_s = 0.0
+	_planed_s = 0.0
+	_planing_first = false
+	_planing_first_from_s = -INF
 	_slow_turn_from_s = -1.0
 	# The controller is reset with the board (no manoeuvre under way), and nothing timed in the race
 	# before is still waiting.
@@ -961,6 +980,7 @@ func _think(telemetry: Telemetry) -> void:
 	_avoid_the_holes(telemetry, decided_deg)
 	_clear_air(telemetry, decided_deg)
 	decided_deg = _get_going(telemetry, decided_deg)
+	decided_deg = _plane_first(telemetry, decided_deg)
 	decided_deg = _slow_turn(telemetry, decided_deg)
 	decided_deg = _look_ahead_keep_clear(telemetry, decided_deg)
 	if _keeping_clear:
@@ -1049,6 +1069,45 @@ func _watch_the_speed(telemetry: Telemetry, dt: float) -> void:
 	elif config.get_going_twa_deg > 0.0 and _slow_s > GET_GOING_AFTER_S and _race.clock_s() >= 0.0 and state != State.FINISHED 			and _time_s - _getting_going_from_s > GET_GOING_MAX_S:
 		_getting_going = true
 		_getting_going_from_s = _time_s
+
+
+## Planing first (SkipperConfig.plane_first_twa_deg): how long the board has been off the plane and whether it
+## bears away (or heads up) to the planing angle now. Read from the last heading it decided (_last_wanted_deg).
+func _watch_the_plane(telemetry: Telemetry, dt: float) -> void:
+	if config.plane_first_twa_deg <= 0.0:
+		return
+	var sailing: bool = _sim.sailor_state == WindsurferSim.SailorState.SAILING
+	var turning: bool = _controller.manoeuvre != PlayerController.Manoeuvre.NONE
+	if not sailing or turning or telemetry.is_planing:
+		_off_plane_s = 0.0
+	else:
+		_off_plane_s += dt
+	_planed_s = _planed_s + dt if telemetry.is_planing else 0.0
+	if _planing_first:
+		var over: bool = _planed_s >= PLANE_FIRST_HOLD_S or _time_s - _planing_first_from_s > PLANE_FIRST_MAX_S \
+			or not sailing or state != State.RACING
+		if over:
+			_planing_first = false
+			_off_plane_s = 0.0
+			# Planing: the next time off the plane it may try again at once; not planing in time: the same wait
+			# again before the next try.
+			_planing_first_from_s = -INF if _planed_s >= PLANE_FIRST_HOLD_S else _time_s
+		return
+	var course_twa: float = absf(wrapf(_last_wanted_deg - telemetry.wind_from_bearing_deg, -180.0, 180.0))
+	var off_course: bool = absf(course_twa - config.plane_first_twa_deg) > PLANE_FIRST_BAND_DEG
+	if state == State.RACING and _race.clock_s() >= 0.0 and off_course and _off_plane_s > PLANE_FIRST_AFTER_S \
+			and _time_s - _planing_first_from_s > PLANE_FIRST_MAX_S:
+		_planing_first = true
+		_planing_first_from_s = _time_s
+
+
+## While planing first: the planing angle on the tack it is on. The shore, a penalty's turn and a manoeuvre under
+## way come first.
+func _plane_first(telemetry: Telemetry, heading_deg: float) -> float:
+	if not _planing_first or _penalty_phase > 0 or note.contains("shore") or _controller.manoeuvre != PlayerController.Manoeuvre.NONE:
+		return heading_deg
+	note += ", planing first"
+	return telemetry.wind_from_bearing_deg - _tack() * config.plane_first_twa_deg
 
 
 ## While getting going: the getting-going angle on the tack it is on. The shore, a penalty's turn and a
@@ -3684,6 +3743,7 @@ func _measure(telemetry: Telemetry, dt: float) -> void:
 	elif telemetry.speed_ms < pilot.pointing_speed_ms - 1.5:
 		_pointing = false
 	_watch_the_speed(telemetry, dt)
+	_watch_the_plane(telemetry, dt)
 	var steady: bool = _controller.manoeuvre == PlayerController.Manoeuvre.NONE and absf(telemetry.yaw_rate_dps) < 5.0
 	var share: float = clampf(dt / MEASURE_SMOOTH_S, 0.0, 1.0)
 	# The leeway is measured whenever the board sails steadily with some speed: in light wind a beat
