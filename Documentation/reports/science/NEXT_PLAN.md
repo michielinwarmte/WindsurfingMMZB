@@ -14,6 +14,12 @@ For the next sessions on `physics/hull-science` (or a branch from it), after Max
 | Strip sail | Max asked whether it is more realistic (answered in FOR_MAX.md) | Max sails it against today's (`tools/play_strips.sh lake`, `--old=1`); its seven decisions after that |
 | Q70 to Q74 | Answered (QUESTIONS.md); open: is "10 knots" with the 8.0 with or without pumping? | Ask once more when it fits |
 
+## How a change is judged (agreed with Max, 13 December 2026)
+
+More realistic does not mean faster or more stable. A physics change is judged against the sources (tank tests, tunnel data, the videos, Max's answers about real sailing), never by whether the board got faster or steadier; the game is already 16 to 33 % above the real-world speed bands. When a right change makes the sailing worse, the rider's and the AI's steering were tuned on the old physics: the steering is adapted (step 3), the physics is not undone. Stability belongs to the rider: a real board is lively and the sailor keeps it steady (step 4).
+
+Step 1's status: done on 12 December except the realism suite and the manoeuvre matrix, which ran before the H6 code was added (off, identical on the reach check and the tow tables, not checked there); those two are run again at the start of step 2, about 30 minutes.
+
 ## Step 1. The baseline for the switch-on work (an hour, this PC)
 
 Most of it exists from 12 December and repeats to the last digit: all tests (7 red: `test_feet_press` and six validation reds), the lake suite `fin_today` (cost 1815.4, 14 falls), the AI's starts `finS_today_121` (phase S, 100 races, 75 % on time) and `finS3_today_131` (phase S3, 50 races, 89.3 %). Still to run on today's defaults: the realism suite (`tools/realism.sh --run=base_13dec` and the nine-start wave rides), the reach check's nine reaches (`tools/reach_check.sh --csv=1`), the onset ramp (`--twas=90 --ramp=6,13,60,60`), the matrix (`tools/matrix.sh`).
