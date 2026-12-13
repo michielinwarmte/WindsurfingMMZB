@@ -18,61 +18,122 @@ For the next sessions on `physics/hull-science` (or a branch from it), after Max
 
 More realistic does not mean faster or more stable. A physics change is judged against the sources (tank tests, tunnel data, the videos, Max's answers about real sailing), never by whether the board got faster or steadier; the game is already 16 to 33 % above the real-world speed bands. When a right change makes the sailing worse, the rider's and the AI's steering were tuned on the old physics: the steering is adapted (step 3), the physics is not undone. Stability belongs to the rider: a real board is lively and the sailor keeps it steady (step 4).
 
-Step 1's status: done on 12 December except the realism suite and the manoeuvre matrix, which ran before the H6 code was added (off, identical on the reach check and the tow tables, not checked there); those two are run again at the start of step 2, about 30 minutes.
+## Running on this PC while Max plays (Max, 13 December 2026)
 
-## Step 1. The baseline for the switch-on work (an hour, this PC)
+The desktop PC has 16 logical processors. With a game running it sits at about 72 %, which leaves room for about 3 Godot jobs at once. So:
 
-Most of it exists from 12 December and repeats to the last digit: all tests (7 red: `test_feet_press` and six validation reds), the lake suite `fin_today` (cost 1815.4, 14 falls), the AI's starts `finS_today_121` (phase S, 100 races, 75 % on time) and `finS3_today_131` (phase S3, 50 races, 89.3 %). Still to run on today's defaults: the realism suite (`tools/realism.sh --run=base_13dec` and the nine-start wave rides), the reach check's nine reaches (`tools/reach_check.sh --csv=1`), the onset ramp (`--twas=90 --ramp=6,13,60,60`), the matrix (`tools/matrix.sh`).
+- **While Max plays:** at most 3 jobs at once (`--jobs=3`, `--cores=3`). Each run takes about three times as long as on 12 December (an estimate from the free cores; the real times are written down as they come).
+- **When the game is closed, or at night on Max's go:** the long runs (the realism suite's nine-start rides, the AI's random suite) with 12 jobs on mask 0x55FF, about 80 % CPU (the standing rule).
+- **The load changes the waiting, not the numbers.** The simulation has a fixed time step and repeats to the last digit. The exception is a test that reads the clock (`test_race_fleet_frame`, `test_course_on_water`, and the timing lines of `test_fin_bend`, `test_planing_wet_area`, `test_polar_sweep`, `test_rig_lean_and_fin_loading`): a red there under load is run again alone with the game closed before it counts.
 
-## Step 2. H6 and F2 on together, measured (half a day)
-
-H6 and F2 were each measured alone, never together. On a new branch `physics/realism-on` from `physics/hull-science`:
-
-1. Flip the defaults: `dry_transom_drag = true` (`sim/config/board_config.gd`); `end_plate_factor = 1.0` and `cd_plate_post_stall = true` (`sim/config/fin_config.gd`) and `end_plate_factor = 1.0` in the 11 fin files. Grep `Game/**/*.tres` for every field flipped (the lesson of 12 December).
-2. Run everything of step 1 on it.
-3. Update the tests that only pin the old settings: `test_fin` (the slope for the new factor), `test_fin_plate_drag` (on by default), `test_fin_ventilation` (the washout slip follows the slope), `test_hull_dry_transom` if it asserts off. Each with the reason in the test's comment and the spec.
-4. Write the spec (sections 4 and 5, the F26 and fin tables), PHYSICS_SPEC's change log, the ROADMAP rows PH16 and PH6, the backlog (E01.S19 T2, E01.S23).
-
-What to expect from the separate runs: speeds within about 0.4 kn on the polar; the onset at about 10.4 kt; the 12 kt broad reach no longer over the hump in 40 s; on Sotavento's short sea in 25 kt and more about 7 points less time on the plane; four real reds for the AI (below).
-
-## Step 3. The AI's steering on the new physics (one or two sessions, long runs at night on Max's go)
-
-The reds the two changes give the AI, measured on 12 December:
-
-| What | From | Measured |
+| Run | Measured on 12 December, PC free | Estimate with the game running, 3 jobs |
 |---|---|---|
-| The skipper in a two-board race not started 40 s after the gun (`test_rules_in_race`, 2 tests) | F2 | every run |
-| The skipper not finishing T1 in 12 kt in the time allowed | H6 | every run |
-| `test_speeds_settle`: the 15 kt polar at 45 degrees settles 10.9 % apart against 10 % | H6 | every run |
-| Starts in company: 8 m less up the course 30 s after the gun, 7 to 10 penalties in 150 boards | F2 | within chance (phase S3, 50 races) |
-| The broad reach in marginal wind see-saws at the hump (the step-back rule switches on and off) | H6 | hull.md section 15 |
+| All tests (`tools/test_parallel.sh all`) | 10 min at 6 jobs | 25 to 30 min |
+| Lake suite (`tools/lake_suite.sh --cases=1`) | 2.6 min at 11 cores | about 10 min |
+| Realism suite plus the nine-start wave rides (`tools/realism.sh`) | about 10 min an arm at 6 jobs | about 30 min an arm |
+| Manoeuvre matrix (`tools/matrix.sh`, 27 cases) | a few minutes | about 10 min |
+| Reach check, nine reaches; the onset ramp | 1 to 4 min | 3 to 10 min |
+| AI starts, phase S (100 races) / S3 (50 races) | 14 / 18 min at 12 cores | 50 / 70 min: better with the game closed |
 
-How, by the training method (`Documentation/AI_TRAINING_METHOD.md`): first replay each red with its own command and find the cause from the board's trace before changing anything ("change the approach when the data point at a cause"); then each fix behind a switch, judged by the method's paired sign test on tune seeds and then hold-out seeds (phase S, S3, and the full races of phase A). Short runs in the session; the long rounds at night, only on Max's go, at about 80 % CPU (12 jobs on mask 0x55FF).
+## Step 1. Finish the baseline (about an hour with the game running)
 
-## Step 4. The autopilot's trim under the hull's own bounce limit (a session)
+Done on 12 December on today's code (the game's code has not changed since, only a dev tool was added): all tests (1442, the seven known reds: `test_feet_press`, three in `test_polar_sweep`, two in `test_living_skipper_fleet`, `test_push_warning`), the lake suite `fin_today` (cost 1815.4, 14 falls, twice identical), the AI's starts `finS_today_121` and `finS3_today_131`, the 15 kt polar, the nine reaches, the onset ramp.
 
-Max, 13 December (Q72): a real board does not rock by itself on flat water. The game's does on the close reach (pitch 0.8 degrees each way at 1.2 Hz at 18 kt) and while getting onto the plane. The sailor's trim aim (`_running_trim_target_deg` in `Game/sim/windsurfer_sim.gd`) is 2.0 degrees up to 24 kn, set by hand; the hull's own limit is measured (hull.md section 12: about `7.3 x (x / 0.32)^1.75` degrees, x the load number). A trim aim of the limit less a margin, behind a switch, off; measured on the reach check (pitch SD), the realism suite and the lake suite; the 19 October attempt with Savitsky's chart failed because the chart is far too low above 20 kn, which the game's own limit is not. It changes the rider's technique, so its result goes to Max before it is switched on. Done after step 2, on the new physics.
+Still to run, because they ran before the H6 code went in (at 13:34 on 12 December):
 
-## Step 5. S2 and S1: the sailor's hang, checked on the videos (a session)
+1. `tools/realism.sh --run=base_13dec --jobs=3` (87 rides).
+2. `tools/realism.sh --run=base_13dec_9starts --only=sota20_out_mid,sota20_in_mid,sota25_out_c25,sota28_out_race,sota28_in_race,sota35_out_race,sota35_in_race,sota20_out_default,open35_race,flat30_race --starts=0,1,2,3,4,5,6,7,8 --jobs=3` (90 rides).
+3. `tools/matrix.sh` into `.sim_output/otherpc/realism_on/matrix_base.txt`.
+4. Check: `base_13dec` against `h1_off` (12 December) should be identical. If not, find out why before anything else.
 
-1. Find the videos: ask Max for the folder (one line), or search drives D, F, G, H, J for `original_*` files. If they cannot be found, video 07 is a YouTube Short (`UE9JXU4x1b4`, `Documentation/reports/video/INDEX.md`): fetch it again into `source/WindsurfingMMZB-videos/07_*/original_*.mp4` with yt-dlp (`pip install --user yt-dlp`, allowed under Max's install rule of 26 November), outside git, private study only. The tools read `VIDEOS_ROOT`; nothing needs moving.
-2. In video 07's four frames used by the reality check, read one length that is known on the real gear: the boom's width at the harness lines, or the board's width at the straps (from the gear's specification). Scale the pose by that instead of by the trunk; compute the centre of mass's distance from the feet again (`tools/video/sailor_forces.py`, `pose_track.py`).
-3. If it comes out near 0.69 m: the reality check's `com_out` row goes there (S2), and S1 (the game's sailor bounded at about 0.70 m by `lean_max_m`) has a measurement behind it besides the body model. Then S1 is measured in the game (the reach check, the realism suite, the matrix) and goes to Max with the numbers. If it comes out near 1.03 m, the body model is wrong somewhere and S1 is dropped.
+Nothing in git changes but the log (PROGRESS_OTHER_PC.md, step 9).
 
-## Step 6. Later, needing Max
+## Step 2. H6 and F2 switched on together (half a day)
 
-- **The strip sail:** after Max has sailed it; its seven decisions; then its light-wind gap.
-- **P1, the pump:** after a session with Max on the technique (his answer to Q74: "one big session in itself"); the two experiments' numbers are in pumping.md.
-- **H1** (the friction on the wet width): look again after step 4; it also removes the close reach's rocking.
-- **The strip sail and H6 together** would make light wind slower still; the light-wind power (sail, pump) is the next physics job after steps 2 to 5.
+H6 and F2 were each measured alone, never together.
 
-## The order, and what each needs
+**2a. A branch.** `git switch -c physics/realism-on` from `physics/hull-science`, pushed. `physics/hull-science` stays as it is; going back is switching branches.
 
-| Step | Needs Max? | Time | CPU |
+**2b. The edits** (all in `Game/`):
+
+| File | Change |
+|---|---|
+| `sim/config/board_config.gd` | `dry_transom_drag: bool = true`; its comment: on since 13 December 2026 (Max), sources hull.md section 15 |
+| `sim/config/fin_config.gd` line 22 | `end_plate_factor: float = 1.0`; comment: the tank test under a real board's tail (Sutherland 1993), CFD (Cardoso de Brito 2021), fin.md sections 4 and 9 |
+| `sim/config/fin_config.gd` line 103 | `cd_plate_post_stall: bool = true` |
+| `config/fin_default.tres` and the 10 files `gear/fins/*.tres` that store `end_plate_factor = 2.0` | `1.0` (the sails' own `end_plate_factor` 1.4 is another thing and stays) |
+
+Then grep the whole of `Game/` (`.gd`, `.tres`, `.tscn`, `.json`) for the three fields, to find any other place that sets them; `windsurfer/rig_visuals.gd` reads the fin file only for drawing.
+
+**2c. A quick look first** (10 minutes): the reach check's nine reaches and the onset ramp, against today's and against each change alone. Expected from the separate runs: speeds within about 0.4 kn, the onset near 10.4 kt of wind, the 12 kt broad reach not over the hump in 40 s, the board slipping 0.2 to 0.9 degrees more. A surprise here stops the step until it is understood.
+
+**2d. The tests that pin the old settings.** Each one looked at, not just given a new number:
+
+| Test | Today | With the change | What to do |
 |---|---|---|---|
-| 1 baseline | no | 1 h | the suites, about 30 min |
-| 2 H6 + F2 on | no (decided) | half a day | all tests, lake, realism, matrix |
-| 3 the AI on the new physics | his go for night runs | 1 to 2 sessions + nights | the random suite |
-| 4 trim under the bounce limit | his yes before it is switched on | a session | reach, realism, lake |
-| 5 S2 then S1 | his yes for S1 with the numbers | a session | light |
-| 6 strip sail, pump | yes | later | |
+| `test_hull_dry_transom` / `test_off_the_shipped_board_is_untouched` | the shipped board has the switch off | on | becomes "the shipped board has it on"; a test that off still gives the old model stays |
+| `test_fin_plate_drag` / `test_off_by_default` | off | on | becomes "on by default" |
+| `test_fin` / `test_aspect_ratio_and_slope` | effective aspect ratio 7.91 | 3.96 | the new number, with the source in the comment |
+| `test_fin_ventilation` / `test_the_washout_slip_falls_with_the_speed` | 9.2 deg at 5 m/s, 2.1 at 10 | 12.0 (the stall's angle) and 2.6 | **look first**: with less lift per degree the fin cannot make the needed lift unstalled at 5 m/s. The ventilation is off in the game (`FinConfig.ventilates`), so the game is not affected; the test is worked out again for the new slope and the finding goes to PH6 |
+| `test_feet_press` | red (pinned numbers) | red | unchanged, as before |
+
+The real reds the changes give the AI (step 3) are **not** loosened or re-pinned: `test_rules_in_race` (2 tests), `test_skipper` T1 in 12 kt, `test_speeds_settle` at 45 degrees.
+
+**2e. The full measurement**, all against step 1: all tests; the lake suite (`--label=realism_on`); the realism suite and the nine-start rides; the matrix; the reach check of 120 s. The realism suite and the nine-start rides with the game closed. A table of before and after, judged by the rule above (the sources, not speed or steadiness).
+
+**2f. The documents:** PHYSICS_SPEC.md (F26 on by default; the fin's section 4 table: `end_plate_factor` 1.0 and `cd_plate_post_stall` on, with their sources; the change log), hull.md section 15 and fin.md section 9 ("taken on 13 December"), ROADMAP PH16 and PH6, backlog E01.S19 T2 ticked and E01.S23, PROGRESS_LOG.md, PROGRESS_OTHER_PC.md. Commit and push.
+
+**Stop: the table goes to Max.**
+
+## Step 3. The AI's steering on the new physics (one or two sessions, plus nights on Max's go)
+
+Each red is first replayed and its cause found in the board's trace, before anything is changed.
+
+| # | Red | From | How to look | First guess (to be checked, not assumed) |
+|---|---|---|---|---|
+| 3a | In a two-board race on T1 the AI has not crossed the line 40 s after the gun (`tools/test.sh unit -gselect=test_rules_in_race`) | F2 | the race tool on the same course with a trace: where is the board at the gun, how fast, which way | the board slips more upwind, so its approach to the line falls short |
+| 3b | The all-rounder does not finish T1 in 12 kt in the time allowed (`test_skipper`) | H6 | the time it needs and where it loses it, against the test's limit | the board gets planing later; is the limit itself based on the old speeds (then the limit is wrong, judged against the real speed bands) or does the skipper fail to get going (then the skipper) |
+| 3c | `test_speeds_settle`: at 45 degrees in 15 kt the speed is still 10.9 % apart over the last 10 s (limit 10 %) | H6 | the speed trace of that run | the board see-saws at the hump (then it is 3d) or is still speeding up (then the test's time) |
+| 3d | On a broad reach in marginal wind the board see-saws at the hump | H6 | hull.md section 15; the step-back rule in `windsurfer_sim.gd` (about lines 1460 to 1500) switches at one speed with no margin | the rule switches on and off; a band or a hold time, behind a switch |
+| 3e | Starts in company: 8 m less up the course, more penalties (within chance) | F2 | phase S and S3 again on the branch, the same seeds | look at the broken starts' replays if it holds |
+
+Every fix behind its own switch, judged by the training method (`Documentation/AI_TRAINING_METHOD.md`): the same races with and without, the paired sign test, first on tune seeds, then on hold-out seeds. Short runs in the session; the long rounds at night, only on Max's go, at about 80 % CPU. A fix that changes the rider (3d) goes to Max with its numbers.
+
+**Stop: the fixes and their numbers go to Max before they are switched on.**
+
+## Step 4. The rider keeps the board from rocking (a session)
+
+Max (Q72): a real board does not rock by itself on flat water. The game's does on the 18 kt close reach (0.8 degrees each way at 1.2 Hz; pitch SD 0.33 in the reach check) and while getting onto the plane.
+
+1. **Measure the hull's own bounce limit again with H6 on.** The limit of hull.md section 12 (`7.3 x (x / 0.32)^1.75` degrees, x = the square root of half the load coefficient) was measured with H6 off, and H6 changes the drag. The flat plate towed with the weight moved aft in steps (`hull_tow_waves.gd --calm=1`, as in section 12), 10 to 28 kn.
+2. **Build, behind a switch, off:** `SailorConfig.trim_under_bounce_limit`. The trim the feet aim for (`_running_trim_target_deg` in `windsurfer_sim.gd`, today 2.0 degrees up to 24 kn) becomes the lower of today's aim and the hull's own limit less a margin. The limit from the hull's load, speed and wet width, a function beside `HullModel.critical_trim_deg_for` (Savitsky's chart, which failed on 19 October because it is far too low above 20 kn; the game's own limit does not have that problem). The margin chosen from the measurement, not by hand.
+3. **Measure:** the reach check (pitch SD on every reach), the onset ramp, the realism suite, the lake suite, the matrix, all tests. A cross-check: Gourlay and Martellotta 2011 give 3 degrees at 12 kn and 2 at 14 kn.
+
+**Stop: it changes the rider's technique, so it is switched on only on Max's yes.**
+
+## Step 5. S2, then S1: how far the sailor hangs out, on the videos (a session)
+
+1. **Find the videos.** Ask Max for the folder. If none: search drives D, F, G, H and J for `original_*` files. If still none: video 07 is a YouTube Short (`UE9JXU4x1b4`, `Documentation/reports/video/INDEX.md`); fetch it again into `source/WindsurfingMMZB-videos/07_*/original_*.mp4` with yt-dlp (`pip install --user yt-dlp`, allowed by Max's install rule of 26 November), outside git, private study only. The tools find the folder through `VIDEOS_ROOT`.
+2. **A known length.** Video 07 is filmed from a drone in front of the board: a 72 cm wide board and a 7.4 sail (INDEX.md). Read the board's width at its widest, or the boom's width, in the four frames sailor.md section 4 uses, and scale the pose by that instead of by the trunk (`tools/video/sailor_forces.py`, `pose_track.py`).
+3. **S2:** the centre of mass's distance from the feet again. If it comes out near 0.69 m, the reality check's `com_out` row (`tools/video/reality_cases.json`) goes there, give or take what the reading allows.
+4. **S1** (Max: "check it next time"): if the video agrees with the body model (about 0.70 m), the game's sailor is bounded (`--sailor.lean_max_m=0.92 --sailor.lean_height_drop_m=0.315`, sailor.md section 5) and measured on the new physics: the reach check, the realism suite, the matrix, the lake suite, all tests. If the video says about 1.03 m, the body model is wrong somewhere and S1 is dropped.
+
+**Stop: S1 changes the rider, so it goes to Max with the numbers.**
+
+## Step 6. Later, with Max
+
+- **The strip sail:** Max sails it against today's (`tools/play_strips.sh lake` and `--old=1`); its seven decisions after that.
+- **P1, the pump:** after a session with Max on the technique (Q74: "one big session in itself").
+- **H1** (the friction on the wet width): looked at again after step 4; it also takes the close reach's rocking away.
+- **The light-wind power** (the sail in light wind, the pump): the next physics job after steps 2 to 5.
+
+## The order at a glance
+
+| Step | Needs Max | Time with the game running | Long runs |
+|---|---|---|---|
+| 1 Finish the baseline | no | about 1 h | the realism suite, better with the game closed |
+| 2 H6 + F2 on | no (decided); the table goes to him | half a day | realism, all tests |
+| 3 The AI on the new physics | his go for the night runs; the fixes before they go on | 1 to 2 sessions + nights | the random suite, at night |
+| 4 Trim under the bounce limit | his yes before it goes on | a session | reach, realism, lake |
+| 5 S2, then S1 | the video folder; his yes for S1 | a session | light |
+| 6 Strip sail, pump, light-wind power | yes | later | |
