@@ -1,0 +1,9 @@
+All tests on physics/realism-on 3203116 (tools/test_parallel.sh all --jobs=10, 13 December 2026), the summary lines; the full logs are in .sim_output/otherpc/realism_on/tests_on_logs (not in git).
+    [Failed]:  At most 2 over the line at the gun: 5
+    [Failed]:  Finished at 12 kt
+Tests 1442, passing 1430, failing 10, pending 0, in 8.0 minutes
+part 5 (19 files): exit 1, 164 tests, 2 failing -> .logs/tests/part_5.log
+part 6 (20 files): exit 1, 161 tests, 1 failing -> .logs/tests/part_6.log
+part 7 (20 files): exit 1, 168 tests, 1 failing -> .logs/tests/part_7.log
+part 8 (20 files): exit 1, 181 tests, 5 failing -> .logs/tests/part_8.log
+part 9 (20 files): exit 1, 190 tests, 1 failing -> .logs/tests/part_9.log

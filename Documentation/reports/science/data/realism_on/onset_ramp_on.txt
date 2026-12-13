@@ -1,0 +1,18 @@
+Planing onset, wind rising and falling: beam_reach scenario, flat water, steady wind 6.0 -> 13.0 -> 6.0 kt at 60 s per knot, held 60 s at each end; overrides board.dry_transom_drag=1, fin.end_plate_factor=1.0, fin.cd_plate_post_stall=1
+
+TWA 90: ok
+  gets on the plane with the wind at 10.4 kt, board speed 14.4 kn
+  comes off the plane with the wind at 9.7 kt, board speed 14.1 kn
+  end of the hold at  6.0 kt (low wind, before the rise): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  end of the hold at 13.0 kt (high wind): board speed 24.6 kn, planing share 0.65; speed 25 s earlier 24.6 kn
+  end of the hold at  6.0 kt (low wind, after the fall): board speed 3.0 kn, planing share 0.01; speed 25 s earlier 3.0 kn
+  wind kt | rising: speed kn  share  trim  area m2 | falling: speed kn  share  trim  area m2
+    6.0   |           3.1     0.01   0.3   1.37   |            3.1     0.01   0.3   1.37
+    7.0   |           3.5     0.01   0.1   1.37   |            3.5     0.01   0.2   1.37
+    8.0   |           4.0     0.01  -0.1   1.37   |            5.3     0.09   1.7   1.29
+    9.0   |           4.7     0.04   0.6   1.34   |           10.9     0.35   3.9   1.07
+   10.0   |           8.3     0.26   4.0   1.13   |           16.0     0.62   2.9   0.78
+   11.0   |          19.3     0.68   2.8   0.57   |           20.1     0.69   2.9   0.52
+   12.0   |          22.8     0.67   2.8   0.41   |           23.0     0.67   2.8   0.40
+   13.0   |          24.3     0.65   2.7   0.38   |           24.4     0.65   2.7   0.38
+On the plane = the water's lift carries half the weight or more (planing share 0.5). 'gets on' is the first moment the share passes 0.5 and its mean over the next 3 s stays there; 'comes off' is the last moment the share is 0.5 or more after 3 s of that, once the wind is falling. Wind and board speed are read at that moment. The table's rows are means over the time the wind was within half a knot of the row's value.

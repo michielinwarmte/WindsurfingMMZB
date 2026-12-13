@@ -43,8 +43,11 @@ const TWA_DEG: float = 100.0
 ## smaller angle: 1.50 degrees and 624 N; the upward part stayed inside its band). The lift re-pinned on
 ## 5 December 2026 (the rider's balance, SailorConfig.pull_tips_the_body: the sail is held to what the weight
 ## balances, where the auto-sheet's hike_share of 1.1 held a tenth more for nothing, so the fin carries less:
-## 579 N; the slip and the upward part stayed inside their bands).
-const STIFF_SLIP_DEG: float = 1.50
+## 579 N; the slip and the upward part stayed inside their bands). The slip re-pinned on 13 December 2026 (F2:
+## the hull as a half mirror for the fin, end_plate_factor 1.0, with the plate drag past the stall only; less
+## lift per degree, so the same lift at a larger angle: 1.75 degrees, 577 N, 18 N; F2 alone gave 1.75 on
+## 12 December, the edge of the old band; Documentation/reports/science/fin.md section 9).
+const STIFF_SLIP_DEG: float = 1.75
 const SLIP_TOLERANCE_DEG: float = 0.25
 const STIFF_LIFT_N: float = 579.0
 ## A share of the lift.
