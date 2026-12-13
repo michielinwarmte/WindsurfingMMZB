@@ -13,9 +13,19 @@ KN = 0.514444
 
 
 def rows(paths):
+    """The merged table's lines ('at | kt Fn | start | ...') or one tow's own output (the place read from its first
+    line, 'resting 0.80 m ahead of the tail', and lines 'kt Fn | start | trim ... | verdict')."""
     for p in paths:
+        here = None
         for line in open(p, encoding='utf-8', errors='replace'):
+            if here is None and 'm ahead of the tail' in line:
+                try:
+                    here = float(line.split('m ahead of the tail')[0].split()[-1])
+                except ValueError:
+                    here = None
             parts = [c.strip() for c in line.split('|')]
+            if len(parts) == 6 and here is not None:
+                parts = [str(here)] + parts
             if len(parts) < 7:
                 continue
             try:

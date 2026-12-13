@@ -140,10 +140,17 @@ var hull_load_n: float = 0.0
 ## its planing lift alone is at 1, whether the fin and the rig carry nothing or a third.
 ## Reported only: tried as the trim press's scale and not kept (PHYSICS_SPEC.md section 16).
 var planing_share: float = 0.0
+## The game's own bounce limit's fit (bounce_limit_deg_for): the trim at x = BOUNCE_LIMIT_REF_X and the power of x.
+const BOUNCE_LIMIT_AT_REF_DEG: float = 7.3
+const BOUNCE_LIMIT_REF_X: float = 0.32
+const BOUNCE_LIMIT_POWER: float = 1.75
 ## Savitsky's porpoising limit for the hull's load at its speed (critical_trim_deg_for),
 ## degrees; 90 when the hull is out of the water or still. Reported only: it does not say
 ## where this hull porpoises, which is well above it (PHYSICS_SPEC.md section 5 F22).
 var critical_trim_deg: float = 90.0
+## The game's own bounce limit for the same load, speed and wet width (bounce_limit_deg_for), degrees; 90 when the
+## hull is out of the water or still. Read by the rider's trim aim when SailorConfig.trim_under_bounce_limit is on.
+var bounce_limit_deg: float = 90.0
 var trim_deg: float = 0.0  # angle of the planing surface to the flow, degrees
 var wetted_length_m: float = 0.0  # of the planing surface (the wet part of the centreline)
 var wetted_aft_m: float = 0.0  # where the wet part starts, forward of the transom (0 = wet transom)
@@ -356,6 +363,7 @@ func compute(body: SimRigidBody, buoyancy: BuoyancyModel, surface: WaterSurface,
 	# the planing lift sees it (narrower as the board heels) and the tail's vee.
 	var lift_beam_m: float = planing_beam_m * maxf(cos(body.heel_rad()), 0.3)
 	critical_trim_deg = critical_trim_deg_for(hull_load_n, forward_speed_ms, lift_beam_m, _deadrise_deg, rho)
+	bounce_limit_deg = bounce_limit_deg_for(hull_load_n, forward_speed_ms, lift_beam_m, rho)
 
 	# 5. A nose under water meets the water face-on.
 	_apply_bow_drag(time_s, rho, buoyancy.bow_immersion_m, buoyancy.bow_centre_index)
@@ -1178,6 +1186,21 @@ static func critical_trim_deg_for(load_n: float, speed_ms: float, beam_m: float,
 	return tau_0 * (b - 10.0) * (b - 20.0) / 200.0 - tau_10 * b * (b - 20.0) / 100.0 + tau_20 * b * (b - 10.0) / 200.0
 
 
+## The game's own porpoising limit (hull.md section 12; NEXT_PLAN.md step 4): the trim, degrees, above which the
+## game's hull, towed on flat water with a rigid weight, starts to bounce by itself, for its load coefficient
+## C_L = load / (0.5 rho V^2 b^2): 7.3 (x / 0.32)^1.75 with x = sqrt(C_L / 2). Fitted to the flat plate's last steady
+## and first bouncing trims from 10 to 28 kn (x = 0.11 to 0.32), within 0.3 degrees of every row, and measured again
+## with the buoyancy's pull aft on (13 December 2026: the same within 0.02 degrees; reports/science/data/realism_on/
+## bounce_limit_h6.txt). Unlike Savitsky's chart (critical_trim_deg_for) it is this hull's own, so it does not fall far
+## below where the board runs steady above 20 kn. Outside the measured x the power law is extended as it is.
+static func bounce_limit_deg_for(load_n: float, speed_ms: float, beam_m: float, rho: float) -> float:
+	if speed_ms <= 0.0 or beam_m <= 0.0 or load_n <= 0.0:
+		return 90.0
+	var c_l: float = load_n / (0.5 * rho * speed_ms * speed_ms * beam_m * beam_m)
+	var x: float = sqrt(c_l / 2.0)
+	return minf(BOUNCE_LIMIT_AT_REF_DEG * pow(x / BOUNCE_LIMIT_REF_X, BOUNCE_LIMIT_POWER), 90.0)
+
+
 func _clear() -> void:
 	friction_n = 0.0
 	residuary_n = 0.0
@@ -1200,6 +1223,7 @@ func _clear() -> void:
 	hull_load_n = 0.0
 	planing_share = 0.0
 	critical_trim_deg = 90.0
+	bounce_limit_deg = 90.0
 	trim_deg = 0.0
 	wetted_length_m = 0.0
 	wetted_aft_m = 0.0

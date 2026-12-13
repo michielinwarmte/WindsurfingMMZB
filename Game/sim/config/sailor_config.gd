@@ -165,6 +165,15 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 @export var running_trim_rough_fast_deg: float = 1.5
 @export var rough_bounce_from_dps: float = 2.0
 @export var rough_bounce_full_dps: float = 5.0
+## The trim aimed for kept under the hull's own bounce limit (NEXT_PLAN.md step 4, 13 December 2026; false: off, as
+## before). Max (Q72): a real board does not rock by itself on flat water; the game's does on the 18 kt close reach
+## (0.8 degrees each way at 1.2 Hz) and while it gets onto the plane, where the aim (running_trim_deg and the fast
+## trims) is above the limit the game's hull shows towed with a rigid weight (HullModel.bounce_limit_deg_for, hull.md
+## section 12). On, the aim is the lower of today's and that limit less bounce_limit_margin_deg, for the hull's load,
+## speed and wet width of the moment. The rider's own ask on top (SimControls.trim_aim_extra_deg) is not capped.
+@export var trim_under_bounce_limit: bool = false
+## How far under the limit the aim stays, degrees.
+@export var bounce_limit_margin_deg: float = 0.0
 ## The press is full this many degrees of pitch away from hump_trim_deg, and it moves at
 ## trim_press_rate_ms: slowly, for the running trim, never chasing a bounce (a quick press
 ## lags a 1 Hz bounce by a quarter of a cycle and pumps it; the pitch reflex of the

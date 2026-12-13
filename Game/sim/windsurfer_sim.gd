@@ -387,6 +387,9 @@ var _bounce_tolerance_dps: float = 0.0
 var _trim_aft_when_spearing: bool = false
 var _rough_lift_fade_from_ms: float = 0.0
 var _rough_lift_fade_to_ms: float = 0.0
+## The trim aim under the hull's bounce limit (SailorConfig.trim_under_bounce_limit, bounce_limit_margin_deg).
+var _trim_under_bounce_limit: bool = false
+var _bounce_limit_margin_deg: float = 0.0
 var _trim_press_release_ms: float = 0.0
 var _waterstart_time_s: float = 0.0
 var _windage_area_cd_m2: float = 0.0
@@ -806,6 +809,8 @@ func _copy_configs() -> void:
 	_trim_aft_when_spearing = sailor_config.trim_aft_when_spearing
 	_rough_lift_fade_from_ms = sailor_config.rough_lift_fade_from_ms
 	_rough_lift_fade_to_ms = sailor_config.rough_lift_fade_to_ms
+	_trim_under_bounce_limit = sailor_config.trim_under_bounce_limit
+	_bounce_limit_margin_deg = sailor_config.bounce_limit_margin_deg
 	_trim_press_release_ms = sailor_config.trim_press_release_ms
 	_waterstart_time_s = sailor_config.waterstart_time_s
 	_windage_area_cd_m2 = sailor_config.windage_area_cd_m2
@@ -1147,7 +1152,11 @@ func _felt_true_wind_from() -> Vector3:
 ## (SailorConfig.running_trim_rough_fast_deg, by the pitching the rider feels).
 func _running_trim_target_deg(forward_speed: float) -> float:
 	var fast_deg: float = lerpf(_running_trim_fast_deg, _running_trim_rough_fast_deg, _rough_share())
-	return lerpf(_running_trim_deg, fast_deg, _fast_trim_share(forward_speed))
+	var aim: float = lerpf(_running_trim_deg, fast_deg, _fast_trim_share(forward_speed))
+	# Under the hull's own bounce limit (SailorConfig.trim_under_bounce_limit; off: as before).
+	if _trim_under_bounce_limit:
+		aim = minf(aim, hull.bounce_limit_deg - _bounce_limit_margin_deg)
+	return aim
 
 
 ## How rough the ride feels: 0 up to rough_bounce_from_dps of felt pitching, 1 from rough_bounce_full_dps.

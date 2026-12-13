@@ -3,13 +3,15 @@
 board's measurement and not a hand edit (NEXT_PLAN.md step 3b, 13 December 2026: the physics changed under the old
 polar). Reads .sim_output/push/<run>/results.csv (the pilot's own margin, no --sweep), writes a .tres:
 
-    python -I tools/polar_from_push.py <run> <out.tres> [--keep_runs=<old.tres>]
+    python -I tools/polar_from_push.py <run> <out.tres> [--keep_runs=<old.tres>] [--keep_angles=30 --from=<old.tres>]
 
 speed_ms: speed_sailing_ms at each wind and angle. best_upwind_twa_deg: the angle with the most VMG toward the wind;
 best_downwind_twa_deg: the most VMG away from it. With --keep_runs the old polar's run angle is kept for a wind where
 it is within 15 degrees of the new steady best (the 18 and 24 kt run angles were
 chosen by racing, skipper_speed.md section 3) and still within 5 % of the new best VMG; else the new steady best.
-push_level: all 0 (the pilot's own margin), as in the polar of today.
+push_level: all 0 (the pilot's own margin), as in the polar of today. --keep_angles with --from: the old polar's speeds
+at those angles (the 30 degree column is the no-go zone's crawl, 0.8 to 1.2 m/s, not a course the pilot can hold: the
+push tool's '30' sails off it at 3.5 to 5.2 m/s, which would lure a skipper into pinching).
 """
 import csv, os, re, sys
 
@@ -19,6 +21,8 @@ def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     run, out = args[0], args[1]
     keep = next((o.split('=', 1)[1] for o in opts if o.startswith('--keep_runs=')), '')
+    keep_angles = [float(x) for x in next((o.split('=', 1)[1] for o in opts if o.startswith('--keep_angles=')), '').split(',') if x]
+    old_from = next((o.split('=', 1)[1] for o in opts if o.startswith('--from=')), '')
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     path = os.path.join(root, '.sim_output', 'push', run, 'results.csv')
     cells = {}
@@ -26,6 +30,15 @@ def main(argv):
         cells[(float(r['wind_kt']), float(r['twa_deg']))] = (float(r['speed_sailing_ms']), float(r['vmg_ms']), int(r['falls']))
     winds = sorted({w for w, _ in cells})
     twas = sorted({a for _, a in cells})
+    if keep_angles and old_from:
+        text = open(old_from, encoding='utf-8').read()
+        g = lambda k: [float(x) for x in re.search(k + r' = PackedFloat32Array\(([^)]*)\)', text).group(1).split(',')]
+        ow, oa, osp = g('winds_kt'), g('twa_deg'), g('speed_ms')
+        for w in winds:
+            for a in keep_angles:
+                if w in ow and a in oa and (w, a) in cells:
+                    c = cells[(w, a)]
+                    cells[(w, a)] = (osp[ow.index(w) * len(oa) + oa.index(a)], c[1] * 0.0, c[2])
     old_runs = {}
     if keep:
         text = open(keep, encoding='utf-8').read()

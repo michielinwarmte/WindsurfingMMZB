@@ -1,0 +1,26 @@
+NEXT_PLAN.md step 4.1 (13 December 2026): the flat plate's own porpoising limit again, with H6 (dry_transom_drag) on. The plate of hull.md section 12 (0.60 m wide, no vee, no rocker), 1003 N, the weight moved aft in steps of 5 cm, towed on flat water at 10 to 28 kn (Game/dev/hull_tow_waves.gd --calm=1 --speeds_kt=10,12,14,16,18,20,24,28 --at=<m> --board.width_m=0.6 --board.tail_width_m=0.6 --board.nose_width_m=0.6 --board.deadrise_deg=0 --board.nose_rocker_m=0 --board.tail_rocker_m=0 --board.dry_transom_drag=1; one file per place in .sim_output/otherpc/realism_on/bounce_h6/, not in git).
+Table: Documentation/reports/science/tools/bounce_limit_table.py
+
+With H6 on:
+speed kn | x = sqrt(C_L/2) | last steady trim (at m) | first bouncing trim (at m) | the fit of 12 Dec | the middle against the fit
+   10 | 0.320 | 6.97 (0.65) | 7.61 (0.60) | 7.32 | -0.03 deg
+   12 | 0.267 | 5.28 (0.70) | 5.76 (0.65) | 5.32 | +0.20 deg
+   14 | 0.229 | 4.16 (0.75) | 4.42 (0.70) | 4.06 | +0.23 deg
+   16 | 0.200 | 3.32 (0.80) | 3.51 (0.75) | 3.22 | +0.20 deg
+   18 | 0.178 | 2.69 (0.85) | 2.83 (0.80) | 2.62 | +0.14 deg
+   20 | 0.160 | 2.22 (0.90) | 2.33 (0.85) | 2.18 | +0.10 deg
+   24 | 0.134 | 1.58 (1.00) | 1.62 (0.90) | 1.58 | +0.02 deg
+   28 | 0.114 | 1.20 (1.05) | 1.21 (1.00) | 1.21 | -0.00 deg
+
+12 December, H6 off (data/hull/wavetow_calm_plate060_by_weight_place.txt):
+speed kn | x = sqrt(C_L/2) | last steady trim (at m) | first bouncing trim (at m) | the fit of 12 Dec | the middle against the fit
+   10 | 0.320 | 6.99 (0.65) | 7.63 (0.60) | 7.32 | -0.01 deg
+   12 | 0.267 | 5.29 (0.70) | 5.76 (0.65) | 5.32 | +0.21 deg
+   14 | 0.229 | 4.16 (0.75) | 4.43 (0.70) | 4.06 | +0.23 deg
+   16 | 0.200 | 3.32 (0.80) | 3.51 (0.75) | 3.22 | +0.20 deg
+   18 | 0.178 | 2.69 (0.85) | 2.83 (0.80) | 2.62 | +0.14 deg
+   20 | 0.160 | 2.22 (0.90) | 2.33 (0.85) | 2.18 | +0.10 deg
+   24 | 0.134 | 1.58 (1.00) | 1.62 (0.90) | 1.58 | +0.02 deg
+   28 | 0.114 | 1.20 (1.05) | 1.21 (1.00) | 1.21 | -0.00 deg
+
+H6 was on: the plate's drag with the weight at 0.80 m, off -> on: 10 kn 91.6 -> 130.2 N, 18 kn 139.9 -> 147.0 N, 24 kn 203.6 -> 206.3 N; the trims the same (5.06 -> 5.05, 2.83 -> 2.83, 1.95 -> 1.95 degrees): the pull acts level at the centre of buoyancy and hardly moves the pitch (the spec's F26). The limit is unchanged within 0.02 degrees: the fit of 12 December, 7.3 times (x / 0.32)^1.75 degrees with x = sqrt(C_L / 2), C_L = load / (0.5 rho V^2 b^2), stands.
