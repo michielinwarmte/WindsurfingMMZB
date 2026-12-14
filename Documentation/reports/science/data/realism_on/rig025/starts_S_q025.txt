@@ -1,0 +1,26 @@
+onS_121_q025 against onS_121, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     73.0      72.0       -1.0
+stuck %                    100.0     100.0       +0.0
+aground %                   96.0      97.0       +1.0
+no fall %                   92.0      95.0       +3.0
+not over early %            89.0      87.0       -2.0
+start median s               7.6       7.3       -0.2
+gun speed median             5.8       5.8       -0.0
+gun behind median m         13.6      13.3       -0.3
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   4  broken   5   p 0.746  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   2  broken   1   p 0.875  ok
+  no fall          fixed   5  broken   2   p 0.938  ok
+  not over early   fixed   1  broken   3   p 0.312  ok
+  median after gun 7.6 -> 7.3 s  ok
+  start fixed:  r0011 r0031 r0050 r0097
+  start broken: r0010 r0014 r0042 r0063 r0098
+  aground broken: r0053
+  no fall broken: r0008 r0079
+  not over early broken: r0010 r0042 r0085
+.sim_output/suite/onS_121_q025: 13 falls, {'fell off': 13}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 12, over 25 1; speed at the fall median 7.2 kt
