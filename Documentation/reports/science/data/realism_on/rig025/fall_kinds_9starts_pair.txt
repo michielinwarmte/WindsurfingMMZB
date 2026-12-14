@@ -1,0 +1,4 @@
+.sim_output/realism/on_13dec_9starts {'fell off': 60, 'catapult': 1}
+.sim_output/realism/aft05_9starts {'fell off': 53, 'catapult': 5}
+.sim_output/realism/q025_9starts {'fell off': 68, 'catapult': 3}
+.sim_output/realism/pair025_9starts {'fell off': 62, 'catapult': 5, 'tipped over': 1}
