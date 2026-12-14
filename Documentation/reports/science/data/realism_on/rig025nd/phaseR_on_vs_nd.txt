@@ -1,0 +1,49 @@
+# The candidate (0.25 + nose down 1, frozen copy rigpitch_dev2) on the rounding drill, phase R, tune seed 201, 120 drills a side, the default polar in both; on = the worktree. chain11 12:17 to 12:30, Mon 14 Dec 2026.
+# Every check the same; the drill's score (metres down the course at a fixed time) worse on 44 boards, better on 20 (by more than 5 m; p 0.002 for worse), median change -0.7 m, mean -1.9 m. Split below: the open-water top-mark drills (a beat in) 15 worse, 1 better; the candidate reaches the mark later in 43 drills, earlier in 7 (median +0.45 s). The steady reaches are the same (reach120_nd.txt); the polar at 18 kt close-hauled is 3 to 16 % slower (40 to 50 deg; ../band/polar_band.txt).
+
+onR_201_nd against onR_201, on the 120 races both have
+races                      120.0     120.0       +0.0
+boards                     120.0     120.0       +0.0
+rounded %                   82.5      82.5       +0.0
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                  100.0     100.0       +0.0
+no penalty %               100.0     100.0       +0.0
+clean wind %               100.0     100.0       +0.0
+not overstood %             93.3      93.3       +0.0
+score median m             163.9     157.7       -6.2
+score mean m               160.5     158.6       -1.9
+gybe score median          200.0     200.0       +0.0
+top score median           125.3     128.0       +2.7
+speed in median              8.6       8.5       -0.1
+speed least median           5.5       5.6       +0.0
+speed out median             7.2       7.2       -0.0
+closest median m             5.5       5.5       +0.0
+out of turn median m        19.9      20.3       +0.4
+overstand median m          18.9      19.1       +0.2
+tacks to mark mean           0.9       0.9       -0.0
+dirty s mean                 0.0       0.0       +0.0
+penalties                    0.0       0.0       +0.0
+
+board by board (fixed / broken, one-sided sign test):
+  rounded          fixed   1  broken   1   p 0.750  ok   broken: r0040/0
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   0  broken   0   p 1.000  ok
+  no penalty       fixed   0  broken   0   p 1.000  ok
+  clean wind       fixed   0  broken   0   p 1.000  ok
+  not overstood    fixed   0  broken   0   p 1.000  ok
+
+the drill's score, board by board (better / worse by more than 5 m):
+  better  20  worse  44   p 0.999  WORSE;  mean change -1.9 m, median -0.7 m
+  gybe  better   9  worse  16   p 1.000;  mean change -4.8 m
+  top   better  11  worse  28   p 1.000;  mean change -0.2 m
+  most worse: r0040/0 -152 r0076/0 -50 r0110/0 -49 r0115/0 -32 r0100/0 -31 r0099/0 -28
+  most better: r0065/0 +274 r0035/0 +81 r0009/0 +44 r0091/0 +33 r0096/0 +30 r0080/0 +24
+
+== by water and kind (score change B - A, m)
+lake  gybe n  34  worse by >5 m 15  better  7  median -1.4  mean -6.1
+lake  top  n  48  worse by >5 m 13  better 10  median +0.2  mean +5.4
+open  gybe n  11  worse by >5 m  1  better  2  median +0.0  mean -0.7
+open  top  n  27  worse by >5 m 15  better  1  median -6.0  mean -10.1
+rounded the mark: later by >0.5 s 43, earlier 7, median change +0.45 s

@@ -1,0 +1,23 @@
+# The branch with rig_pitch_hold_from_deg added, off (tools/test_parallel.sh all --jobs=12, chain12 12:39 to 12:46, Mon 14 Dec 2026): 1457 tests, 1446 passing, 9 failing, all among on's known reds; the 4 new tests pass. onS3_131 r0008 replayed with the band off: hana_1/2/3.csv byte for byte the suite's (12:34 to 12:38).
+
+Tests 1457, passing 1446, failing 9, pending 0, in 7.2 minutes
+
+only in tests_on_logs
+  ('tests/validation/test_fin_bend.gd', 'test_stiff_fin_slip_lift_and_upward_force_as_measured')
+only in band4/tests_logs
+both
+  ('tests/unit/test_feet_press.gd', 'test_left_in_the_middle_the_board_sails_exactly_as_before')
+  ('tests/validation/test_living_skipper_fleet.gd', 'test_the_fleet_gathers_and_starts_on_the_lake')
+  ('tests/validation/test_polar_sweep.gd', 'test_planing_onset_and_fully_planing')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_are_in_the_real_world_range')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_settle')
+  ('tests/validation/test_polar_sweep.gd', 'test_top_speed')
+  ('tests/validation/test_push_warning.gd', 'test_the_sailor_strains_before_a_catapult_and_the_fin_does_not_warn')
+  ('tests/validation/test_skipper.gd', 'test_the_allrounder_finishes_t1_without_a_fall_in_12_18_and_24_kt')
+  ('tests/validation/test_waves.gd', 'test_broad_reach_on_waves')
+
+replay start 12:33:59
+hana_1.csv identical
+hana_2.csv identical
+hana_3.csv identical
+EXIT replay_band_off 12:38:00

@@ -1,0 +1,33 @@
+# The hold-from band (SailorConfig.rig_pitch_hold_from_deg) on the candidate (rig_pitch_with_deck 0.25, nose down 1): the
+# close-hauled points, run_push.gd as the polars (gusts 0, 150 s, means from 40 s), the worktree with --sailor overrides,
+# 12 processes, 12:34 to 12:38, Mon 14 Dec 2026 (polar_band_T<band>.csv). on = polar_on_13dec, nd(copy) = rig025nd/polar_nd
+# (the frozen copy): the band at 0 gives the copy's numbers to the hundredth, so the overrides are the candidate.
+# Made good (m/s, along the course sailed) at each angle; planing share for on, the band at 0 and at 8; no case fell.
+wind twa |   on  | nd(copy) | band 0  4      8      12    | planing on, 0, 8
+  12   40 |  3.08 |  3.03    |  3.03  3.07  3.00  3.08 | 0.09 0.09 0.09
+  12   42 |  3.27 |  3.21    |  3.21  3.21  3.14  3.10 | 0.11 0.11 0.08
+  12   45 |  3.42 |  3.41    |  3.41  3.52  3.42  3.44 | 0.09 0.10 0.09
+  12   48 |  3.64 |  3.68    |  3.68  3.68  3.69  3.67 | 0.10 0.10 0.12
+  12   50 |  3.76 |  3.80    |  3.80  3.79  3.77  3.80 | 0.08 0.09 0.08
+  12   52 |  3.90 |  3.87    |  3.87  3.88  3.90  3.89 | 0.07 0.08 0.08
+  12   55 |  3.96 |  3.96    |  3.96  3.98  3.90  3.95 | 0.06 0.04 0.05
+  18   40 |  4.50 |  3.79    |  3.79  4.47  4.48  4.48 | 0.15 0.04 0.14
+  18   42 |  5.01 |  4.32    |  4.32  5.01  5.02  5.02 | 0.21 0.12 0.22
+  18   45 |  5.71 |  5.39    |  5.39  5.71  5.71  5.71 | 0.29 0.25 0.29
+  18   48 |  6.23 |  6.13    |  6.13  6.35  6.35  6.28 | 0.35 0.35 0.37
+  18   50 |  6.75 |  6.53    |  6.53  6.75  6.75  6.75 | 0.43 0.40 0.43
+  18   52 |  7.12 |  7.08    |  7.08  7.12  7.12  7.09 | 0.48 0.51 0.50
+  18   55 |  7.57 |  7.74    |  7.74  7.54  7.57  7.57 | 0.58 0.65 0.57
+  24   40 |  5.57 |  5.89    |  5.89  5.96  5.74  5.86 | 0.27 0.33 0.29
+  24   42 |  6.16 |  6.11    |  6.11  6.24  6.13  6.26 | 0.36 0.36 0.36
+  24   45 |  6.61 |  6.64    |  6.64  6.65  6.70  6.69 | 0.41 0.43 0.44
+  24   48 |  7.08 |  7.09    |  7.09  7.05  7.13  7.07 | 0.46 0.47 0.47
+  24   50 |  7.39 |  7.52    |  7.52  7.39  7.38  7.43 | 0.49 0.51 0.49
+  24   52 |  7.69 |  7.77    |  7.77  7.74  7.70  7.66 | 0.53 0.52 0.53
+  24   55 |  8.31 |  8.46    |  8.46  8.37  8.37  8.29 | 0.60 0.65 0.61
+best VMG between 40 and 55 deg (m/s at deg):
+  12 kt: on 1.522@55, nd 1.595@55, band 0 1.595@55, band 4 1.596@55, band 8 1.539@55, band 12 1.561@55
+  18 kt: on 3.695@52, nd 3.662@52, band 0 3.662@52, band 4 3.695@52, band 8 3.692@52, band 12 3.687@55
+  24 kt: on 4.224@45, nd 4.248@50, band 0 4.248@50, band 4 4.235@45, band 8 4.262@48, band 12 4.246@50
+# So a band of 4 deg gives the 18 kt close-hauled speeds back (40 deg 3.79 -> 4.47 m/s, on 4.50; best VMG 3.662 -> 3.695, on 3.695);
+# 12 and 24 kt within a few percent at every band. 4 deg is the smallest band tried that does it (it keeps the most of the hold).

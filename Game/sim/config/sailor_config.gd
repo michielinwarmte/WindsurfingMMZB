@@ -636,6 +636,15 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## Below 0 (the default, -1) it is rig_pitch_with_deck. A candidate for Max; nothing is changed by it
 ## while rig_pitch_with_deck is 1.
 @export var rig_pitch_with_deck_nose_down: float = -1.0
+## The board's pitch, either way from level, within which the rig still follows it as if welded
+## (degrees); the arms hold only the part beyond (with the shares above). Sailing trims the board 2 to
+## 5 degrees nose up, and a board standing on its tail at the start goes 15 to 80 degrees. With the
+## rig held from level (0.25, 14 December 2026) the board on the edge of planing close-hauled at 18 kt
+## made 3 to 16 % less speed at 40 to 50 degrees off the wind (it planed less; a welded rig leans back
+## with the nose and helps it up), while 24 kt and the reaches were unchanged. 0 (the default): held
+## from level, as the shares alone. A candidate for Max; nothing is changed by it while
+## rig_pitch_with_deck is 1.
+@export var rig_pitch_hold_from_deg: float = 0.0
 ## How far the sailor can tilt the rig sideways with the arms and shoulders on top of that
 ## (the mast foot is a free joint; what limits the tilt is the reach of the arms and, at
 ## speed, the pull in the sail). At 20 degrees a board on a run in light wind could not

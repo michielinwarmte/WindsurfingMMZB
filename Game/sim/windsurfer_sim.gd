@@ -328,6 +328,7 @@ var _max_rig_lean_deg: float = 0.0
 var _rig_pitch_follow_s: float = 0.0
 var _rig_pitch_with_deck: float = 1.0
 var _rig_pitch_with_deck_nose_down: float = -1.0
+var _rig_pitch_hold_from_rad: float = 0.0
 var _max_total_rig_lean_deg: float = 0.0
 var _nose_dive_ramp_m: float = 0.0
 var _pitch_reflex_m_per_rad_s: float = 0.0
@@ -763,6 +764,7 @@ func _copy_configs() -> void:
 	_rig_pitch_follow_s = sailor_config.rig_pitch_follow_s
 	_rig_pitch_with_deck = sailor_config.rig_pitch_with_deck
 	_rig_pitch_with_deck_nose_down = sailor_config.rig_pitch_with_deck_nose_down
+	_rig_pitch_hold_from_rad = deg_to_rad(sailor_config.rig_pitch_hold_from_deg)
 	_max_total_rig_lean_deg = sailor_config.max_total_rig_lean_deg
 	_nose_dive_ramp_m = sailor_config.nose_dive_ramp_m
 	_pitch_reflex_m_per_rad_s = sailor_config.pitch_reflex_m_per_rad_s
@@ -1307,11 +1309,17 @@ func _hold_the_rig(dt: float = 0.0) -> void:
 		# boom, and the mast foot is a joint): the rig takes only that share of the hull's pitch, turned back
 		# about the deck's across axis (well defined even on a board standing on its tail), and the same share
 		# of the hull's pitch rate. The lag (rig_pitch_follow_s) is not used with it.
+		# Within rig_pitch_hold_from_deg of level the rig follows the hull as if welded; the arms hold only
+		# the pitch beyond it (and the rate, while beyond it).
 		var across_deck: Vector3 = body.starboard_axis()
-		var turned_back: float = (1.0 - share) * hull_pitch
+		var held_pitch: float = signf(hull_pitch) * maxf(absf(hull_pitch) - _rig_pitch_hold_from_rad, 0.0)
+		if _rig_pitch_hold_from_rad <= 0.0:
+			held_pitch = hull_pitch
+		var turned_back: float = (1.0 - share) * held_pitch
 		forward = forward.rotated(across_deck, -turned_back)
-		var deck_pitch_rate: float = angular_velocity.dot(across_deck)
-		angular_velocity -= across_deck * (deck_pitch_rate * (1.0 - share))
+		if _rig_pitch_hold_from_rad <= 0.0 or absf(hull_pitch) > _rig_pitch_hold_from_rad:
+			var deck_pitch_rate: float = angular_velocity.dot(across_deck)
+			angular_velocity -= across_deck * (deck_pitch_rate * (1.0 - share))
 		_rig_pitch_rad = hull_pitch - turned_back
 		_rig_pitch_set = true
 	elif _rig_pitch_follow_s > 0.0 and _rig_pitch_set and dt > 0.0 and level.length() > 0.2:

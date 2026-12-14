@@ -10,7 +10,7 @@ const DT: float = 1.0 / 60.0
 
 ## The default gear standing still on flat water at a true wind angle of 100 degrees (no controller: the
 ## sailor's own technique), settled for 3 s, then tipped nose up by tip_deg with the rig placed on it at once.
-func _tipped(wind_kt: float, tip_deg: float, with_deck: float, nose_down: float = -1.0) -> WindsurferSim:
+func _tipped(wind_kt: float, tip_deg: float, with_deck: float, nose_down: float = -1.0, hold_from_deg: float = 0.0) -> WindsurferSim:
 	# The sim's own copies of the configs, so the switch set here does not reach the shared resources.
 	var sim: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
 	sim.wind_config.speed_kt = wind_kt
@@ -20,6 +20,7 @@ func _tipped(wind_kt: float, tip_deg: float, with_deck: float, nose_down: float 
 	sim.wind = WindField.new(sim.wind_config)
 	sim.sailor_config.rig_pitch_with_deck = with_deck
 	sim.sailor_config.rig_pitch_with_deck_nose_down = nose_down
+	sim.sailor_config.rig_pitch_hold_from_deg = hold_from_deg
 	var controls: SimControls = SimControls.new()
 	sim.reset(Vector3.ZERO, deg_to_rad(fposmod(270.0 - 100.0, 360.0)))
 	for i: int in 180:
@@ -121,3 +122,36 @@ func test_nose_down_share_a_dive_from_rest_comes_back() -> void:
 			assert_true(fell, "held at 0.25 without the nose-down share the board pitchpoles (the case this share is for)")
 		else:
 			assert_false(fell, "with the nose-down share at 1 the board comes back from the dive")
+
+
+func test_hold_from_off_by_default() -> void:
+	assert_almost_eq(SailorConfig.new().rig_pitch_hold_from_deg, 0.0, 1e-9, "off in the script (held from level)")
+	var shipped: SailorConfig = load("res://config/sailor_default.tres") as SailorConfig
+	assert_almost_eq(shipped.rig_pitch_hold_from_deg, 0.0, 1e-9, "off in the shipped sailor")
+
+
+## Within rig_pitch_hold_from_deg the rig takes the board's pitch as if welded (sailing trims 2 to 5 degrees).
+func test_hold_from_the_rig_follows_a_small_pitch() -> void:
+	var sim: WindsurferSim = _tipped(0.0, 4.0, 0.0, -1.0, 8.0)
+	var hull_deg: float = rad_to_deg(sim.body.pitch_rad())
+	assert_almost_eq(_rig_pitch_deg(sim), hull_deg, 0.2, "the rig pitched with the board within the band (%.2f against %.2f)" % [_rig_pitch_deg(sim), hull_deg])
+	var held: WindsurferSim = _tipped(0.0, 4.0, 0.0)
+	assert_almost_eq(_rig_pitch_deg(held), 0.0, 0.2, "held from level, the rig stays upright (%.2f)" % _rig_pitch_deg(held))
+
+
+## Beyond it the arms hold the rest: a board tipped 20 degrees with the band at 8 and the share 0 leaves
+## the rig at 8 degrees.
+func test_hold_from_holds_the_pitch_beyond() -> void:
+	var sim: WindsurferSim = _tipped(0.0, 20.0, 0.0, -1.0, 8.0)
+	var hull_deg: float = rad_to_deg(sim.body.pitch_rad())
+	assert_gt(hull_deg, 15.0, "the board tipped nose up (%.1f degrees)" % hull_deg)
+	assert_almost_eq(_rig_pitch_deg(sim), 8.0, 0.3, "the rig at the band's edge (%.2f, the board at %.1f)" % [_rig_pitch_deg(sim), hull_deg])
+
+
+## A stopped board tipped 30 degrees nose up in 16 kt still comes back with the band at 8 and the share 0.25
+## (welded it keeps climbing: test_on_a_stopped_board_tipped_nose_up_comes_back).
+func test_hold_from_a_tipped_board_still_comes_back() -> void:
+	var sim: WindsurferSim = _tipped(16.0, 30.0, 0.25, 1.0, 8.0)
+	_run(sim, 15.0)
+	assert_eq(sim.sailor_state, WindsurferSim.SailorState.SAILING, "still on the board")
+	assert_lt(sim.telemetry.pitch_deg, 3.0, "back level (%.1f degrees)" % sim.telemetry.pitch_deg)
