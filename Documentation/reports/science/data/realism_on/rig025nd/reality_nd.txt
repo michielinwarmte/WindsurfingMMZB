@@ -1,0 +1,32 @@
+# The reality check (tools/video/reality_check.py) on the nose-down candidate's frozen copy (rigpitch_dev2: 0.25 + nose down 1), the spare core 10:12 to 10:16, Mon 14 Dec 2026. Today's physics' run: reality_on_vs_nd.txt (after chain9's on arm). 12 Dec, every switch off: 3 of 10 strict, the broad gybes fell off then too (.sim_output/otherpc/h1/reality_off.txt).
+
+running lake_chop: lake --only=straight --lake_waves=1
+running medium_72: matrix --only=straight --winds=18,22 --gear_board=pj_new_sealand_slalom_117 --gear_sail=nielstrots_slalom_7_4
+running medium_72_waves: matrix --only=straight --winds=18,22 --waves=1 --gear_board=pj_new_sealand_slalom_117 --gear_sail=nielstrots_slalom_7_4
+running strong_62: matrix --only=straight,gybe --winds=24,30 --gear_board=pj_new_sealand_slalom_97 --gear_sail=gg_sails_slalom_5_7
+running strong_62_waves: matrix --only=straight --winds=24,30 --waves=1 --gear_board=pj_new_sealand_slalom_97 --gear_sail=gg_sails_slalom_5_7
+
+case          game run                           real      game       gap  verdict
+----------------------------------------------------------------------------------
+rig_rake      strong_62/straight_30       31.00 +-5        11.93    -19.07  FAIL
+rig_rake      medium_72/straight_22       31.00 +-5        11.53    -19.47  FAIL
+rig_lean      medium_72/straight_18       24.00 +-4        10.12    -13.88  FAIL
+wet_length    strong_62/straight_30        0.60 +-0.15      0.72      0.12  pass
+wet_length    strong_62/straight_24        0.60 +-0.15      0.72      0.12  pass
+heel          medium_72/straight_18        0.00 +-5        -1.99     -1.99  pass
+planing_gybe  strong_62/gybe_beam_24       0.00 +-0.3       1.93      1.93  FAIL
+planing_gybe  strong_62/gybe_beam_30       0.00 +-0.3       0.83      0.83  FAIL
+planing_gybe  strong_62/gybe_broad_24      0.00 +-0.3       7.96      7.96  FAIL: the sailor fell off
+planing_gybe  strong_62/gybe_broad_30      0.00 +-0.3       5.33      5.33  FAIL: the sailor fell off
+pitch_chop    lake_chop/straight_1200      1.70 +-0.6       1.06     -0.64  off (indicative)
+pitch_chop    lake_chop/straight_1430      1.70 +-0.6       2.09      0.39  close (indicative)
+pitch_chop    lake_chop/straight_1700      1.70 +-0.6       1.89      0.18  close (indicative)
+legs          lake_chop/straight_1200      2.30 +-0.8       2.65      0.35  close (indicative)
+legs          lake_chop/straight_1430      2.30 +-0.8       3.15      0.85  off (indicative)
+legs          lake_chop/straight_1700      2.30 +-0.8       3.45      1.15  off (indicative)
+speed         medium_72_waves/straight_18    32.50 +-2.5      22.66     -9.84  off (indicative)
+speed         medium_72_waves/straight_22    32.50 +-2.5      24.64     -7.87  off (indicative)
+speed         strong_62_waves/straight_24    32.50 +-2.5      28.02     -4.48  off (indicative)
+speed         strong_62_waves/straight_30    32.50 +-2.5      28.35     -4.15  off (indicative)
+
+strict: 3 of 10 pass
