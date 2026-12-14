@@ -1,0 +1,10 @@
+.sim_output/realism/on_13dec_9starts {'fell off': 60, 'catapult': 1}
+.sim_output/realism/rig0_9starts {'fell off': 66, 'catapult': 9}
+.sim_output/realism/q025_9starts {'fell off': 68, 'catapult': 3}
+
+.sim_output/realism/q025_9starts: "catapult" falls, the 2 s before each
+ride/start                  t s   pitch min..max   heel max  speed kn start->end  side max N  rig lean min..max  twa
+sota35_in_race_s4         245.2    -3.0 ..  10.8     34.7    17.9 ->   5.4         593       -6.2 ..  17.8      91
+sota35_in_race_s5         267.3    -4.3 ..  12.9     46.4    21.3 ->  19.2         525      -24.3 ..  15.1      94
+sota35_out_race_s4        222.5    51.8 ..  78.3     51.4     2.0 ->   2.4         585       -1.2 ..  24.2       1
+nose under -3 degrees before the fall: 2; nose over 10: 1; neither: 0
