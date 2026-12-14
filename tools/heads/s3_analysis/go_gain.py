@@ -1,6 +1,9 @@
 """How fast the board gains speed when the skipper goes from its hold, against what the skipper reckons.
 
-Usage: python -I go_gain.py <run> [<run> ...]
+Usage: python -I go_gain.py [--wind=mean|felt|felt60] <run> [<run> ...]
+
+--wind picks the wind the boards are grouped by: the race's mean at the gun (gun_mean_kt, the default: the wind the
+skipper reckons with), or what the board's own sail felt at the gun (gun_felt_kt) or over the 60 s before (gun_felt_60s_kt).
 
 For every board that went from a hold at 2.5 m/s or slower (no fall, not over early), the time from 2.5 to 6 m/s after
 the go, the same span the skipper's gain was measured on (Skipper._acceleration_ms2(): 5.5 s at 12 kt, 2.4 s at 18, 2 s
@@ -57,7 +60,10 @@ def gain_time(path):
     return None
 
 
-def board_files(run):
+WIND_KEY = {"mean": "gun_mean_kt", "felt": "gun_felt_kt", "felt60": "gun_felt_60s_kt"}
+
+
+def board_files(run, wind="mean"):
     for line in open(os.path.join(SUITE, run, "results.jsonl"), encoding="utf-8"):
         if not line.strip():
             continue
@@ -69,18 +75,26 @@ def board_files(run):
             path = os.path.join(SUITE, run, r["label"], "hana_%d.csv" % (i + 1))
             if len(r["boards"]) == 1 and not os.path.exists(path):
                 path = os.path.join(SUITE, run, r["label"], "hana.csv")
-            if os.path.exists(path) and s.get("gun_mean_kt") is not None:
-                yield r["drawn"]["water"], float(s["gun_mean_kt"]), path
+            if os.path.exists(path) and s.get(WIND_KEY[wind]) is not None:
+                yield r["drawn"]["water"], float(s[WIND_KEY[wind]]), path
 
 
-def main(runs):
+def main(args):
+    wind = "mean"
+    runs = []
+    for a in args:
+        if a.startswith("--wind="):
+            wind = a.split("=", 1)[1]
+        else:
+            runs.append(a)
     for run in runs:
         found = []
-        for water, wind_kt, path in board_files(run):
+        for water, wind_kt, path in board_files(run, wind):
             t = gain_time(path)
             if t is not None:
                 found.append((water, wind_kt, t))
-        print("%s: %d boards went from a hold at %.1f m/s or slower and reached %.1f" % (run, len(found), FROM_MS, TO_MS))
+        print("%s: %d boards went from a hold at %.1f m/s or slower and reached %.1f (grouped by the %s wind)" % (
+            run, len(found), FROM_MS, TO_MS, wind))
         print("  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median")
         for water in ("all", "lake", "open"):
             for lo, hi in BANDS:
