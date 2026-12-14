@@ -1,0 +1,76 @@
+# The rig share 0.15 (--sailor.rig_pitch_with_deck=0.15) on the nine-start Sotavento wave rides (realism.sh --run=q015_9starts, the worktree; chain7c 09:54 to 10:03) against on_13dec_9starts. Strict rows 15 of 49 (on 16, 0.25 15, the candidate 16), all rows within tolerance 43 of 134 (on 38, 0.25 39, the candidate 42). Falls 61 to 82 (p 0.15; 0 75, 0.25 71, the candidate 66), catapults 7 and one tipped back (on 1, 0.25 3, 0 9, the candidate 3).
+
+A = realism/on_13dec_9starts
+B = realism/q015_9starts
+
+Table 1: falls per start (one digit each), the sum, the mean speed (kn) and the time on the plane (%)
+ride                   A per start   sum | B per start   sum | fresh A  B | speed A -> B  | planing A -> B
+flat30_race            000011000       2 | 000000010       1 |     2   1 |  34.9 ->  37.1 |  91 ->  96
+open35_race            001111211       8 | 201101022       9 |     8   9 |  30.8 ->  30.0 |  57 ->  57
+sota20_out_mid         100110001       4 | 101011001       5 |     4   5 |  17.8 ->  16.4 |  50 ->  40
+sota20_in_mid          000000000       0 | 001010000       2 |     0   2 |  20.1 ->  20.0 |  64 ->  60
+sota25_out_c25         111011011       7 | 011210101       7 |     7   7 |  15.9 ->  16.3 |  37 ->  37
+sota28_out_race        020100000       3 | 001012312      10 |     3  10 |  16.5 ->  15.7 |  47 ->  40
+sota28_in_race         120100200       6 | 012212100       9 |     6   9 |  19.1 ->  18.9 |  52 ->  46
+sota35_out_race        002231002      10 | 312210212      14 |    10  14 |  15.6 ->  15.9 |  39 ->  36
+sota35_in_race         223222223      20 | 222143422      22 |    20  22 |  17.5 ->  18.1 |  30 ->  32
+sota20_out_default     000000100       1 | 000100011       3 |     1   3 |  17.9 ->  17.5 |  51 ->  44
+all starts: falls 61 -> 82 over 90 rides; rides with a fall 41 -> 52; B minus A per ride 0.23 (standard error 0.11); more falls in B 30, fewer 19, the same 41; sign test p = 0.15
+starts from 0 on: falls 61 -> 82 over 90 rides; rides with a fall 41 -> 52; B minus A per ride 0.23 (standard error 0.11); more falls in B 30, fewer 19, the same 41; sign test p = 0.15
+
+Table 2: between the falls (sailing, after 15 s)
+ride                   run | sailed s | in the air % | speed kn | speed on the plane | on the plane % | heel spread | pitch spread | friction N | area m2
+flat30_race             A  |    2118  |     0.0     |   33.5   |        34.3        |       94       |     3.3     |      2.2     |    216     | 0.53
+flat30_race             B  |    2406  |     0.2     |   36.2   |        36.6        |       97       |     3.4     |      1.8     |    224     | 0.48
+open35_race             A  |    1988  |     0.3     |   27.4   |        28.8        |       62       |    18.0     |      4.7     |    192     | 0.66
+open35_race             B  |    2214  |     0.3     |   26.6   |        27.6        |       64       |     4.3     |      4.6     |    178     | 0.66
+sota20_out_mid          A  |    2334  |     0.4     |   16.6   |        17.1        |       55       |     5.3     |      5.8     |     90     | 0.80
+sota20_out_mid          B  |    2047  |     0.2     |   14.6   |        15.4        |       51       |     5.3     |      6.1     |     76     | 0.84
+sota20_in_mid           A  |    2430  |     0.3     |   20.1   |        20.1        |       64       |     4.1     |      4.1     |    122     | 0.78
+sota20_in_mid           B  |    2392  |     0.4     |   19.3   |        19.7        |       63       |     4.4     |      5.4     |    119     | 0.80
+sota25_out_c25          A  |    2262  |     0.4     |   13.3   |        14.9        |       48       |     5.7     |      9.6     |     56     | 0.74
+sota25_out_c25          B  |    1848  |     0.3     |   13.3   |        15.1        |       47       |    33.8     |      7.3     |     57     | 0.74
+sota28_out_race         A  |    2208  |     0.7     |   15.1   |        15.9        |       55       |    24.0     |      5.7     |     63     | 0.65
+sota28_out_race         B  |    1966  |     0.7     |   14.0   |        15.2        |       52       |     5.6     |      6.9     |     57     | 0.69
+sota28_in_race          A  |    1882  |     1.0     |   18.0   |        19.2        |       58       |    21.4     |      6.5     |     89     | 0.65
+sota28_in_race          B  |    2217  |     0.8     |   16.9   |        18.4        |       55       |     4.8     |      8.0     |     80     | 0.70
+sota35_out_race         A  |    2197  |     1.3     |   13.6   |        14.8        |       50       |     6.3     |     10.1     |     51     | 0.66
+sota35_out_race         B  |    2101  |     1.1     |   13.2   |        15.0        |       48       |     5.8     |     10.2     |     50     | 0.70
+sota35_in_race          A  |    1975  |     1.3     |   13.9   |        16.3        |       44       |     6.4     |     11.3     |     57     | 0.74
+sota35_in_race          B  |    1798  |     0.9     |   14.0   |        16.6        |       45       |    27.3     |      9.7     |     60     | 0.73
+sota20_out_default      A  |    2414  |     0.3     |   17.1   |        17.1        |       56       |     5.2     |      5.0     |     95     | 0.80
+sota20_out_default      B  |    2358  |     0.2     |   15.5   |        16.5        |       52       |     6.0     |      6.4     |     85     | 0.84
+
+== fall kinds (fall_kinds.py)
+.sim_output/realism/on_13dec_9starts {'fell off': 60, 'catapult': 1}
+.sim_output/realism/q025_9starts {'fell off': 68, 'catapult': 3}
+.sim_output/realism/rig0_9starts {'fell off': 66, 'catapult': 9}
+.sim_output/realism/q015_9starts {'fell off': 74, 'tipped back': 1, 'catapult': 7}
+
+== the catapults, the 2 s before (fall_before.py)
+.sim_output/realism/q015_9starts: "catapult" falls, the 2 s before each
+ride/start                  t s   pitch min..max   heel max  speed kn start->end  side max N  rig lean min..max  twa
+sota20_in_mid_s4          260.6   -10.2 ..  18.8     24.2    23.7 ->   7.8         543       -5.5 ..  27.8     115
+sota20_out_mid_s0          73.7    -5.1 ..  13.6     37.4    20.8 ->  16.0         577      -21.8 ..   3.0     -92
+sota20_out_mid_s5         257.7    -7.8 ..  11.7     30.4    17.4 ->  16.3         424      -37.9 ..   0.1    -100
+sota25_out_c25_s6         308.2    -2.0 ..  10.4     28.3    11.7 ->  13.5         595      -26.4 ..   3.6     -91
+sota35_in_race_s2         174.3    -2.8 ..  10.4     30.9    22.1 ->   5.6         613        0.6 ..  18.1      97
+sota35_in_race_s3         194.1    -5.1 ..  16.4     32.2    17.9 ->  16.7         602       -3.0 ..  20.3      87
+sota35_in_race_s4         233.2    -0.8 ..  15.9     38.6    17.4 ->  15.5         656       -7.1 ..  37.9      95
+nose under -3 degrees before the fall: 4; nose over 10: 3; neither: 0
+
+== rows whose verdict changed (realism_rows_changed.py)
+Rows whose verdict changed: .sim_output/realism/on_13dec_9starts (A) -> .sim_output/realism/q015_9starts (B); the report.md tables joined by row and ride.
+A: strict 16 of 49, all 38 of 134. B: strict 15 of 49, all 43 of 134.
+
+FAIL -> pass | The tail's bottom clear of the water while the board planes (share of the time) @ sota28_out_race | 2.63 % -> 1.86 %
+pass -> FAIL | Falls on a straight course (all starts added) @ sota20_in_mid | 0 falls -> 2 falls
+pass -> FAIL | The tail's bottom clear of the water while the board planes (share of the time) @ sota35_out_race | 1.86 % -> 2.19 %
+off (not strict) -> pass (not strict) | How far the rider's centre of mass is out to windward of the feet @ flat30_race | 0.726 m -> 0.743 m
+off (not strict) -> pass (not strict) | How far the rider's centre of mass is out to windward of the feet @ open35_race | 0.666 m -> 0.66 m
+off (not strict) -> pass (not strict) | How far the rider's centre of mass is out to windward of the feet @ sota20_out_default | 0.611 m -> 0.662 m
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_out_mid | 7.53 N/kg -> 7.86 N/kg
+off (not strict) -> pass (not strict) | The nose's bottom above the water (mean) @ sota28_out_race | 17.5 cm -> 18.7 cm
+off (not strict) -> pass (not strict) | The share of the rider's weight that hangs on the boom (carried by the rig, not by the feet) @ sota20_out_mid | 58.2 % -> 60.7 %
+off (not strict) -> pass (not strict) | The time the board planes with the sailor up @ flat30_race | 90.6 % -> 95.6 %
+pass (not strict) -> off (not strict) | Board speed on race gear in chop (median) @ open35_race | 30.8 kn -> 30 kn
