@@ -1,0 +1,23 @@
+Rows whose verdict changed: .sim_output/realism/on_13dec_rescore_s2 (A) -> .sim_output/realism/rig0 (B, --sailor.rig_pitch_with_deck=0); the report.md tables joined by row and ride (14 Dec 2026).
+A: strict 67 of 119, all 141 of 284. B: strict 63 of 119, all 139 of 284.
+
+FAIL -> pass | The tail's bottom clear of the water while the board planes (share of the time) @ sota25_out_c25 | 2.48 % -> 1.51 %
+off (not strict) -> pass (not strict) | How far the rider's centre of mass is out to windward of the feet @ sota20_out_default | 0.626 m -> 0.681 m
+off (not strict) -> pass (not strict) | The bottom's angle to the water, nose up (mean) @ open35_race | 1.38 deg -> 2.01 deg
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_in_mid | 7.41 N/kg -> 7.97 N/kg
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_out_mid | 7.55 N/kg -> 7.82 N/kg
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota25_out_c25 | 7.29 N/kg -> 8.22 N/kg
+off (not strict) -> pass (not strict) | The rhythm of the pitching over chop @ open35_race | 2.05 Hz -> 2 Hz
+off (not strict) -> pass (not strict) | The share of the rider's weight that hangs on the boom (carried by the rig, not by the feet) @ sota20_in_mid | 56.3 % -> 60.8 %
+off (not strict) -> pass (not strict) | Where the pitching turns about, from the tail @ open35_race | 0.724 m -> 0.674 m
+pass (not strict) -> off (not strict) | Board speed on race gear in chop (median) @ open35_race | 30.1 kn -> 28.1 kn
+pass (not strict) -> off (not strict) | How far the rider's centre of mass is out to windward of the feet @ open35_race | 0.684 m -> 0.632 m
+pass (not strict) -> off (not strict) | Pitch changes over chop: half the width of the middle 90 % @ open35_race | 3.42 deg -> 4.89 deg
+pass (not strict) -> off (not strict) | The back foot pressed: where the board turns about while the nose comes up, from the tail @ back_sota20_mid | 0.668 m -> 0.738 m
+pass (not strict) -> off (not strict) | Where the pitching turns about, from the tail @ sota35_in_race | 0.664 m -> 0.725 m
+pass (not strict) -> off (not strict) | Where the pitching turns about, from the tail @ sota35_out_race | 0.666 m -> 0.791 m
+pass -> FAIL | Falls on a straight course (all starts added) @ sota20_in_mid | 0 falls -> 1 falls
+pass -> FAIL | The back foot pressed: the tail's bottom clear of the water, while pressed and after @ back_michiel_open18 | 0.788 % -> 2.27 %
+pass -> FAIL | The sail held all the way in for 12 s: falls (all starts added) @ full_flat20_mid | 0 falls -> 2 falls
+pass -> FAIL | The tail's bottom clear of the water while the board planes (share of the time) @ open20_default | 1.55 % -> 2.2 %
+pass -> FAIL | The tail's bottom clear of the water while the board planes (share of the time) @ sota35_out_race | 1.23 % -> 2.04 %
