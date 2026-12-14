@@ -1,0 +1,32 @@
+The phase S3 race onS3_131 r0008 (three Hana boards, Lake Silvaplana 15:54, seed 97987) replayed with run_race.gd --start_only=1 --trace="Hana 2" in the development copy (.sim_output/otherpc/rigpitch_dev), SailorConfig.rig_pitch_with_deck 1 (as before) and 0. 14 December 2026.
+At 1 the trace of Hana 2 is byte for byte the one of the worktree at f65fc7f (.sim_output/otherpc/realism_on/s3n/r0008): the code at the default is the old path.
+
+== r0008_deck1: the result
+FALL_DETAIL,race,Hana 2,15:54,lake,fell off,75.98,46.651,47.303,-63.148,0.000,246.943,0.296,52.044,364.336,0.386,0.000,2
+FALL_DETAIL,race,Hana 3,15:54,lake,fell off,79.73,-64.496,-56.411,49.132,0.000,229.117,0.275,27.896,-163.204,0.000,0.000
+Race on iQFOiL Windward-leeward, finish left (LG2) (Start-1-4S/4P-1-4S-Finish, 1 lap, 6 steps): wind 17 kt from 222 deg,
+1. Hana 2             DNF          -  1/6 steps  splits 0:26.9  falls 1  tacks 3  gybes 2  to mark 1 1747 m
+2. Hana 3             DNF          -  1/6 steps  splits 0:50.2  falls 1  tacks 3  gybes 2  to mark 1 1816 m
+3. Hana 1             DNF          -  0/6 steps  splits -  falls 0  tacks 1  gybes 2  to start 34 m
+  Hana 1           start    -   
+  Hana 2           start  +26.9 s
+  Hana 3           start  +50.2 s
+  longest start delay 50.2 s, 1 not started, 0 OCS, 1 outside the sailing area at the gun: Hana 1
+== r0008_deck1: Hana 2 every 3 s (time, speed m/s, pitch, heel, twa, sheet, rake, stance)
+ 63.0 v0.73 p 21.1 h   7.0 twa  67.5 sh 0.58 rk 0.48 st 0.00
+ 72.0 v0.58 p 42.6 h  -0.7 twa  97.6 sh 0.10 rk 0.63 st 0.00
+ 81.0 v0.55 p -3.0 h  -0.4 twa  78.9 sh 0.42 rk-0.42 st 0.00
+
+== r0008_deck0: the result
+Race on iQFOiL Windward-leeward, finish left (LG2) (Start-1-4S/4P-1-4S-Finish, 1 lap, 6 steps): wind 17 kt from 222 deg,
+1. Hana 2             DNF          -  1/6 steps  splits 0:39.5  falls 0  tacks 3  gybes 2  to mark 1 1782 m
+2. Hana 3             DNF          -  0/6 steps  splits -  falls 0  tacks 3  gybes 2  to start 35 m
+3. Hana 1             DNF          -  0/6 steps  splits -  falls 0  tacks 1  gybes 2  to start 185 m
+  Hana 1           start    -   
+  Hana 2           start  +39.5 s
+  Hana 3           start    -   
+  longest start delay 39.5 s, 2 not started, 0 OCS, 1 outside the sailing area at the gun: Hana 1
+== r0008_deck0: Hana 2 every 3 s (time, speed m/s, pitch, heel, twa, sheet, rake, stance)
+ 63.0 v6.17 p  2.3 h   0.7 twa  62.7 sh 1.00 rk 0.35 st 1.00
+ 72.0 v5.07 p  2.6 h  -5.1 twa  59.9 sh 1.00 rk 0.17 st 1.00
+ 81.0 v4.33 p  5.6 h   4.6 twa  73.9 sh 0.85 rk 0.76 st 1.00
