@@ -33,11 +33,39 @@ in-repo record.
 | 08 | [eRZbrmupYwo](https://www.youtube.com/shorts/eRZbrmupYwo) | Bonaire | 20-25 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
 | 09 | [FfcK6OPow3Y](https://www.youtube.com/watch?v=FfcK6OPow3Y) | Geraldton, Western Australia | at sea with swell | 60 cm wide slalom board | planned 14 Dec, not downloaded |
 | 10 | [h7bJeJLOQGg](https://www.youtube.com/watch?v=h7bJeJLOQGg&t=150s) | Geraldton, Western Australia | at sea with swell, speed sailing | 60 cm wide board | planned 14 Dec, not downloaded |
-| 11 | [KN2_TJFyRo0](https://www.youtube.com/watch?v=KN2_TJFyRo0) | a lake (the uploader's local lake) | high wind, lake chop | 62 cm wide board; FMX Invictus 98 (98 litres), S2Maui Venom-X 6.7 (description) | planned 14 Dec, not downloaded |
+| 11 | [KN2_TJFyRo0](https://www.youtube.com/watch?v=KN2_TJFyRo0) | probably the Oostvoornse Meer, Netherlands (the page's keyword "oostvoorne") | high wind, lake chop | 62 cm wide board; FMX Invictus 98 (98 litres), S2Maui Venom-X 6.7 (description) | planned 14 Dec, not downloaded |
 | 12 | [1336YmXFVb0](https://www.youtube.com/watch?v=1336YmXFVb0) | La Nautique, Étang de Bages, France | rough, a choppy lagoon in an onshore wind; a jump | 62 cm wide board; FMX Invictus 98 and 88 (litres), AC-1 6.0 (description) | planned 14 Dec, not downloaded |
-| 13 | [_GfYQt8KGeM](https://www.youtube.com/watch?v=_GfYQt8KGeM) | Łeba, Baltic Sea, Poland | 25-30 kn, big waves, very choppy (description) | Starboard iSonic 60, NeilPryde RS Racing EVO XVI 5.6, GV-27 fin (description) | planned 14 Dec, not downloaded |
-| 14 | [1YTkBzLNTtE](https://www.youtube.com/watch?v=1YTkBzLNTtE) | Sotavento, Fuerteventura (PWA training, 2019) | unknown | 60 cm wide boards, race sails | planned 14 Dec, not downloaded |
-| 15 | [L7L2ePDd2uo](https://www.youtube.com/watch?v=L7L2ePDd2uo) | Egypt | "fully overpowered" (title); slow motion | big board, big fin | planned 14 Dec, not downloaded |
+| 13 | [_GfYQt8KGeM](https://www.youtube.com/watch?v=_GfYQt8KGeM) | Łeba, Baltic Sea, Poland | "22, 26 knots, maybe 28" (said at 0:12); 25-30 kn, big waves, very choppy (description) | Starboard iSonic 60, 91 litres (said at 0:21), NeilPryde RS Racing EVO XVI 5.6, a 27 fin (GV-27) | planned 14 Dec, not downloaded |
+| 14 | [1YTkBzLNTtE](https://www.youtube.com/watch?v=1YTkBzLNTtE) | Sotavento, Fuerteventura (PWA training, 2019) | unknown | 60 cm wide boards, race sails; riders Antoine Albeau and Martin Hovda (the page's keywords) | planned 14 Dec, not downloaded |
+| 15 | [L7L2ePDd2uo](https://www.youtube.com/watch?v=L7L2ePDd2uo) | Soma Bay, Egypt: the outer reef along a sandbank, so shallow that "you can actually only go when you're planing" (said at 12:38, 15:13) | "fully overpowered" (title), "the wind has kicked in" (15:21); slow motion | an 85 cm wide slalom board, 139 litres (said at 9:49 and 18:01: "way too big, I was on the limit"), a 7.4 sail (9:53) | planned 14 Dec, not downloaded |
+
+## Where to look: a question and the videos that show it
+
+Max, 14 Dec 2026, for the whole project: when something about the real thing is unclear (his
+examples: the sail's twist, a rider's stance that looks odd), find the videos and the moments
+that show it and analyse those, before asking him. Use the videos we have; this needs no new
+downloads. Ask Max only what is left, with what was tried. This table is where to start. The
+times are seconds into the video (minutes:seconds for 09 to 15), with the camera's view; 01 to
+08 come from the Claude Doc's sections and PROGRESS.md, 09 to 15 from their pages and speech
+only (not seen yet). Add a row or a moment whenever a video answers something.
+
+| Question | Videos and moments (view) | Measured so far, and the tool |
+|---|---|---|
+| The sail's twist and the mast's bend | 07 0-14.5 s, drone straight ahead (the best view so far); 01 shots A-B 0-11.2 s, drone (the top twists open in the gusts, by eye); 05 3.6-5.6 s, a boom camera close to the sail; 04 9-30 s and 06 0-13.5 s from the side (the sail's depth, the foot closed). To see: 14 (Max: "twist of sail is good visible"), 15 (slow motion, overpowered), 13 | 07: 15° off the centreline just above the boom to 25° at 57 % of the luff, head twist about 20° (16-26), the mast 0.2 m to leeward at 1.8 m above the boom; `sail_flex.py` |
+| The rider's stance and body line | 02 0-21 s, drone beside (34° at 5 s to 43-45° at 10-14.5 s: the edge of control); 05 8 s "sheet in" against 34.5 and 36.5 s "sit down in your harness", and the studio 18.3-33.3 s; 07 1-7 s from ahead; 08 2.8-3.2 s from the side at water level; 03 4-17 s from ahead and to the side; 01 11.2-12.4 s (one hand). To see: 15 (slow motion; Nico Prien, the explainer of 05), 14 (pros), 13, 11 (60 fps) | body line 38° against 67° (05), 53-59° (07), 60-65° (08); joints and the forces at 07 1/3/5/7 s and 08 2.8 s (knee 129°, hip 102°, trunk back 20°); `sailor_forces.py`, the body tracker `pose_track.py` |
+| The harness lines and the hands | 05 3.6-5.6 s, boom camera; 07 (the lines taut); 15 10:14-10:55 (Nico Prien sets up his lines: said) | the lines carry the load, the hands guide (05); the pull 0.87-0.94 of the weight (07) |
+| The rig's rake and windward lean | from the side: 08 2.8-3.2 s (water level, the cleanest), 04 16 and 20 s, 06 3/7/11 s (from higher up); from ahead: 07 2-14.5 s; 02 after 10 s (raked back and to windward) | rake 33-36° (08, 04), 38-41° (06, camera height); lean median 27.9° (07); `grid_overlay.py`, `front_view.py` |
+| The wet length, the nose and the board's pitch | 04 6 s and 9.5-30.2 s, side from a boat; 06 11 s, side; 02 10.0-10.6 s (the nose's underside); 07 (wet behind the feet, from ahead); 05 13.2-13.9 s, board camera. To see: 15 (a big board flying on a big fin), 13 (big chop), 09 and 10 (swell) | wet length 0.5-0.7 m (04), about 0.5 m (06); nose 20-25 cm clear (06); pitch 1.5-1.9° spread at about 1.5 Hz (04); `side_pitch.py` |
+| Heel (railing) | 07 0-3.9 s, from ahead | about level, median 1°; `front_view.py` |
+| The legs over chop | 07, every frame, from ahead. To see: 11 (lake chop, 60 fps), 13 | legs 1.6-3.0 cm, the body 0.71 of the board's up-and-down; `pose_track.py`, `front_bounce.py`, `leg_sweep.py` |
+| Gybes: the flip, on or off the plane | 01 12.8-14.6 s; 02 22.6-25.4 s; 03 17.2-21.4 s; 08 8.0-9.25 s (far). To see: 11 (60 fps) | flip 0.6 s planing (01, 02), 1.6 s with 1.5 s off the plane (03), about 0.75 s (08) |
+| Jumps and landings | 01 17.8-20.15 s, drone. To see: 12 (Max: "a jump") | 2.35 s in the air, the rig flat 18.3-19.8 s, lands tail first and planes on |
+| Crests and swell (the dive after a crest, E01.S05) | 01 shot E 14.9-17.2 s (between the swell lines), shot F 17.3-17.8 s (runs at a crest). To see: 09, 10, 13 | not measured yet |
+| The wind's direction and strength, and the fetch | 01 (which side of the sail the camera sees, spray drifting 1.5 s, crests feathering); 03 (mid-gybe the board points dead downwind; whitecaps by the dam); 04 (offshore, dense short chop); what the riders say (13 at 0:12) | 01 offshore; 03 whitecaps 0.7-1.3 % in the lee, 14.3 % beyond the dam |
+| Speed | none yet: no crossing shot with a fixed point. To see: 10 (speed sailing from a GoPro: a GPS on screen?), 15 ("the boat is having a hard time keeping up", 13:35) | none; 04's caption claims 70 km/h |
+| Overpowered: the edge of control | 02 10-21 s; 04 (30-40 kn on a 5.6). To see: 15 ("way too big, I was on the limit": 139 litres) | 02's body line 10° further out after 10 s |
+| The fin and shallow water | 08 (Lac Bay, waist-deep). To see: 15 (Soma Bay: off the plane "you get stuck with the fin on the floor", 15:18) | — |
+| The water's and the land's colours (the maps) | every video's colour table in the doc (01 Sotavento the fullest). To see: 14 (Sotavento again), 09 and 10 (Geraldton), 15 (Soma Bay), 11 (a Dutch lake) | `sample_colours.py` |
 
 ## 01: Sotavento speed run (added 25 Nov 2026)
 
@@ -182,22 +210,47 @@ The plan per video (what Max asked for, what the view should allow, the backlog 
 - **12, Bages, rough, a jump.** The jump frame by frame: the take-off from a crest, the time in
   the air, the board's pitch in the air and the landing (nose or tail first, how much it slows).
   For E01.S05 and the slam (E01.S07 T2).
-- **13, Łeba, iSonic 60 and a 5.6 in 25-30 knots.** The only video so far with the gear and the
-  wind both given by the sailor. The board in big waves and chop (E01.S05), the pitch, the legs,
-  and a new case in `tools/video/reality_cases.json` on the game's nearest 60 cm board and 5.6
-  sail at 24 and 30 kt. Eleven minutes and many shots: read whole, moment by moment (below).
+- **13, Łeba, iSonic 60 and a 5.6 in 22-28 knots.** The only video so far with the gear and the
+  wind both given by the sailor (said at 0:12-0:24, see below). The board in big waves and chop
+  (E01.S05), the pitch, the legs, and a new case in `tools/video/reality_cases.json` on the
+  game's nearest 60 cm board and 5.6 sail at 24 and 28 kt. Eleven minutes and many shots: read
+  whole, moment by moment (below). YouTube's chapters: 0:00 the rider talks, 0:36-3:48 action
+  set to music, 3:48 on "high-speed water action".
 - **14, Sotavento, PWA training from an FPV drone.** Max: "twist of sail is good visible". The
   sail's twist and the mast's bend in race wind (`sail_flex.py`), as a held-out check for the
   sail strips (E01.S24 T7: video 07 is the only measurement above the wind tunnel's 8 m/s
   today). An FPV lens bends straight lines, so angles are read only near the frame's centre or
   after a lens correction. The same spot as video 01: the sea's and the sand's colours for
   Sotavento (E04.S12).
-- **15, Egypt, slow motion, a big board on a big fin, flying.** First the slow-motion factor (not
-  given: from spray falling under gravity, 9.81 m/s², or from parts at normal speed), then how
-  much of the board stays wet and how high the tail rides when the board flies on its fin
-  (E01.S08 the wet length, E01.S22 the tail lift). Nineteen minutes and many shots: read whole,
-  moment by moment (below). Nico Prien explained as he sailed in video 05, so here the speech may
-  give the most.
+- **15, Soma Bay, Egypt, slow motion, a big board on a big fin, flying.** First the slow-motion
+  factor (not given: from spray falling under gravity, 9.81 m/s², or from parts at normal
+  speed), then how much of the board stays wet and how high the tail rides when the board flies
+  on its fin (E01.S08 the wet length, E01.S22 the tail lift), and the stance of a rider "on the
+  limit" on a board "way too big". Nineteen minutes: YouTube's chapters say where. 4:23-6:54
+  windsurfing in El Gouna; 8:56-12:38 the gear (the board, the sail, his harness lines: said);
+  12:38-16:12 the session on Soma Bay's outer reef, the part Max means, filmed from a boat and by
+  Lars standing in the shallows (no drone: drones are banned in Egypt, said at 12:51-13:25);
+  17:54 his summary. At 15:21 the captions say "I'm now on the 78": a 7.8, or the 7.4 misheard;
+  to check by ear.
+
+What the pages and the speech already answered (14 Dec 2026: the pages' keywords and chapters,
+and YouTube's English auto captions fetched as text with yt-dlp; no video downloaded):
+
+- 09: music only (a song). 10: no speech (one caption, "foreign", at 0:01). 12: a song, no
+  speech; its YouTube chapters are song lines, not moments. 11 and 14: no captions; the sound is
+  checked when downloaded.
+- 11: the page's keywords include "oostvoorne": probably the Oostvoornse Meer in the Netherlands.
+- 13, said at 0:04-0:39: "Today is 22 26 knots maybe 28 knots. I am on 5.6 NeilPryde Evo 16, 91
+  liters and my fin of course my fin 27"; "choppy and wavy conditions"; later the same day he goes
+  wave sailing. The sound has the Polish original and an English dub.
+- 14: the page's keywords name the riders, Antoine Albeau and Martin Hovda (their sail numbers
+  are read from the frames).
+- 15, said: the 85 cm wide slalom board "and the smallest sail is a 74" (9:49-9:55); harness
+  lines for the fin "go from 30 to 36", the front fixed and the back adjustable (10:30-10:52);
+  "We go along the sand bank full power blasting" (12:43); the boat "is having a hard time keeping
+  up with us" (13:35); shallow everywhere, "you can actually only go when you're planing because
+  when you're not planing, you get stuck with the fin on the floor" (15:13-15:20); "The 85 board,
+  which is ... 139 L. It was way too big. I was on the limit" (17:58-18:05).
 
 How: as for 01 to 08, with two additions (Max, 14 Dec 2026: "please not that some are full
 video's with multiple shots. i want you to analyze different moments. maybe speech for more
@@ -222,7 +275,8 @@ down to one part:
 
 **What is said, and the text on screen.** Speech can give what the pictures cannot: the wind,
 the gear, a GPS speed, the spot, what the sailor does and why. First YouTube's own captions
-(`yt-dlp --write-subs --write-auto-subs --skip-download`: quick, no video needed); where there
+(`yt-dlp --write-subs --write-auto-subs --skip-download`: quick, no video needed; done on 14
+Dec for the five that have them, above); where there
 are none or they are poor, speech to text run on the PC on the video's sound (Whisper, installed
 then on Max's standing OK of 26 Nov, Q51), translated where it is not English (13's description
 is partly Polish, 10's title is Dutch). Text on screen (a GPS speed, a caption) is read from the
@@ -232,10 +286,13 @@ nothing here; that is noted. The transcripts stay with the videos, outside git; 
 quote only the facts.
 
 Download with `tools/video/video.py fetch` (it already keeps the sound) on the PC that has the
-videos folder (`C:/Users/Max de Dikke/source/WindsurfingMMZB-videos/`; the PC this plan was
-written on has no yt-dlp), run `analyse.py`, make the moments list, read the grids with Max, then
-measure. Other people's videos: private study only, never pushed.
+videos folder (`C:/Users/Max de Dikke/source/WindsurfingMMZB-videos/`, where 01 to 08 are; yt-dlp
+is also on Max's laptop since 14 Dec, but it is not stable for long runs), run `analyse.py`, make
+the moments list, read the grids with Max, then measure. Other people's videos: private study
+only, never pushed.
 
-Open for Max, to ask when the downloads start (none of it blocks: every video is read whole): the
-moments he wants seen first (his link to 10 starts at 2:30); the wind's strength and direction
-for 09 to 12, 14 and 15 if he knows them.
+Nothing is open for Max. The wind's direction and strength for 09 to 12, 14 and 15 are read from
+the videos themselves, with the clues that worked on 01 and 03 (which side of the sail the camera
+sees, spray drifting, whitecaps, crests feathering, the shoreline), with the spot's usual wind
+as a check; 13's wind is said. Only what stays unclear after that goes to Max, with what was
+tried. If he wants some moments seen first, he says so (his link to 10 starts at 2:30).

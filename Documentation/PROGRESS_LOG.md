@@ -17,13 +17,13 @@ Template for new entries:
 
 Branch `docs/video-batch2` (from `physics/realism-on` b852305; pushed, not merged), on Max's laptop, Opus 5.5. **Nothing the game plays changed; documents only.**
 
-**Done:** Max sent seven YouTube links with a note each (slalom boards at sea with swell in Geraldton, a lake, a rough lagoon with a jump, an iSonic 60 in big waves at Łeba, PWA training at Sotavento where the sail's twist shows, a big board flying on a big fin in slow motion). Planned only, as he asked: the links, his words, what each public page says (title, channel, length, the gear in the description) and the focus per video in `Documentation/reports/video/INDEX.md` ("09 to 15"); the order in `PROGRESS.md` ("Batch 2"); the backlog story E01.S25, and a note in E01.S05 (the dive after a crest) that its videos may be here.
+**Done:** Max sent seven YouTube links with a note each (slalom boards at sea with swell in Geraldton, a lake, a rough lagoon with a jump, an iSonic 60 in big waves at Łeba, PWA training at Sotavento where the sail's twist shows, a big board flying on a big fin in slow motion). Planned only, as he asked: the links, his words, what each public page says (title, channel, length, the gear in the description) and the focus per video in `Documentation/reports/video/INDEX.md` ("09 to 15"); the order in `PROGRESS.md` ("Batch 2"); the backlog story E01.S25, and a note in E01.S05 (the dive after a crest) that its videos may be here. Later, from Max's notes: every video is read whole at several moments, with the speech; and, for the whole project, when something is unclear, look for the videos and moments that show it before asking Max (a rule in CLAUDE.md, the table "Where to look" in the video index). YouTube's captions (text only; yt-dlp installed on the laptop) and the pages answered most of batch 2's open points: 13's wind and gear are said, 15 is Soma Bay on an 85 cm, 139 litre board, 11 is probably the Oostvoornse Meer, 14's riders are Albeau and Hovda.
 
 **Verified:** `python -I tools/backlog.py` reads every file; the dashboard rebuilt. Nothing downloaded and no frame seen, so nothing about the pictures is checked.
 
 **Decisions:** Max, 14 December: "no analyze yet only plan". The proposed order starts with 14 (the sail strips have no twist measurement above the tunnel but video 07's).
 
-**Next:** when Max says: his cuts for 10, 13 and 15, then the download on the PC with the videos folder and the pitstops (E01.S25 T2 onwards).
+**Next:** when Max says: the download on the PC with the videos folder, the moments lists and the pitstops (E01.S25 T3 onwards); nothing waits on Max.
 
 ## 13 December 2026, evening - The realism switches on (NEXT_PLAN.md, steps 1, 2 and S2)
 

@@ -167,3 +167,9 @@ The steps: [INDEX.md](INDEX.md), "How".
 - **14 Dec 2026, Max's notes on the plan.** The Invictus 98 and 88 are litres, not widths, and
   which of the two is in a shot does not matter. Every video is read whole at several moments,
   with the speech and the text on screen (the bar above; INDEX.md "How"); no cuts needed from Max.
+- **14 Dec 2026, Max: be proactive, for the whole project.** When something is unclear, find the
+  videos and the moments that show it and analyse those (the videos we have, no new downloads);
+  ask Max only what is left. A rule in CLAUDE.md now, and the table "Where to look" in INDEX.md
+  (built from the doc's sections for 01 to 08). For batch 2 the pages' keywords and chapters and
+  YouTube's auto captions (yt-dlp, text only) answered most of the open points: see INDEX.md, "What
+  the pages and the speech already answered". Nothing is open for Max.
