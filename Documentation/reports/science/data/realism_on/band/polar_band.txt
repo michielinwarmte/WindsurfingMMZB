@@ -31,3 +31,6 @@ best VMG between 40 and 55 deg (m/s at deg):
   24 kt: on 4.224@45, nd 4.248@50, band 0 4.248@50, band 4 4.235@45, band 8 4.262@48, band 12 4.246@50
 # So a band of 4 deg gives the 18 kt close-hauled speeds back (40 deg 3.79 -> 4.47 m/s, on 4.50; best VMG 3.662 -> 3.695, on 3.695);
 # 12 and 24 kt within a few percent at every band. 4 deg is the smallest band tried that does it (it keeps the most of the hold).
+
+# The band at 2 deg, 18 kt only (polar_band_T2_18kt.csv, the spare core 13:08 to 13:12), made good m/s: 40 deg 3.79, 42 4.30, 45 5.57, 48 6.17, 50 6.69, 52 7.13
+# (band 0: 3.79 4.32 5.39 6.13 6.53 7.08; band 4: 4.47 5.01 5.71 6.35 6.75 7.12; on 4.50 5.01 5.71 6.23 6.75 7.12): halfway at 45 to 50, nothing at 40 and 42.

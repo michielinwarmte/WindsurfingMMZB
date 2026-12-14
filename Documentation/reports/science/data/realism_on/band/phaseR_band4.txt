@@ -1,0 +1,41 @@
+# The candidate with the hold-from band at 4 deg on the rounding drill (phase R, tune seed 201, 120 drills; onR_201_band4, the worktree through --extra), chain12 13:07 to 13:13, Mon 14 Dec 2026, against on. The drill's score: worse on 39 boards, better on 24 (the candidate without the band 44 and 20): the band does not take away the drills' small loss, so that loss is not the 18 kt close-hauled speed the band gives back (the drills beat at the default polar's 51 to 52 deg, where the candidate loses under 1 %). Its cause is not found.
+
+onR_201_band4 against onR_201, on the 120 races both have
+races                      120.0     120.0       +0.0
+boards                     120.0     120.0       +0.0
+rounded %                   82.5      82.5       +0.0
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                  100.0     100.0       +0.0
+no penalty %               100.0     100.0       +0.0
+clean wind %               100.0     100.0       +0.0
+not overstood %             93.3      92.5       -0.8
+score median m             163.9     158.2       -5.8
+score mean m               160.5     158.1       -2.4
+gybe score median          200.0     200.0       +0.0
+top score median           125.3     124.9       -0.4
+speed in median              8.6       8.6       -0.1
+speed least median           5.5       5.4       -0.2
+speed out median             7.2       7.0       -0.2
+closest median m             5.5       5.7       +0.2
+out of turn median m        19.9      19.0       -0.9
+overstand median m          18.9      19.1       +0.2
+tacks to mark mean           0.9       0.9       +0.0
+dirty s mean                 0.0       0.0       +0.0
+penalties                    0.0       0.0       +0.0
+
+board by board (fixed / broken, one-sided sign test):
+  rounded          fixed   1  broken   1   p 0.750  ok   broken: r0098/0
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   0  broken   0   p 1.000  ok
+  no penalty       fixed   0  broken   0   p 1.000  ok
+  clean wind       fixed   0  broken   0   p 1.000  ok
+  not overstood    fixed   0  broken   1   p 0.500  ok   broken: r0100/0
+
+the drill's score, board by board (better / worse by more than 5 m):
+  better  24  worse  39   p 0.979  WORSE;  mean change -2.4 m, median -0.1 m
+  gybe  better  10  worse  18   p 1.000;  mean change -2.7 m
+  top   better  14  worse  21   p 1.000;  mean change -2.3 m
+  most worse: r0033/0 -75 r0071/0 -59 r0084/0 -58 r0075/0 -38 r0068/0 -36 r0045/0 -33
+  most better: r0035/0 +133 r0091/0 +53 r0067/0 +26 r0111/0 +26 r0096/0 +22 r0083/0 +20
