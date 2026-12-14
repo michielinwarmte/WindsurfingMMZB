@@ -1,4 +1,4 @@
-tools/heads/s3_analysis/go_gain.py (14 Dec 2026 03:40): the time from 2.5 to 6 m/s after the go from a hold, by the race's mean wind at the gun, against the skipper's reckoning (Skipper._acceleration_ms2).
+tools/heads/s3_analysis/go_gain.py (14 Dec 2026 03:01): the time from 2.5 to 6 m/s after the go from a hold, by the race's mean wind at the gun, against the skipper's reckoning (Skipper._acceleration_ms2).
 finS_today_121: 24 boards went from a hold at 2.5 m/s or slower and reached 6.0
   wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
     17-20   all        8       3.4    2.8 to  7.0          2.4           0.72

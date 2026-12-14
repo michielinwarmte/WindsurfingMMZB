@@ -1,4 +1,4 @@
-tools/heads/s3_analysis/go_timing.py per run (14 Dec 2026 03:40): at the go from a hold, the time the skipper reckoned it needed to cross against the time it took. fin* = H6 and F2 off (12 Dec), on* = on, _rig0 / _aft05 the switches.
+tools/heads/s3_analysis/go_timing.py per run (14 Dec 2026 03:01): at the go from a hold, the time the skipper reckoned it needed to cross against the time it took. fin* = H6 and F2 off (12 Dec), on* = on, _rig0 / _aft05 the switches.
 == finS_today_121
 other: 48 went from a hold (2 held back early after going)
   taken / reckoned (clean): median 1.12, quartiles 0.99 to 1.42, 10-90 % 0.78 to 1.68
