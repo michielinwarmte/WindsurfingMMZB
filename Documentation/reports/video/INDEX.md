@@ -185,7 +185,7 @@ The plan per video (what Max asked for, what the view should allow, the backlog 
 - **13, Łeba, iSonic 60 and a 5.6 in 25-30 knots.** The only video so far with the gear and the
   wind both given by the sailor. The board in big waves and chop (E01.S05), the pitch, the legs,
   and a new case in `tools/video/reality_cases.json` on the game's nearest 60 cm board and 5.6
-  sail at 24 and 30 kt. Eleven minutes: the parts to cut come from the grids, read with Max first.
+  sail at 24 and 30 kt. Eleven minutes and many shots: read whole, moment by moment (below).
 - **14, Sotavento, PWA training from an FPV drone.** Max: "twist of sail is good visible". The
   sail's twist and the mast's bend in race wind (`sail_flex.py`), as a held-out check for the
   sail strips (E01.S24 T7: video 07 is the only measurement above the wind tunnel's 8 m/s
@@ -195,12 +195,47 @@ The plan per video (what Max asked for, what the view should allow, the backlog 
 - **15, Egypt, slow motion, a big board on a big fin, flying.** First the slow-motion factor (not
   given: from spray falling under gravity, 9.81 m/s², or from parts at normal speed), then how
   much of the board stays wet and how high the tail rides when the board flies on its fin
-  (E01.S08 the wet length, E01.S22 the tail lift). Nineteen minutes: Max says which part.
+  (E01.S08 the wet length, E01.S22 the tail lift). Nineteen minutes and many shots: read whole,
+  moment by moment (below). Nico Prien explained as he sailed in video 05, so here the speech may
+  give the most.
 
-How: as for 01 to 08. Download with `tools/video/video.py` on the PC that has the videos folder
-(`C:/Users/Max de Dikke/source/WindsurfingMMZB-videos/`; the PC this plan was written on has no
-yt-dlp), cut, run `analyse.py`, read the grids with Max, then measure. Other people's videos:
-private study only, never pushed.
+How: as for 01 to 08, with two additions (Max, 14 Dec 2026: "please not that some are full
+video's with multiple shots. i want you to analyze different moments. maybe speech for more
+information").
 
-Open for Max, to ask when the downloads start: the cuts of 10 (from 2:30 to the end?), 13 and 15;
-the wind's strength and direction for 09 to 12, 14 and 15 if he knows them.
+**Many moments, not one clip.** Most of these are full videos with many shots (other cameras,
+other riders, other manoeuvres), not one short clip like 01 to 08. Each is read whole, not cut
+down to one part:
+
+1. The automatic pass (`analyse.py`) splits the video into shots and segments. Every shot gets a
+   line in a moments list in the video's report here (`<nn>_<name>.md`): its time, the camera
+   (a drone above, beside or ahead; a boat; the beach; a board or boom camera), the rider (a
+   sail number when it can be read), what happens (straight, gybe, jump, a crest, a crash, a
+   close-up of the sail) and what it can measure.
+2. From that list several moments per video are measured, chosen by what each view allows: side
+   views for the rake, the pitch and the wet length; views from ahead for the twist and the
+   lean; board and boom cameras for the control; every gybe, jump and crest timed. The same
+   quantity read at several moments gives a spread instead of one number, and every number keeps
+   its time, so it can be traced back to its frames.
+3. Where one video shows several riders (14 is the PWA fleet training), their numbers are kept
+   apart.
+
+**What is said, and the text on screen.** Speech can give what the pictures cannot: the wind,
+the gear, a GPS speed, the spot, what the sailor does and why. First YouTube's own captions
+(`yt-dlp --write-subs --write-auto-subs --skip-download`: quick, no video needed); where there
+are none or they are poor, speech to text run on the PC on the video's sound (Whisper, installed
+then on Max's standing OK of 26 Nov, Q51), translated where it is not English (13's description
+is partly Polish, 10's title is Dutch). Text on screen (a GPS speed, a caption) is read from the
+frames. A fact from speech is labelled "said at mm:ss", a third kind beside "measured" and
+"estimate", and checked against the pictures where it can be. A video with only music gives
+nothing here; that is noted. The transcripts stay with the videos, outside git; the reports
+quote only the facts.
+
+Download with `tools/video/video.py fetch` (it already keeps the sound) on the PC that has the
+videos folder (`C:/Users/Max de Dikke/source/WindsurfingMMZB-videos/`; the PC this plan was
+written on has no yt-dlp), run `analyse.py`, make the moments list, read the grids with Max, then
+measure. Other people's videos: private study only, never pushed.
+
+Open for Max, to ask when the downloads start (none of it blocks: every video is read whole): the
+moments he wants seen first (his link to 10 starts at 2:30); the wind's strength and direction
+for 09 to 12, 14 and 15 if he knows them.

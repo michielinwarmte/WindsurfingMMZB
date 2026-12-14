@@ -143,17 +143,27 @@ Backlog: E01.S25. The same bar and the same pitstops as batch 1: one video at a 
 section in the Claude Doc written in full after each, the comparison tables rewritten once at
 the end. Start only when Max says.
 
+Two additions to the bar (Max, 14 Dec 2026: "some are full video's with multiple shots. i want
+you to analyze different moments. maybe speech for more information"): every video is read
+whole, with a moments list (every shot: time, camera, rider, what happens, what it can measure)
+and several moments measured per video, so a number comes with its spread; and what is said
+(captions, or speech to text) and shown on screen is used, each fact labelled "said at mm:ss".
+The steps: [INDEX.md](INDEX.md), "How".
+
 | Order | Video | Focus | Why this place | Status |
 |---|---|---|---|---|
 | 1 | 14 Sotavento, FPV drone | the sail's twist and the mast's bend in race wind; Sotavento's colours | the sail strips (E01.S24) have only video 07 above the tunnel's 8 m/s | planned |
 | 2 | 13 Łeba, iSonic 60 + 5.6 | big waves and chop, the pitch, the legs; a reality-check case | the only video with the gear and the wind given by the sailor | planned |
 | 3 | 09 Geraldton | the board over swell, the crests (E01.S05), rake, lean, wet length | the dive after a crest has waited for video since 5 Nov | planned |
-| 4 | 10 Geraldton speed, from 2:30 | the same, plus a speed point if a GPS speed shows | speed is the reality check's weakest case | planned |
+| 4 | 10 Geraldton speed (Max's link starts at 2:30) | the same, plus a speed point if a GPS speed shows or is said | speed is the reality check's weakest case | planned |
 | 5 | 12 Bages, the jump | take-off, time in the air, pitch in the air, the landing | one jump, a short video | planned |
 | 6 | 11 lake, 60 fps drone | the legs and pitch over lake chop, the gybes to a sixtieth of a second | the game's own lake chop to compare with | planned |
-| 7 | 15 Egypt, slow motion | the slow-motion factor first, then the wet length and the tail flying on a big fin | 19 minutes: needs Max's cut and the time factor | planned |
+| 7 | 15 Egypt, slow motion | the slow-motion factor first, then the wet length and the tail flying on a big fin | 19 minutes and many shots: the longest moments list, the time factor, the speech | planned |
 
 ### Log (batch 2)
 
 - **14 Dec 2026, planned.** The seven pages read for title, channel, length and the gear in their
   descriptions (no download, no frame seen). Branch `docs/video-batch2`.
+- **14 Dec 2026, Max's notes on the plan.** The Invictus 98 and 88 are litres, not widths, and
+  which of the two is in a shot does not matter. Every video is read whole at several moments,
+  with the speech and the text on screen (the bar above; INDEX.md "How"); no cuts needed from Max.
