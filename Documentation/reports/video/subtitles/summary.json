@@ -1,0 +1,480 @@
+[
+ {
+  "name": "01_yWc4jUGIm7c",
+  "id": "yWc4jUGIm7c",
+  "url": "https://www.youtube.com/watch?v=yWc4jUGIm7c",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Fuerteventura: 30+ knots offshore 💨",
+  "duration_s": 21,
+  "language": "en",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [],
+  "speech": [],
+  "tracks": {
+   "en-orig": {
+    "lines": 8,
+    "speech_lines": 0,
+    "file": null
+   },
+   "en": {
+    "lines": 8,
+    "speech_lines": 0,
+    "file": null
+   }
+  }
+ },
+ {
+  "name": "02_8lpLPppvjso",
+  "id": "8lpLPppvjso",
+  "url": "https://www.youtube.com/watch?v=8lpLPppvjso",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Wait for the end of this speed run 🇵🇷💨",
+  "duration_s": 26,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [],
+  "note": "no captions on YouTube"
+ },
+ {
+  "name": "03_gkgseKC4zZ4",
+  "id": "gkgseKC4zZ4",
+  "url": "https://www.youtube.com/watch?v=gkgseKC4zZ4",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Would you believe this is a freeride sail? 💨",
+  "duration_s": 23,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [],
+  "note": "no captions on YouTube"
+ },
+ {
+  "name": "04_Zk0aWEaSgOg",
+  "id": "Zk0aWEaSgOg",
+  "url": "https://www.youtube.com/watch?v=Zk0aWEaSgOg",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "What 70 km/h looks like on the water 💨 Défi Wind flatwater blasting",
+  "duration_s": 30,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [],
+  "note": "no captions on YouTube"
+ },
+ {
+  "name": "05_aOh4VOciz3E",
+  "id": "aOh4VOciz3E",
+  "url": "https://www.youtube.com/watch?v=aOh4VOciz3E",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Nose Lifting in Strong Wind? Pull Your Harness Lines Down, Not Out",
+  "duration_s": 37,
+  "language": "en-US",
+  "manual_tracks": [],
+  "original_tracks": [
+   "ar-orig",
+   "bn-orig",
+   "de-orig",
+   "en-orig",
+   "es-orig",
+   "fr-orig",
+   "hi-orig",
+   "id-orig",
+   "it-orig",
+   "iw-orig",
+   "ja-orig",
+   "ko-orig",
+   "ml-orig",
+   "nl-orig",
+   "pa-orig",
+   "pl-orig",
+   "pt-orig",
+   "ru-orig",
+   "ta-orig",
+   "te-orig",
+   "uk-orig"
+  ],
+  "chapters": [],
+  "error": "YouTube said too many requests: run again later with --only=aOh4VOciz3E",
+  "speech": null,
+  "tracks": {},
+  "note": "speech stretches not set yet: read with --show, then add to subtitle_speech.json"
+ },
+ {
+  "name": "06_S64Vlm8PLOY",
+  "id": "S64Vlm8PLOY",
+  "url": "https://www.youtube.com/watch?v=S64Vlm8PLOY",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Rate this run 1–10 💨 Windsurfing in Turkey",
+  "duration_s": 14,
+  "language": "en",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [],
+  "speech": [],
+  "tracks": {
+   "en-orig": {
+    "lines": 4,
+    "speech_lines": 0,
+    "file": null
+   },
+   "en": {
+    "lines": 4,
+    "speech_lines": 0,
+    "file": null
+   }
+  }
+ },
+ {
+  "name": "07_UE9JXU4x1b4",
+  "id": "UE9JXU4x1b4",
+  "url": "https://www.youtube.com/watch?v=UE9JXU4x1b4",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Leaning back, eyes on the camera 👀🇳🇴",
+  "duration_s": 18,
+  "language": "vi",
+  "manual_tracks": [],
+  "original_tracks": [
+   "vi-orig"
+  ],
+  "chapters": [],
+  "error": "YouTube said too many requests: run again later with --only=UE9JXU4x1b4",
+  "speech": null,
+  "tracks": {},
+  "note": "speech stretches not set yet: read with --show, then add to subtitle_speech.json"
+ },
+ {
+  "name": "08_eRZbrmupYwo",
+  "id": "eRZbrmupYwo",
+  "url": "https://www.youtube.com/watch?v=eRZbrmupYwo",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "The sound of speed 💨 Bonaire",
+  "duration_s": 13,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [],
+  "note": "no captions on YouTube"
+ },
+ {
+  "name": "09_FfcK6OPow3Y",
+  "id": "FfcK6OPow3Y",
+  "url": "https://www.youtube.com/watch?v=FfcK6OPow3Y",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Geraldton Windsurfer's Paradise",
+  "duration_s": 257,
+  "language": "en",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [],
+  "speech": [],
+  "tracks": {
+   "en-orig": {
+    "lines": 40,
+    "speech_lines": 0,
+    "file": null
+   },
+   "en": {
+    "lines": 40,
+    "speech_lines": 0,
+    "file": null
+   }
+  }
+ },
+ {
+  "name": "10_h7bJeJLOQGg",
+  "id": "h7bJeJLOQGg",
+  "url": "https://www.youtube.com/watch?v=h7bJeJLOQGg",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Speedsurfen in Geraldton",
+  "duration_s": 300,
+  "language": "en",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [],
+  "speech": [],
+  "tracks": {
+   "en-orig": {
+    "lines": 1,
+    "speech_lines": 0,
+    "file": null
+   },
+   "en": {
+    "lines": 1,
+    "speech_lines": 0,
+    "file": null
+   }
+  }
+ },
+ {
+  "name": "11_KN2_TJFyRo0",
+  "id": "KN2_TJFyRo0",
+  "url": "https://www.youtube.com/watch?v=KN2_TJFyRo0",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "High wind slalom at local lake - Drone view - windsurfing",
+  "duration_s": 141,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [],
+  "note": "no captions on YouTube"
+ },
+ {
+  "name": "12_1336YmXFVb0",
+  "id": "1336YmXFVb0",
+  "url": "https://www.youtube.com/watch?v=1336YmXFVb0",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "Windsurf slalom spot -  La nautique - Bages France - Marin wind backup spot",
+  "duration_s": 76,
+  "language": "en",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [
+   [
+    0,
+    "The creeping vision"
+   ],
+   [
+    27,
+    "Walking alone"
+   ],
+   [
+    52,
+    "Crowd in silence"
+   ]
+  ],
+  "speech": [],
+  "tracks": {
+   "en-orig": {
+    "lines": 20,
+    "speech_lines": 0,
+    "file": null
+   },
+   "en": {
+    "lines": 20,
+    "speech_lines": 0,
+    "file": null
+   }
+  }
+ },
+ {
+  "name": "13__GfYQt8KGeM",
+  "id": "_GfYQt8KGeM",
+  "url": "https://www.youtube.com/watch?v=_GfYQt8KGeM",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "25knost and big waves on iSonic 60 with NP 5.6 in Łeba - Wojtek Brzozowski - Windsurfing",
+  "duration_s": 668,
+  "language": "pl",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [
+   [
+    0,
+    "Introduction to windsurfing"
+   ],
+   [
+    36,
+    "Action footage set to music"
+   ],
+   [
+    228,
+    "High-speed water action"
+   ]
+  ],
+  "speech": [
+   [
+    0,
+    40
+   ]
+  ],
+  "tracks": {
+   "en-orig": {
+    "lines": 89,
+    "speech_lines": 15,
+    "file": "13__GfYQt8KGeM/_GfYQt8KGeM.en-orig.txt"
+   },
+   "en": {
+    "lines": 89,
+    "speech_lines": 15,
+    "same_as": "en-orig"
+   }
+  }
+ },
+ {
+  "name": "14_1YTkBzLNTtE",
+  "id": "1YTkBzLNTtE",
+  "url": "https://www.youtube.com/watch?v=1YTkBzLNTtE",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "2019 FUERTEVENTURA PWA GRAND SLAM TRAINING (FAST DRONE VISION)",
+  "duration_s": 223,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [],
+  "note": "no captions on YouTube"
+ },
+ {
+  "name": "15_L7L2ePDd2uo",
+  "id": "L7L2ePDd2uo",
+  "url": "https://www.youtube.com/watch?v=L7L2ePDd2uo",
+  "cited_in": "Documentation/reports/video/INDEX.md",
+  "title": "😧 SUPER SLOWMOTION WINDSURFING - Fully Overpowerd In Egypt",
+  "duration_s": 1142,
+  "language": "en",
+  "manual_tracks": [],
+  "original_tracks": [
+   "en-orig"
+  ],
+  "chapters": [
+   [
+    0,
+    "Arrival in Egypt"
+   ],
+   [
+    56,
+    "Desert and water geography"
+   ],
+   [
+    141,
+    "El Gouna activities"
+   ],
+   [
+    213,
+    "Wakeboarding and diving"
+   ],
+   [
+    263,
+    "Windsurfing in El Gouna"
+   ],
+   [
+    414,
+    "Moving to Soma Bay"
+   ],
+   [
+    536,
+    "Gear preparation"
+   ],
+   [
+    758,
+    "Epic windsurfing session"
+   ],
+   [
+    972,
+    "Trip summary"
+   ]
+  ],
+  "speech": [
+   [
+    0,
+    172
+   ],
+   [
+    175,
+    225
+   ],
+   [
+    251,
+    278
+   ],
+   [
+    312,
+    362
+   ],
+   [
+    414,
+    536
+   ],
+   [
+    557,
+    655
+   ],
+   [
+    758,
+    818
+   ],
+   [
+    897,
+    948
+   ],
+   [
+    1074,
+    1142
+   ]
+  ],
+  "tracks": {
+   "en-orig": {
+    "lines": 322,
+    "speech_lines": 281,
+    "file": "15_L7L2ePDd2uo/L7L2ePDd2uo.en-orig.txt"
+   },
+   "en": {
+    "lines": 322,
+    "speech_lines": 281,
+    "same_as": "en-orig"
+   }
+  }
+ },
+ {
+  "name": "src_LW_9CbRarTQ",
+  "id": "LW_9CbRarTQ",
+  "url": "https://www.youtube.com/watch?v=LW_9CbRarTQ",
+  "cited_in": "Documentation/reports/tail_fix/SOURCES.md",
+  "title": "Slalom windsurfing (max speed 30,9 knots)",
+  "duration_s": 60,
+  "language": null,
+  "manual_tracks": [],
+  "original_tracks": [],
+  "chapters": [
+   [
+    0,
+    "Ziggymania"
+   ],
+   [
+    4,
+    "Izola, Slovenia"
+   ],
+   [
+    7,
+    "August 7th 2016 16:22"
+   ],
+   [
+    10,
+    "Windsurfing 55.26 km"
+   ],
+   [
+    45,
+    "Duration : 1h 28 min"
+   ],
+   [
+    48,
+    "Ascent altitude : 695 m"
+   ],
+   [
+    51,
+    "#SuuntoSurf"
+   ],
+   [
+    54,
+    "Made with Suunto Ambit3 Peak"
+   ],
+   [
+    57,
+    "SUUNTO CONQUER NEW TERRITORY"
+   ]
+  ],
+  "note": "no captions on YouTube"
+ }
+]

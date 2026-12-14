@@ -13,7 +13,8 @@ state, timeline chart, one grid per segment), `video.py` (fetch, info, grid with
 frames), `frame_motion.py` (cuts and copied frames) and `sample_colours.py` (median colours in
 named boxes), `grid_overlay.py` (labelled pixel grid for reading points), `front_view.py`
 (rig lean and board tilt from a camera ahead), `front_bounce.py` (legs over chop), `side_pitch.py`
-(pitch against a level line), `reality_check.py` + `reality_cases.json` (the game against the videos).
+(pitch against a level line), `reality_check.py` + `reality_cases.json` (the game against the videos),
+`subtitles.py` (every video's subtitles and page as text, no video: [SUBTITLES.md](SUBTITLES.md)).
 Progress and pitstops: [PROGRESS.md](PROGRESS.md).
 
 **The main write-up is Max's Claude Doc "Windsurf video analysis"**
@@ -24,12 +25,12 @@ in-repo record.
 | # | Video | Where | Conditions | Gear | Status |
 |---|---|---|---|---|---|
 | 01 | [yWc4jUGIm7c](https://youtube.com/shorts/yWc4jUGIm7c) | Sotavento, Fuerteventura | 35 kn, chop and swell | ~62 cm board, ~5.6 race sail | [report](01_sotavento_speedrun.md), Max's answers in (25 Nov) |
-| 02 | [8lpLPppvjso](https://www.youtube.com/shorts/8lpLPppvjso) | unknown | 20-25 kn, medium to low chop | 62 or 72 board, 6.5 or 7.4 race sail | deep analysis 25 Nov (in the doc) |
+| 02 | [8lpLPppvjso](https://www.youtube.com/shorts/8lpLPppvjso) | Puerto Rico (its description, found 14 Dec) | 20-25 kn, medium to low chop | 62 or 72 board, 6.5 or 7.4 race sail | deep analysis 25 Nov (in the doc) |
 | 03 | [gkgseKC4zZ4](https://www.youtube.com/shorts/gkgseKC4zZ4) | Netherlands, behind a small dam | 30 kn, flat water | 50 cm wide board, 6.0 freerace sail | deep analysis 25 Nov (in the doc) |
 | 04 | [Zk0aWEaSgOg](https://www.youtube.com/shorts/Zk0aWEaSgOg) | Gruissan, Defi Wind | 30-40 kn, medium to low chop | 62 board, 5.6 race sail | deep analysis 25 Nov (in the doc) |
 | 05 | [aOh4VOciz3E](https://www.youtube.com/shorts/aOh4VOciz3E) | Tenerife | 25-30 kn, medium to low chop | 62 board, 5.6 race sail | deep analysis 25 Nov (in the doc) |
-| 06 | [S64Vlm8PLOY](https://www.youtube.com/shorts/S64Vlm8PLOY) | unknown | 20-25 kn, low to medium chop | 62 board, 5.6 race sail | deep analysis 25 Nov (in the doc) |
-| 07 | [UE9JXU4x1b4](https://www.youtube.com/shorts/UE9JXU4x1b4) | unknown | 15-20 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
+| 06 | [S64Vlm8PLOY](https://www.youtube.com/shorts/S64Vlm8PLOY) | Turkey (its title, found 14 Dec) | 20-25 kn, low to medium chop | 62 board, 5.6 race sail | deep analysis 25 Nov (in the doc) |
+| 07 | [UE9JXU4x1b4](https://www.youtube.com/shorts/UE9JXU4x1b4) | Norway (its description, found 14 Dec) | 15-20 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
 | 08 | [eRZbrmupYwo](https://www.youtube.com/shorts/eRZbrmupYwo) | Bonaire | 20-25 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
 | 09 | [FfcK6OPow3Y](https://www.youtube.com/watch?v=FfcK6OPow3Y) | Geraldton, Western Australia | at sea with swell | 60 cm wide slalom board | planned 14 Dec, not downloaded |
 | 10 | [h7bJeJLOQGg](https://www.youtube.com/watch?v=h7bJeJLOQGg&t=150s) | Geraldton, Western Australia | at sea with swell, speed sailing | 60 cm wide board | planned 14 Dec, not downloaded |
@@ -38,6 +39,10 @@ in-repo record.
 | 13 | [_GfYQt8KGeM](https://www.youtube.com/watch?v=_GfYQt8KGeM) | Łeba, Baltic Sea, Poland | "22, 26 knots, maybe 28" (said at 0:12); 25-30 kn, big waves, very choppy (description) | Starboard iSonic 60, 91 litres (said at 0:21), NeilPryde RS Racing EVO XVI 5.6, a 27 fin (GV-27) | planned 14 Dec, not downloaded |
 | 14 | [1YTkBzLNTtE](https://www.youtube.com/watch?v=1YTkBzLNTtE) | Sotavento, Fuerteventura (PWA training, 2019) | unknown | 60 cm wide boards, race sails; riders Antoine Albeau and Martin Hovda (the page's keywords) | planned 14 Dec, not downloaded |
 | 15 | [L7L2ePDd2uo](https://www.youtube.com/watch?v=L7L2ePDd2uo) | Soma Bay, Egypt: the outer reef along a sandbank, so shallow that "you can actually only go when you're planing" (said at 12:38, 15:13) | "fully overpowered" (title), "the wind has kicked in" (15:21); slow motion | an 85 cm wide slalom board, 139 litres (said at 9:49 and 18:01: "way too big, I was on the limit"), a 7.4 sail (9:53) | planned 14 Dec, not downloaded |
+
+01 to 08 are all shorts from Nico Prien's channel (posted 5 to 20 Nov 2026): the "GER-7" sailor
+of 01, 05, 06 and 07 is Nico Prien. Every video's title, description, chapters and spoken words:
+[SUBTITLES.md](SUBTITLES.md).
 
 ## Where to look: a question and the videos that show it
 
@@ -61,7 +66,7 @@ only (not seen yet). Add a row or a moment whenever a video answers something.
 | Gybes: the flip, on or off the plane | 01 12.8-14.6 s; 02 22.6-25.4 s; 03 17.2-21.4 s; 08 8.0-9.25 s (far). To see: 11 (60 fps) | flip 0.6 s planing (01, 02), 1.6 s with 1.5 s off the plane (03), about 0.75 s (08) |
 | Jumps and landings | 01 17.8-20.15 s, drone. To see: 12 (Max: "a jump") | 2.35 s in the air, the rig flat 18.3-19.8 s, lands tail first and planes on |
 | Crests and swell (the dive after a crest, E01.S05) | 01 shot E 14.9-17.2 s (between the swell lines), shot F 17.3-17.8 s (runs at a crest). To see: 09, 10, 13 | not measured yet |
-| The wind's direction and strength, and the fetch | 01 (which side of the sail the camera sees, spray drifting 1.5 s, crests feathering); 03 (mid-gybe the board points dead downwind; whitecaps by the dam); 04 (offshore, dense short chop); what the riders say (13 at 0:12) | 01 offshore; 03 whitecaps 0.7-1.3 % in the lee, 14.3 % beyond the dam |
+| The wind's direction and strength, and the fetch | 01 (which side of the sail the camera sees, spray drifting 1.5 s, crests feathering); 03 (mid-gybe the board points dead downwind; whitecaps by the dam); 04 (offshore, dense short chop); what the riders say (13 at 0:12; 15 on the Red Sea's north wind at 1:34 and Soma Bay at 8:11) and the descriptions ([SUBTITLES.md](SUBTITLES.md)) | 01 offshore; 03 whitecaps 0.7-1.3 % in the lee, 14.3 % beyond the dam |
 | Speed | none yet: no crossing shot with a fixed point. To see: 10 (speed sailing from a GoPro: a GPS on screen?), 15 ("the boat is having a hard time keeping up", 13:35) | none; 04's caption claims 70 km/h |
 | Overpowered: the edge of control | 02 10-21 s; 04 (30-40 kn on a 5.6). To see: 15 ("way too big, I was on the limit": 139 litres) | 02's body line 10° further out after 10 s |
 | The fin and shallow water | 08 (Lac Bay, waist-deep). To see: 15 (Soma Bay: off the plane "you get stuck with the fin on the floor", 15:18) | — |
@@ -234,7 +239,8 @@ The plan per video (what Max asked for, what the view should allow, the backlog 
   to check by ear.
 
 What the pages and the speech already answered (14 Dec 2026: the pages' keywords and chapters,
-and YouTube's English auto captions fetched as text with yt-dlp; no video downloaded):
+and YouTube's English auto captions fetched as text with yt-dlp; no video downloaded; all of it,
+with the spoken words in git: [SUBTITLES.md](SUBTITLES.md)):
 
 - 09: music only (a song). 10: no speech (one caption, "foreign", at 0:01). 12: a song, no
   speech; its YouTube chapters are song lines, not moments. 11 and 14: no captions; the sound is

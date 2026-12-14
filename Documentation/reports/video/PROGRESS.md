@@ -173,3 +173,10 @@ The steps: [INDEX.md](INDEX.md), "How".
   (built from the doc's sections for 01 to 08). For batch 2 the pages' keywords and chapters and
   YouTube's auto captions (yt-dlp, text only) answered most of the open points: see INDEX.md, "What
   the pages and the speech already answered". Nothing is open for Max.
+- **14 Dec 2026, the subtitles of every video (Max: "get the subtitles of every video and link
+  it", and "stop with this local only").** `tools/video/subtitles.py` fetches every video's
+  captions and YouTube page as text (no video); the speech and the info go in git, song lyrics are
+  left out. [SUBTITLES.md](SUBTITLES.md) links them all with the facts and their times. Found: 01 to
+  08 are Nico Prien's shorts; 02 is Puerto Rico, 06 Turkey, 07 Norway (the doc's open question);
+  15 is mostly speech (the Red Sea's wind, Soma Bay, the gear). 05 and 07's captions were refused
+  ("too many requests"): retried later.
