@@ -1,0 +1,42 @@
+The reach check's 24 kt beam reach (100 degrees, 120 s, means from 90 s) with stance_aft_rate_per_s 0.5, with and without rig_pitch_with_deck 0, in the development copy (.sim_output/otherpc/rigpitch_dev), 14 December 2026. On (neither switch): 17.14 m/s, trim 1.77 (data/realism_on/reach120_on.txt).
+r24_100_aft05:   24  100    5.31 (10.3)    0.00   2.28  1.74  0.46  -8.85   0.00     1043     70     638    49    648  1.08  |  7.7   2
+r24_100_aft05_rig0:   24  100   17.14 (33.3)    0.70   0.77  0.77  0.59  1.82   0.04      654     50     320   159    312  0.37  |  1.5   60
+r24_100_rig0:   24  100   17.14 (33.3)    0.70   0.77  0.77  0.59  1.82   0.04      654     50     320   159    312  0.37  |  1.5   60
+
+The traces (time s, speed m/s, pitch deg, heel, sheet, rake, stance): first 12 s every 0.25 s sampled every 15 rows, then every 2 s
+== csv_aft05
+  1.3 v 2.54 p  -8.2 h -4.3 sh 0.32 rk-0.55 st 0.00
+  2.8 v 4.85 p -11.8 h -0.5 sh 0.47 rk-0.18 st 0.71
+  4.3 v 6.27 p -41.0 h -1.4 sh 0.46 rk-0.24 st 1.00
+  5.8 v 6.66 p -33.1 h -1.2 sh 0.43 rk-0.35 st 1.00
+  7.3 v 5.45 p -21.5 h  0.1 sh 0.36 rk-0.27 st 1.00
+  8.8 v 5.50 p -22.9 h -1.3 sh 0.41 rk-0.27 st 1.00
+ 10.3 v 5.92 p -27.6 h -0.9 sh 0.43 rk-0.30 st 1.00
+ 11.8 v 5.67 p -23.8 h -1.0 sh 0.40 rk-0.24 st 1.00
+ 23.8 v 5.30 p -14.4 h -0.9 sh 0.39 rk-0.10 st 1.00
+ 35.8 v 5.29 p -12.5 h -1.0 sh 0.40 rk-0.01 st 1.00
+ 47.8 v 5.35 p -12.6 h -1.0 sh 0.40 rk 0.04 st 1.00
+ 59.8 v 5.30 p -12.7 h -1.0 sh 0.40 rk 0.06 st 1.00
+ 71.8 v 5.30 p -12.8 h -1.0 sh 0.40 rk 0.06 st 1.00
+ 83.8 v 5.31 p -12.8 h -1.0 sh 0.40 rk 0.06 st 1.00
+ 95.8 v 5.31 p -12.8 h -1.0 sh 0.40 rk 0.06 st 1.00
+107.8 v 5.31 p -12.8 h -1.0 sh 0.40 rk 0.06 st 1.00
+119.8 v 5.31 p -12.8 h -1.0 sh 0.40 rk 0.06 st 1.00
+== csv_aft05_rig0
+  1.3 v 2.50 p  -8.1 h -4.3 sh 0.34 rk-0.65 st 0.00
+  2.8 v 6.11 p  -1.5 h -0.4 sh 0.50 rk-0.50 st 0.70
+  4.3 v 9.70 p   2.8 h -0.6 sh 0.53 rk-0.24 st 1.00
+  5.8 v12.16 p   2.8 h -0.7 sh 0.58 rk-0.12 st 1.00
+  7.3 v13.87 p   2.4 h -1.1 sh 0.63 rk 0.05 st 1.00
+  8.8 v14.97 p   1.9 h -1.7 sh 0.67 rk 0.21 st 1.00
+ 10.3 v15.74 p   1.8 h -1.9 sh 0.71 rk 0.31 st 1.00
+ 11.8 v16.34 p   1.6 h -1.9 sh 0.74 rk 0.41 st 1.00
+ 23.8 v17.20 p   1.8 h -1.8 sh 0.79 rk 0.62 st 1.00
+ 35.8 v17.14 p   1.9 h -1.6 sh 0.79 rk 0.61 st 1.00
+ 47.8 v17.13 p   1.9 h -1.8 sh 0.79 rk 0.62 st 1.00
+ 59.8 v17.14 p   1.9 h -2.0 sh 0.79 rk 0.63 st 1.00
+ 71.8 v17.15 p   1.8 h -1.8 sh 0.79 rk 0.63 st 1.00
+ 83.8 v17.15 p   1.9 h -1.7 sh 0.79 rk 0.60 st 1.00
+ 95.8 v17.14 p   1.8 h -1.7 sh 0.79 rk 0.61 st 1.00
+107.8 v17.14 p   1.9 h -2.0 sh 0.79 rk 0.63 st 1.00
+119.8 v17.15 p   1.8 h -1.9 sh 0.79 rk 0.63 st 1.00
