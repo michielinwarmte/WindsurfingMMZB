@@ -1,0 +1,17 @@
+Rows whose verdict changed: .sim_output/realism/on_13dec_rescore_s2 (A) -> .sim_output/otherpc/rigpitch_dev2/.sim_output/realism/nd (B, rig_pitch_with_deck 0.25, nose down 1); the report.md tables joined by row and ride.
+A: strict 67 of 119, all 141 of 284. B: strict 67 of 119, all 141 of 284.
+
+FAIL -> pass | Falls on a straight course (all starts added) @ sota35_out_race | 2 falls -> 0 falls
+FAIL -> pass | The tail's bottom clear of the water while the board planes (share of the time) @ sota28_in_race | 3.39 % -> 1.37 %
+FAIL -> pass | The tail's bottom clear of the water while the board planes (share of the time) @ sota28_out_race | 2.03 % -> 1.83 %
+pass -> FAIL | Falls on a straight course (all starts added) @ flat30_race | 0 falls -> 2 falls
+pass -> FAIL | Falls on a straight course (all starts added) @ sota20_out_default | 0 falls -> 1 falls
+pass -> FAIL | The back foot pressed: the tail's bottom clear of the water, while pressed and after @ back_michiel_open18 | 0.788 % -> 1.63 %
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_in_mid | 7.41 N/kg -> 8.22 N/kg
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_out_mid | 7.55 N/kg -> 7.91 N/kg
+off (not strict) -> pass (not strict) | The nose's bottom above the water (mean) @ sota25_out_c25 | 17.1 cm -> 17.8 cm
+off (not strict) -> pass (not strict) | The share of the rider's weight that hangs on the boom (carried by the rig, not by the feet) @ sota20_in_mid | 56.3 % -> 60.5 %
+pass (not strict) -> off (not strict) | Pitch changes over chop: half the width of the middle 90 % @ open35_race | 3.42 deg -> 3.62 deg
+pass (not strict) -> off (not strict) | The back foot pressed for 6 s at full speed: falls (all starts added) @ back_sota20_mid | 0 falls -> 1 falls
+pass (not strict) -> off (not strict) | Where the pitching turns about, from the tail @ sota35_in_race | 0.664 m -> 0.744 m
+pass (not strict) -> off (not strict) | Where the pitching turns about, from the tail @ sota35_out_race | 0.666 m -> 0.708 m
