@@ -1,0 +1,85 @@
+# The 24 kt T1 race, the all-rounder alone (run_race.gd --course=t1_loop --skippers=allrounder --wind_kt=24 --finish_window=900
+# --seed=<n> --polar=<p>), seeds 0 to 5, Mon 14 Dec 2026, the spare core (t1_seeds 09:36 to 09:55, t1_seeds2 09:58 to 10:08).
+# on = the worktree (physics/realism-on, its polar skipper_polar_realism_on.tres, which points about 46 deg off the wind upwind);
+# nd = the candidate (0.25 + nose down 1, frozen copy rigpitch_dev2) with its own polar skipper_polar_nd.tres (about 51 deg)
+# and with on's polar (ndnp). Seed 0: on s3b_np/np_24 (13 Dec), nd rig025nd/pnd_nd_24 and np_nd_24.
+#
+# Race times (s, tacks):
+# seed   on (its polar)   nd (own polar)   nd (on's polar)
+#   0    401.1 (3)        413.0 (3)        419.9 (5)
+#   1    417.4 (5)        414.3 (3)        426.2 (5)
+#   2    402.4 (3)        406.2 (3)        408.7 (3)
+#   3    402.0 (3)        413.1 (3)        404.4 (3)
+#   4    396.5 (3)        409.3 (3)        390.4 (4, 2 gybes)
+#   5    422.4 (5)        413.3 (3)        422.4 (5)
+# mean   407.0 (sd 10.4)  411.5 (sd 3.1)   412.0 (sd 13.5)
+# nd - on, paired: own polar +4.6 s (4 of 6 slower), on's polar +5.0 s (4 of 6 slower, one equal); together 8 of 11 slower,
+# one-sided sign test p 0.11: about 1 %, within chance. The 12 s of seed 0 alone was one race's tack count.
+#
+# Where (Documentation/reports/science/tools/beat_breakdown.py: the beats, T1's legs 1 and 3, split into steady sailing within
+# 12 deg of the tack's middle heading and the turns; VMG along the axis from the gun to mark 1):
+#   on, its polar (12 beats):         heading 45.4 to 46.1 deg off the axis, speed 6.4 to 6.7 m/s, steady VMG mean 4.05 m/s
+#   nd, own polar (12 beats):         heading 50.8 to 52.4 deg, speed 7.1 to 7.3 m/s, steady VMG mean 3.90 m/s (3.6 % less)
+#   nd, on's polar (11 beats):        heading 45.4 to 46.4 deg, speed 6.4 to 6.7 m/s, steady VMG mean 4.01 m/s (1 % less)
+#   on, the old polar (old_24, 2 beats): heading 51 to 52 deg, steady VMG 3.92 and 3.94 m/s
+# The turns (the tacks and the roundings) cost the same in every arm: 4 to 7 s on leg 1 with one tack.
+# So the candidate's own polar points it 5 deg lower (its measurement without gusts had 45 and 50 deg within 0.03 m/s and
+# picked 50), and in the race 46 deg is better for both physics. Pointed the same, the candidate's beat is within 1 % of on's.
+
+## beat_breakdown.py, every race
+race | beat | time s | steady s, speed m/s, VMG m/s, half the tacking angle deg (heading) | turning s, made up m | tacks | turns cost s
+np_24 | 1 | 143.2 | 135.3, 6.56, 4.071, 45.5 | 7.9, 9 | 1 | 5.8
+np_24 | 3 | 118.0 | 99.6, 6.54, 4.013, 46.0 | 18.4, 10 | 1 | 15.9
+on_s1 | 3 | 115.9 | 101.1, 6.59, 4.044, 46.1 | 14.8, 2 | 1 | 14.4
+on_s2 | 1 | 142.7 | 133.8, 6.70, 4.109, 46.0 | 8.9, 10 | 1 | 6.5
+on_s2 | 3 | 117.5 | 101.5, 6.54, 4.000, 46.1 | 16.0, 4 | 1 | 15.0
+on_s3 | 1 | 141.6 | 134.0, 6.65, 4.108, 45.7 | 7.6, 9 | 1 | 5.4
+on_s3 | 3 | 114.2 | 99.5, 6.51, 4.026, 45.5 | 14.7, 9 | 1 | 12.5
+on_s4 | 1 | 142.7 | 133.5, 6.65, 4.112, 45.8 | 9.2, 11 | 1 | 6.5
+on_s4 | 3 | 113.4 | 99.4, 6.59, 4.054, 46.0 | 14.0, 6 | 1 | 12.4
+on_s5 | 1 | 157.7 | 130.1, 6.58, 4.056, 45.9 | 27.6, 32 | 2 | 19.6
+on_s5 | 3 | 122.5 | 104.7, 6.43, 3.989, 45.4 | 17.8, -8 | 1 | 19.7
+pnd_nd_24 | 1 | 148.3 | 140.5, 7.10, 3.917, 50.8 | 7.8, 9 | 1 | 5.5
+pnd_nd_24 | 3 | 119.0 | 105.5, 7.18, 3.819, 52.4 | 13.5, 7 | 1 | 11.7
+nd_s1 | 1 | 147.6 | 139.9, 7.24, 3.914, 51.4 | 7.7, 11 | 1 | 5.0
+nd_s1 | 3 | 119.1 | 105.0, 7.19, 3.897, 51.6 | 14.1, -0 | 1 | 14.1
+nd_s2 | 1 | 147.5 | 138.8, 7.21, 3.956, 51.0 | 8.7, 11 | 1 | 6.0
+nd_s2 | 3 | 115.4 | 102.5, 7.25, 3.902, 51.9 | 12.9, 9 | 1 | 10.7
+nd_s3 | 1 | 147.3 | 139.7, 7.16, 3.931, 51.0 | 7.6, 10 | 1 | 5.0
+nd_s3 | 3 | 118.8 | 104.9, 7.20, 3.832, 52.1 | 13.9, 7 | 1 | 12.2
+nd_s4 | 1 | 148.6 | 140.9, 7.12, 3.905, 51.1 | 7.7, 9 | 1 | 5.3
+nd_s4 | 3 | 117.9 | 104.1, 7.16, 3.883, 51.4 | 13.8, 6 | 1 | 12.2
+nd_s5 | 1 | 148.2 | 139.8, 7.17, 3.923, 51.2 | 8.4, 11 | 1 | 5.6
+nd_s5 | 3 | 120.9 | 104.7, 7.27, 3.952, 51.3 | 16.2, -4 | 1 | 17.3
+np_nd_24 | 3 | 114.5 | 99.4, 6.58, 4.044, 46.1 | 15.1, 8 | 1 | 13.2
+ndnp_s1 | 1 | 163.1 | 133.9, 6.46, 3.944, 46.2 | 29.2, 32 | 2 | 21.1
+ndnp_s1 | 3 | 120.3 | 105.3, 6.37, 3.862, 46.4 | 15.0, 3 | 1 | 14.3
+ndnp_s2 | 1 | 143.4 | 134.8, 6.66, 4.087, 46.1 | 8.6, 9 | 1 | 6.5
+ndnp_s2 | 3 | 121.0 | 103.1, 6.61, 4.056, 46.4 | 17.9, -8 | 1 | 20.0
+ndnp_s3 | 1 | 143.9 | 135.1, 6.58, 4.064, 45.6 | 8.8, 11 | 1 | 6.2
+ndnp_s3 | 3 | 116.6 | 100.0, 6.51, 4.027, 45.8 | 16.6, 7 | 1 | 15.0
+ndnp_s4 | 1 | 144.9 | 136.3, 6.54, 4.048, 45.4 | 8.6, 9 | 1 | 6.4
+ndnp_s4 | 3 | 114.5 | 98.6, 6.51, 4.011, 46.0 | 15.9, 17 | 1 | 11.6
+ndnp_s5 | 1 | 161.5 | 133.5, 6.48, 3.945, 46.2 | 28.0, 32 | 2 | 19.9
+ndnp_s5 | 3 | 115.8 | 100.0, 6.50, 4.029, 45.6 | 15.8, 7 | 1 | 14.1
+old_24 | 1 | 146.5 | 140.2, 7.33, 3.919, 52.1 | 6.3, 9 | 1 | 4.0
+old_24 | 3 | 116.6 | 102.4, 7.20, 3.941, 51.0 | 14.2, 7 | 1 | 12.4
+old_nd_24 | 1 | 147.5 | 140.1, 7.21, 3.921, 51.3 | 7.4, 10 | 1 | 4.9
+old_nd_24 | 3 | 117.5 | 104.5, 7.14, 3.814, 51.9 | 13.0, 11 | 1 | 10.1
+
+## the race lines
+on_s1 1. All-rounder     6:57.4    +0:00.0  6/6 steps  splits 0:04.7 2:43.7 3:42.3 5:38.3 6:46.6 6:57.4  falls 0  tacks 5  gybes 3 09:38:41
+nd_s1 1. All-rounder     6:54.3    +0:00.0  6/6 steps  splits 0:01.9 2:29.7 3:32.1 5:31.3 6:44.2 6:54.3  falls 0  tacks 3  gybes 3 09:40:49
+on_s2 1. All-rounder     6:42.4    +0:00.0  6/6 steps  splits 0:02.6 2:25.4 3:24.1 5:21.6 6:31.5 6:42.4  falls 0  tacks 3  gybes 3 09:42:53
+nd_s2 1. All-rounder     6:46.2    +0:00.0  6/6 steps  splits 0:01.2 2:28.9 3:29.4 5:25.0 6:35.5 6:46.2  falls 0  tacks 3  gybes 3 09:44:58
+on_s3 1. All-rounder     6:42.0    +0:00.0  6/6 steps  splits 0:01.9 2:23.5 3:24.9 5:19.2 6:31.4 6:42.0  falls 0  tacks 3  gybes 3 09:47:02
+nd_s3 1. All-rounder     6:53.1    +0:00.0  6/6 steps  splits 0:01.6 2:29.0 3:29.9 5:28.8 6:42.8 6:53.1  falls 0  tacks 3  gybes 3 09:49:09
+on_s4 1. All-rounder     6:36.5    +0:00.0  6/6 steps  splits 0:02.4 2:25.1 3:23.0 5:16.4 6:26.1 6:36.5  falls 0  tacks 3  gybes 3 09:50:41
+nd_s4 1. All-rounder     6:49.3    +0:00.0  6/6 steps  splits 0:02.2 2:30.9 3:31.6 5:29.5 6:38.9 6:49.3  falls 0  tacks 3  gybes 3 09:52:00
+on_s5 1. All-rounder     7:02.4    +0:00.0  6/6 steps  splits 0:04.4 2:42.1 3:39.2 5:41.9 6:52.0 7:02.4  falls 0  tacks 5  gybes 3 09:53:21
+nd_s5 1. All-rounder     6:53.3    +0:00.0  6/6 steps  splits 0:01.3 2:29.6 3:30.0 5:31.1 6:42.6 6:53.3  falls 0  tacks 3  gybes 3 09:55:07
+ndnp_s1 1. All-rounder     7:06.2    +0:00.0  6/6 steps  splits 0:04.5 2:47.7 3:45.5 5:45.8 6:55.1 7:06.2  falls 0  tacks 5  gybes 3 10:00:18
+ndnp_s2 1. All-rounder     6:48.7    +0:00.0  6/6 steps  splits 0:02.3 2:25.8 3:23.2 5:24.2 6:38.0 6:48.7  falls 0  tacks 3  gybes 3 10:02:23
+ndnp_s3 1. All-rounder     6:44.4    +0:00.0  6/6 steps  splits 0:02.2 2:26.1 3:26.5 5:23.2 6:33.6 6:44.4  falls 0  tacks 3  gybes 3 10:03:58
+ndnp_s4 1. All-rounder     6:30.4    +0:00.0  6/6 steps  splits 0:02.2 2:27.1 3:23.5 5:18.0 6:18.2 6:30.4  falls 0  tacks 4  gybes 2 10:05:59
+ndnp_s5 1. All-rounder     7:02.4    +0:00.0  6/6 steps  splits 0:04.4 2:45.9 3:46.8 5:42.6 6:52.0 7:02.4  falls 0  tacks 5  gybes 3 10:08:08
