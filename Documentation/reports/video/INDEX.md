@@ -33,8 +33,8 @@ in-repo record.
 | 08 | [eRZbrmupYwo](https://www.youtube.com/shorts/eRZbrmupYwo) | Bonaire | 20-25 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
 | 09 | [FfcK6OPow3Y](https://www.youtube.com/watch?v=FfcK6OPow3Y) | Geraldton, Western Australia | at sea with swell | 60 cm wide slalom board | planned 14 Dec, not downloaded |
 | 10 | [h7bJeJLOQGg](https://www.youtube.com/watch?v=h7bJeJLOQGg&t=150s) | Geraldton, Western Australia | at sea with swell, speed sailing | 60 cm wide board | planned 14 Dec, not downloaded |
-| 11 | [KN2_TJFyRo0](https://www.youtube.com/watch?v=KN2_TJFyRo0) | a lake (the uploader's local lake) | high wind, lake chop | 62 cm wide board; FMX Invictus 98, S2Maui Venom-X 6.7 (description) | planned 14 Dec, not downloaded |
-| 12 | [1336YmXFVb0](https://www.youtube.com/watch?v=1336YmXFVb0) | La Nautique, Étang de Bages, France | rough, a choppy lagoon in an onshore wind; a jump | 62 cm wide board; FMX Invictus 98 and 88, AC-1 6.0 (description) | planned 14 Dec, not downloaded |
+| 11 | [KN2_TJFyRo0](https://www.youtube.com/watch?v=KN2_TJFyRo0) | a lake (the uploader's local lake) | high wind, lake chop | 62 cm wide board; FMX Invictus 98 (98 litres), S2Maui Venom-X 6.7 (description) | planned 14 Dec, not downloaded |
+| 12 | [1336YmXFVb0](https://www.youtube.com/watch?v=1336YmXFVb0) | La Nautique, Étang de Bages, France | rough, a choppy lagoon in an onshore wind; a jump | 62 cm wide board; FMX Invictus 98 and 88 (litres), AC-1 6.0 (description) | planned 14 Dec, not downloaded |
 | 13 | [_GfYQt8KGeM](https://www.youtube.com/watch?v=_GfYQt8KGeM) | Łeba, Baltic Sea, Poland | 25-30 kn, big waves, very choppy (description) | Starboard iSonic 60, NeilPryde RS Racing EVO XVI 5.6, GV-27 fin (description) | planned 14 Dec, not downloaded |
 | 14 | [1YTkBzLNTtE](https://www.youtube.com/watch?v=1YTkBzLNTtE) | Sotavento, Fuerteventura (PWA training, 2019) | unknown | 60 cm wide boards, race sails | planned 14 Dec, not downloaded |
 | 15 | [L7L2ePDd2uo](https://www.youtube.com/watch?v=L7L2ePDd2uo) | Egypt | "fully overpowered" (title); slow motion | big board, big fin | planned 14 Dec, not downloaded |
@@ -156,16 +156,16 @@ description; no frame has been seen yet, so nothing here about the pictures is c
 |---|---|---|---|---|
 | 09 | "Geraldton Windsurfer's Paradise", Paul van Bellen, 2024 | 4:17 | his kit list: a DJI Mavic 3 Pro drone, a GoPro 11, a phone | not given |
 | 10 | "Speedsurfen in Geraldton", Paul van Bellen, 2023 | 5:00; Max's link starts at 2:30 | the same kit list | not given |
-| 11 | "High wind slalom at local lake - Drone view", BBLSURFER, 2025 | 2:21, up to 60 frames a second | drone | FMX Invictus 98, S2Maui Venom-X 6.7; "alone on my local lake early morning" |
-| 12 | "Windsurf slalom spot - La nautique - Bages France - Marin wind backup spot", BBLSURFER, 2024 | 1:16 | not given | AC-1 6.0, FMX Invictus 98 and 88; the Étang de Bages south of Narbonne in a Marin (onshore) wind, "pretty choppy" |
+| 11 | "High wind slalom at local lake - Drone view", BBLSURFER, 2025 | 2:21, up to 60 frames a second | drone | FMX Invictus 98 (litres), S2Maui Venom-X 6.7; "alone on my local lake early morning" |
+| 12 | "Windsurf slalom spot - La nautique - Bages France - Marin wind backup spot", BBLSURFER, 2024 | 1:16 | not given | AC-1 6.0, FMX Invictus 98 and 88 (litres); the Étang de Bages south of Narbonne in a Marin (onshore) wind, "pretty choppy" |
 | 13 | "25knost and big waves on iSonic 60 with NP 5.6 in Łeba", Wojtek Brzozowski, 2025 | 11:08 | not given | Starboard iSonic 60 Wood 2025, NeilPryde RS Racing EVO XVI 5.6, GV-27 fin; 25-30 knots, "very choppy and wavy" |
 | 14 | "2019 Fuerteventura PWA Grand Slam training (fast drone vision)", RED- FPV, 2019 | 3:43 | an FPV racing drone (a wide lens) | not given; the PWA riders' training at Sotavento |
 | 15 | "Super slowmotion windsurfing - Fully overpowerd in Egypt", Nico Prien, 2025 | 19:02 | Sony A7rV and Insta360 cameras; slow motion | not given; Nico Prien is also the explainer in video 05 |
 
-Max said 62 cm for 11 and 12; the descriptions name an FMX Invictus 98 (11) and the 98 and the 88
-(12). Which board is in which shot is read from the frames, and the board's length (the scale
-for every measurement, as 233 cm was in 04 and 06) comes from the maker's data once the board is
-known.
+The 98 and the 88 in the boards' names are their volumes in litres, not their widths (Max, 14 Dec
+2026): the board is 62 cm wide, as Max said. Video 12 names two boards (the 98 and the 88 litre):
+which one is in which shot is read from the frames. The board's length (the scale for every
+measurement, as 233 cm was in 04 and 06) comes from the maker's data once the board is known.
 
 The plan per video (what Max asked for, what the view should allow, the backlog it feeds):
 
