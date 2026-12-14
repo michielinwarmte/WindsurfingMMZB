@@ -1,0 +1,49 @@
+# The nose-down candidate on the one-board hold-out (holdS_151_nd, seed 151, 100 races never used for tuning; chain8b 08:48 to 09:02), against off and against 0.25 alone. Falls (sum of board falls): off 11, 0.25 1, 0 1, nose down 2.
+
+holdS_151_nd against holdS_151_off, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     80.0      82.0       +2.0
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                   94.0      98.0       +4.0
+not over early %            93.0      94.0       +1.0
+start median s               4.0       4.5       +0.5
+gun speed median             5.2       5.9       +0.7
+gun behind median m          9.2      12.4       +3.2
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   5  broken   3   p 0.363  chance
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   5  broken   1   p 0.984  ok
+  not over early   fixed   3  broken   2   p 0.812  ok
+  median after gun 4.0 -> 4.5 s  WORSE
+  start fixed:  r0013 r0041 r0043 r0055 r0065
+  start broken: r0057 r0063 r0086
+  no fall broken: r0023
+  not over early broken: r0048 r0057
+
+holdS_151_nd against holdS_151_q025, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     73.0      82.0       +9.0
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                   99.0      98.0       -1.0
+not over early %            92.0      94.0       +2.0
+start median s               5.2       4.5       -0.7
+gun speed median             5.3       5.9       +0.7
+gun behind median m         11.1      12.4       +1.3
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed  14  broken   5   p 0.032  pass
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   1  broken   2   p 0.500  ok
+  not over early   fixed   4  broken   2   p 0.891  ok
+  median after gun 5.2 -> 4.5 s  ok
+  start fixed:  r0005 r0011 r0023 r0043 r0056 r0059 r0060 r0065 r0071 r0074 r0075 r0090 r0095 r0100
+  start broken: r0052 r0057 r0070 r0073 r0086
+  no fall broken: r0023 r0073
+  not over early broken: r0048 r0057

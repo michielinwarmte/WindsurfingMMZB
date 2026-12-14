@@ -1,0 +1,52 @@
+# The nose-down candidate on the one-board starts, tune seed 121 (onS_121_nd; chain8b 09:02 to 09:16), against on and against 0.25 alone. Falls (sum of board falls): on 18, 0.25 9, 0 4, nose down 5.
+
+onS_121_nd against onS_121, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     73.0      73.0       +0.0
+stuck %                    100.0      99.0       -1.0
+aground %                   96.0      98.0       +2.0
+no fall %                   92.0      96.0       +4.0
+not over early %            89.0      89.0       +0.0
+start median s               7.6       7.7       +0.1
+gun speed median             5.8       5.5       -0.3
+gun behind median m         13.6      12.6       -1.1
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   6  broken   6   p 0.613  no gain
+  stuck            fixed   0  broken   1   p 0.500  ok
+  aground          fixed   2  broken   0   p 1.000  ok
+  no fall          fixed   5  broken   1   p 0.984  ok
+  not over early   fixed   2  broken   2   p 0.688  ok
+  median after gun 7.6 -> 7.7 s  WORSE
+  start fixed:  r0019 r0026 r0031 r0070 r0085 r0097
+  start broken: r0014 r0058 r0063 r0093 r0094 r0098
+  stuck broken: r0063
+  no fall broken: r0079
+  not over early broken: r0058 r0093
+
+onS_121_nd against onS_121_q025, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     72.0      73.0       +1.0
+stuck %                    100.0      99.0       -1.0
+aground %                   97.0      98.0       +1.0
+no fall %                   95.0      96.0       +1.0
+not over early %            87.0      89.0       +2.0
+start median s               7.3       7.7       +0.4
+gun speed median             5.8       5.5       -0.3
+gun behind median m         13.3      12.6       -0.8
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   6  broken   5   p 0.500  chance
+  stuck            fixed   0  broken   1   p 0.500  ok
+  aground          fixed   2  broken   1   p 0.875  ok
+  no fall          fixed   2  broken   1   p 0.875  ok
+  not over early   fixed   4  broken   2   p 0.891  ok
+  median after gun 7.3 -> 7.7 s  WORSE
+  start fixed:  r0010 r0019 r0026 r0042 r0070 r0085
+  start broken: r0011 r0050 r0058 r0093 r0094
+  stuck broken: r0063
+  aground broken: r0015
+  no fall broken: r0099
+  not over early broken: r0058 r0093
