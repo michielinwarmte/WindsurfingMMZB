@@ -1,0 +1,7 @@
+# The nose-down candidate (0.25, nose down 1) on T1, the all-rounder alone (run_race.gd --course=t1_loop --skippers=allrounder --finish_window=900), np = the candidate polar, old = today's; one race each, the spare core, Mon 14 Dec 2026. on: ../t1_races_3b.txt (np 24 6:41.1, old 24 6:48.8, np 18 7:46.0, old 18 7:58.2, 12 both DNF); rig0: ../rig0/t1_races_rig0.txt.
+np_nd_24 1. All-rounder     6:59.9    +0:00.0  6/6 steps  splits 0:04.1 2:43.6 3:44.1 5:38.6 6:49.0 6:59.9  falls 0  tacks 5  gybes 3 06:41:12
+old_nd_24 1. All-rounder     6:50.7    +0:00.0  6/6 steps  splits 0:02.1 2:29.7 3:30.6 5:28.2 6:40.2 6:50.7  falls 0  tacks 3  gybes 3 06:43:20
+np_nd_18 1. All-rounder     7:45.8    +0:00.0  6/6 steps  splits 0:01.4 2:42.5 4:01.9 6:07.9 7:34.4 7:45.8  falls 0  tacks 3  gybes 3 06:45:41
+old_nd_18 1. All-rounder     8:03.2    +0:00.0  6/6 steps  splits 0:01.3 2:46.4 4:06.3 6:22.7 7:51.6 8:03.2  falls 0  tacks 3  gybes 3 06:48:00
+np_nd_12 1. All-rounder    21:11.9    +0:00.0  6/6 steps  splits 1:27.0 8:13.5 11:57.3 16:50.6 20:52.3 21:11.9  falls 0  tacks 9  gybes 3 06:52:48
+old_nd_12 1. All-rounder        DNF          -  4/6 steps  splits 1:27.0 9:43.1 15:26.4 22:46.6  falls 0  tacks 11  gybes 2  to mark 4S 364 m 06:59:20
