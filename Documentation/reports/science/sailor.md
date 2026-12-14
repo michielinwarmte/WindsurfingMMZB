@@ -207,8 +207,8 @@ A frozen copy of `physics/realism-on` (cb17f30: H6 and F2 on, every step-3 switc
 | Check | On (13 December) | S1 (the hang bounded) |
 |---|---|---|
 | **The hang against video 07** (`com_out`, 0.75 +- 0.10 m, the mean while sailing; the on run re-scored against the new number) | **10 of 18 rides within**; flat and open water 0.68 to 0.81 m (9 of 9) | **2 of 18**; flat and open water 0.56 to 0.66 m (2 of 9) |
-| Realism suite, 87 rides: falls | 22 (fell off 28 times, 1 catapult) | 19 (25 fell off), p = 0.58: no difference |
-| **Nine-start wave rides, 90 rides: falls** | **61** (65 fell off, 1 catapult, 2 tipped over) | **38** (48 fell off, **6 catapults**, 1 tipped over); fewer on 30 rides, more on 10: **p < 0.01** |
+| Realism suite, 87 rides: falls | 22 (fell off 21 times, 1 catapult) | 19 (all fell off), p = 0.58: no difference |
+| **Nine-start wave rides, 90 rides: falls** | **61** (60 fell off, 1 catapult) | **38** (35 fell off, 2 catapults, 1 tipped over); fewer on 30 rides, more on 10: **p < 0.01** |
 | Their worst rides (falls / speed kn) | open35_race 8 / 30.8, sota25_out_c25 7 / 15.9, sota35_in_race 20 / 17.5 | 0 / 29.1, 1 / 16.5, 14 / 18.1 |
 | Speed on flat and open water (kn) | flat20_mid 29.2, open20_mid 26.5, open28_race 33.6 | 27.5, 23.7, 30.6 (1 to 3 kn slower) |
 | Speed on Sotavento's sea (kn) | sota35_out_race 15.1, sota28_out_race 16.0 | 20.7, 17.0 (and planing more) |
@@ -222,7 +222,7 @@ A frozen copy of `physics/realism-on` (cb17f30: H6 and F2 on, every step-3 switc
 What it says:
 
 - **The bound pulls the hang under the video.** The game's sailor today does not sit at its full reach: its mean while sailing is 0.68 to 0.81 m on flat and open water, inside video 07's 0.70 to 0.86. Bounding the reach at 0.70 m (the body model's limit, section 3) moves the whole range down, to 0.56 to 0.66 m. The plan's question ("does the video agree with the body model's 0.70 m?") has a split answer: the video's rider is at 0.80 by the board's scale and 0.69 by the legs' scale, the game's unbounded sailor already sails between those, and the bounded one sails under both.
-- **It takes away a third of the falls on the waves.** The nine-start wave rides fall 38 times instead of 61, a difference no chance explains (sign test, p < 0.01); the worst rides gain most (open35_race 8 to 0). The falls that go are the standing sailor's "fell off"; the catapults go up from 1 to 6. A sailor further in holds less sail (the harness line 13 % lighter on the beam reach, 1 to 3 kn slower on flat water) and is thrown less by a lull, more by a gust.
+- **It takes away a third of the falls on the waves.** The nine-start wave rides fall 38 times instead of 61, a difference no chance explains (sign test, p < 0.01); the worst rides gain most (open35_race 8 to 0). The falls that go are the standing sailor's "fell off" (60 to 35); the catapults 1 to 2 (the fall kinds recounted on 14 December, [fall_kinds_recount_14dec.txt](data/realism_on/fall_kinds_recount_14dec.txt): the first count, 65 to 48 and 1 to 6, was wrong). A sailor further in holds less sail (the harness line 13 % lighter on the beam reach, 1 to 3 kn slower on flat water) and is thrown less by a lull.
 - **It is a different sailor for every test that pins the body.** The six new reds are the body's own numbers and what follows from a shorter reach (less heel by the feet, less hold by the hands), not faults.
 
 **For Max (the Stop of step 5):** S1 as planned buys fewer falls on the waves with a hang that no longer matches the video and 1 to 3 kn on flat water. A middle value (`lean_max_m` 1.00, `lean_height_drop_m` 0.375: halfway) was measured the same way (below). Nothing is switched on.
@@ -232,13 +232,13 @@ What it says:
 | | on | middle (1.00, 0.375) | S1 (0.92, 0.315) |
 |---|---|---|---|
 | Nine-start wave rides: falls (90 rides) | 61 | **51** (p = 0.38 against on) | 38 (p < 0.01) |
-| the same, fall kinds: fell off / catapult / tipped over | 65 / 1 / 2 | 56 / 8 / 1 | 48 / 6 / 1 |
+| the same, fall kinds: fell off / catapult / tipped over (recounted 14 December) | 60 / 1 / 0 | 46 / 5 / 0 | 35 / 2 / 1 |
 | 87-ride suite: falls | 22 | 20 (p = 1.00) | 19 (p = 0.58) |
 | The hang within 0.75 ± 0.10 m (18 rides) | 10 | **9** (flat and open 0.65 to 0.74, open35 0.61) | 2 |
 | Realism, strict rows / all rows | 67 of 119 / 141 of 284 | 66 of 119 / 141 of 284 | 67 of 119 / 127 of 284 |
 | Nine starts: strict / all rows | 16 of 49 / 40 of 134 | 17 of 49 / 41 of 134 | 17 of 49 / 36 of 134 |
 
-So the middle value keeps the hang in the video's band and every realism row, but buys under half of S1's fewer falls on the waves (10 of its 23), within the noise (p = 0.38), and it has more catapults than on (8 against 1), as S1 has (6). The falls on the waves come with the hang: there is no value here that gives both. The data: [data/realism_on/s1/](data/realism_on/s1/) (`realism9_compare_on_vs_mid.txt`, `realism9_compare_s1_vs_mid.txt`, `realism_compare_on_vs_mid.txt`, `s1x_check_vs_s1_copy.txt`, `fall_kinds_9starts_on_mid_s1.txt`).
+So the middle value keeps the hang in the video's band and every realism row, but buys under half of S1's fewer falls on the waves (10 of its 23), within the noise (p = 0.38), and it has more catapults than on (5 against 1; S1 2; the old physics 6). The falls on the waves come with the hang: there is no value here that gives both. The data: [data/realism_on/s1/](data/realism_on/s1/) (`realism9_compare_on_vs_mid.txt`, `realism9_compare_s1_vs_mid.txt`, `realism_compare_on_vs_mid.txt`, `s1x_check_vs_s1_copy.txt`; the fall kinds: `../fall_kinds_recount_14dec.txt`, which replaces the wrong `fall_kinds_9starts_on_mid_s1.txt`).
 
 ## 6. The harness line's force
 

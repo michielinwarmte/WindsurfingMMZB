@@ -1,0 +1,13 @@
+Recounted 14 Dec 2026 03:20 with the fixed fall_kinds.py (a fall = the sailor's state leaving sailing; the first version counted changes of fall_kind and was wrong, see its docstring). These replace fall_kinds_9starts_on_mid_s1.txt and the kinds in hang_and_fall_kinds.txt, which are kept as they were.
+.sim_output/realism/base_13dec_9starts {'fell off': 63, 'catapult': 6}
+.sim_output/realism/on_13dec_9starts {'fell off': 60, 'catapult': 1}
+.sim_output/realism/mid100_9starts {'fell off': 46, 'catapult': 5}
+.sim_output/otherpc/s1_copy/.sim_output/realism/s1_on_9starts {'fell off': 35, 'catapult': 2, 'tipped over': 1}
+.sim_output/realism/aft05_9starts {'fell off': 53, 'catapult': 5}
+.sim_output/realism/rig0_9starts {'fell off': 66, 'catapult': 9}
+.sim_output/realism/base_13dec {'fell off': 24, 'catapult': 2}
+.sim_output/realism/on_13dec {'fell off': 21, 'catapult': 1}
+.sim_output/realism/mid100 {'fell off': 19, 'catapult': 1}
+.sim_output/otherpc/s1_copy/.sim_output/realism/s1_on {'fell off': 19}
+.sim_output/realism/aft05 {'fell off': 22, 'catapult': 2}
+.sim_output/realism/rig0 {'fell off': 24, 'catapult': 4}

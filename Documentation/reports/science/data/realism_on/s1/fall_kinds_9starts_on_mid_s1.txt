@@ -1,3 +1,5 @@
 .sim_output/realism/on_13dec_9starts {'fell off': 65, 'catapult': 1, 'tipped over': 2}
 .sim_output/realism/mid100_9starts {'fell off': 56, 'catapult': 8, 'tipped over': 1}
 .sim_output/otherpc/s1_copy/.sim_output/realism/s1_on_9starts {'fell off': 48, 'catapult': 6, 'tipped over': 1}
+
+WRONG KIND COUNTS (found 14 Dec 2026 03:20): the first fall_kinds.py counted changes of fall_kind, not falls. The right counts: ../fall_kinds_recount_14dec.txt

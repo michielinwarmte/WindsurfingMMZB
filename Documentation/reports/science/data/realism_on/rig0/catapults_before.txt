@@ -1,0 +1,37 @@
+.sim_output/realism/base_13dec_9starts: "catapult" falls, the 2 s before each
+ride/start                  t s   pitch min..max   heel max  speed kn start->end  side max N  rig lean min..max  twa
+open35_race_s4            261.7    -6.1 ..  27.9     25.5    20.8 ->   5.0         730      -29.0 ..  24.6     107
+sota28_in_race_s2         156.1    -7.5 ..  17.1     46.6    26.5 ->   8.4         676      -17.8 ..  12.0      91
+sota28_in_race_s5         279.5     1.4 ..  17.0     40.6    12.1 ->   5.5         394      -10.5 ..  25.1      84
+sota35_in_race_s0          89.2    -0.6 ..  12.2     31.6    17.5 ->   4.9         486        3.7 ..  14.0      97
+sota35_in_race_s8         383.1    -0.5 ..  12.7     45.4    21.3 ->   9.5         681       -0.9 ..  17.3      90
+sota35_out_race_s3        201.5    -0.1 ..  17.6     38.7    24.0 ->  16.0         459      -28.1 ..  12.7      95
+nose under -3 degrees before the fall: 2; nose over 10: 4; neither: 0
+
+.sim_output/realism/on_13dec_9starts: "catapult" falls, the 2 s before each
+ride/start                  t s   pitch min..max   heel max  speed kn start->end  side max N  rig lean min..max  twa
+sota25_out_c25_s0          79.1     0.8 ..   8.9     33.5    19.8 ->   5.7         648      -15.3 ..  17.5     -91
+nose under -3 degrees before the fall: 0; nose over 10: 0; neither: 1
+
+.sim_output/realism/aft05_9starts: "catapult" falls, the 2 s before each
+ride/start                  t s   pitch min..max   heel max  speed kn start->end  side max N  rig lean min..max  twa
+sota20_out_mid_s1         150.3    -7.3 ..  10.8     19.7    17.8 ->   6.4         467      -28.1 ..  -2.8    -100
+sota25_out_c25_s1         126.9    -8.6 ..  18.0     22.5    18.8 ->   4.8         559      -41.3 ..   5.9     -90
+sota35_in_race_s3         205.9    -1.3 ..  13.2     34.9    14.4 ->  18.7         503       -4.6 ..  22.3      89
+sota35_out_race_s4        249.2    -3.2 ..  10.8     44.9    24.6 ->   8.1         598       -0.3 ..  17.3      98
+sota35_out_race_s8        382.9    -4.1 ..  14.4     35.6    10.1 ->  17.7         505      -34.0 .. -12.8     -96
+nose under -3 degrees before the fall: 4; nose over 10: 1; neither: 0
+
+.sim_output/realism/rig0_9starts: "catapult" falls, the 2 s before each
+ride/start                  t s   pitch min..max   heel max  speed kn start->end  side max N  rig lean min..max  twa
+sota20_in_mid_s2          176.6    -7.1 ..  13.6     22.6    17.7 ->  14.1         507        5.0 ..  42.1      88
+sota20_out_default_s3     207.1    -2.2 ..  21.5     35.8    20.0 ->  10.2         383      -22.0 ..  34.2      87
+sota25_out_c25_s0         103.5    -1.9 ..   8.0     30.5    14.1 ->  14.2         627      -27.3 ..  -3.0     -80
+sota25_out_c25_s1         118.0    41.9 ..  73.4     47.1     1.2 ->   2.1         296      -17.9 ..  25.5      -9
+sota28_out_race_s6        309.3    -4.2 ..  13.7     43.4    18.2 ->   8.7         559      -11.1 ..   5.2     -95
+sota35_in_race_s2         157.6    -6.1 ..  36.2     35.3     7.8 ->   6.4         180       11.3 ..  33.9      92
+sota35_in_race_s4         247.8    -9.1 ..  11.9     31.9    21.2 ->   5.8         724       -3.7 ..  37.3      95
+sota35_out_race_s5        261.8    -9.6 ..  48.7     59.8    16.6 ->   8.7         904      -15.9 ..  19.2     -90
+sota35_out_race_s6        325.4    -1.5 ..  23.1     42.2    26.5 ->  12.0         500      -27.7 ..  17.5     100
+nose under -3 degrees before the fall: 5; nose over 10: 3; neither: 1
+
