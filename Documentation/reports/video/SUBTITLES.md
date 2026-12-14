@@ -40,9 +40,9 @@ or against the pictures before it is used. All the summaries: [subtitles/summary
 | 02 | [8lpLPppvjso](https://www.youtube.com/shorts/8lpLPppvjso) "Wait for the end of this speed run", Puerto Rico, Nico Prien, 26 s | none on YouTube | [info](subtitles/02_8lpLPppvjso/info.json) |
 | 03 | [gkgseKC4zZ4](https://www.youtube.com/shorts/gkgseKC4zZ4) "Would you believe this is a freeride sail?", Nico Prien, 23 s | none on YouTube | [info](subtitles/03_gkgseKC4zZ4/info.json) |
 | 04 | [Zk0aWEaSgOg](https://www.youtube.com/shorts/Zk0aWEaSgOg) "What 70 km/h looks like on the water", Défi Wind, Nico Prien, 30 s | none on YouTube | [info](subtitles/04_Zk0aWEaSgOg/info.json) |
-| 05 | [aOh4VOciz3E](https://www.youtube.com/shorts/aOh4VOciz3E) "Nose Lifting in Strong Wind? Pull Your Harness Lines Down, Not Out", Nico Prien, 37 s | the words are burned into the picture (written out in the Claude Doc, video 05); YouTube's track: see below | [info](subtitles/05_aOh4VOciz3E/info.json) |
+| 05 | [aOh4VOciz3E](https://www.youtube.com/shorts/aOh4VOciz3E) "Nose Lifting in Strong Wind? Pull Your Harness Lines Down, Not Out", Nico Prien, 37 s | speech the whole video (his voice-over; the same words are burned into the picture) | [info](subtitles/05_aOh4VOciz3E/info.json), [speech](subtitles/05_aOh4VOciz3E/aOh4VOciz3E.en-orig.txt) |
 | 06 | [S64Vlm8PLOY](https://www.youtube.com/shorts/S64Vlm8PLOY) "Rate this run 1-10, Windsurfing in Turkey", Nico Prien, 14 s | a song only | [info](subtitles/06_S64Vlm8PLOY/info.json) |
-| 07 | [UE9JXU4x1b4](https://www.youtube.com/shorts/UE9JXU4x1b4) "Leaning back, eyes on the camera", Norway, Nico Prien, 18 s | see below | [info](subtitles/07_UE9JXU4x1b4/info.json) |
+| 07 | [UE9JXU4x1b4](https://www.youtube.com/shorts/UE9JXU4x1b4) "Leaning back, eyes on the camera", Norway, Nico Prien, 18 s | music only (YouTube took it for Vietnamese) | [info](subtitles/07_UE9JXU4x1b4/info.json) |
 | 08 | [eRZbrmupYwo](https://www.youtube.com/shorts/eRZbrmupYwo) "The sound of speed, Bonaire", Nico Prien, 13 s | none on YouTube | [info](subtitles/08_eRZbrmupYwo/info.json) |
 | 09 | [FfcK6OPow3Y](https://www.youtube.com/watch?v=FfcK6OPow3Y) "Geraldton Windsurfer's Paradise", Paul van Bellen, 4:17 | a song only | [info](subtitles/09_FfcK6OPow3Y/info.json) |
 | 10 | [h7bJeJLOQGg](https://www.youtube.com/watch?v=h7bJeJLOQGg) "Speedsurfen in Geraldton", Paul van Bellen, 5:00 | one caption, "foreign" at 0:01: speech YouTube could not read (not English; the title is Dutch). Speech to text on the sound when the video is downloaded | [info](subtitles/10_h7bJeJLOQGg/info.json) |
@@ -90,6 +90,14 @@ GV-27 fin and a NeilPryde seat harness.
 - The description: filmed on a Sony A7R V and Insta360 X5, Ace Pro 2 and Go 3S (the slow motion);
   his fin is the NP7 "Rockstar" from Surf-Center.
 
+**05, Nico Prien's explainer** (said, the whole video, 0:00-0:33): sheeting in and moving the
+weight through the harness lines into the sail "can have different purposes. On one hand, it helps
+you to sheet in and close the sail. And on the other hand, you can use it to keep the board
+connected to the water, especially when gusts or chop try to lift up the nose. And the key is to
+pull the harness lines down instead of just outside. And this goes hand in hand with bringing the
+hip out. ... You're making yourself small. You're pulling the harness lines down and you kind of
+want to sit down in your harness."
+
 **GPS log, Izola, Slovenia, 7 Aug 2016** (written in its description and chapters): wind 15-20
 knots (Bora); NeilPryde Evo 8 7.8, a Starboard 107 litre board, a King Fins EVO 3 38 cm fin;
 55.26 km in 1 h 28 min, average 20.3 knots, the fastest kilometre 28.62 knots, top 30.7 knots
@@ -97,8 +105,6 @@ knots (Bora); NeilPryde Evo 8 7.8, a Starboard 107 litre board, a King Fins EVO 
 
 ## To do
 
-- 05 and 07: YouTube refused the caption request ("too many requests") on 14 Dec; run
-  `python -I tools/video/subtitles.py --only=05,07` again later.
 - 10: speech to text on the sound (Whisper) once the video is downloaded (E01.S25 T11).
 - A new video in INDEX.md: run the script with `--only=<nn> --show`, set its speech stretches in
   `tools/video/subtitle_speech.json`, run it again, add its facts here.

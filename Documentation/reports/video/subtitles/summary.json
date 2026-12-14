@@ -98,10 +98,14 @@
    "uk-orig"
   ],
   "chapters": [],
-  "error": "YouTube said too many requests: run again later with --only=aOh4VOciz3E",
-  "speech": null,
-  "tracks": {},
-  "note": "speech stretches not set yet: read with --show, then add to subtitle_speech.json"
+  "speech": "all",
+  "tracks": {
+   "en-orig": {
+    "lines": 17,
+    "speech_lines": 17,
+    "file": "05_aOh4VOciz3E/aOh4VOciz3E.en-orig.txt"
+   }
+  }
  },
  {
   "name": "06_S64Vlm8PLOY",
@@ -143,10 +147,14 @@
    "vi-orig"
   ],
   "chapters": [],
-  "error": "YouTube said too many requests: run again later with --only=UE9JXU4x1b4",
-  "speech": null,
-  "tracks": {},
-  "note": "speech stretches not set yet: read with --show, then add to subtitle_speech.json"
+  "speech": [],
+  "tracks": {
+   "vi-orig": {
+    "lines": 2,
+    "speech_lines": 0,
+    "file": null
+   }
+  }
  },
  {
   "name": "08_eRZbrmupYwo",

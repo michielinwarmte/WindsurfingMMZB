@@ -178,5 +178,6 @@ The steps: [INDEX.md](INDEX.md), "How".
   captions and YouTube page as text (no video); the speech and the info go in git, song lyrics are
   left out. [SUBTITLES.md](SUBTITLES.md) links them all with the facts and their times. Found: 01 to
   08 are Nico Prien's shorts; 02 is Puerto Rico, 06 Turkey, 07 Norway (the doc's open question);
-  15 is mostly speech (the Red Sea's wind, Soma Bay, the gear). 05 and 07's captions were refused
-  ("too many requests"): retried later.
+  15 is mostly speech (the Red Sea's wind, Soma Bay, the gear). 05 and 07 were refused at first
+  ("too many requests" on YouTube's translated track); fixed by asking only for each video's own
+  track: 05 is all speech (the harness-lines explainer), 07 music only.

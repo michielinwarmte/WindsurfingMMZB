@@ -152,15 +152,25 @@ def fetch(name, vid, cited_in, speech, raw_dir, force, show):
     # 2. The caption tracks (no video, no sound), into the raw folder.
     raw = os.path.join(raw_dir, name)
     os.makedirs(raw, exist_ok=True)
+    # The video's own track ("<language>-orig"), plus English when the video speaks another
+    # language. Not the translated "en" track of an English video: it only repeats "en-orig",
+    # and YouTube limits translated tracks harder ("too many requests", 14 Dec 2026).
     own = (info.get("language") or "en").split("-")[0]
-    sub_langs = "en,en-orig" + ("" if own == "en" else f",{own},{own}-orig")
+    origs = info.get("automatic_captions_orig") or []
+    wanted = [t for t in (f"{own}-orig", "en-orig") if t in origs] or ["en"]
+    if own != "en" and "en-orig" not in wanted:
+        wanted.append("en")
+    sub_langs = ",".join(dict.fromkeys(wanted + (info.get("subtitles") or [])))
     if force or not any(p.endswith(".vtt") for p in os.listdir(raw)):
         code, _out, err = yt_dlp(["--skip-download", "--write-subs", "--write-auto-subs",
                                   "--sub-langs", sub_langs, "--sub-format", "vtt",
                                   "--sleep-subtitles", "2", "-o", os.path.join(raw, "%(id)s.%(ext)s"),
                                   url])
         if code != 0 and "429" in err:
-            row["error"] = "YouTube said too many requests: run again later with --only=" + vid
+            if any(p.endswith(".vtt") for p in os.listdir(raw)):
+                row["refused"] = "YouTube refused some tracks (too many requests); the others are in"
+            else:
+                row["error"] = "YouTube said too many requests: run again later with --only=" + vid
 
     # 3. Each track: print it all with --show; store only the speech.
     stretches = (speech.get(name) or {}).get("speech")
