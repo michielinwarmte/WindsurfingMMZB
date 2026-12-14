@@ -1,0 +1,35 @@
+# The candidate (0.25 + nose down 1, frozen copy rigpitch_dev2) in full races on the HOLD-OUT set: phase A, seed 191, 60 races a side, the default polar in both; on = the worktree. chain10, 10:59 to 12:17, Mon 14 Dec 2026.
+
+holdA_191_nd against holdA_191, on the 60 races both have
+races                         60.0      60.0
+pass                          61.7      66.7       +5.0  better
+check start                   75.0      80.0       +5.0  better
+check stuck                   96.7     100.0       +3.3  better
+check aground                 98.3      98.3       +0.0  same
+check finished                96.7      98.3       +1.7  better
+check legs                    81.7      81.7       +0.0  same
+check race_time               93.1      91.5       -1.6  worse
+check falls                   98.3     100.0       +1.7  better
+roundings                    231.0     233.0
+exit_m median                 19.5      21.6       +2.1  worse
+exit_m over %                 63.6      67.8       +4.2  worse
+overstand_m median            20.1      21.1       +0.9  worse
+overstand_m over %            40.7      43.3       +2.7  worse
+closest_m median               5.1       5.3       +0.2  worse
+closest_m over %              15.2      15.9       +0.7  worse
+extra_turn_deg median         86.5      76.0      -10.5  better
+extra_turn_deg over %         38.1      33.3       -4.8  better
+falls per race                 0.1       0.0       -0.1  better
+leg/expected median            0.9       0.9       +0.0  worse
+
+holdA_191 (A) against holdA_191_nd (B), the 60 races both have, the first board of each
+aground      fixed  0 broken  0   p(gain) 1.000   p(loss) 1.000   fixed: -   broken: -
+falls        fixed  1 broken  0   p(gain) 0.500   p(loss) 1.000   fixed: r0006   broken: -
+finished     fixed  1 broken  0   p(gain) 0.500   p(loss) 1.000   fixed: r0006   broken: -
+legs         fixed  2 broken  2   p(gain) 0.688   p(loss) 0.688   fixed: r0012 r0032   broken: r0009 r0013
+race_time    fixed  2 broken  3   p(gain) 0.812   p(loss) 0.500   fixed: r0012 r0040   broken: r0019 r0033 r0035
+start        fixed  7 broken  4   p(gain) 0.274   p(loss) 0.887   fixed: r0001 r0008 r0009 r0033 r0044 r0045 r0054   broken: r0013 r0021 r0022 r0038
+stuck        fixed  2 broken  0   p(gain) 0.250   p(loss) 1.000   fixed: r0003 r0006   broken: -
+pass         fixed  6 broken  3   p(gain) 0.254   p(loss) 0.910   fixed: r0001 r0008 r0012 r0032 r0045 r0054   broken: r0013 r0021 r0038
+
+r0022 lake 17:11 new PM1 near (522, -710): B {'start': '29 s after the gun (allowed 20)', 'aground': '1075 s (1380, -634) to mark 1: beat (for the layline), away from the shore, heading up to tack (too slow to gybe)', 'finished': '3 of 6 steps', 'legs': 'leg 2 832 s / 108'} | A {'aground': '481 s (1366, -670) to mark 1: beat (for the layline), away from the shore', 'finished': '3 of 6 steps', 'legs': 'leg 2 245 s / 108'}
