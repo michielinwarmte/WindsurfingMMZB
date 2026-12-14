@@ -1,0 +1,33 @@
+# T1, the all-rounder alone (run_race.gd --course=t1_loop --skippers=allrounder --finish_window=900), one race each, the same seed; np = the candidate polar, old = today's. 14 Dec 2026.
+# on: t1_races_3b.txt (13 Dec); rig0: rig0/t1_races_rig0.txt (chain2, 01:53 to 01:56); 0.25: chain6b (07:28 to 07:31); 0.25 + nose down 1: rig025nd/t1_races_nd.txt (the spare core, 06:41 to 06:59).
+
+== np 24
+  on (welded)          6:41.1 (start 0:02.5, first leg split 2:25.9, tacks 3)
+  rig0 (held, 0)       7:01.2 (start 0:10.5, first leg split 2:46.6, tacks 5)
+  0.25                 7:03.9 (start 0:11.0, first leg split 2:46.5, tacks 5)
+  0.25 + nose down 1   6:59.9 (start 0:04.1, first leg split 2:43.6, tacks 5)
+== old 24
+  on (welded)          6:48.8 (start 0:02.3, first leg split 2:28.9, tacks 3)
+  rig0 (held, 0)       6:50.9 (start 0:02.8, first leg split 2:30.5, tacks 3)
+  0.25                 6:45.6 (start 0:01.5, first leg split 2:29.4, tacks 3)
+  0.25 + nose down 1   6:50.7 (start 0:02.1, first leg split 2:29.7, tacks 3)
+== np 18
+  on (welded)          7:46.0 (start 0:01.3, first leg split 2:40.7, tacks 3)
+  rig0 (held, 0)       7:49.0 (start 0:01.3, first leg split 2:45.2, tacks 3)
+  0.25                 7:45.9 (start 0:01.3, first leg split 2:44.0, tacks 3)
+  0.25 + nose down 1   7:45.8 (start 0:01.4, first leg split 2:42.5, tacks 3)
+== old 18
+  on (welded)          7:58.2 (start 0:01.5, first leg split 2:42.4, tacks 3)
+  rig0 (held, 0)       8:00.6 (start 0:01.6, first leg split 2:46.4, tacks 3)
+  0.25                 8:01.4 (start 0:01.3, first leg split 2:45.8, tacks 3)
+  0.25 + nose down 1   8:03.2 (start 0:01.3, first leg split 2:46.4, tacks 3)
+== np 12
+  on (welded)          DNF (start 1:03.3, first leg split 11:41.0, 4/6 steps, tacks 7)
+  rig0 (held, 0)       20:47.9 (start 0:51.7, first leg split 7:33.9, tacks 9)
+  0.25                 22:21.1 (start 1:24.1, first leg split 8:56.1, tacks 8)
+  0.25 + nose down 1   21:11.9 (start 1:27.0, first leg split 8:13.5, tacks 9)
+== old 12
+  on (welded)          DNF (start 0:17.4, first leg split 9:37.7, 4/6 steps, tacks 5)
+  rig0 (held, 0)       DNF (start 0:19.7, first leg split 6:35.6, tacks 5)
+  0.25                 DNF (start 0:15.5, first leg split 8:16.7, tacks 9)
+  0.25 + nose down 1   DNF (start 1:27.0, first leg split 9:43.1, tacks 11)
