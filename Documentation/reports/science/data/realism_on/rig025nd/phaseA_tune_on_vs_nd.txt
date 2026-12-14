@@ -1,0 +1,37 @@
+# The candidate (0.25 + nose down 1, frozen copy rigpitch_dev2) in full races: the training method's phase A (one general head, random races, every check), tune seed 171, 60 races a side, the default polar in both; on = the worktree. chain9, 10:04 to 10:58, Mon 14 Dec 2026.
+
+onA_171_nd against onA_171, on the 60 races both have
+races                         60.0      60.0
+pass                          68.3      70.0       +1.7  better
+check start                   76.7      83.3       +6.7  better
+check stuck                  100.0      98.3       -1.7  worse
+check aground                 98.3      96.7       -1.7  worse
+check finished                98.3      96.7       -1.7  worse
+check legs                    88.3      86.7       -1.7  worse
+check race_time               96.6      94.8       -1.8  worse
+check falls                   96.7     100.0       +3.3  better
+roundings                    218.0     217.0
+exit_m median                 16.7      17.4       +0.7  worse
+exit_m over %                 56.4      58.1       +1.6  worse
+overstand_m median            18.8      19.1       +0.3  worse
+overstand_m over %            19.5      23.7       +4.2  worse
+closest_m median               5.5       5.2       -0.3  better
+closest_m over %              13.8      12.4       -1.3  better
+extra_turn_deg median        112.0     133.0      +21.0  worse
+extra_turn_deg over %         48.0      52.0       +4.0  worse
+falls per race                 0.2       0.0       -0.1  better
+leg/expected median            0.9       0.9       +0.0  worse
+
+onA_171 (A) against onA_171_nd (B), the 60 races both have, the first board of each
+aground      fixed  0 broken  1   p(gain) 1.000   p(loss) 0.500   fixed: -   broken: r0054
+falls        fixed  2 broken  0   p(gain) 0.250   p(loss) 1.000   fixed: r0027 r0043   broken: -
+finished     fixed  0 broken  1   p(gain) 1.000   p(loss) 0.500   fixed: -   broken: r0054
+legs         fixed  4 broken  5   p(gain) 0.746   p(loss) 0.500   fixed: r0006 r0047 r0054 r0056   broken: r0008 r0020 r0022 r0039 r0043
+race_time    fixed  1 broken  2   p(gain) 0.875   p(loss) 0.500   fixed: r0054   broken: r0022 r0043
+start        fixed  6 broken  2   p(gain) 0.145   p(loss) 0.965   fixed: r0003 r0020 r0033 r0039 r0043 r0047   broken: r0018 r0036
+stuck        fixed  0 broken  1   p(gain) 1.000   p(loss) 0.500   fixed: -   broken: r0022
+pass         fixed  5 broken  4   p(gain) 0.500   p(loss) 0.746   fixed: r0003 r0006 r0033 r0047 r0056   broken: r0008 r0018 r0022 r0036
+
+r0009 lake 11:57 iq_pm1 -4 deg (-30, +5) m: B {'start': 'never started', 'aground': '-59 s (1266, -132) to start: start: for the spot, beating (beat) (-120.2 s to spare), away from the shore', 'finished': '0 of 6 steps'} | A {'start': 'never started', 'aground': '-55 s (1260, -124) to start: start: for the spot, beating (beat) (-113.2 s to spare), away from the shore', 'finished': '0 of 6 steps'}
+r0022 lake 17:14 iq_pd3: B {'stuck': 'longest 50 s', 'legs': 'leg 3 73 s / 24, leg 4 452 s / 24', 'race_time': '682 s of 261 allowed'} | A passed
+r0054 lake 14:07 iq_o2: B {'start': '54 s after the gun (allowed 20)', 'aground': '932 s (1342, -383) to mark 3P: beat, away from the shore, heading up to tack (too slow to gybe)', 'finished': '5 of 7 steps'} | A {'start': '63 s after the gun (allowed 20)', 'legs': 'leg 5 416 s / 98', 'race_time': '941 s of 750 allowed'}
