@@ -71,6 +71,9 @@ def main(runs):
                 if s.get("start_s") is None or s.get("start_s") > 60:
                     continue
                 path = os.path.join(SUITE, run, r["label"], "hana_%d.csv" % (i + 1))
+                if len(r["boards"]) == 1 and not os.path.exists(path):
+                    # Phase S sails one board, written as hana.csv (14 December 2026).
+                    path = os.path.join(SUITE, run, r["label"], "hana.csv")
                 if not os.path.exists(path):
                     continue
                 got = board_timing(path, s)

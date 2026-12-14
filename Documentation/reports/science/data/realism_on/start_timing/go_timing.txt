@@ -1,0 +1,95 @@
+tools/heads/s3_analysis/go_timing.py per run (14 Dec 2026 03:40): at the go from a hold, the time the skipper reckoned it needed to cross against the time it took. fin* = H6 and F2 off (12 Dec), on* = on, _rig0 / _aft05 the switches.
+== finS_today_121
+other: 48 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.12, quartiles 0.99 to 1.42, 10-90 % 0.78 to 1.68
+  taken - reckoned, s: median 0.7, quartiles -0.1 to 2.2
+  reckoned s: median 8.4, quartiles 3.2 to 11.3
+  lake: 31, median ratio 1.21
+  open: 15, median ratio 1.09
+  reckoned  0- 5 s:  19, ratio median 1.11, late by median 0.3 s
+  reckoned  5-10 s:  11, ratio median 1.07, late by median 0.7 s
+  reckoned 10-20 s:  15, ratio median 1.19, late by median 2.2 s
+  reckoned 20-99 s:   1, ratio median 1.68, late by median 20.5 s
+  speed when it went: median 2.6 m/s, quartiles 1.7 to 5.3
+== onS_121
+other: 49 went from a hold (4 held back early after going)
+  taken / reckoned (clean): median 1.22, quartiles 1.06 to 1.52, 10-90 % 0.88 to 2.07
+  taken - reckoned, s: median 1.8, quartiles 0.5 to 6.7
+  reckoned s: median 9.0, quartiles 4.0 to 11.8
+  lake: 31, median ratio 1.37
+  open: 14, median ratio 1.13
+  reckoned  0- 5 s:  13, ratio median 1.00, late by median 0.0 s
+  reckoned  5-10 s:  14, ratio median 1.30, late by median 2.4 s
+  reckoned 10-20 s:  18, ratio median 1.36, late by median 4.4 s
+  speed when it went: median 2.1 m/s, quartiles 1.8 to 4.7
+== onS_121_rig0
+other: 48 went from a hold (3 held back early after going)
+  taken / reckoned (clean): median 1.22, quartiles 1.09 to 1.80, 10-90 % 0.89 to 1.95
+  taken - reckoned, s: median 1.8, quartiles 0.8 to 5.8
+  reckoned s: median 9.8, quartiles 6.9 to 11.3
+  lake: 31, median ratio 1.24
+  open: 14, median ratio 1.17
+  reckoned  0- 5 s:   8, ratio median 1.19, late by median 0.2 s
+  reckoned  5-10 s:  16, ratio median 1.23, late by median 1.8 s
+  reckoned 10-20 s:  19, ratio median 1.22, late by median 2.3 s
+  reckoned 20-99 s:   2, ratio median 1.06, late by median 1.3 s
+  speed when it went: median 2.0 m/s, quartiles 1.7 to 4.3
+== onS_121_aft05
+other: 49 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.14, quartiles 1.04 to 1.31, 10-90 % 0.87 to 1.57
+  taken - reckoned, s: median 1.0, quartiles 0.3 to 2.9
+  reckoned s: median 9.8, quartiles 4.1 to 11.2
+  lake: 33, median ratio 1.15
+  open: 14, median ratio 1.09
+  reckoned  0- 5 s:  13, ratio median 1.07, late by median 0.3 s
+  reckoned  5-10 s:  16, ratio median 1.17, late by median 1.7 s
+  reckoned 10-20 s:  17, ratio median 1.15, late by median 1.9 s
+  reckoned 20-99 s:   1, ratio median 0.98, late by median -0.5 s
+  speed when it went: median 2.2 m/s, quartiles 1.7 to 3.4
+== finS3_today_131
+other: 118 went from a hold (5 held back early after going)
+  taken / reckoned (clean): median 1.18, quartiles 1.04 to 1.54, 10-90 % 0.89 to 2.28
+  taken - reckoned, s: median 1.0, quartiles 0.1 to 3.7
+  reckoned s: median 8.9, quartiles 4.1 to 11.5
+  lake: 88, median ratio 1.24
+  open: 25, median ratio 1.07
+  reckoned  0- 5 s:  34, ratio median 1.18, late by median 0.6 s
+  reckoned  5-10 s:  36, ratio median 1.18, late by median 1.4 s
+  reckoned 10-20 s:  43, ratio median 1.17, late by median 2.3 s
+  speed when it went: median 2.5 m/s, quartiles 1.8 to 4.5
+== onS3_131
+other: 101 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.27, quartiles 1.10 to 1.58, 10-90 % 0.93 to 2.19
+  taken - reckoned, s: median 2.3, quartiles 0.7 to 7.7
+  reckoned s: median 9.5, quartiles 5.5 to 11.5
+  lake: 73, median ratio 1.28
+  open: 26, median ratio 1.18
+  reckoned  0- 5 s:  22, ratio median 1.15, late by median 0.6 s
+  reckoned  5-10 s:  32, ratio median 1.24, late by median 1.9 s
+  reckoned 10-20 s:  40, ratio median 1.31, late by median 3.2 s
+  reckoned 20-99 s:   5, ratio median 1.15, late by median 4.0 s
+  speed when it went: median 2.2 m/s, quartiles 1.8 to 4.6
+== onS3_131_rig0
+other: 104 went from a hold (3 held back early after going)
+  taken / reckoned (clean): median 1.29, quartiles 1.10 to 1.75, 10-90 % 0.97 to 2.73
+  taken - reckoned, s: median 2.7, quartiles 1.0 to 7.8
+  reckoned s: median 9.2, quartiles 6.4 to 12.7
+  lake: 75, median ratio 1.29
+  open: 26, median ratio 1.21
+  reckoned  0- 5 s:  20, ratio median 1.21, late by median 0.5 s
+  reckoned  5-10 s:  38, ratio median 1.34, late by median 2.7 s
+  reckoned 10-20 s:  40, ratio median 1.27, late by median 4.2 s
+  reckoned 20-99 s:   3, ratio median 1.32, late by median 7.0 s
+  speed when it went: median 2.2 m/s, quartiles 1.8 to 3.9
+== onS3_131_aft05
+other: 110 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.24, quartiles 1.07 to 1.63, 10-90 % 0.89 to 2.09
+  taken - reckoned, s: median 1.9, quartiles 0.6 to 6.5
+  reckoned s: median 9.7, quartiles 5.5 to 12.8
+  lake: 83, median ratio 1.30
+  open: 25, median ratio 1.13
+  reckoned  0- 5 s:  22, ratio median 1.11, late by median 0.2 s
+  reckoned  5-10 s:  35, ratio median 1.31, late by median 2.0 s
+  reckoned 10-20 s:  48, ratio median 1.24, late by median 3.6 s
+  reckoned 20-99 s:   3, ratio median 1.45, late by median 9.7 s
+  speed when it went: median 2.1 m/s, quartiles 1.8 to 3.6
