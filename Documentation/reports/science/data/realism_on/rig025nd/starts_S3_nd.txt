@@ -1,0 +1,94 @@
+# The nose-down candidate (0.25, nose down 1; frozen copy rigpitch_dev2) on phase S3, tune seed 131 (onS3_131_nd), chain8 07:49 to 08:10, Mon 14 Dec 2026. Against on, then against 0.25 alone. Falls (sum of board falls in results.jsonl): on 35, 0.25 6, nose down 5, rig0 0. r0029 (lake): no arm starts it (on: 10 falls; nose down: two boards beating at 0.2 to 0.8 m/s in a hole in the wind, 'stuck').
+
+onS3_131_nd against onS3_131, on the 50 races both have
+races                       50.0      50.0       +0.0
+boards                     150.0     150.0       +0.0
+start %                     81.3      79.3       -2.0
+stuck %                    100.0      98.7       -1.3
+aground %                  100.0     100.0       +0.0
+no fall %                   88.7      97.3       +8.7
+not over early %            98.7      98.0       -0.7
+no penalty %                94.0      92.7       -1.3
+clean wind %                93.3      90.7       -2.7
+untangled %                 78.7      82.0       +3.3
+start median s               5.2       6.0       +0.8
+gun speed median             5.9       5.6       -0.3
+gun behind median m         14.0      16.6       +2.6
+score median m              64.2      68.8       +4.6
+score mean m                70.5      74.4       +4.0
+cross speed median           7.0       7.0       +0.0
+near s mean                  3.9       4.3       +0.3
+dirty s mean                 0.7       0.9       +0.2
+wind lost s mean             0.1       0.1       +0.0
+penalties                    9.0      11.0       +2.0
+felt/mean wind               1.0       1.0       +0.0
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   7  broken  10   p 0.834  no gain
+  stuck            fixed   0  broken   2   p 0.250  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed  13  broken   0   p 1.000  ok
+  not over early   fixed   1  broken   2   p 0.500  ok
+  no penalty       fixed   8  broken  10   p 0.407  ok
+  clean wind       fixed  10  broken  14   p 0.271  ok
+  untangled        fixed  17  broken  12   p 0.868  not judged
+  median after gun 5.2 -> 6.0 s  WORSE
+  start fixed:  r0001/1 r0004/1 r0012/2 r0022/2 r0036/1 r0039/0 r0040/2
+  start broken: r0004/0 r0004/2 r0009/2 r0017/1 r0017/2 r0020/1 r0020/2 r0036/2 r0039/1 r0041/2
+  stuck broken: r0029/1 r0029/2
+  not over early broken: r0020/1 r0041/2
+  no penalty broken: r0008/2 r0010/1 r0017/1 r0021/2 r0026/0 r0032/2 r0039/0 r0044/0 r0044/2 r0049/0
+  clean wind broken: r0006/0 r0006/1 r0017/1 r0017/2 r0024/2 r0029/0 r0030/2 r0039/0 r0043/2 r0044/0 r0044/1 r0044/2 r0045/1 r0046/2
+  untangled broken: r0001/0 r0001/1 r0024/0 r0035/0 r0035/2 r0039/0 r0039/2 r0044/0 r0044/1 r0044/2 r0045/1 r0045/2
+
+the start's score, board by board (better / worse by more than 5 m):
+  better  56  worse  57   p 0.575  no gain;  mean change +4.0 m, median -0.6 m
+  most worse: r0041/2 -280 r0040/0 -248 r0026/0 -232 r0009/2 -198 r0004/0 -179 r0032/2 -174
+  most better: r0040/2 +436 r0041/1 +326 r0036/1 +267 r0039/0 +266 r0047/0 +252 r0005/0 +191
+
+onS3_131_nd against onS3_131_q025, on the 50 races both have
+races                       50.0      50.0       +0.0
+boards                     150.0     150.0       +0.0
+start %                     80.0      79.3       -0.7
+stuck %                    100.0      98.7       -1.3
+aground %                  100.0     100.0       +0.0
+no fall %                   96.0      97.3       +1.3
+not over early %            98.0      98.0       +0.0
+no penalty %                94.0      92.7       -1.3
+clean wind %                92.0      90.7       -1.3
+untangled %                 81.3      82.0       +0.7
+start median s               5.0       6.0       +1.0
+gun speed median             5.8       5.6       -0.3
+gun behind median m         15.3      16.6       +1.3
+score median m              60.0      68.8       +8.9
+score mean m                64.9      74.4       +9.5
+cross speed median           7.3       7.0       -0.3
+near s mean                  4.7       4.3       -0.5
+dirty s mean                 1.0       0.9       -0.0
+wind lost s mean             0.1       0.1       +0.0
+penalties                    9.0      11.0       +2.0
+felt/mean wind               1.0       1.0       -0.0
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   7  broken   8   p 0.696  no gain
+  stuck            fixed   0  broken   2   p 0.250  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   3  broken   1   p 0.938  ok
+  not over early   fixed   1  broken   1   p 0.750  ok
+  no penalty       fixed   5  broken   7   p 0.387  ok
+  clean wind       fixed   6  broken   8   p 0.395  ok
+  untangled        fixed  13  broken  12   p 0.655  not judged
+  median after gun 5.0 -> 6.0 s  WORSE
+  start fixed:  r0004/1 r0009/1 r0013/0 r0026/2 r0031/0 r0035/1 r0036/1
+  start broken: r0009/2 r0017/2 r0019/2 r0020/1 r0020/2 r0036/2 r0041/2 r0048/0
+  stuck broken: r0029/1 r0029/2
+  no fall broken: r0040/0
+  not over early broken: r0020/1
+  no penalty broken: r0008/2 r0021/2 r0026/0 r0032/2 r0039/0 r0044/0 r0049/0
+  clean wind broken: r0006/0 r0006/1 r0017/2 r0024/2 r0029/0 r0030/2 r0039/0 r0044/1
+  untangled broken: r0001/0 r0001/1 r0015/1 r0015/2 r0018/1 r0035/2 r0039/0 r0039/2 r0044/1 r0045/1 r0045/2 r0046/2
+
+the start's score, board by board (better / worse by more than 5 m):
+  better  56  worse  50   p 0.314  chance;  mean change +9.5 m, median +0.5 m
+  most worse: r0019/2 -310 r0036/2 -249 r0026/0 -244 r0009/2 -239 r0029/0 -178 r0040/1 -161
+  most better: r0036/1 +313 r0009/1 +301 r0004/1 +295 r0041/0 +274 r0047/0 +237 r0048/1 +230
