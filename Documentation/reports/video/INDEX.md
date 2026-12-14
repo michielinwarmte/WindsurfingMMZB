@@ -163,9 +163,10 @@ description; no frame has been seen yet, so nothing here about the pictures is c
 | 15 | "Super slowmotion windsurfing - Fully overpowerd in Egypt", Nico Prien, 2025 | 19:02 | Sony A7rV and Insta360 cameras; slow motion | not given; Nico Prien is also the explainer in video 05 |
 
 The 98 and the 88 in the boards' names are their volumes in litres, not their widths (Max, 14 Dec
-2026): the board is 62 cm wide, as Max said. Video 12 names two boards (the 98 and the 88 litre):
-which one is in which shot is read from the frames. The board's length (the scale for every
-measurement, as 233 cm was in 04 and 06) comes from the maker's data once the board is known.
+2026): the board is 62 cm wide, as Max said. Video 12 names two boards (the 98 and the 88 litre);
+which one is in a shot does not matter (Max, 14 Dec 2026: "doesnt matter shit 98 or 88"), so it
+is not read. The board's length (the scale for every measurement, as 233 cm was in 04 and 06)
+comes from the maker's data.
 
 The plan per video (what Max asked for, what the view should allow, the backlog it feeds):
 
