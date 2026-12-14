@@ -1,0 +1,36 @@
+# The rounding drill's small loss (phase R, tune seed 201, 120 drills a side), split by water and kind; the score change B - A per board
+# (metres down the course at a fixed time), worse / better by more than 5 m, two-sided sign test. A = onR_201 (today, H6 and F2 on).
+# B: the candidate (0.25 + nose down 1, onR_201_nd), the band at 4 deg (onR_201_band4), at 2 deg (onR_201_band2). Mon 14 Dec 2026 13:49.
+# Made by tools/drill_groups.py (the same counts as compare's 'by water and kind' in phaseR_on_vs_nd.txt).
+#
+# Reading: the candidate's only loss beyond chance is the open-water top drills (a beat in to the windward mark): 15 worse, 1 better,
+# p 0.001. That is the close-hauled speed: the band at 4 deg, which gives the 18 kt close-hauled speed back (band/polar_band.txt),
+# takes it away (8 against 3, p 0.23, median -0.2 m); the band at 2 deg, which gives it back only halfway, does not (12 against 1).
+# Every lake group is within chance in all three arms. (Corrects PROGRESS 3e's earlier 'the drills' small loss has another cause, not
+# found': that read the band's overall count, 39 against 24, which is the lake gybe drills' 17 against 9, p 0.17.)
+
+== .sim_output/suite/onR_201_nd against .sim_output/suite/onR_201
+  lake  gybe  n  34  worse 15 better  7  two-sided p 0.134  median   -1.4  mean   -6.1
+  lake  top   n  48  worse 13 better 10  two-sided p 0.678  median   +0.2  mean   +5.4
+  open  gybe  n  11  worse  1 better  2  two-sided p 1.000  median   +0.0  mean   -0.7
+  open  top   n  27  worse 15 better  1  two-sided p 0.001  median   -6.0  mean  -10.1
+== .sim_output/suite/onR_201_band4 against .sim_output/suite/onR_201
+  lake  gybe  n  34  worse 17 better  9  two-sided p 0.169  median   -4.2  mean   -3.3
+  lake  top   n  48  worse 13 better 11  two-sided p 0.839  median   -0.1  mean   -2.1
+  open  gybe  n  11  worse  1 better  1  two-sided p 1.000  median   +0.0  mean   -0.8
+  open  top   n  27  worse  8 better  3  two-sided p 0.227  median   -0.2  mean   -2.5
+== .sim_output/suite/onR_201_band2 against .sim_output/suite/onR_201
+  lake  gybe  n  34  worse 13 better 10  two-sided p 0.678  median   -1.2  mean  -15.7
+  lake  top   n  48  worse 18 better  8  two-sided p 0.076  median   -2.3  mean   -5.4
+  open  gybe  n  11  worse  2 better  2  two-sided p 1.000  median   +0.0  mean   -1.4
+  open  top   n  27  worse 12 better  1  two-sided p 0.003  median   -4.6  mean   -7.4
+
+# Two drills replayed with the board's whole telemetry (tools/drill_telemetry.py; both arms' board files byte for byte the suite's; .sim_output/otherpc/realism_on/replay_drills2/):
+# r0110, open water, top drill, 19.6 kt at the sail, the worst (-49 m): on the beat in (TWA 54 to 62 deg; candidate / today) the same sheet (0.94 / 0.94),
+#   hang (sailor 0.95 / 0.95 m out) and angle of attack, the nose 0.1 to 0.35 deg higher (trim 2.73 / 2.64 deg) and 0.3 to 0.7 m/s slower;
+#   its tack about 2 s slower out (1.65 against 6.69 m/s at 34 s); on the run out the same (12.3 / 12.7 m/s). The polar's close-hauled loss.
+# r0076, lake, gybe drill, 20 to 22 kt (-50 m; the lake gybe group is within chance): out of the gybe the candidate settles on the
+#   beam reach (TWA 100 deg) at 11.2 m/s against 13.2: sheet 0.66 against 0.79, angle of attack 10.5 against 14.0 deg, the sailor
+#   0.71 m out against 0.93, harness 578 against 770 N, the rig leaned 6 against 9 deg to windward, the nose 1.5 against 0.5 deg up.
+#   The autopilot sheets only as far as the sailor's present righting moment holds (autopilot.gd, _alpha_for_torque_deg), so a sailor
+#   hanging less sheets less and stays there: a slower steady state, seen in this one drill; not shown to come from the rig hold.

@@ -31,6 +31,8 @@ Branch `physics/realism-on` (pushed, not merged), on Max's desktop PC, Opus 5.5.
 - New tools in `Documentation/reports/science/tools/`:
   - `beat_breakdown.py` splits a beat into steady sailing and turns.
   - `suite_signs.py` counts, per check, the races fixed and broken, with a sign test.
+  - `drill_groups.py` splits the rounding drill's score change by water and kind, with a sign test.
+  - `drill_telemetry.py` puts two arms' board telemetry side by side.
 
 **Verified:**
 - With the switches off, a race replays byte for byte. All tests: 1457, of which 9 are red, all of them on's known reds.
@@ -43,10 +45,10 @@ Branch `physics/realism-on` (pushed, not merged), on Max's desktop PC, Opus 5.5.
     - In whole races (the training method's phase A, 120 a side) nothing changes beyond chance, and everything leans its way: the races passed go from 65.0 to 68.3 %, the starts on time from 75.8 to 81.7 % (p 0.08), and the falls from 0.16 to 0.03 a race.
   - Its costs:
     - The three-board lake starts are later on the hold-out set (82 to 75 % on time).
-    - The rounding drill is a little worse: 44 boards worse against 20 better. The cause is not found.
     - 18 kt close-hauled is 3 to 16 % slower at 40 to 50 degrees.
+    - The rounding drill is a little worse: 44 boards worse against 20 better. Split by water and kind, all of the loss beyond chance is the open-water beats in (15 against 1). That is the same close-hauled speed, and the band at 4 degrees takes it away.
     - The 24 kt race is about 1 % slower, which is within chance.
-  - The band gives the 18 kt speed back only by giving something else back. At 4 degrees the three-board start falls rise to 18. At 2 degrees the falls stay at 6, but the drills get worse (45 against 21). So I leave the band off.
+  - The band gives the 18 kt speed back only by giving something else back. At 4 degrees the speed and the beating drills come back, but the three-board start falls rise to 18. At 2 degrees the falls stay at 6, but only part of the speed comes back and the beats still lose. So I leave the band off.
 - Not verified: how any of it feels to sail. There was no play-test.
 - Every number is in `Documentation/reports/science/data/realism_on/` (`rig025nd/`, `rig015/`, `band/`) and in PROGRESS_OTHER_PC.md step 9.
 
