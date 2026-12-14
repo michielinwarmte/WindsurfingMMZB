@@ -1,0 +1,18 @@
+Rows whose verdict changed: .sim_output/realism/on_13dec_rescore_s2 (A) -> .sim_output/realism/q025 (B, --sailor.rig_pitch_with_deck=0.25); the report.md tables joined by row and ride (14 Dec 2026 03:42).
+A: strict 67 of 119, all 141 of 284. B: strict 66 of 119, all 142 of 284.
+
+FAIL -> pass | The tail's bottom clear of the water while the board planes (share of the time) @ sota28_out_race | 2.03 % -> 1.54 %
+FAIL -> pass | The tail's bottom clear of the water while the board planes (share of the time) @ sota35_in_race | 2.18 % -> 1.94 %
+off (not strict) -> pass (not strict) | The bottom's angle to the water, nose up (mean) @ open35_race | 1.38 deg -> 1.8 deg
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_in_mid | 7.41 N/kg -> 8.13 N/kg
+off (not strict) -> pass (not strict) | The harness line's force per kilogram of rider @ sota20_out_mid | 7.55 N/kg -> 7.82 N/kg
+off (not strict) -> pass (not strict) | The nose's bottom above the water (mean) @ sota28_out_race | 16.9 cm -> 17.9 cm
+off (not strict) -> pass (not strict) | The rhythm of the pitching over chop @ open35_race | 2.05 Hz -> 1.95 Hz
+off (not strict) -> pass (not strict) | The share of the rider's weight that hangs on the boom (carried by the rig, not by the feet) @ sota20_in_mid | 56.3 % -> 61.1 %
+pass (not strict) -> off (not strict) | Board speed on race gear in chop (median) @ open35_race | 30.1 kn -> 28.3 kn
+pass (not strict) -> off (not strict) | Pitch changes over chop: half the width of the middle 90 % @ open35_race | 3.42 deg -> 4.23 deg
+pass (not strict) -> off (not strict) | The back foot pressed for 6 s at full speed: falls (all starts added) @ back_sota20_mid | 0 falls -> 1 falls
+pass (not strict) -> off (not strict) | Where the pitching turns about, from the tail @ sota35_out_race | 0.666 m -> 0.758 m
+pass -> FAIL | Falls on a straight course (all starts added) @ sota20_in_mid | 0 falls -> 3 falls
+pass -> FAIL | The back foot pressed: the tail's bottom clear of the water, while pressed and after @ back_michiel_open18 | 0.788 % -> 1.2 %
+pass -> FAIL | The tail's bottom clear of the water while the board planes (share of the time) @ sota35_out_race | 1.23 % -> 2.67 %
