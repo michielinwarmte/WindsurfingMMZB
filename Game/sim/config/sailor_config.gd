@@ -614,6 +614,20 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## pitch lag: off", so the default is 0. (sailor_default.tres had it on at 0.3 s from Session 58 to
 ## the PH28 rider build while this comment, the sim's and the spec said off: review_sim 3.3.)
 @export var rig_pitch_follow_s: float = 0.0
+## How much of the board's pitch the rig takes (1: all of it, at once or after rig_pitch_follow_s, as before;
+## 0: none, the rig's pitch held level by the arms whatever the board does; the rake comes on top either way).
+## The sailor stands upright to gravity (the posture frame) and holds the boom; the mast foot is a joint. Tip
+## the board nose up under the sailor and the mast foot rises and comes back toward the feet by a few
+## centimetres, so the rig's pitch in the world changes by about 1 degree (forward) for 30 of the board's (the
+## default gear at the rest stance: the mast foot 0.175 m ahead of the feet, the boom 1.5 m up the mast; at the
+## planing stance, 0.665 m, about 4 degrees). At 1 the rig is welded to the deck in pitch,
+## and on a stopped board its weight, 1.8 m up, works like a pendulum stood on its head: NEXT_PLAN.md step 3e
+## (14 December 2026) found the AI's start falls were boards standing up on their tails (37 of 43 "fell off"
+## falls in a phase S3 suite with the pitch above 25 degrees in the 2 s before), and a stopped board tipped 30
+## degrees nose up kept climbing to 89 degrees at 1 and came back level at 0. The rig is turned back about the
+## deck's across axis by the rest of the board's pitch, and turns with this share of its pitch rate; the lag
+## (rig_pitch_follow_s) is not used below 1. Off (1); a candidate for Max.
+@export var rig_pitch_with_deck: float = 1.0
 ## How far the sailor can tilt the rig sideways with the arms and shoulders on top of that
 ## (the mast foot is a free joint; what limits the tilt is the reach of the arms and, at
 ## speed, the pull in the sail). At 20 degrees a board on a run in light wind could not
