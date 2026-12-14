@@ -1,0 +1,10 @@
+# All tests on physics/realism-on with SailorConfig.rig_pitch_with_deck_nose_down added (off, -1), tools/test.sh all in one process on the spare core, 08:34 to 09:07, Mon 14 Dec 2026.
+    [Pending]:  target 3, front of the wet part 0.6 to 1.0 m from the tail not met yet: 18 kt 135 deg: front 1.52 m
+    [Pending]:  target 4, push 0.45 to 0.75 m from the tail and trim 1.0 to 2.5 deg not met yet: 18 kt 135 deg: push 0.94 m; 18 kt 135 deg: trim 3.26 deg
+    [Pending]:  target 3, front of the wet part 0.6 to 1.0 m from the tail not met yet: 18 kt 135 deg: front 1.52 m
+    [Pending]:  target 4, push 0.45 to 0.75 m from the tail and trim 1.0 to 2.5 deg not met yet: 18 kt 135 deg: push 0.94 m; 18 kt 135 deg: trim 3.26 deg
+Passing Tests      1442
+Failing Tests         9
+Risky/Pending         2
+real	33m6.607s
+Failing (each one of on's 10 known reds, ../tests_on_summary.txt): test_feet_press left_in_the_middle; test_living_skipper_fleet the_fleet_gathers_and_starts_on_the_lake; test_polar_sweep planing_onset, speeds_in_the_real_world_range, speeds_settle, top_speed; test_push_warning the_sailor_strains_before_a_catapult; test_skipper the_allrounder_finishes_t1 (12 kt); test_waves broad_reach_on_waves. On's tenth, test_fin_bend stiff, passed in this run (it was red in on's parallel run). No new red. test_rig_pitch_with_deck: 8 of 8.

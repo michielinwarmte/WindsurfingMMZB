@@ -10,7 +10,7 @@ const DT: float = 1.0 / 60.0
 
 ## The default gear standing still on flat water at a true wind angle of 100 degrees (no controller: the
 ## sailor's own technique), settled for 3 s, then tipped nose up by tip_deg with the rig placed on it at once.
-func _tipped(wind_kt: float, tip_deg: float, with_deck: float) -> WindsurferSim:
+func _tipped(wind_kt: float, tip_deg: float, with_deck: float, nose_down: float = -1.0) -> WindsurferSim:
 	# The sim's own copies of the configs, so the switch set here does not reach the shared resources.
 	var sim: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
 	sim.wind_config.speed_kt = wind_kt
@@ -19,6 +19,7 @@ func _tipped(wind_kt: float, tip_deg: float, with_deck: float) -> WindsurferSim:
 	sim.wind_config.shifts_enabled = false
 	sim.wind = WindField.new(sim.wind_config)
 	sim.sailor_config.rig_pitch_with_deck = with_deck
+	sim.sailor_config.rig_pitch_with_deck_nose_down = nose_down
 	var controls: SimControls = SimControls.new()
 	sim.reset(Vector3.ZERO, deg_to_rad(fposmod(270.0 - 100.0, 360.0)))
 	for i: int in 180:
@@ -69,3 +70,54 @@ func test_on_a_stopped_board_tipped_nose_up_comes_back() -> void:
 		_run(sim, 15.0)
 		assert_eq(sim.sailor_state, WindsurferSim.SailorState.SAILING, "still on the board after a %.0f degree tip" % tip)
 		assert_lt(sim.telemetry.pitch_deg, 3.0, "back level after a %.0f degree tip (%.1f)" % [tip, sim.telemetry.pitch_deg])
+
+
+## The nose-down share (SailorConfig.rig_pitch_with_deck_nose_down): the arms hold the rig against a nose that
+## rises, not against one that dives, where the sail's pull takes the rig forward with the deck. A start from
+## rest at 24 kt on a broad reach dives the nose at once; with the rig held the board pitchpoled, welded it came
+## back (Documentation/reports/science/tools/broad_from_rest.gd, 14 December 2026).
+func test_nose_down_share_off_by_default() -> void:
+	assert_lt(SailorConfig.new().rig_pitch_with_deck_nose_down, 0.0, "off in the script (below 0: the same as rig_pitch_with_deck)")
+	var shipped: SailorConfig = load("res://config/sailor_default.tres") as SailorConfig
+	assert_lt(shipped.rig_pitch_with_deck_nose_down, 0.0, "off in the shipped sailor")
+
+
+func test_nose_down_share_the_rig_follows_a_diving_board() -> void:
+	var sim: WindsurferSim = _tipped(0.0, -20.0, 0.0, 1.0)
+	_run(sim, 0.2)
+	var hull_deg: float = sim.telemetry.pitch_deg
+	assert_lt(hull_deg, -10.0, "the board still nose down (%.1f degrees)" % hull_deg)
+	assert_almost_eq(_rig_pitch_deg(sim), hull_deg, 0.5, "the rig pitched down with the board (%.1f against %.1f)" % [_rig_pitch_deg(sim), hull_deg])
+	var held: WindsurferSim = _tipped(0.0, -20.0, 0.0)
+	_run(held, 0.2)
+	assert_almost_eq(_rig_pitch_deg(held), 0.0, 1.0, "without the nose-down share the rig stays upright (%.1f)" % _rig_pitch_deg(held))
+
+
+func test_nose_down_share_keeps_the_nose_up_hold() -> void:
+	var sim: WindsurferSim = _tipped(0.0, 20.0, 0.0, 1.0)
+	_run(sim, 0.2)
+	var hull_deg: float = sim.telemetry.pitch_deg
+	assert_gt(hull_deg, 10.0, "the board still nose up (%.1f degrees)" % hull_deg)
+	assert_almost_eq(_rig_pitch_deg(sim), 0.0, 1.0, "the rig upright while the board is at %.1f (%.1f)" % [hull_deg, _rig_pitch_deg(sim)])
+
+
+## The game's autopilot from rest at 24 kt, 170 degrees (ValidationRun, flat water, a steady wind): the nose dives
+## at once. Held at 0.25 the board pitchpoled within 1 s; with the nose-down share at 1 it comes back.
+func test_nose_down_share_a_dive_from_rest_comes_back() -> void:
+	for nose_down: float in [-1.0, 1.0]:
+		var sim: WindsurferSim = ValidationRun.make_sim(24.0)
+		sim.sailor_config = sim.sailor_config.duplicate()
+		sim.sailor_config.rig_pitch_with_deck = 0.25
+		sim.sailor_config.rig_pitch_with_deck_nose_down = nose_down
+		sim._copy_configs()
+		sim.reset(Vector3.ZERO, deg_to_rad(ValidationRun.heading_for_twa(170.0)))
+		var pilot: Autopilot = ValidationRun.make_pilot(sim, 170.0)
+		var controls: SimControls = SimControls.new()
+		for i: int in int(4.0 / DT):
+			pilot.update(sim.telemetry, controls, DT)
+			sim.step(DT, controls)
+		var fell: bool = sim.sailor_state == WindsurferSim.SailorState.FALLEN
+		if nose_down < 0.0:
+			assert_true(fell, "held at 0.25 without the nose-down share the board pitchpoles (the case this share is for)")
+		else:
+			assert_false(fell, "with the nose-down share at 1 the board comes back from the dive")

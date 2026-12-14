@@ -327,6 +327,7 @@ var _sailor_mass_kg: float = 0.0
 var _max_rig_lean_deg: float = 0.0
 var _rig_pitch_follow_s: float = 0.0
 var _rig_pitch_with_deck: float = 1.0
+var _rig_pitch_with_deck_nose_down: float = -1.0
 var _max_total_rig_lean_deg: float = 0.0
 var _nose_dive_ramp_m: float = 0.0
 var _pitch_reflex_m_per_rad_s: float = 0.0
@@ -761,6 +762,7 @@ func _copy_configs() -> void:
 	_max_rig_lean_deg = sailor_config.max_rig_lean_deg
 	_rig_pitch_follow_s = sailor_config.rig_pitch_follow_s
 	_rig_pitch_with_deck = sailor_config.rig_pitch_with_deck
+	_rig_pitch_with_deck_nose_down = sailor_config.rig_pitch_with_deck_nose_down
 	_max_total_rig_lean_deg = sailor_config.max_total_rig_lean_deg
 	_nose_dive_ramp_m = sailor_config.nose_dive_ramp_m
 	_pitch_reflex_m_per_rad_s = sailor_config.pitch_reflex_m_per_rad_s
@@ -1295,16 +1297,21 @@ func _hold_the_rig(dt: float = 0.0) -> void:
 	# on the board (and with no lag), the rig takes the hull's pitch at once.
 	var hull_pitch: float = body.pitch_rad()
 	var level: Vector3 = SimMath.horizontal(forward)
-	if _rig_pitch_with_deck < 1.0:
+	# The share of the hull's pitch the rig takes: rig_pitch_with_deck, or its own share while the nose
+	# is below level (rig_pitch_with_deck_nose_down, when set).
+	var share: float = _rig_pitch_with_deck
+	if hull_pitch < 0.0 and _rig_pitch_with_deck_nose_down >= 0.0:
+		share = _rig_pitch_with_deck_nose_down
+	if share < 1.0:
 		# The arms hold the rig's pitch (rig_pitch_with_deck: the sailor stands upright to gravity and holds the
 		# boom, and the mast foot is a joint): the rig takes only that share of the hull's pitch, turned back
 		# about the deck's across axis (well defined even on a board standing on its tail), and the same share
 		# of the hull's pitch rate. The lag (rig_pitch_follow_s) is not used with it.
 		var across_deck: Vector3 = body.starboard_axis()
-		var turned_back: float = (1.0 - _rig_pitch_with_deck) * hull_pitch
+		var turned_back: float = (1.0 - share) * hull_pitch
 		forward = forward.rotated(across_deck, -turned_back)
 		var deck_pitch_rate: float = angular_velocity.dot(across_deck)
-		angular_velocity -= across_deck * (deck_pitch_rate * (1.0 - _rig_pitch_with_deck))
+		angular_velocity -= across_deck * (deck_pitch_rate * (1.0 - share))
 		_rig_pitch_rad = hull_pitch - turned_back
 		_rig_pitch_set = true
 	elif _rig_pitch_follow_s > 0.0 and _rig_pitch_set and dt > 0.0 and level.length() > 0.2:

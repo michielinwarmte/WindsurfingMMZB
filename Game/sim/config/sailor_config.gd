@@ -628,6 +628,14 @@ const BALANCE_STANCE_FULL_DEG: float = 6.0
 ## deck's across axis by the rest of the board's pitch, and turns with this share of its pitch rate; the lag
 ## (rig_pitch_follow_s) is not used below 1. Off (1); a candidate for Max.
 @export var rig_pitch_with_deck: float = 1.0
+## The same share while the board's nose is below level (pitch below 0). The arms can hold the rig
+## upright against a nose that rises (the board stands up on its tail under them), but not against
+## a nose that dives: then the sail's pull takes the rig forward with the deck, the start of a
+## catapult. A test from rest at 24 kt (broad_from_rest.gd, 14 December 2026) found the board
+## pitchpoled at 135 and 170 degrees with the rig held (0.25 and 0) and came back with it welded (1).
+## Below 0 (the default, -1) it is rig_pitch_with_deck. A candidate for Max; nothing is changed by it
+## while rig_pitch_with_deck is 1.
+@export var rig_pitch_with_deck_nose_down: float = -1.0
 ## How far the sailor can tilt the rig sideways with the arms and shoulders on top of that
 ## (the mast foot is a free joint; what limits the tilt is the reach of the arms and, at
 ## speed, the pull in the sail). At 20 degrees a board on a run in light wind could not
