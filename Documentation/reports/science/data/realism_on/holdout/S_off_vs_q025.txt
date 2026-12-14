@@ -1,0 +1,103 @@
+holdS_151_q025 against holdS_151_off, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     80.0      73.0       -7.0
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                   94.0      99.0       +5.0
+not over early %            93.0      92.0       -1.0
+start median s               4.0       5.2       +1.1
+gun speed median             5.2       5.3       +0.1
+gun behind median m          9.2      11.1       +1.9
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   6  broken  13   p 0.968  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   6  broken   1   p 0.992  ok
+  not over early   fixed   2  broken   3   p 0.500  ok
+  median after gun 4.0 -> 5.2 s  WORSE
+  start fixed:  r0013 r0041 r0052 r0055 r0070 r0073
+  start broken: r0005 r0011 r0023 r0056 r0059 r0060 r0063 r0071 r0074 r0075 r0090 r0095 r0100
+  no fall broken: r0071
+  not over early broken: r0011 r0056 r0095
+.sim_output/suite/holdS_151_off: 17 falls, {'fell off': 17}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 6, over 25 11; speed at the fall median 1.1 kt
+.sim_output/suite/holdS_151_q025: 1 falls, {'fell off': 1}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 1, over 25 0; speed at the fall median 4.0 kt
+
+The timing at the go and the gain from a hold (go_timing.py, go_gain.py), 14 Dec 2026 06:05:
+== holdS_151_off
+other: 58 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.28, quartiles 1.07 to 1.75, 10-90 % 0.96 to 2.85
+  taken - reckoned, s: median 1.9, quartiles 0.7 to 6.9
+  reckoned s: median 9.9, quartiles 4.9 to 11.6
+  lake: 40, median ratio 1.52
+  open: 16, median ratio 1.11
+  reckoned  0- 5 s:  14, ratio median 1.59, late by median 1.4 s
+  reckoned  5-10 s:  15, ratio median 1.29, late by median 1.7 s
+  reckoned 10-20 s:  26, ratio median 1.18, late by median 2.1 s
+  reckoned 20-99 s:   1, ratio median 1.19, late by median 4.0 s
+  speed when it went: median 2.1 m/s, quartiles 1.7 to 3.3
+== holdS_151_q025
+other: 54 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.26, quartiles 1.06 to 1.76, 10-90 % 0.96 to 2.18
+  taken - reckoned, s: median 2.4, quartiles 0.7 to 9.3
+  reckoned s: median 10.8, quartiles 7.3 to 13.4
+  lake: 36, median ratio 1.51
+  open: 16, median ratio 1.06
+  reckoned  0- 5 s:   7, ratio median 1.20, late by median 0.9 s
+  reckoned  5-10 s:  13, ratio median 1.26, late by median 2.1 s
+  reckoned 10-20 s:  32, ratio median 1.28, late by median 3.8 s
+  speed when it went: median 2.1 m/s, quartiles 1.7 to 2.9
+== holdS_151_rig0
+other: 55 went from a hold (1 held back early after going)
+  taken / reckoned (clean): median 1.27, quartiles 1.10 to 1.79, 10-90 % 0.99 to 3.38
+  taken - reckoned, s: median 2.3, quartiles 0.7 to 7.4
+  reckoned s: median 9.6, quartiles 4.4 to 12.0
+  lake: 38, median ratio 1.44
+  open: 16, median ratio 1.11
+  reckoned  0- 5 s:  15, ratio median 1.38, late by median 1.0 s
+  reckoned  5-10 s:  15, ratio median 1.27, late by median 2.3 s
+  reckoned 10-20 s:  23, ratio median 1.36, late by median 4.4 s
+  reckoned 20-99 s:   1, ratio median 1.21, late by median 4.5 s
+  speed when it went: median 2.1 m/s, quartiles 1.7 to 3.2
+holdS_151_off: 29 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    14-17   all        3       3.9    3.4 to  5.8          3.1           0.80
+    17-20   all       13       4.7    2.8 to  7.5          2.3           0.50
+    20-23   all        7       2.8    2.6 to  5.4          2.0           0.71
+    23-30   all        6       2.9    1.3 to  8.4          2.0           0.70
+    17-20   lake      10       5.7    4.5 to  8.7          2.4           0.42
+    20-23   lake       3       5.4    4.2 to 10.5          2.0           0.37
+    23-30   lake       3       8.2    3.8 to  8.9          2.0           0.24
+    14-17   open       3       3.9    3.4 to  5.8          3.1           0.80
+    17-20   open       3       2.7    2.6 to  2.8          2.2           0.83
+    20-23   open       4       2.6    2.1 to  2.7          2.0           0.77
+    23-30   open       3       1.3    1.2 to  1.9          2.0           1.54
+holdS_151_q025: 32 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    14-17   all        3       3.9    3.5 to  5.8          3.1           0.80
+    17-20   all       14       6.3    3.3 to 12.3          2.3           0.37
+    20-23   all        9       6.0    2.6 to 13.1          2.0           0.33
+    23-30   all        6       2.5    1.9 to 10.8          2.0           0.78
+    17-20   lake      11       6.9    6.1 to 13.2          2.3           0.34
+    20-23   lake       5       9.2    6.1 to 26.8          2.0           0.22
+    23-30   lake       3       8.1    2.1 to 19.1          2.0           0.25
+    14-17   open       3       3.9    3.5 to  5.8          3.1           0.80
+    17-20   open       3       2.6    2.5 to  3.4          2.2           0.86
+    20-23   open       4       2.6    1.9 to  3.0          2.0           0.77
+    23-30   open       3       2.2    1.3 to  2.9          2.0           0.91
+holdS_151_rig0: 30 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    14-17   all        4       4.4    3.8 to  5.5          3.1           0.69
+    17-20   all       12       5.3    3.3 to  7.4          2.4           0.45
+    20-23   all        8       3.9    2.7 to 13.4          2.0           0.51
+    23-30   all        6       2.8    2.3 to  4.4          2.0           0.71
+    17-20   lake       9       6.1    4.8 to  8.8          2.4           0.39
+    20-23   lake       4      12.6    6.4 to 19.1          2.0           0.16
+    23-30   lake       3       3.4    2.8 to  7.5          2.0           0.59
+    14-17   open       3       4.7    3.6 to  5.8          3.1           0.67
+    17-20   open       3       2.7    2.6 to  3.4          2.2           0.83
+    20-23   open       4       2.7    2.4 to  2.9          2.0           0.74
+    23-30   open       3       2.3    2.2 to  2.8          2.0           0.87

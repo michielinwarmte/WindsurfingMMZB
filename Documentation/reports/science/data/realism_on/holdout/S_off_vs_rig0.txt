@@ -1,0 +1,26 @@
+holdS_151_rig0 against holdS_151_off, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     80.0      78.0       -2.0
+stuck %                    100.0     100.0       +0.0
+aground %                  100.0     100.0       +0.0
+no fall %                   94.0      99.0       +5.0
+not over early %            93.0      93.0       +0.0
+start median s               4.0       6.2       +2.1
+gun speed median             5.2       5.5       +0.3
+gun behind median m          9.2      12.4       +3.2
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   5  broken   7   p 0.806  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   5  broken   0   p 1.000  ok
+  not over early   fixed   2  broken   2   p 0.688  ok
+  median after gun 4.0 -> 6.2 s  WORSE
+  start fixed:  r0013 r0041 r0043 r0048 r0055
+  start broken: r0023 r0063 r0071 r0074 r0082 r0086 r0095
+  not over early broken: r0087 r0095
+.sim_output/suite/holdS_151_off: 17 falls, {'fell off': 17}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 6, over 25 11; speed at the fall median 1.1 kt
+.sim_output/suite/holdS_151_rig0: 1 falls, {'fell off': 1}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 1, over 25 0; speed at the fall median 7.7 kt
