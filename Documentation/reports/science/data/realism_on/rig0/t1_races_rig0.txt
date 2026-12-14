@@ -1,0 +1,7 @@
+old_rig0_24 1. All-rounder     6:50.9    +0:00.0  6/6 steps  splits 0:02.8 2:30.5 3:30.6 5:29.2 6:39.9 6:50.9  falls 0  tacks 3  gybes 3 01:53:05
+np_rig0_24 1. All-rounder     7:01.2    +0:00.0  6/6 steps  splits 0:10.5 2:46.6 3:46.1 5:44.9 6:50.3 7:01.2  falls 0  tacks 5  gybes 3 01:53:10
+np_rig0_18 1. All-rounder     7:49.0    +0:00.0  6/6 steps  splits 0:01.3 2:45.2 4:04.9 6:11.2 7:37.5 7:49.0  falls 0  tacks 3  gybes 3 01:53:14
+old_rig0_18 1. All-rounder     8:00.6    +0:00.0  6/6 steps  splits 0:01.6 2:46.4 4:07.0 6:19.4 7:48.8 8:00.6  falls 0  tacks 3  gybes 3 01:53:17
+np_rig0_aft05_12 1. All-rounder    18:07.3    +0:00.0  6/6 steps  splits 0:03.0 6:04.9 9:49.5 13:50.3 17:47.3 18:07.3  falls 0  tacks 5  gybes 3 01:54:51
+np_rig0_12 1. All-rounder    20:47.9    +0:00.0  6/6 steps  splits 0:51.7 7:33.9 11:22.8 16:14.9 20:28.3 20:47.9  falls 0  tacks 9  gybes 3 01:55:18
+old_rig0_12 1. All-rounder        DNF          -  4/6 steps  splits 0:19.7 6:35.6 13:27.4 18:21.4  falls 0  tacks 5  gybes 0  to mark 4S 91 m 01:55:52

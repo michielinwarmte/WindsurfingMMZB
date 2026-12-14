@@ -1,0 +1,37 @@
+The matrix's run_left at 24 kt (from rest, the sail full on a run) with rig_pitch_with_deck 1 and 0, the dev copy, 14 December 2026: the first 1.6 s (time, speed m/s, pitch, heel, sheet, rake, stance)
+== csv_deck1
+ 0.05 v 0.30 p  -0.6 h  -0.2 sh 0.00 rk-0.07 st 0.00
+ 0.15 v 0.74 p  -3.5 h  -1.7 sh 0.00 rk-0.27 st 0.00
+ 0.25 v 1.15 p  -7.2 h  -3.4 sh 0.00 rk-0.47 st 0.00
+ 0.35 v 1.50 p -11.2 h  -5.0 sh 0.00 rk-0.67 st 0.00
+ 0.45 v 1.77 p -15.7 h  -5.1 sh 0.00 rk-0.73 st 0.00
+ 0.55 v 2.00 p -19.9 h  -3.8 sh 0.00 rk-0.54 st 0.00
+ 0.65 v 2.18 p -23.3 h  -2.2 sh 0.00 rk-0.54 st 0.00
+ 0.75 v 2.34 p -26.0 h  -0.6 sh 0.00 rk-0.52 st 0.00
+ 0.85 v 2.49 p -28.0 h   0.9 sh 0.00 rk-0.50 st 0.00
+ 0.95 v 2.60 p -29.2 h   2.2 sh 0.00 rk-0.49 st 0.00
+ 1.05 v 2.71 p -29.7 h   3.1 sh 0.00 rk-0.51 st 0.00
+ 1.15 v 2.84 p -29.2 h   3.5 sh 0.00 rk-0.55 st 0.03
+ 1.25 v 2.90 p -28.2 h   3.5 sh 0.00 rk-0.59 st 0.13
+ 1.35 v 2.91 p -27.2 h   3.3 sh 0.00 rk-0.62 st 0.23
+ 1.45 v 2.93 p -26.2 h   3.0 sh 0.00 rk-0.65 st 0.33
+ 1.55 v 2.93 p -25.1 h   2.6 sh 0.00 rk-0.67 st 0.43
+== csv_deck0
+ 0.05 v 0.32 p  -0.7 h  -0.2 sh 0.00 rk-0.07 st 0.00
+ 0.15 v 0.86 p  -3.8 h  -2.1 sh 0.00 rk-0.27 st 0.00
+ 0.25 v 1.41 p  -8.1 h  -4.3 sh 0.00 rk-0.47 st 0.00
+ 0.35 v 1.81 p -13.4 h  -6.4 sh 0.00 rk-0.67 st 0.00
+ 0.45 v 2.07 p -20.1 h  -7.1 sh 0.00 rk-0.87 st 0.00
+ 0.55 v 2.33 p -27.3 h  -6.1 sh 0.00 rk-0.70 st 0.00
+ 0.65 v 2.53 p -34.1 h  -4.5 sh 0.00 rk-0.69 st 0.00
+ 0.75 v 2.68 p -40.8 h  -2.4 sh 0.00 rk-0.66 st 0.00
+ 0.85 v 2.82 p -47.6 h   0.4 sh 0.00 rk-0.61 st 0.00
+ 0.95 v 2.97 p -54.3 h   4.0 sh 0.00 rk-0.55 st 0.00
+ 1.05 v 3.11 p -60.9 h   8.7 sh 0.00 rk-0.47 st 0.00
+ 1.15 v 3.22 p -67.0 h  15.6 sh 0.00 rk-0.35 st 0.00
+ 1.25 v 3.30 p -72.8 h  26.5 sh 0.00 rk-0.17 st 0.00
+ 1.35 v 3.37 p -77.3 h  48.0 sh 0.00 rk 0.03 st 0.00
+ 1.45 v 2.91 p -76.4 h  87.5 sh 0.00 rk 0.16 st 0.00
+ 1.55 v 2.36 p -66.9 h 120.8 sh 0.00 rk 0.36 st 0.00
+.sim_output/otherpc/realism_on/s3t/run_left24_deck0.txt:run_left      24 | 1.4 fell off     |     -  28.9   29.1      - |  13.47   8.3   1.6   4.0    0  0.10 | 15.04 -116.5
+.sim_output/otherpc/realism_on/s3t/run_left24_deck1.txt:run_left      24 | -                |     -  27.4   29.7      - |   9.97   7.7   1.9   9.4    0  0.22 | 13.39  -89.1

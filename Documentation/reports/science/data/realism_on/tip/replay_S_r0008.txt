@@ -1,0 +1,11 @@
+The phase S race onS_121 r0008 (one Hana board, Lake Silvaplana 13:44, wind scale 1.30, about 22 kt, seed 485986, restart after 68 s) replayed with run_race.gd --start_only=1 --trace=Hana in the development copy, SailorConfig.rig_pitch_with_deck 1 (as before) and 0. 14 December 2026. The falls (kind, time s, the highest pitch in the 2 s before, the board's speed kt, the true wind angle):
+== S_r0008_deck1
+  fell off at 17.22 s, pitch max 15.576 deg, 5.544 kt, twa -97.720
+  fell off at 25.37 s, pitch max 23.126 deg, 6.016 kt, twa -98.712
+  fell off at 38.93 s, pitch max 19.179 deg, 6.557 kt, twa -92.380
+  fell off at 66.93 s, pitch max 26.557 deg, 4.450 kt, twa -92.806
+  fell off at 126.20 s, pitch max 22.185 deg, 5.703 kt, twa -114.873
+1. Hana               DNF          -  0/6 steps  splits -  falls 0  tacks 4  gybes 3  to start 226 m
+== S_r0008_deck0
+  fell off at 170.70 s, pitch max 20.020 deg, 4.908 kt, twa 100.515
+1. Hana               DNF          -  0/6 steps  splits -  falls 1  tacks 3  gybes 3  to start 83 m
