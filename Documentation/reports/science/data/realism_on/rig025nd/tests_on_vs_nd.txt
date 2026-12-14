@@ -1,0 +1,48 @@
+# The candidate's tests (0.25 + nose-down 1, frozen copy rigpitch_dev2, 14 Dec 2026; tools/test_parallel.sh all)
+# Tests 1453, passing 1434, failing 17, pending 0, 6.7 min
+
+## on vs candidate
+only in tests_on_logs
+  ('tests/validation/test_fin_bend.gd', 'test_stiff_fin_slip_lift_and_upward_force_as_measured')
+only in rig025nd/tests_logs
+  ('tests/unit/test_rider_balance.gd', 'test_switched_off_the_same_sail_is_held_for_nothing')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_a_board_put_back_on_the_water_takes_the_rig_with_it_at_once')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_a_quick_pitch_of_the_board_does_not_pitch_the_rig_at_once')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_the_rig_takes_up_the_board_s_new_attitude_within_a_second_or_so')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_with_no_lag_the_rig_pitches_with_the_board_at_once')
+  ('tests/unit/test_rig_pitch_with_deck.gd', 'test_nose_down_share_off_by_default')
+  ('tests/unit/test_rig_pitch_with_deck.gd', 'test_off_by_default')
+  ('tests/validation/test_living_skipper_fleet.gd', 'test_the_fleet_gathers_and_starts_on_t1')
+both
+  ('tests/unit/test_feet_press.gd', 'test_left_in_the_middle_the_board_sails_exactly_as_before')
+  ('tests/validation/test_living_skipper_fleet.gd', 'test_the_fleet_gathers_and_starts_on_the_lake')
+  ('tests/validation/test_polar_sweep.gd', 'test_planing_onset_and_fully_planing')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_are_in_the_real_world_range')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_settle')
+  ('tests/validation/test_polar_sweep.gd', 'test_top_speed')
+  ('tests/validation/test_push_warning.gd', 'test_the_sailor_strains_before_a_catapult_and_the_fin_does_not_warn')
+  ('tests/validation/test_skipper.gd', 'test_the_allrounder_finishes_t1_without_a_fall_in_12_18_and_24_kt')
+  ('tests/validation/test_waves.gd', 'test_broad_reach_on_waves')
+
+## 0.25 (q025) vs candidate
+only in rig025/tests_logs
+  ('tests/validation/test_planing_wet_area.gd', 'test_no_case_fell_or_blew_up')
+only in rig025nd/tests_logs
+  ('tests/unit/test_rig_pitch_with_deck.gd', 'test_nose_down_share_off_by_default')
+both
+  ('tests/unit/test_feet_press.gd', 'test_left_in_the_middle_the_board_sails_exactly_as_before')
+  ('tests/unit/test_rider_balance.gd', 'test_switched_off_the_same_sail_is_held_for_nothing')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_a_board_put_back_on_the_water_takes_the_rig_with_it_at_once')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_a_quick_pitch_of_the_board_does_not_pitch_the_rig_at_once')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_the_rig_takes_up_the_board_s_new_attitude_within_a_second_or_so')
+  ('tests/unit/test_rig_pitch_follow.gd', 'test_with_no_lag_the_rig_pitches_with_the_board_at_once')
+  ('tests/unit/test_rig_pitch_with_deck.gd', 'test_off_by_default')
+  ('tests/validation/test_living_skipper_fleet.gd', 'test_the_fleet_gathers_and_starts_on_t1')
+  ('tests/validation/test_living_skipper_fleet.gd', 'test_the_fleet_gathers_and_starts_on_the_lake')
+  ('tests/validation/test_polar_sweep.gd', 'test_planing_onset_and_fully_planing')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_are_in_the_real_world_range')
+  ('tests/validation/test_polar_sweep.gd', 'test_speeds_settle')
+  ('tests/validation/test_polar_sweep.gd', 'test_top_speed')
+  ('tests/validation/test_push_warning.gd', 'test_the_sailor_strains_before_a_catapult_and_the_fin_does_not_warn')
+  ('tests/validation/test_skipper.gd', 'test_the_allrounder_finishes_t1_without_a_fall_in_12_18_and_24_kt')
+  ('tests/validation/test_waves.gd', 'test_broad_reach_on_waves')
