@@ -1,0 +1,6 @@
+onS_121 r0076 (one board, the lake at 15:41, 16 kt; the slowest go of the run) replayed on 14 December 2026 03:03 to 03:09 on the worktree (2ddaf00 + docs), the arms by --sailor.<field>; the replay at the defaults is byte for byte the suite's. From the go to 6 m/s, the drops below 3 m/s on the way, and the start (run_race.gd's 'longest start delay', s after the gun; how far behind the line at the gun):
+r0076_defaults   go at -11.4 s, 6 m/s 14.9 s later, drops 3; start 8.3 s after the gun, 21.6 m behind at the gun
+r0076_aft05      go at -12.9 s, 6 m/s  8.1 s later, drops 1; start 0.7 s after the gun, 2.4 m behind at the gun
+r0076_q025       go at -11.9 s, 6 m/s  8.5 s later, drops 1; start 4.1 s after the gun, 14.9 m behind at the gun
+r0076_pair025    go at -11.9 s, 6 m/s  5.2 s later, drops 0; start 0.9 s after the gun, 3.4 m behind at the gun
+Arms: _aft05 = stance_aft_rate_per_s 0.5; _q025 = rig_pitch_with_deck 0.25; _pair025 = both.
