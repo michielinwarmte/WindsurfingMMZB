@@ -13,6 +13,51 @@ Template for new entries:
 **Next:** where the next session should pick up
 ```
 
+## 13 December 2026, night, to 14 December 2026, afternoon - The reds after the switch-on, and the start falls (NEXT_PLAN.md, steps 3, 4 and 5)
+
+Branch `physics/realism-on` (pushed, not merged), on Max's desktop PC, Opus 5.5. The work ran unattended overnight and in the morning, on the hourly timer. **Nothing the game plays changed: every new switch is off.**
+
+**Done:**
+- **Step 3: the reds the switch-on gave.**
+  - 3a passes as it is.
+  - 3b: the 12 kt T1 race. The new physics needs about 14 kt to sail the old 12 kt time, and the time is lost downwind. A candidate AI polar is built but is not the default (`skipper_polar_realism_on.tres`). It wins the 18 and 24 kt races. The 12 kt race needs the pump or a retrained start.
+  - 3c: two tests stop at 50 s, while the board is still getting going. The proposal is to sail them 100 s.
+  - 3d: a switch for the see-saw on the broad reach, off (`SailorConfig.hump_step_band_ms`).
+  - **3e: the start falls.** Almost every AI fall around the start is a stopped board standing up on its tail. The cause is old: the rig is welded to the deck in pitch, so the rig leans back with the nose and its weight pulls the nose further up.
+  - 3e built three switches, all off. `rig_pitch_with_deck` sets the share of the hull's pitch the rig takes. `rig_pitch_with_deck_nose_down` sets the share while the nose dives. `rig_pitch_hold_from_deg` is a band within which the rig still follows the hull.
+  - PHYSICS_SPEC section 7.5 is updated, and `test_rig_pitch_with_deck.gd` has 12 tests.
+- **Step 4: the rider's trim under the hull's bounce limit.** It is built, off (`trim_under_bounce_limit`). Measured, it is worse: the board pitches more and is slower. Not proposed.
+- **Step 5, S1: the sailor bounded by the body model.** It is measured. The wave rides fall 61 to 38 times, but the sailor then hangs out less than the video shows and is 1 to 3 kn slower on flat water. Max decides.
+- New tools in `Documentation/reports/science/tools/`:
+  - `beat_breakdown.py` splits a beat into steady sailing and turns.
+  - `suite_signs.py` counts, per check, the races fixed and broken, with a sign test.
+
+**Verified:**
+- With the switches off, a race replays byte for byte. All tests: 1457, of which 9 are red, all of them on's known reds.
+- **The candidate is `rig_pitch_with_deck` 0.25 with the nose-down share 1, and no band.**
+  - Its gains:
+    - The three-board start falls go from 35 to 5.
+    - The dive from rest is fixed.
+    - The reality check gives the same verdict on every case (3 of 10 strict).
+    - The lake suite scores 1916.3 (with H6 and F2 on, without it: 1916.7).
+    - In whole races (the training method's phase A, 120 a side) nothing changes beyond chance, and everything leans its way: the races passed go from 65.0 to 68.3 %, the starts on time from 75.8 to 81.7 % (p 0.08), and the falls from 0.16 to 0.03 a race.
+  - Its costs:
+    - The three-board lake starts are later on the hold-out set (82 to 75 % on time).
+    - The rounding drill is a little worse: 44 boards worse against 20 better. The cause is not found.
+    - 18 kt close-hauled is 3 to 16 % slower at 40 to 50 degrees.
+    - The 24 kt race is about 1 % slower, which is within chance.
+  - The band gives the 18 kt speed back only by giving something else back. At 4 degrees the three-board start falls rise to 18. At 2 degrees the falls stay at 6, but the drills get worse (45 against 21). So I leave the band off.
+- Not verified: how any of it feels to sail. There was no play-test.
+- Every number is in `Documentation/reports/science/data/realism_on/` (`rig025nd/`, `rig015/`, `band/`) and in PROGRESS_OTHER_PC.md step 9.
+
+**Decisions:** none by Max this session, so everything stays off. Five Stops wait for him in [FOR_MAX.md](reports/science/FOR_MAX.md) section 0. My recommendation for item 2: the candidate, without the band.
+
+**Next:**
+- On Max's go: the switches on, then the skipper's start retrained on them (a night run, by the training method).
+- The skipper's slow-board stall is a habit to fix then: the sheet out and the rake at its limit, seen in both physics (`data/realism_on/rig025nd/phaseA_r0054_replay.txt`).
+- C: is nearly full (4.3 GB free), so every run chain needs a disk guard.
+- Where to start: the State block of `Documentation/reports/science/PROGRESS_OTHER_PC.md`.
+
 ## 13 December 2026, evening - The realism switches on (NEXT_PLAN.md, steps 1, 2 and S2)
 
 Branch `physics/realism-on` (from `physics/hull-science` e4f559c; pushed, not merged), on Max's desktop PC, Opus 5.5. **The physics the game plays changed: Max took H6 and F2.**
