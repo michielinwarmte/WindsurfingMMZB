@@ -13,6 +13,18 @@ Template for new entries:
 **Next:** where the next session should pick up
 ```
 
+## 14 December 2026 - Seven new videos planned for the video analysis (09 to 15)
+
+Branch `docs/video-batch2` (from `physics/realism-on` b852305; pushed, not merged), on Max's laptop, Opus 5.5. **Nothing the game plays changed; documents only.**
+
+**Done:** Max sent seven YouTube links with a note each (slalom boards at sea with swell in Geraldton, a lake, a rough lagoon with a jump, an iSonic 60 in big waves at Łeba, PWA training at Sotavento where the sail's twist shows, a big board flying on a big fin in slow motion). Planned only, as he asked: the links, his words, what each public page says (title, channel, length, the gear in the description) and the focus per video in `Documentation/reports/video/INDEX.md` ("09 to 15"); the order in `PROGRESS.md` ("Batch 2"); the backlog story E01.S25, and a note in E01.S05 (the dive after a crest) that its videos may be here.
+
+**Verified:** `python -I tools/backlog.py` reads every file; the dashboard rebuilt. Nothing downloaded and no frame seen, so nothing about the pictures is checked.
+
+**Decisions:** Max, 14 December: "no analyze yet only plan". The proposed order starts with 14 (the sail strips have no twist measurement above the tunnel but video 07's).
+
+**Next:** when Max says: his cuts for 10, 13 and 15, then the download on the PC with the videos folder and the pitstops (E01.S25 T2 onwards).
+
 ## 13 December 2026, evening - The realism switches on (NEXT_PLAN.md, steps 1, 2 and S2)
 
 Branch `physics/realism-on` (from `physics/hull-science` e4f559c; pushed, not merged), on Max's desktop PC, Opus 5.5. **The physics the game plays changed: Max took H6 and F2.**

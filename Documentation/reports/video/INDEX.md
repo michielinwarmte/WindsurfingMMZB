@@ -31,6 +31,13 @@ in-repo record.
 | 06 | [S64Vlm8PLOY](https://www.youtube.com/shorts/S64Vlm8PLOY) | unknown | 20-25 kn, low to medium chop | 62 board, 5.6 race sail | deep analysis 25 Nov (in the doc) |
 | 07 | [UE9JXU4x1b4](https://www.youtube.com/shorts/UE9JXU4x1b4) | unknown | 15-20 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
 | 08 | [eRZbrmupYwo](https://www.youtube.com/shorts/eRZbrmupYwo) | Bonaire | 20-25 kn, low chop | 72 board, 7.4 race sail | deep analysis 25 Nov (in the doc) |
+| 09 | [FfcK6OPow3Y](https://www.youtube.com/watch?v=FfcK6OPow3Y) | Geraldton, Western Australia | at sea with swell | 60 cm wide slalom board | planned 14 Dec, not downloaded |
+| 10 | [h7bJeJLOQGg](https://www.youtube.com/watch?v=h7bJeJLOQGg&t=150s) | Geraldton, Western Australia | at sea with swell, speed sailing | 60 cm wide board | planned 14 Dec, not downloaded |
+| 11 | [KN2_TJFyRo0](https://www.youtube.com/watch?v=KN2_TJFyRo0) | a lake (the uploader's local lake) | high wind, lake chop | 62 cm wide board; FMX Invictus 98, S2Maui Venom-X 6.7 (description) | planned 14 Dec, not downloaded |
+| 12 | [1336YmXFVb0](https://www.youtube.com/watch?v=1336YmXFVb0) | La Nautique, Étang de Bages, France | rough, a choppy lagoon in an onshore wind; a jump | 62 cm wide board; FMX Invictus 98 and 88, AC-1 6.0 (description) | planned 14 Dec, not downloaded |
+| 13 | [_GfYQt8KGeM](https://www.youtube.com/watch?v=_GfYQt8KGeM) | Łeba, Baltic Sea, Poland | 25-30 kn, big waves, very choppy (description) | Starboard iSonic 60, NeilPryde RS Racing EVO XVI 5.6, GV-27 fin (description) | planned 14 Dec, not downloaded |
+| 14 | [1YTkBzLNTtE](https://www.youtube.com/watch?v=1YTkBzLNTtE) | Sotavento, Fuerteventura (PWA training, 2019) | unknown | 60 cm wide boards, race sails | planned 14 Dec, not downloaded |
+| 15 | [L7L2ePDd2uo](https://www.youtube.com/watch?v=L7L2ePDd2uo) | Egypt | "fully overpowered" (title); slow motion | big board, big fin | planned 14 Dec, not downloaded |
 
 ## 01: Sotavento speed run (added 25 Nov 2026)
 
@@ -109,3 +116,90 @@ What:     crosswind little upwind flying the board on the edge of control.filmed
 Cut:      full video
 Look at:  for the map project. look at the area and colors of the sea and sand For the physics: look for wind water and sail reactions. for the sailor look at controlling of the whole rig
 ```
+
+## 09 to 15 (added 14 Dec 2026): planned, not downloaded
+
+Max, 14 December 2026: "new video links. for the video analys. not to download now but for more
+informatio to download later", then "do all no analyze yet only plan and save push commit
+backlog". So these seven are only planned: nothing is downloaded, nothing is measured. The
+backlog story is E01.S25; the order and the focus per video are in [PROGRESS.md](PROGRESS.md),
+"Batch 2". Max's numbers 1 to 7 are 09 to 15 here.
+
+Max's context, as he sent it:
+
+```
+1. https://www.youtube.com/watch?v=FfcK6OPow3Y
+slalom 60cm wide. at sea with swell
+
+2. https://www.youtube.com/watch?v=h7bJeJLOQGg&t=150s
+also 60cm wide. at sea with swell
+
+3.https://www.youtube.com/watch?v=KN2_TJFyRo0
+62cm wide at a lake
+
+4. https://www.youtube.com/watch?v=1336YmXFVb0
+62cm wide rough conditions with a jump
+
+5. https://www.youtube.com/watch?v=_GfYQt8KGeM
+isonic 60 waves at sea
+
+6. https://www.youtube.com/watch?v=1YTkBzLNTtE
+fuerte training 60cm wide. twist of sail is good visible
+7. https://www.youtube.com/watch?v=L7L2ePDd2uo
+big board big fin flying
+```
+
+What each video's YouTube page says (read on 14 Dec 2026 from the public page and its
+description; no frame has been seen yet, so nothing here about the pictures is checked):
+
+| # | Title, channel, year | Length | Camera (from the page) | Gear and wind (from the description) |
+|---|---|---|---|---|
+| 09 | "Geraldton Windsurfer's Paradise", Paul van Bellen, 2024 | 4:17 | his kit list: a DJI Mavic 3 Pro drone, a GoPro 11, a phone | not given |
+| 10 | "Speedsurfen in Geraldton", Paul van Bellen, 2023 | 5:00; Max's link starts at 2:30 | the same kit list | not given |
+| 11 | "High wind slalom at local lake - Drone view", BBLSURFER, 2025 | 2:21, up to 60 frames a second | drone | FMX Invictus 98, S2Maui Venom-X 6.7; "alone on my local lake early morning" |
+| 12 | "Windsurf slalom spot - La nautique - Bages France - Marin wind backup spot", BBLSURFER, 2024 | 1:16 | not given | AC-1 6.0, FMX Invictus 98 and 88; the Étang de Bages south of Narbonne in a Marin (onshore) wind, "pretty choppy" |
+| 13 | "25knost and big waves on iSonic 60 with NP 5.6 in Łeba", Wojtek Brzozowski, 2025 | 11:08 | not given | Starboard iSonic 60 Wood 2025, NeilPryde RS Racing EVO XVI 5.6, GV-27 fin; 25-30 knots, "very choppy and wavy" |
+| 14 | "2019 Fuerteventura PWA Grand Slam training (fast drone vision)", RED- FPV, 2019 | 3:43 | an FPV racing drone (a wide lens) | not given; the PWA riders' training at Sotavento |
+| 15 | "Super slowmotion windsurfing - Fully overpowerd in Egypt", Nico Prien, 2025 | 19:02 | Sony A7rV and Insta360 cameras; slow motion | not given; Nico Prien is also the explainer in video 05 |
+
+Max said 62 cm for 11 and 12; the descriptions name an FMX Invictus 98 (11) and the 98 and the 88
+(12). Which board is in which shot is read from the frames, and the board's length (the scale
+for every measurement, as 233 cm was in 04 and 06) comes from the maker's data once the board is
+known.
+
+The plan per video (what Max asked for, what the view should allow, the backlog it feeds):
+
+- **09 and 10, Geraldton, at sea with swell.** The board over swell: the pitch and the heave
+  against the swell's period (`side_pitch.py`; the legs with `pose_track.py`), and the rake, the
+  rig lean, the wet length and the body line as in 02 to 08. The crests and what the board does
+  after one, for E01.S05 (the dive after a crest, which waits on exactly such a side view). 10 is
+  speed sailing from 2:30: if a GPS speed shows on screen or is said, it is a speed point for the
+  reality check's speed case (E01.S13).
+- **11, a lake, drone, 60 frames a second.** Lake chop like the game's Silvaplana: the legs and
+  the pitch over chop against `tools/lake_matrix.sh` (E01.S07), and every gybe timed to a
+  sixtieth of a second (the flip; on the plane or off it; E01.S09).
+- **12, Bages, rough, a jump.** The jump frame by frame: the take-off from a crest, the time in
+  the air, the board's pitch in the air and the landing (nose or tail first, how much it slows).
+  For E01.S05 and the slam (E01.S07 T2).
+- **13, Łeba, iSonic 60 and a 5.6 in 25-30 knots.** The only video so far with the gear and the
+  wind both given by the sailor. The board in big waves and chop (E01.S05), the pitch, the legs,
+  and a new case in `tools/video/reality_cases.json` on the game's nearest 60 cm board and 5.6
+  sail at 24 and 30 kt. Eleven minutes: the parts to cut come from the grids, read with Max first.
+- **14, Sotavento, PWA training from an FPV drone.** Max: "twist of sail is good visible". The
+  sail's twist and the mast's bend in race wind (`sail_flex.py`), as a held-out check for the
+  sail strips (E01.S24 T7: video 07 is the only measurement above the wind tunnel's 8 m/s
+  today). An FPV lens bends straight lines, so angles are read only near the frame's centre or
+  after a lens correction. The same spot as video 01: the sea's and the sand's colours for
+  Sotavento (E04.S12).
+- **15, Egypt, slow motion, a big board on a big fin, flying.** First the slow-motion factor (not
+  given: from spray falling under gravity, 9.81 m/s², or from parts at normal speed), then how
+  much of the board stays wet and how high the tail rides when the board flies on its fin
+  (E01.S08 the wet length, E01.S22 the tail lift). Nineteen minutes: Max says which part.
+
+How: as for 01 to 08. Download with `tools/video/video.py` on the PC that has the videos folder
+(`C:/Users/Max de Dikke/source/WindsurfingMMZB-videos/`; the PC this plan was written on has no
+yt-dlp), cut, run `analyse.py`, read the grids with Max, then measure. Other people's videos:
+private study only, never pushed.
+
+Open for Max, to ask when the downloads start: the cuts of 10 (from 2:30 to the end?), 13 and 15;
+the wind's strength and direction for 09 to 12, 14 and 15 if he knows them.
