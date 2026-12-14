@@ -1,0 +1,98 @@
+holdS3_141_q025 against holdS3_141_off, on the 50 races both have
+races                       50.0      50.0       +0.0
+boards                     150.0     150.0       +0.0
+start %                     82.0      76.7       -5.3
+stuck %                    100.0     100.0       +0.0
+aground %                   98.0      98.0       +0.0
+no fall %                   94.0      98.7       +4.7
+not over early %            92.0      94.0       +2.0
+no penalty %                93.3      93.3       +0.0
+clean wind %                88.7      92.0       +3.3
+untangled %                 80.7      84.7       +4.0
+start median s               4.4       5.5       +1.1
+gun speed median             5.9       5.6       -0.3
+gun behind median m         10.6      11.5       +0.9
+score median m              68.8      61.5       -7.2
+score mean m                86.2      78.6       -7.6
+cross speed median           7.1       7.0       -0.1
+near s mean                  4.2       3.2       -1.1
+dirty s mean                 1.5       1.0       -0.5
+wind lost s mean             0.1       0.1       -0.0
+penalties                   10.0      10.0       +0.0
+felt/mean wind               1.0       1.0       +0.0
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   5  broken  13   p 0.985  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   8  broken   1   p 0.998  ok
+  not over early   fixed   5  broken   2   p 0.938  ok
+  no penalty       fixed  10  broken  10   p 0.588  ok
+  clean wind       fixed  14  broken   9   p 0.895  ok
+  untangled        fixed  17  broken  11   p 0.908  not judged
+  median after gun 4.4 -> 5.5 s  WORSE
+  start fixed:  r0012/1 r0022/0 r0027/2 r0029/2 r0047/0
+  start broken: r0001/1 r0005/0 r0013/2 r0014/2 r0017/0 r0018/1 r0019/0 r0027/0 r0027/1 r0028/2 r0045/0 r0048/0 r0049/2
+  no fall broken: r0028/2
+  not over early broken: r0005/0 r0027/1
+  no penalty broken: r0002/1 r0021/0 r0021/2 r0022/0 r0029/2 r0035/1 r0041/1 r0043/0 r0043/1 r0043/2
+  clean wind broken: r0002/2 r0008/0 r0021/0 r0022/2 r0026/0 r0039/0 r0039/2 r0047/1 r0050/2
+  untangled broken: r0002/2 r0007/0 r0021/0 r0021/1 r0022/0 r0026/1 r0040/1 r0041/0 r0041/1 r0050/1 r0050/2
+
+the start's score, board by board (better / worse by more than 5 m):
+  better  46  worse  60   p 0.928  no gain;  mean change -7.6 m, median -0.5 m
+  most worse: r0027/1 -323 r0012/0 -302 r0045/0 -257 r0049/2 -220 r0013/2 -195 r0027/0 -186
+  most better: r0027/2 +307 r0012/1 +286 r0029/0 +264 r0033/1 +189 r0046/0 +104 r0013/1 +92
+.sim_output/suite/holdS3_141_off: 42 falls, {'fell off': 42}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 9, over 25 33; speed at the fall median 1.3 kt
+.sim_output/suite/holdS3_141_q025: 7 falls, {'fell off': 7}
+  fell off: pitch in the 2 s before: under 12 0, 12 to 25 5, over 25 2; speed at the fall median 5.8 kt
+
+The gain from a hold (tools/heads/s3_analysis/go_gain.py) and the timing at the go (go_timing.py):
+holdS3_141_off: 57 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    14-17   all       12       4.3    3.8 to  7.2          3.2           0.75
+    17-20   all       22       5.1    3.4 to  9.9          2.4           0.46
+    20-23   all       16       5.3    4.8 to  6.4          2.0           0.38
+    23-30   all        7       2.5    2.3 to  3.2          2.0           0.80
+    14-17   lake       3      10.5    8.0 to 14.4          2.7           0.26
+    17-20   lake      16       7.3    4.9 to 11.2          2.4           0.32
+    20-23   lake      16       5.3    4.8 to  6.4          2.0           0.38
+    14-17   open       9       4.2    3.5 to  4.5          3.2           0.76
+    17-20   open       6       3.2    2.7 to  3.3          2.4           0.76
+    23-30   open       5       2.4    2.2 to  2.6          2.0           0.83
+holdS3_141_q025: 52 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    14-17   all       11       3.9    3.5 to  8.4          2.9           0.75
+    17-20   all       18       6.3    3.3 to  9.4          2.3           0.36
+    20-23   all       18       5.2    3.8 to  7.5          2.0           0.39
+    23-30   all        5       2.5    2.2 to  2.6          2.0           0.80
+    14-17   lake       3       8.4    7.5 to  9.0          2.7           0.33
+    17-20   lake      12       7.0    5.4 to 11.1          2.3           0.33
+    20-23   lake      18       5.2    3.8 to  7.5          2.0           0.39
+    14-17   open       8       3.8    3.3 to  4.1          3.2           0.83
+    17-20   open       6       3.1    2.9 to  5.2          2.4           0.76
+    23-30   open       5       2.5    2.2 to  2.6          2.0           0.80
+== holdS3_141_off
+other: 87 went from a hold (3 held back early after going)
+  taken / reckoned (clean): median 1.20, quartiles 1.07 to 1.53, 10-90 % 0.90 to 1.95
+  taken - reckoned, s: median 1.9, quartiles 0.5 to 5.5
+  reckoned s: median 10.3, quartiles 5.4 to 12.4
+  lake: 64, median ratio 1.25
+  open: 20, median ratio 1.17
+  reckoned  0- 5 s:  18, ratio median 1.11, late by median 0.4 s
+  reckoned  5-10 s:  19, ratio median 1.38, late by median 3.3 s
+  reckoned 10-20 s:  47, ratio median 1.17, late by median 2.0 s
+  speed when it went: median 2.1 m/s, quartiles 1.6 to 3.0
+== holdS3_141_q025
+other: 89 went from a hold (3 held back early after going)
+  taken / reckoned (clean): median 1.30, quartiles 1.10 to 1.76, 10-90 % 0.80 to 2.23
+  taken - reckoned, s: median 2.7, quartiles 1.0 to 7.7
+  reckoned s: median 10.1, quartiles 5.9 to 12.1
+  lake: 65, median ratio 1.31
+  open: 21, median ratio 1.18
+  reckoned  0- 5 s:  18, ratio median 1.10, late by median 0.4 s
+  reckoned  5-10 s:  22, ratio median 1.52, late by median 3.9 s
+  reckoned 10-20 s:  45, ratio median 1.26, late by median 3.3 s
+  reckoned 20-99 s:   1, ratio median 1.12, late by median 2.7 s
+  speed when it went: median 2.2 m/s, quartiles 1.6 to 3.7
