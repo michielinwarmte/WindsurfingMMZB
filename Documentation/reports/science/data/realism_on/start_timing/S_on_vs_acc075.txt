@@ -1,0 +1,70 @@
+# The skipper's start_accel_share 0.75 on phase S (one board), tune seed 121, against on (H6+F2, the welded rig). chain5, Mon 14 Dec 2026 06:49.
+
+onS_121_acc075 against onS_121, on the 100 races both have
+races                      100.0     100.0       +0.0
+boards                     100.0     100.0       +0.0
+start %                     73.0      73.0       +0.0
+stuck %                    100.0     100.0       +0.0
+aground %                   96.0      96.0       +0.0
+no fall %                   92.0      92.0       +0.0
+not over early %            89.0      89.0       +0.0
+start median s               7.6       7.8       +0.2
+gun speed median             5.8       5.2       -0.6
+gun behind median m         13.6      12.3       -1.3
+
+race by race (fixed / broken, one-sided sign test):
+  start            fixed   1  broken   1   p 0.750  no gain
+  stuck            fixed   0  broken   0   p 1.000  ok
+  aground          fixed   0  broken   0   p 1.000  ok
+  no fall          fixed   0  broken   0   p 1.000  ok
+  not over early   fixed   1  broken   1   p 0.750  ok
+  median after gun 7.6 -> 7.8 s  WORSE
+  start fixed:  r0097
+  start broken: r0067
+  not over early broken: r0067
+
+== go_timing.py onS_121
+other: 49 went from a hold (4 held back early after going)
+  taken / reckoned (clean): median 1.22, quartiles 1.06 to 1.52, 10-90 % 0.88 to 2.07
+  taken - reckoned, s: median 1.8, quartiles 0.5 to 6.7
+  reckoned s: median 9.0, quartiles 4.0 to 11.8
+  lake: 31, median ratio 1.37
+  open: 14, median ratio 1.13
+  reckoned  0- 5 s:  13, ratio median 1.00, late by median 0.0 s
+  reckoned  5-10 s:  14, ratio median 1.30, late by median 2.4 s
+  reckoned 10-20 s:  18, ratio median 1.36, late by median 4.4 s
+  speed when it went: median 2.1 m/s, quartiles 1.8 to 4.7
+== go_timing.py onS_121_acc075
+other: 50 went from a hold (2 held back early after going)
+  taken / reckoned (clean): median 1.19, quartiles 0.99 to 1.52, 10-90 % 0.77 to 1.95
+  taken - reckoned, s: median 1.3, quartiles -0.2 to 5.4
+  reckoned s: median 9.1, quartiles 3.6 to 10.8
+  lake: 33, median ratio 1.39
+  open: 15, median ratio 1.07
+  reckoned  0- 5 s:  15, ratio median 1.10, late by median 0.3 s
+  reckoned  5-10 s:  12, ratio median 1.38, late by median 2.5 s
+  reckoned 10-20 s:  21, ratio median 1.14, late by median 1.6 s
+  speed when it went: median 2.3 m/s, quartiles 1.8 to 4.7
+
+== go_gain.py onS_121 (the 'reckons' column is the default formula, without the share)
+onS_121: 25 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    17-20   all       10       5.0    3.0 to  7.0          2.4           0.48
+    20-23   all        8       4.1    2.5 to  5.2          2.0           0.49
+    23-30   all        5       2.4    1.6 to  2.5          2.0           0.83
+    17-20   lake       6       6.5    5.1 to  9.9          2.5           0.38
+    20-23   lake       5       4.4    3.2 to  5.8          2.0           0.45
+    17-20   open       4       3.0    2.4 to  3.2          2.4           0.81
+    20-23   open       3       2.7    2.5 to  3.9          2.0           0.74
+    23-30   open       4       2.5    2.1 to  2.6          2.0           0.82
+== go_gain.py onS_121_acc075 (the 'reckons' column is the default formula, without the share)
+onS_121_acc075: 25 boards went from a hold at 2.5 m/s or slower and reached 6.0 (grouped by the mean wind)
+  wind kt   water  boards  median s  quartiles     skipper reckons s  reckoned / median
+    17-20   all       10       6.0    2.8 to  7.9          2.4           0.40
+    20-23   all        7       3.5    3.1 to 10.3          2.0           0.57
+    23-30   all        6       1.8    1.6 to  2.6          2.0           1.08
+    17-20   lake       6       7.2    6.2 to 11.1          2.5           0.35
+    20-23   lake       4       7.3    2.8 to 15.0          2.0           0.27
+    17-20   open       4       2.8    2.4 to  3.1          2.4           0.87
+    20-23   open       3       3.3    3.1 to  3.5          2.0           0.61
+    23-30   open       5       1.9    1.7 to  2.6          2.0           1.05
