@@ -1,42 +1,40 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **17 December 2026, 20:24**
+Made by `tools/slalom_status.py` at every commit; do not edit. **17 December 2026, 20:29**
 
-**Now:** The set-up is finished. Next: session 1, the exact spec, with /slalom or /slalom night.
-
-**Waiting for you:**
-
-- Start it: a new chat in the WindsurfingMMZB folder, then /slalom night
-- TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?
+**Now:** Night run: write the exact spec (what the AI sees, chooses and is rewarded for), so the training world can be built on it.
 
 ## Tasks
 
 | | Task | Who |
 |---|---|---|
-| ✅ | Plan checked and revised, slalom only | Opus |
-| ✅ | Python, Godot and the training world installed and tested | Opus |
-| ✅ | First board measurements and the current AI's starts | Opus |
-| ✅ | The status page and the usage in the commits | Opus |
-| ⚪ | Spec: what the AI sees, chooses and is rewarded for | Opus |
+| 🔵 | Write the spec, exact enough to build from, checked against the game's code | Opus |
+| ⚪ | Write down the defaults taken in the night, to confirm | Sonnet |
+| ⚪ | Backlog story, links and checks | Haiku |
+| ⚪ | Board card tool and the rule skipper's baseline (session 4) | Sonnet |
+| ⚪ | The start world in the training simulator (session 5) | Opus |
+| ⚪ | The game's side: inputs, choices, loading a brain (session 6) | Sonnet |
+| ⚪ | Check that both worlds agree (session 7) | Sonnet |
+| ⚪ | First training of the start and its test in the game (session 8) | PC |
 
 ## Usage
 
-Plan limits: **5-hour window 33% (resets Dec 17, 11:10pm), Week 32% (resets Dec 18, 11pm)**
+Plan limits: **5-hour window 37% (resets Dec 17, 11:10pm), Week 33% (resets Dec 18, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 72 | 116k | 549k | 20.7M |
-| Sonnet 5.5 | 7 | 2k | 61k | 238k |
+| Opus 5.5 | 76 | 118k | 602k | 21.6M |
+| Sonnet 5.5 | 14 | 10k | 152k | 758k |
 | Haiku 5.5 | 5 | 695 | 29k | 54k |
 
 **Since 17 December 2026**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 72 | 116k | 549k | 20.7M |
-| Sonnet 5.5 | 7 | 2k | 61k | 238k |
+| Opus 5.5 | 76 | 118k | 602k | 21.6M |
+| Sonnet 5.5 | 14 | 10k | 152k | 758k |
 | Haiku 5.5 | 5 | 695 | 29k | 54k |
 
 Tokens, from the chats on the PC that made the commit.
@@ -45,7 +43,7 @@ Tokens, from the chats on the PC that made the commit.
 
 | | Session | Main work |
 |---|---|---|
-| ⚪ | 1. Spec | Opus xhigh |
+| 🔵 | 1. Spec | Opus xhigh |
 | ⚪ | 2. Persona fixed per person | Sonnet |
 | ✅ | 3. Fork set-up | Sonnet |
 | ⚪ | 4. Board card, part 1 | Sonnet |

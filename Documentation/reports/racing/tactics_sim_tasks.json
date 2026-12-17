@@ -1,16 +1,16 @@
 {
-  "session": null,
-  "goal": "The set-up is finished. Next: session 1, the exact spec, with /slalom or /slalom night.",
+  "session": 1,
+  "goal": "Night run: write the exact spec (what the AI sees, chooses and is rewarded for), so the training world can be built on it.",
   "sessions_done": [3],
-  "waiting_for": [
-    "Start it: a new chat in the WindsurfingMMZB folder, then /slalom night",
-    "TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?"
-  ],
+  "waiting_for": [],
   "tasks": [
-    {"text": "Plan checked and revised, slalom only", "who": "Opus", "state": "done"},
-    {"text": "Python, Godot and the training world installed and tested", "who": "Opus", "state": "done"},
-    {"text": "First board measurements and the current AI's starts", "who": "Opus", "state": "done"},
-    {"text": "The status page and the usage in the commits", "who": "Opus", "state": "done"},
-    {"text": "Spec: what the AI sees, chooses and is rewarded for", "who": "Opus", "state": "open"}
+    {"text": "Write the spec, exact enough to build from, checked against the game's code", "who": "Opus", "state": "doing"},
+    {"text": "Write down the defaults taken in the night, to confirm", "who": "Sonnet", "state": "open"},
+    {"text": "Backlog story, links and checks", "who": "Haiku", "state": "open"},
+    {"text": "Board card tool and the rule skipper's baseline (session 4)", "who": "Sonnet", "state": "open"},
+    {"text": "The start world in the training simulator (session 5)", "who": "Opus", "state": "open"},
+    {"text": "The game's side: inputs, choices, loading a brain (session 6)", "who": "Sonnet", "state": "open"},
+    {"text": "Check that both worlds agree (session 7)", "who": "Sonnet", "state": "open"},
+    {"text": "First training of the start and its test in the game (session 8)", "who": "PC", "state": "open"}
   ]
 }
