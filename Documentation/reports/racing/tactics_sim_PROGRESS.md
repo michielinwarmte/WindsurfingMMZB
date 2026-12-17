@@ -1,0 +1,56 @@
+# The slalom AI: where the work stands
+
+The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in a new chat (`/slalom night` works through the night). Newest first.
+
+| Session | State |
+|---|---|
+| 1 Spec | **next** |
+| 2 Persona | open (can be done at any time) |
+| 3 Fork set-up | **done** on 17 December 2026, before session 1 |
+| 4 Board card, part 1 | a first try is in (below); the tool and the real card are still to do |
+| 5 to 21 | open |
+
+**Answered (17 December 2026):** TQ1 twice a second · TQ11 `physics/realism-on` · TQ12 no, the neural network now.
+**Open, with a default in the plan:** TQ2 (Michiel), TQ3 to TQ8, TQ10, TQ13.
+
+## 17 December 2026: the preparation
+
+Branch `tactics/1-spec`, made from `physics/realism-on` at 20e573e. Nothing is committed yet. Done by Opus 5.5 in one chat.
+
+**The PC:** i7-6700K (4 cores), 16 GB, GTX 1080 Ti, Windows 10. **Installed:** Python 3.12.10, Godot 4.7.2 in
+`~/.local/opt/godot/4.7.2-stable/` (checksum checked), JAX 0.12.1 on the processor in `C:\Source\venv-sail`. Set `GODOT` to the
+`..._win64_console.exe` there before using the tools. The suite on this PC: `--cores=4 --cpu_mask=0x55`.
+
+| Test | Result |
+|---|---|
+| The game loads (`tools/check.sh`) | 606 files, 0 failed |
+| sail-env's own tests | 211 passed, 12 minutes |
+| Simulator speed, decisions a second | start alone 383,000; five-boat start 44,000; race alone 271,000; five-boat race 39,000 |
+| **sail-env's start training, unchanged** (5 seeds × 20 million) | **85.0 % ± 3.1 good starts; the author's brain 86.5 % ± 3.0 on the same test.** 18 minutes: about 90,000 decisions a second |
+| The rule skipper's slalom starts, 20 races of three boards (tune, seed 902) | speed over the line **0.60** of top (56 starts; 0.58 on the old physics); on time 77 %; not over early 82 %; `score_m` median 239 m |
+| The old neural brain `tk_c2_best`, one start | 15 m up the course 30 s after the gun, with a fall; the rule skipper 189 m from the same spot. One race: no proof |
+| Time for the Godot judgement | 20 three-board races in 26 minutes on 4 cores, so **a pair of 100 races a side takes about 4 hours** here |
+
+**What the board measurements showed** (speed in m/s, default gear, no gusts; all rows in `tactics_sim_data/`):
+
+| Chop | 90° | 100° | 110° | 120° | 125° | 130° | 135° |
+|---|---|---|---|---|---|---|---|
+| 14 kt | 10.0 | 10.2 | 8.2 | 6.9 | 5.6 | 4.6 | 4.3 |
+| 18 kt | 11.3 | 12.3 | 13.6 | 13.4 | 9.8 | 8.1 | 6.6 |
+| 22 kt | 12.2 | 13.3 | 15.3 | 14.4 | 14.3 | 13.6 | 10.5 |
+| 26 kt | 12.9 | 13.9 | 16.8 | 16.4 | 15.5 | 15.5 | 15.2 |
+| 30 kt | 13.5 | 14.5 | 15.9 | 16.2 | 16.4 | 16.7 | 14.8 |
+
+1. **At 14 kt the same course has two speeds.** A board that planes first and then bears away does 7.8 m/s at 130°, one that goes
+   there slowly 4.6. At 18 kt there is no difference. The card needs both, and the fork's board has to be able to fall
+   from one to the other (plan 4.1, 4.2).
+2. **For Michiel: at 30 kt on flat water at 105 to 115° the board gets stuck nose down** (5.7 m/s at 110°, trim −7.7°, not planing for the whole
+   110 s) when it bears away early. Planing first, it does 18 m/s. It looks like the nose-down state `FOR_MAX.md` describes
+   for 24 kt; not proven to be the same. 30 kt is only in the unseen set.
+3. **The measuring tool has no chance in it:** the same command gives exactly the same numbers, so a repeat proves nothing. The plan now
+   asks for a second run that starts differently.
+
+**Not checked:** the project's own unit tests (`tools/test.sh`) were not run: nothing in `Game/` was changed. The measurements used the default gear;
+the races use each persona's own gear, which session 4 has to settle.
+
+**Tokens per model:** not known for this chat.
