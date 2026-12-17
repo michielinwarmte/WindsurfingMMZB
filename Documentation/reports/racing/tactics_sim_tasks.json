@@ -38,12 +38,12 @@
   {
    "text": "The current AI's slalom starts, 100 races (about 2 hours)",
    "who": "PC",
-   "state": "doing"
+   "state": "done"
   },
   {
    "text": "Check what each measured number means",
    "who": "Opus",
-   "state": "open"
+   "state": "doing"
   },
   {
    "text": "The start world in the training simulator (session 5)",

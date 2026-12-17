@@ -16,8 +16,7 @@ The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in
 ## Night run: where to pick up (17 December, 21:25)
 
 Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under way:**
-- The rule skipper's baseline runs: `--run=s4_rule_holdout_g0`, 100 races, on the frozen copy `.sim_output/suite/frozen_s4/Game`
-  (18 done at 21:23, ends about 23:00). A stopped run goes on with the same command (log `.logs/s4_rule_holdout_g0.log`).
+- The baseline is **done** (table below).
 - The card tool is written and committed (`tools/board_card.sh`, `Game/dev/run_board_card.gd`). Its short run worked and
   showed two faults, both fixed, **not yet run again**: planing-first never left 100 degrees where the board cannot do
   9 m/s (the lake), and flickering planing gave a replane time of 0.02 s.
@@ -26,6 +25,23 @@ Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under
   below 3.5 m/s; planing counts after 1 s); (3) `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; it keeps
   finished blocks).
 - Then: the Opus review of what each number means (`slalom-thinker` role, model opus), the baseline's table, commit, push.
+
+## 17 December 2026, 23:10: the rule skipper's slalom start, measured again (session 4)
+
+`--run=s4_rule_holdout_g0`: 100 races of three boards, hold-out, `--phase=S3 --kind=slalom`, `--gear=0` (default gear),
+persona:hana's head, physics of `physics/realism-on`. **This is what training 1's brain has to beat.**
+
+| Measure | Rule skipper |
+|---|---|
+| On time (`start %`) | 75.3 % of 300 boards |
+| Speed over the line, share of top (median, 285 starts) | **0.57** (middle half 0.45 to 0.75) |
+| `score_m` (metres up the first leg 30 s after the gun) | median 237.6, mean 176.2 |
+| Not over early | 87.0 % |
+| No fall | 95.0 % |
+| No penalty | 97.3 % |
+| Start, median seconds after the gun | 3.8 |
+
+Not measured yet: the angle between each slalom line and the wind at the gun (SPEC.md section 16).
 
 ## 17 December 2026, the night: session 1, the spec
 
