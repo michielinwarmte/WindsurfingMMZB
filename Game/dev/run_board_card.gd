@@ -13,14 +13,22 @@ extends SceneTree
 ##
 ## The cases:
 ##   polar_slow  150 s holding the angle, below 5 m/s first 70..100 deg; mean from 40 s (second: 180 s, from 60)
-##   polar_fast  the same, planing first (from 9 m/s), for 100 deg and deeper; below 100 the slow value
+##   polar_fast  the same, planing first, for 100 deg and deeper; below 100 the slow value. "Planing
+##               first": the board takes its course from fast_from_ms = 0.9 x polar_slow(100), at least
+##               5 and at most 9 m/s, and goes back to a reach only below 3.5 m/s (SPEC.md 3.4)
 ##   onset       from rest at 96..104 deg: the speed when it planes and stays planing 2 s (median of 5)
 ##   off_plane   planing at 110 deg, hold back to 3.0 m/s: the speed when planing ends (median of 5)
 ##   accel       held at 3.0 m/s at 100 deg, released: time to planing and to 90 % of the fast polar
 ##   hold_down   at full speed at 100 deg, hold back: seconds to 4.0 m/s
-##   replane     hold back until planing ends, release at once: seconds until planing again
+##   replane     hold back until planing has ended (1 s off), release: seconds until planing again
 ##   turn        at speed v, full stick for 1.5 s: the mean turn rate from 0.5 to 1.5 s
 ##   gybe        8 gybes asked at 115 deg, at moments 0.7 s apart
+##   fall_down   every fall of every case in the block: the seconds in the water (median)
+## Planing "starts" or "ends" only when it has stayed so for 1 s (the onset: 2 s); the time and the
+## speed are those of the moment it changed.
+## The lake: the lake's wind direction (its Maloja at 14:30) and its own waves, each train at its
+## median height over the lake's water, the same everywhere: the cases sail 1 to 3 km in a straight
+## line and the lake's own field is calm off the water (from the middle the shore is 400 to 700 m).
 
 const DT: float = 1.0 / 60.0
 const WIND_FROM_DEG: float = 270.0
@@ -45,10 +53,16 @@ const AGREE_SHARE: float = 0.02
 var _options: Dictionary[String, String] = {}
 var _wind_kt: float = 18.0
 var _sea: String = "flat"
+## The seconds in the water of every fall in the pass (every board writes into this list).
 var _fall_times_s: Array[float] = []
 ## The speed from which a "planing first" board takes its course: 9 m/s, or less where the
-## board cannot do that (90 % of its reaching speed).
+## board cannot do that (90 % of its reaching speed), never less than the slow polar's 5 m/s.
 var _fast_from_ms: float = FAST_FROM_MS
+var _wind_from_deg: float = WIND_FROM_DEG
+## The lake block's waves: each train's median amplitude over the lake's water (worked out once).
+var _lake_amplitudes: PackedFloat32Array = PackedFloat32Array()
+## The even lake's grid: two nodes this far either side of the origin.
+const EVEN_HALF_M: float = 1.0e6
 
 
 ## One board on the water and the hands that sail it.
@@ -64,7 +78,8 @@ class Sailed:
 	var time_s: float = 0.0
 	var fallen_at_s: float = -1.0
 	var falls: int = 0
-	var fall_times_s: Array[float] = []
+	## The pass's list of the seconds in the water (shared by every board of the pass).
+	var fall_log: Array[float] = []
 
 	## One tick holding this wind angle (off the wind, on the present side).
 	func step(wanted_twa_deg: float) -> Telemetry:
@@ -91,7 +106,7 @@ class Sailed:
 		if after == WindsurferSim.SailorState.SAILING and before != after:
 			controller.reset_controls(controls)
 			if fallen_at_s >= 0.0:
-				fall_times_s.append(time_s - fallen_at_s)
+				fall_log.append(time_s - fallen_at_s)
 				fallen_at_s = -1.0
 		return sim.telemetry
 
@@ -107,6 +122,9 @@ func _initialize() -> void:
 	else:
 		_wind_kt = _options.get("wind_kt", "18").to_float()
 		_sea = _options.get("sea", "flat")
+		if _sea == "lake":
+			var lake: EnvironmentConfig = load(TrainingDrops.LAKE_ENVIRONMENT_PATH)
+			_wind_from_deg = lake.map_wind().lake_from_deg(14.5 * 3600.0)
 		_measure_block()
 	quit()
 
@@ -162,7 +180,7 @@ func _measure(second: bool) -> Dictionary:
 		var s: Vector2 = _polar(twa, SLOW_FROM_MS, seconds, from_s)
 		slow.append(s.x)
 		share_slow.append(s.y)
-	_fast_from_ms = minf(FAST_FROM_MS, 0.9 * slow[TWA_DEG.find(100.0)])
+	_fast_from_ms = clampf(0.9 * slow[TWA_DEG.find(100.0)], SLOW_FROM_MS, FAST_FROM_MS)
 	for i: int in TWA_DEG.size():
 		var f: Vector2 = Vector2(slow[i], share_slow[i])
 		if TWA_DEG[i] >= 100.0:
@@ -263,7 +281,8 @@ func _new_board(heading_twa_deg: float = 100.0) -> Sailed:
 	board.controller.set_sail(board.sim.sail, board.sim.sailor_config, board.sim.air_density_kg_m3)
 	board.controls = SimControls.new()
 	board.controller.reset_controls(board.controls)
-	board.sim.reset(Vector3.ZERO, deg_to_rad(fposmod(WIND_FROM_DEG - clampf(heading_twa_deg, 70.0, 104.5), 360.0)))
+	board.fall_log = _fall_times_s
+	board.sim.reset(Vector3.ZERO, deg_to_rad(fposmod(_wind_from_deg - clampf(heading_twa_deg, 70.0, 104.5), 360.0)))
 	return board
 
 
@@ -282,7 +301,7 @@ func _make_sim() -> WindsurferSim:
 	var sim: WindsurferSim = WindsurferSim.create_for(environment, _sea == "chop", true)
 	var wind: WindConfig = sim.wind_config
 	wind.speed_kt = _wind_kt
-	wind.from_bearing_deg = WIND_FROM_DEG
+	wind.from_bearing_deg = _wind_from_deg
 	wind.height_gradient_enabled = true
 	wind.gusts_enabled = false
 	wind.gust_patches = false
@@ -291,7 +310,37 @@ func _make_sim() -> WindsurferSim:
 	if _sea == "lake":
 		sim.wave_set_config = TrainingDrops.lake_sea()
 		sim.set_waves(true)
+		_even_lake_waves(sim)
 	return sim
+
+
+## The lake's waves the same everywhere: each train at its median amplitude over the lake's water
+## nodes, on a grid of two nodes far apart (the lake's directions, lengths and phases stay). Written
+## into the board's two views of the water only; nothing in Game/sim/ changes.
+func _even_lake_waves(sim: WindsurferSim) -> void:
+	var view: LakeWaveField = sim.water as LakeWaveField
+	assert(view != null, "the lake's waves are not there (Git LFS?)")
+	var lake: LakeWaves = view.lake
+	var bands: int = lake.band_count
+	if _lake_amplitudes.is_empty():
+		_lake_amplitudes.resize(bands)
+		for band: int in bands:
+			var heights: Array[float] = []
+			for i: int in lake.map.depth_m.size():
+				if lake.map.depth_m[i] > 0.0:
+					heights.append(lake.amplitudes[i * bands + band])
+			_lake_amplitudes[band] = float(_median(heights))
+		print("lake waves from %.0f deg, amplitude by train (m): %s" % [_wind_from_deg, _lake_amplitudes])
+	var grid: PackedFloat32Array = PackedFloat32Array()
+	for node: int in 4:
+		grid.append_array(_lake_amplitudes)
+	for field: LakeWaveField in [view, sim.hull_water as LakeWaveField]:
+		field._columns = 2
+		field._rows = 2
+		field._x0_m = -EVEN_HALF_M
+		field._z0_m = -EVEN_HALF_M
+		field._per_cell = 0.5 / EVEN_HALF_M
+		field._grid = grid
 
 
 ## (mean speed while sailing, share of that time planing) from from_s to the end.
@@ -448,20 +497,25 @@ func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
 		values["slowest_ms"].append(slowest_ms)
 		off_plane += 0 if planing_out and ended else 1
 		values["kept_share_planing" if planing_out else "kept_share_off_plane"].append(kept)
-		# Back up to speed on the new side; the fall counts until 5 s after the turn.
+		# Back up to speed on the new side (the cost stops there); a fall counts until 5 s after
+		# the turn. A board not back within the limit is counted at the limit.
 		board.side = -1.0
 		var turn_end_s: float = board.time_s
 		var falls_by_5s: int = board.falls
+		var back_s: float = -1.0
 		while board.time_s - start_s < LIMIT_S:
 			var t: Telemetry = board.step(GYBE_ENTRY_TWA_DEG)
-			path_m += t.speed_ms * DT
+			if back_s < 0.0:
+				path_m += t.speed_ms * DT
+				if t.speed_ms >= 0.9 * polar_entry_ms:
+					back_s = board.time_s - start_s
 			if board.time_s - turn_end_s <= 5.0:
 				falls_by_5s = board.falls
-			elif t.speed_ms >= 0.9 * polar_entry_ms:
+			elif back_s >= 0.0:
 				break
 		fell += 1 if falls_by_5s > falls_before else 0
-		values["cost_s"].append(board.time_s - start_s - path_m / maxf(polar_entry_ms, 1.0))
-		_fall_times_s.append_array(board.fall_times_s)
+		var cost_until_s: float = back_s if back_s >= 0.0 else board.time_s - start_s
+		values["cost_s"].append(cost_until_s - path_m / maxf(polar_entry_ms, 1.0))
 	var gybe: Dictionary = {"entry_twa_deg": GYBE_ENTRY_TWA_DEG, "count": done, "not_planing_at_entry": not_planing_at_entry,
 		"off_plane_share": float(off_plane) / maxi(done, 1), "fall_share": float(fell) / maxi(done, 1)}
 	for key: String in values:

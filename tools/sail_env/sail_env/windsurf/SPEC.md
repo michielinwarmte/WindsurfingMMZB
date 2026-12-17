@@ -199,16 +199,22 @@ are in session 4's brief (the reply that came with this file) and in `run_board_
 | Field | What it is | Measured by |
 |---|---|---|
 | `polar_slow_ms[a]` | mean `speed_sailing_ms` from 40 to 150 s of a 150 s case holding `a` | `run_push.gd` way, `--point_from_ms=5` (below 5 m/s it sails 70 to 100 deg first) |
-| `polar_fast_ms[a]` | the same, planing first | `--point_from_ms=9`; for `a < 100` the slow value is copied (they are the same there) |
+| `polar_fast_ms[a]` | the same, planing first: the board sails 70 to 100 deg until `fast_from_ms` (written in the block) = 0.9 x `polar_slow_ms[100]`, at least 5 and at most 9 m/s, then holds `a` and goes back to a reach only below 3.5 m/s (section 15, item 20) | for `a < 100` the slow value is copied (they are the same there) |
 | `best_reach_twa_deg` | the angle in 90..165 with the best `polar_fast(a) x (-cos a)`, at 1 deg steps | computed from the polar |
 | `planing_onset_ms` | the speed when `Telemetry.is_planing` turns true and stays true 2 s, from rest at 100 deg | median of 5 starts |
 | `off_plane_speed_ms` | the speed when `is_planing` turns false, from planing at 110 deg after hold back is asked | median of 5 |
 | `accel_from_ms`, `t_onset_s`, `t90_from_slow_s` | held back to 3.0 m/s at 100 deg until settled, then released: the speed at the release, the seconds to planing, the seconds to 0.9 x `polar_fast(100)` | median of 5 releases |
 | `t_hold_down_s` | settled at full speed at 100 deg, hold back to 3.0 asked: seconds until the speed is 4.0 m/s or less | median of 5 |
-| `replane_s` | at 100 deg, held back until `is_planing` turns false, then released at once: seconds until planing again | median of 5 |
+| `replane_s` | at 100 deg, held back until `is_planing` has been false 1 s, then released: seconds until planing again | median of 5 |
 | `turn_up_dps[v]`, `turn_down_dps[v]` | settled at speed `v` (held back for the slow ones) at 70 deg (down) or 120 deg (up), then a full stick (`hands.steer = +-1`) toward or away from the wind: the mean yaw rate from 0.5 to 1.5 s after | one case each; speeds the wind cannot reach copy the nearest measured |
-| `gybe.*` | from a settled reach at `entry_twa_deg` 115 (planing first), `hands.tack = true`: `duration_s` the ask to `manoeuvre == NONE`; `swept_deg` the heading turned in that time; `radius_m` the path length over the swept angle in radians; `kept_share` the speed at the end over the speed at the ask; `slowest_ms`; `off_plane_share` the share not planing at the end; `kept_share_planing` / `_off_plane` the kept share of each kind (null if a kind did not occur); `fall_share` the share with a fall from the ask to 5 s after the end; `cost_s` the time from the ask until the speed is back at 0.9 x `polar_fast(115)`, less the track length sailed in that time divided by `polar_fast(115)` | medians (shares: counts) over `count` gybes asked at different moments; session 4 pooled (8 a block), session 11 the two kinds apart with 100 or more |
-| `fall_down_s` | from `sailor_state` leaving `SAILING` to `SAILING` again | median of the falls seen in the gybes; when none were seen, the matrix's falls at that wind (session 4 says which) |
+| `gybe.*` | from a settled reach at `entry_twa_deg` 115 (planing first), `hands.tack = true`: `duration_s` the ask to `manoeuvre == NONE`; `swept_deg` the heading turned in that time; `radius_m` the path length over the swept angle in radians; `kept_share` the speed at the end over the speed at the ask; `slowest_ms`; `off_plane_share` the share not planing at the end; `kept_share_planing` / `_off_plane` the kept share of each kind (null if a kind did not occur); `fall_share` the share with a fall from the ask to 5 s after the end; `cost_s` the time from the ask until the speed is back at 0.9 x `polar_fast(115)`, less the track length sailed in that time divided by `polar_fast(115)` (a board not back within 90 s from the ask counts at 90 s; `gybe.not_planing_at_entry` counts the entries not planing) | medians (shares: counts) over `count` gybes asked at different moments; session 4 pooled (8 a block), session 11 the two kinds apart with 100 or more |
+| `fall_down_s` | from `sailor_state` leaving `SAILING` to `SAILING` again | median of every fall seen in the block's cases (the time in the water does not depend on why the board fell); `null` when none was seen, and the fork then takes the median of the other blocks of the same sea, else of all blocks |
+
+**Planing starts or ends** (`t_onset_s`, `off_plane_speed_ms`, `replane_s`) only when `is_planing` has stayed so 1 s
+(it flickers tick by tick); the time and the speed are those of the moment it changed. `planing_onset_ms` keeps its 2 s.
+**The lake block** sails in the lake's own wind direction (the map's Maloja at 14:30, 222 deg) and on the lake's own wave
+trains, each at its median amplitude over the lake's water, the same everywhere: the lake's field is calm off the water
+and the cases sail 1 to 3 km in a straight line, while from the map's origin the shore is 400 to 700 m away.
 
 **The two speeds.** `polar_slow` and `polar_fast` differ where a board that is not planing cannot get onto the plane: at
 14 kt and 130 deg in chop 4.6 against 7.8 m/s (`tactics_sim_PROGRESS.md`, 17 December 2026; `prep_card_chop.csv` 4.55 and
@@ -947,6 +953,13 @@ not a new version; it is written in the run's config and the brain's note.
 18. **Decisions are sub-stepped at 0.1 s** (sail-env: 0.25 s at `dt = 1`), closer to the game's tick-by-tick steering.
 19. **"Speed over the line" in the plan's stop (9.5) is `ai_suite_measure.py --what=starts`'s `share_of_top`**: the
     speed at the crossing over the board's top speed in the 30 s after. It is judged, not rewarded.
+
+20. **The board card's measuring, session 4** (3.4 as first written differed): "planing first" takes its course from
+    0.9 x the slow polar at 100 deg (5 to 9 m/s) instead of 9 m/s, because on the lake the board never reaches 9 m/s,
+    and goes back to a reach only below 3.5 m/s (not 1.5 m/s under the course speed, as `run_push.gd`), so a board that
+    drops off the plane at a deep angle is measured settled there instead of swinging between reach and course; planing
+    counts as started or ended after 1 s; `fall_down_s` from every fall in the block, not from the matrix; the lake on
+    even waves in its own wind direction (3.4).
 
 Nothing here changes `Game/sim/`, Max's decisions D1 to D9 or a threshold of the plan's 9.5.
 

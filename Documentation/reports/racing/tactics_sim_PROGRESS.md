@@ -17,14 +17,11 @@ The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in
 
 Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under way:**
 - The baseline is **done** (table below).
-- The card tool is written and committed (`tools/board_card.sh`, `Game/dev/run_board_card.gd`). Its short run worked and
-  showed two faults, both fixed, **not yet run again**: planing-first never left 100 degrees where the board cannot do
-  9 m/s (the lake), and flickering planing gave a replane time of 0.02 s.
-  Next, after the baseline has ended: (1) `--quick=1` once more on `--sea=lake`; (2) an Opus look at the two changes to
-  the measuring method (they differ from SPEC.md 3.4: fast_from = min(9, 0.9 x slow polar at 100), back to a reach only
-  below 3.5 m/s; planing counts after 1 s); (3) `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; it keeps
-  finished blocks).
-- Then: the Opus review of what each number means (`slalom-thinker` role, model opus), the baseline's table, commit, push.
+- The card tool is reviewed by Opus and fixed (`tools/board_card.sh`, `Game/dev/run_board_card.gd`; SPEC.md 3.4 and
+  section 15). The worst fault: the lake cases sailed where the lake's waves are zero, as on land.
+- **The full measurement was started at about 23:45:** `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; finished
+  blocks land in `.sim_output/board_card/blocks/`, the same command goes on). Do not edit `Game/` while it runs.
+- Then: check the card and `repeat` per block, commit, push; session 5 (Opus xhigh).
 
 ## 17 December 2026, 23:10: the rule skipper's slalom start, measured again (session 4)
 
