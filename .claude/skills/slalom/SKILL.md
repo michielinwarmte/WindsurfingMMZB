@@ -51,7 +51,8 @@ A command that takes more than about ten minutes: start it yourself in the backg
 
 - Slalom only. Nothing upwind.
 - The stop rules of section 13 hold. Never change `Game/sim/`, D1 to D9 or a threshold without Max, or Michiel for the physics.
-- Commit on the session's own branch, as section 8 says. Push or merge only when the person asks.
+- Commit on the session's own `tactics/...` branch and push it, without asking. Merge, or push anywhere else, only when the
+  person asks.
 
 ## 5. At the end
 
@@ -74,8 +75,9 @@ each one in the progress file as "default taken in the night, to confirm". Ask n
    it, anything that needs a change in `Game/sim/`, less than 8 GB free on the disk, or the end of session 8. The feel stop and
    the go or no-go are never skipped. Stopped early with the processor free: a run that only measures (the rule skipper's
    hold-out baseline, more seeds of a trial) may go on.
-5. Commit each finished session on its own branch, if git has the person's name and email. If it has not: do not invent one,
-   leave the work uncommitted and say so. Do not push, merge or delete anything.
+5. Commit each finished session on its own `tactics/...` branch with the name git has set, and push that branch (Michiel's
+   standing permission, 17 December 2026). No name set: do not invent one, leave the work uncommitted and say so. Never push to
+   another branch, force a push, merge or delete anything.
 6. Keep the progress file current after every step, so that a chat that breaks off (a usage limit, a crash) can go on with
    `/slalom night` in a new chat.
 7. End with a **morning report** at the top of the progress file and in the chat, in plain language: what is finished, the
