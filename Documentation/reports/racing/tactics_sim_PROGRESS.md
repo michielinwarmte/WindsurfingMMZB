@@ -4,14 +4,32 @@ The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in
 
 | Session | State |
 |---|---|
-| 1 Spec | **next** |
+| 1 Spec | written in the night of 17 December; **Max to confirm** the defaults |
 | 2 Persona | open (can be done at any time) |
 | 3 Fork set-up | **done** on 17 December 2026, before session 1 |
-| 4 Board card, part 1 | a first try is in (below); the tool and the real card are still to do |
+| 4 Board card, part 1 | **next**; a first try is in (below) |
 | 5 to 21 | open |
 
 **Answered (17 December 2026):** TQ1 twice a second · TQ11 `physics/realism-on` · TQ12 no, the neural network now.
 **Open, with a default in the plan:** TQ2 (Michiel), TQ3 to TQ8, TQ10, TQ13.
+
+## 17 December 2026, the night: session 1, the spec
+
+[SPEC.md](../../../tools/sail_env/sail_env/windsurf/SPEC.md) (`slalom-spec-1`) is written by Opus 5.5 (xhigh), read from
+the code. **Nothing in it was run.** Branch `tactics/1-spec`.
+
+**Defaults taken in the night, to confirm:** TQ2 the board ranges of 4.7 (for Michiel) · TQ3 a league from phase 7c ·
+TQ4 the fork in this repository · TQ5 the brain beside the rule skipper until it wins · TQ6 the thresholds as written ·
+TQ7 the course bounds as written · TQ8 the draws as written · TQ10 tarpie2's GPU · TQ13 carving as its own story, not in
+version 1. The spec's own choices are in its section 13.
+
+**What Max should know (SPEC.md section 15):**
+1. **Sessions 4 and 5 are bigger than planned.** Training 1 is judged on three boards, mostly on the lake, so the start
+   world needs the fleet, the wind shadow, the rules, a simple shore and a gybe (planned for sessions 11 and 12).
+2. **The judgement runs both sides on the default gear** (`--gear=0`): with `--gear=1` a brain gets the default gear and
+   a persona its own, which is not a fair race.
+3. **The lake needs its own card block:** its thin air gives about 20 % less sail force than the open water.
+4. **A brain cannot sail a penalty turn** (that needs a tack): the penalty is served as 20 s at the finish, in the fork.
 
 ## 17 December 2026: the preparation
 

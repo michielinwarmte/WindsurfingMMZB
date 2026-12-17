@@ -124,6 +124,7 @@ Done when: a brain finishes the T1 and T2 races alone within 5 % of the scripted
 - [ ] T2 The race type and the course's shape as inputs; the push output kept (RA12)
 - [ ] T3 The rules as the brain sees them (the keep-clear and the penalty turn stay the hands' job, or the brain learns them: decide by measurement)
 - [ ] T4 The nights until the done-when holds; each night's review in `Documentation/reports/fleet_speed/`
+Notes: See E09.S29 (the slalom tactics simulator).
 
 ### E09.S15 · One brain, fifty personas
 Status: todo | Size: M | Owner: the lead | Milestone: M9 | Needs: E09.S14, E10.S03 | Roadmap: RA7, RA19
@@ -131,6 +132,7 @@ Done when: the persona's sheet shapes the brain's sailing (the skills as inputs 
 - [ ] T1 The sheet's fields mapped onto the brain's inputs and output limits; a persona without the brain sails the scripted skipper as before
 - [ ] T2 The persona matrix on the brain: the spread of levels and the specialists
 - [ ] T3 The persona's gear choice (E06.S07) and the brain's polar awareness
+Notes: See E09.S29 (the slalom tactics simulator).
 
 ### E09.S16 · The brain on every spot and in every condition
 Status: todo | Size: L | Owner: the lead | Milestone: M9 | Needs: E09.S14, E04.S01, E09.S06 | Roadmap: RA9
@@ -261,3 +263,15 @@ Done when: on phase S3's slalom races the speed over the line is a median 0.85 o
 - [ ] T3 Max's play-test
 - [ ] T4 Later, the same for course starts if Q47 says so
 Notes: 13 Nov 2026 (HEAD_PLAN.md P1): version 6b over the line at 0.58 of its top speed (0.52 when on time), its final run a median 22 s; boards whose final run was 30 s or more eased off to 0.43. The real riders: the last gybe 46 to 60 s before the line, flat out for the last 15 to 20 s, 0.93 to 1.00 of their top speed. Max, 11 Nov: "i prefer 3 seconds late at full speed than 0.2 sec but at half speed".
+
+### E09.S29 · The slalom AI trained in a fast 2D world (the tactics simulator)
+Status: doing | Size: L | Owner: the lead (`/slalom`); Max at the stops; Michiel for TQ2 | Milestone: M9 | Needs: TQ11 (answered), Max's OK of SPEC.md | Roadmap: RA14, RA28, RA29
+Done when: a fin slalom brain trained in the sail-env fork (`tools/sail_env/`) starts, gybes and races faster than the rule skipper in Godot on hold-out and on unseen combinations, keeps its level after a physics change through `retrain.py`, and passes Max's feel stops ([the plan](../../reports/racing/tactics_sim_plan.md), section 15). It is a second route to E09.S14 (the brain learns the whole race) and E09.S15 (one brain, many personas), for slalom only; the spec is [SPEC.md](../../../tools/sail_env/sail_env/windsurf/SPEC.md), where it stands is [the progress file](../../reports/racing/tactics_sim_PROGRESS.md).
+- [ ] T1 Session 1: SPEC.md (`slalom-spec-1`); the open questions TQ2 to TQ13 answered by Max (defaults taken in the night of 17 December, to confirm)
+- [ ] T2 Session 2: the persona's fixed and daily traits (plan 6.1)
+- [x] T3 Session 3: the fork vendored and installed; sail-env's own start trained unchanged (85.0 % good starts against the author's 86.5 %)
+- [ ] T4 Session 4: the board card, part 1 (`tools/board_card.sh`), and the rule skipper's slalom start measured again on `physics/realism-on`
+- [ ] T5 Sessions 5 to 7: the start world in the fork, the game's side (the intent driver, the 89 inputs, the strict brain-2 loader), start parity
+- [ ] T6 Session 8: training 1 (the start), judged in Godot; Max's feel stop; go or no-go for the rest
+- [ ] T7 Sessions 9 to 21: robustness, the slalom generator, the card part 2, the full world, trainings 2a to 3, mistakes, believability, maintenance, close
+Notes: 17 Dec 2026: the plan (revision 2) and the fork set up (session 3 first). The rule skipper's slalom start on `physics/realism-on`: 0.60 of top speed over the line, 77 % on time, `score_m` median 239 m (20 three-board races, tune). At 14 kt a board that planed first sails 7.8 m/s at 130 deg, one that got there slowly 4.6. The night of 17-18 Dec: SPEC.md written with the defaults marked; it moves the fleet, the shadow, the shore and a first gybe block into sessions 4 and 5 (training 1's judge is three boards, mostly on the lake).
