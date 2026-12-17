@@ -19,7 +19,7 @@ Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under
 - The baseline is **done** (table below).
 - The card tool is reviewed by Opus and fixed (`tools/board_card.sh`, `Game/dev/run_board_card.gd`; SPEC.md 3.4 and
   section 15). The worst fault: the lake cases sailed where the lake's waves are zero, as on land.
-- **The full measurement was started at about 23:45:** `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; finished
+- **The full measurement was started at 23:30:** `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; finished
   blocks land in `.sim_output/board_card/blocks/`, the same command goes on). Do not edit `Game/` while it runs.
 - Then: check the card and `repeat` per block, commit, push; session 5 (Opus xhigh).
 

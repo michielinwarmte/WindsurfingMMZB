@@ -33,7 +33,7 @@
   {
    "text": "Measure every number twice",
    "who": "PC",
-   "state": "open"
+   "state": "doing"
   },
   {
    "text": "The current AI's slalom starts, 100 races (about 2 hours)",
@@ -43,7 +43,7 @@
   {
    "text": "Check what each measured number means",
    "who": "Opus",
-   "state": "doing"
+   "state": "done"
   },
   {
    "text": "The start world in the training simulator (session 5)",
