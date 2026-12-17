@@ -18,8 +18,13 @@ The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in
 Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under way:**
 - The rule skipper's baseline runs: `--run=s4_rule_holdout_g0`, 100 races, on the frozen copy `.sim_output/suite/frozen_s4/Game`
   (18 done at 21:23, ends about 23:00). A stopped run goes on with the same command (log `.logs/s4_rule_holdout_g0.log`).
-- The card tool is written (`tools/board_card.sh`, `Game/dev/run_board_card.gd`); its short `--quick=1` test is running.
-  Next, after the baseline has ended: `tools/board_card.sh --jobs=4` (about 3 hours, *estimate*; it keeps finished blocks).
+- The card tool is written and committed (`tools/board_card.sh`, `Game/dev/run_board_card.gd`). Its short run worked and
+  showed two faults, both fixed, **not yet run again**: planing-first never left 100 degrees where the board cannot do
+  9 m/s (the lake), and flickering planing gave a replane time of 0.02 s.
+  Next, after the baseline has ended: (1) `--quick=1` once more on `--sea=lake`; (2) an Opus look at the two changes to
+  the measuring method (they differ from SPEC.md 3.4: fast_from = min(9, 0.9 x slow polar at 100), back to a reach only
+  below 3.5 m/s; planing counts after 1 s); (3) `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; it keeps
+  finished blocks).
 - Then: the Opus review of what each number means (`slalom-thinker` role, model opus), the baseline's table, commit, push.
 
 ## 17 December 2026, the night: session 1, the spec

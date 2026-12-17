@@ -34,7 +34,7 @@ Plan limits: **5-hour window 73% (resets Dec 17, 11:10pm), Week 38% (resets Dec 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 172 | 282k | 1.0M | 47.1M |
-| Sonnet 5.5 | 38 | 46k | 232k | 4.4M |
+| Sonnet 5.5 | 39 | 47k | 233k | 4.6M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
@@ -42,7 +42,7 @@ Plan limits: **5-hour window 73% (resets Dec 17, 11:10pm), Week 38% (resets Dec 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 172 | 282k | 1.0M | 47.1M |
-| Sonnet 5.5 | 38 | 46k | 232k | 4.4M |
+| Sonnet 5.5 | 39 | 47k | 233k | 4.6M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
