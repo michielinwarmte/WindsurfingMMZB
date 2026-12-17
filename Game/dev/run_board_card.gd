@@ -1,0 +1,534 @@
+extends SceneTree
+## The board card (SPEC.md sections 3.1 to 3.4): how fast the default board is, how it gets onto
+## the plane, turns and gybes, for one wind and one sea. The board is sailed as tools/push_check.sh
+## sails it (the beginner controller with the auto-sheet, fed by AiHands), in a steady wind.
+## Everything is measured twice, the second time with another length or another moment, and the
+## largest difference is written with the block. Nothing in Game/sim/ is changed.
+## Use tools/board_card.sh.
+##
+## Arguments after "--":
+##   --wind_kt=18 --sea=flat|chop|lake --out=<block.json>     measure one block
+##   --quick=1: short cases, only to see that everything runs (the numbers mean nothing)
+##   --merge=<folder of blocks> --out=<board_card.json> [--physics_commit= --game_commit= --measured=]
+##
+## The cases:
+##   polar_slow  150 s holding the angle, below 5 m/s first 70..100 deg; mean from 40 s (second: 180 s, from 60)
+##   polar_fast  the same, planing first (from 9 m/s), for 100 deg and deeper; below 100 the slow value
+##   onset       from rest at 96..104 deg: the speed when it planes and stays planing 2 s (median of 5)
+##   off_plane   planing at 110 deg, hold back to 3.0 m/s: the speed when planing ends (median of 5)
+##   accel       held at 3.0 m/s at 100 deg, released: time to planing and to 90 % of the fast polar
+##   hold_down   at full speed at 100 deg, hold back: seconds to 4.0 m/s
+##   replane     hold back until planing ends, release at once: seconds until planing again
+##   turn        at speed v, full stick for 1.5 s: the mean turn rate from 0.5 to 1.5 s
+##   gybe        8 gybes asked at 115 deg, at moments 0.7 s apart
+
+const DT: float = 1.0 / 60.0
+const WIND_FROM_DEG: float = 270.0
+const TWA_DEG: Array[float] = [40.0, 45.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0, 105.0, 110.0, 115.0,
+	120.0, 125.0, 130.0, 135.0, 140.0, 150.0, 165.0]
+const TURN_SPEEDS_MS: Array[float] = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0]
+const HOLD_MS: float = 3.0
+const HOLD_DOWN_TO_MS: float = 4.0
+const FAST_FROM_MS: float = 9.0
+const SLOW_FROM_MS: float = 5.0
+## Only below this does a board that took its course go back to a reach to get going again.
+const REACH_AGAIN_MS: float = 3.5
+## Planing has started or ended when it has stayed so this long (it can flicker tick by tick).
+const PLANING_HELD_S: float = 1.0
+const GYBE_ENTRY_TWA_DEG: float = 115.0
+const GYBES: int = 8
+const REPEATS: int = 5
+const MOMENT_S: float = 0.7
+const LIMIT_S: float = 90.0
+const AGREE_SHARE: float = 0.02
+
+var _options: Dictionary[String, String] = {}
+var _wind_kt: float = 18.0
+var _sea: String = "flat"
+var _fall_times_s: Array[float] = []
+## The speed from which a "planing first" board takes its course: 9 m/s, or less where the
+## board cannot do that (90 % of its reaching speed).
+var _fast_from_ms: float = FAST_FROM_MS
+
+
+## One board on the water and the hands that sail it.
+class Sailed:
+	var sim: WindsurferSim
+	var controller: PlayerController
+	var hands: AiHands
+	var controls: SimControls
+	## +1 starboard tack, -1 port.
+	var side: float = 1.0
+	var pointing: bool = false
+	var point_from_ms: float = 5.0
+	var time_s: float = 0.0
+	var fallen_at_s: float = -1.0
+	var falls: int = 0
+	var fall_times_s: Array[float] = []
+
+	## One tick holding this wind angle (off the wind, on the present side).
+	func step(wanted_twa_deg: float) -> Telemetry:
+		var t: Telemetry = sim.telemetry
+		if t.speed_ms > point_from_ms:
+			pointing = true
+		elif t.speed_ms < REACH_AGAIN_MS:
+			pointing = false
+		var wanted: float = wanted_twa_deg if pointing else clampf(wanted_twa_deg, 70.0, 100.0)
+		hands.steer = LearnedSkipper.steer_toward_twa(t.twa_deg, side, wanted)
+		return tick()
+
+	## One tick with whatever the hands hold now.
+	func tick() -> Telemetry:
+		var before: WindsurferSim.SailorState = sim.sailor_state
+		if before == WindsurferSim.SailorState.SAILING:
+			controller.update(sim.telemetry, controls, DT)
+		sim.step(DT, controls)
+		time_s += DT
+		var after: WindsurferSim.SailorState = sim.sailor_state
+		if before == WindsurferSim.SailorState.SAILING and after != before:
+			falls += 1
+			fallen_at_s = time_s
+		if after == WindsurferSim.SailorState.SAILING and before != after:
+			controller.reset_controls(controls)
+			if fallen_at_s >= 0.0:
+				fall_times_s.append(time_s - fallen_at_s)
+				fallen_at_s = -1.0
+		return sim.telemetry
+
+	func hold(wanted_twa_deg: float, seconds: float) -> void:
+		for i: int in int(round(seconds / DT)):
+			step(wanted_twa_deg)
+
+
+func _initialize() -> void:
+	_options = _read_user_args()
+	if _options.has("merge"):
+		_merge()
+	else:
+		_wind_kt = _options.get("wind_kt", "18").to_float()
+		_sea = _options.get("sea", "flat")
+		_measure_block()
+	quit()
+
+
+func _measure_block() -> void:
+	var first: Dictionary = _measure(false)
+	print("first pass done")
+	var second: Dictionary = _measure(true)
+	var worst: Dictionary = {"share": 0.0, "field": ""}
+	for field: String in ["polar_fast_ms", "polar_slow_ms", "planing_onset_ms", "off_plane_speed_ms",
+			"t_onset_s", "t90_from_slow_s", "t_hold_down_s", "replane_s", "turn_up_dps", "turn_down_dps"]:
+		_compare(field, first[field], second[field], worst)
+	for field: String in ["duration_s", "swept_deg", "radius_m", "kept_share"]:
+		_compare("gybe." + field, first["gybe"][field], second["gybe"][field], worst)
+	first["repeat"] = {"max_difference_share": worst["share"], "field": worst["field"],
+		"passed": worst["share"] <= AGREE_SHARE, "second": second}
+	var file: FileAccess = FileAccess.open(_options["out"], FileAccess.WRITE)
+	file.store_string(JSON.stringify(first, "\t"))
+	file.close()
+	print("block %s %s: largest difference %.1f %% (%s)" % [_wind_kt, _sea, 100.0 * worst["share"], worst["field"]])
+
+
+## The largest difference between the two passes, as a share of the first. A value missing in one
+## pass only counts as a full difference.
+func _compare(field: String, a: Variant, b: Variant, worst: Dictionary) -> void:
+	if a is Array:
+		for i: int in (a as Array).size():
+			_compare("%s[%d]" % [field, i], a[i], b[i], worst)
+		return
+	if a == null and b == null:
+		return
+	var share: float = 1.0
+	if a != null and b != null:
+		share = absf(float(a) - float(b)) / maxf(absf(float(a)), 1.0)
+	if share > worst["share"]:
+		worst["share"] = share
+		worst["field"] = field
+
+
+func _measure(second: bool) -> Dictionary:
+	_fall_times_s = []
+	var block: Dictionary = {"wind_kt": _wind_kt, "sea": _sea}
+	var seconds: float = 180.0 if second else 150.0
+	var from_s: float = 60.0 if second else 40.0
+	if _quick():
+		seconds = 12.0
+		from_s = 8.0
+	var slow: Array = []
+	var fast: Array = []
+	var share_slow: Array = []
+	var share_fast: Array = []
+	for twa: float in TWA_DEG:
+		var s: Vector2 = _polar(twa, SLOW_FROM_MS, seconds, from_s)
+		slow.append(s.x)
+		share_slow.append(s.y)
+	_fast_from_ms = minf(FAST_FROM_MS, 0.9 * slow[TWA_DEG.find(100.0)])
+	for i: int in TWA_DEG.size():
+		var f: Vector2 = Vector2(slow[i], share_slow[i])
+		if TWA_DEG[i] >= 100.0:
+			f = _polar(TWA_DEG[i], _fast_from_ms, seconds, from_s)
+		fast.append(f.x)
+		share_fast.append(f.y)
+	block["polar_slow_ms"] = slow
+	block["polar_fast_ms"] = fast
+	block["planing_share_slow"] = share_slow
+	block["planing_share_fast"] = share_fast
+	block["fast_from_ms"] = _fast_from_ms
+	block["best_reach_twa_deg"] = _best_reach(fast)
+
+	var settle_s: float = 70.0 if second else 60.0
+	if _quick():
+		settle_s = 15.0
+	var polar_100: float = fast[TWA_DEG.find(100.0)]
+	var polar_entry: float = fast[TWA_DEG.find(GYBE_ENTRY_TWA_DEG)]
+	var onset: Array[float] = []
+	for heading: float in [96.0, 98.0, 100.0, 102.0, 104.0]:
+		_keep(onset, _onset(heading + (0.5 if second else 0.0)))
+	block["planing_onset_ms"] = _median(onset)
+
+	var off_plane: Array[float] = []
+	var from_speed: Array[float] = []
+	var t_onset: Array[float] = []
+	var t90: Array[float] = []
+	var hold_down: Array[float] = []
+	var replane: Array[float] = []
+	for k: int in (1 if _quick() else REPEATS):
+		var moment: float = k * MOMENT_S
+
+		var board: Sailed = _planing_board(110.0, settle_s + moment)
+		if board.sim.telemetry.is_planing:
+			board.hands.hold_speed_ms = HOLD_MS
+			_keep(off_plane, _until_planing(board, 110.0, false).y)
+
+		board = _new_board()
+		board.hands.hold_speed_ms = HOLD_MS
+		board.hold(100.0, (50.0 if second else 40.0) + moment)
+		from_speed.append(board.sim.telemetry.speed_ms)
+		board.hands.hold_speed_ms = 0.0
+		var start_s: float = board.time_s
+		var onset_at: float = -1.0
+		var t90_at: float = -1.0
+		var planing_since: float = -1.0
+		while board.time_s - start_s < LIMIT_S and (onset_at < 0.0 or t90_at < 0.0):
+			var t: Telemetry = board.step(100.0)
+			if not t.is_planing:
+				planing_since = -1.0
+			elif planing_since < 0.0:
+				planing_since = board.time_s
+			if onset_at < 0.0 and t.is_planing and board.time_s - planing_since >= PLANING_HELD_S:
+				onset_at = planing_since - start_s
+			if t90_at < 0.0 and t.speed_ms >= 0.9 * polar_100:
+				t90_at = board.time_s - start_s
+		_keep(t_onset, onset_at)
+		_keep(t90, t90_at)
+
+		board = _planing_board(100.0, settle_s + moment)
+		board.hands.hold_speed_ms = HOLD_MS
+		start_s = board.time_s
+		while board.time_s - start_s < LIMIT_S:
+			if board.step(100.0).speed_ms <= HOLD_DOWN_TO_MS:
+				hold_down.append(board.time_s - start_s)
+				break
+
+		board = _planing_board(100.0, settle_s + moment)
+		if board.sim.telemetry.is_planing:
+			board.hands.hold_speed_ms = HOLD_MS
+			if _until_planing(board, 100.0, false).x >= 0.0:
+				board.hands.hold_speed_ms = 0.0
+				_keep(replane, _until_planing(board, 100.0, true).x)
+	block["off_plane_speed_ms"] = _median(off_plane)
+	block["accel_twa_deg"] = 100.0
+	block["accel_from_ms"] = _median(from_speed)
+	block["t_onset_s"] = _median(t_onset)
+	block["t90_from_slow_s"] = _median(t90)
+	block["t_hold_down_s"] = _median(hold_down)
+	block["replane_s"] = _median(replane)
+	block["turn_up_dps"] = _turn_rates(1.0, 120.0, settle_s)
+	block["turn_down_dps"] = _turn_rates(-1.0, 70.0, settle_s)
+	block["gybe"] = _gybes(polar_entry, settle_s)
+	block["fall_down_s"] = _median(_fall_times_s)
+	return block
+
+
+func _quick() -> bool:
+	return _options.get("quick", "0") == "1"
+
+
+func _new_board(heading_twa_deg: float = 100.0) -> Sailed:
+	var board: Sailed = Sailed.new()
+	board.sim = _make_sim()
+	board.controller = PlayerController.new()
+	board.hands = AiHands.new()
+	board.controller.hands = board.hands
+	board.controller.set_sail(board.sim.sail, board.sim.sailor_config, board.sim.air_density_kg_m3)
+	board.controls = SimControls.new()
+	board.controller.reset_controls(board.controls)
+	board.sim.reset(Vector3.ZERO, deg_to_rad(fposmod(WIND_FROM_DEG - clampf(heading_twa_deg, 70.0, 104.5), 360.0)))
+	return board
+
+
+## A board that got onto the plane first (from 9 m/s it takes its course) and settled.
+func _planing_board(twa_deg: float, seconds: float) -> Sailed:
+	var board: Sailed = _new_board()
+	board.point_from_ms = _fast_from_ms
+	board.hold(twa_deg, seconds)
+	return board
+
+
+func _make_sim() -> WindsurferSim:
+	var environment: EnvironmentConfig = EnvironmentConfig.new()
+	if _sea == "lake":
+		environment = load(TrainingDrops.LAKE_ENVIRONMENT_PATH)
+	var sim: WindsurferSim = WindsurferSim.create_for(environment, _sea == "chop", true)
+	var wind: WindConfig = sim.wind_config
+	wind.speed_kt = _wind_kt
+	wind.from_bearing_deg = WIND_FROM_DEG
+	wind.height_gradient_enabled = true
+	wind.gusts_enabled = false
+	wind.gust_patches = false
+	wind.shifts_enabled = false
+	sim.wind = WindField.new(wind)
+	if _sea == "lake":
+		sim.wave_set_config = TrainingDrops.lake_sea()
+		sim.set_waves(true)
+	return sim
+
+
+## (mean speed while sailing, share of that time planing) from from_s to the end.
+func _polar(twa_deg: float, point_from_ms: float, seconds: float, from_s: float) -> Vector2:
+	var board: Sailed = _new_board(twa_deg)
+	board.point_from_ms = point_from_ms
+	var sum: float = 0.0
+	var samples: int = 0
+	var planing: int = 0
+	for i: int in int(round(seconds / DT)):
+		var t: Telemetry = board.step(twa_deg)
+		if i * DT >= from_s and board.sim.sailor_state == WindsurferSim.SailorState.SAILING:
+			sum += t.speed_ms
+			samples += 1
+			planing += 1 if t.is_planing else 0
+	if samples == 0:
+		return Vector2.ZERO
+	return Vector2(sum / samples, float(planing) / samples)
+
+
+func _best_reach(polar: Array) -> float:
+	var best_deg: float = 90.0
+	var best: float = -INF
+	for a: int in range(90, 166):
+		var down: float = _at(polar, float(a)) * -cos(deg_to_rad(float(a)))
+		if down > best:
+			best = down
+			best_deg = float(a)
+	return best_deg
+
+
+## The polar at an angle between the grid's (straight lines between them).
+func _at(polar: Array, twa_deg: float) -> float:
+	for i: int in range(1, TWA_DEG.size()):
+		if twa_deg <= TWA_DEG[i]:
+			return lerpf(polar[i - 1], polar[i], inverse_lerp(TWA_DEG[i - 1], TWA_DEG[i], twa_deg))
+	return polar[polar.size() - 1]
+
+
+func _onset(heading_twa_deg: float) -> float:
+	var board: Sailed = _new_board(heading_twa_deg)
+	var since_s: float = -1.0
+	var speed_ms: float = -1.0
+	while board.time_s < LIMIT_S:
+		var t: Telemetry = board.step(heading_twa_deg)
+		if not t.is_planing:
+			since_s = -1.0
+			continue
+		if since_s < 0.0:
+			since_s = board.time_s
+			speed_ms = t.speed_ms
+		if board.time_s - since_s >= 2.0:
+			return speed_ms
+	return -1.0
+
+
+## Sails on until planing has been on (or off) for PLANING_HELD_S. Returns (the seconds to the
+## moment it changed, the speed then), or (-1, -1) when it did not within the limit.
+func _until_planing(board: Sailed, twa_deg: float, wanted: bool) -> Vector2:
+	var start_s: float = board.time_s
+	var since_s: float = -1.0
+	var speed_ms: float = -1.0
+	while board.time_s - start_s < LIMIT_S:
+		var t: Telemetry = board.step(twa_deg)
+		if t.is_planing != wanted:
+			since_s = -1.0
+			continue
+		if since_s < 0.0:
+			since_s = board.time_s
+			speed_ms = t.speed_ms
+		if board.time_s - since_s >= PLANING_HELD_S:
+			return Vector2(since_s - start_s, speed_ms)
+	return Vector2(-1.0, -1.0)
+
+
+## direction +1 heads up, -1 bears away (starboard tack). A speed the wind cannot give copies the
+## nearest measured one.
+func _turn_rates(direction: float, twa_deg: float, settle_s: float) -> Array:
+	var rates: Array = []
+	for speed_ms: float in TURN_SPEEDS_MS:
+		var board: Sailed = _new_board()
+		board.point_from_ms = minf(speed_ms - 0.5, _fast_from_ms)
+		board.hands.hold_speed_ms = speed_ms
+		board.hold(twa_deg, settle_s)
+		if board.sim.telemetry.speed_ms < speed_ms - 1.5 or board.sim.sailor_state != WindsurferSim.SailorState.SAILING:
+			rates.append(null)
+			continue
+		board.hands.hold_speed_ms = 0.0 if speed_ms >= 10.0 else speed_ms
+		board.hands.steer = direction
+		var twa_at_half: float = 0.0
+		for i: int in int(round(1.5 / DT)):
+			board.tick()
+			if i == int(round(0.5 / DT)):
+				twa_at_half = board.sim.telemetry.twa_deg
+		rates.append(absf(wrapf(board.sim.telemetry.twa_deg - twa_at_half, -180.0, 180.0)))
+	var last: Variant = null
+	for i: int in rates.size():
+		if rates[i] == null:
+			rates[i] = last
+		last = rates[i]
+	for i: int in range(rates.size() - 1, -1, -1):
+		if rates[i] == null:
+			rates[i] = last
+		last = rates[i]
+	return rates
+
+
+func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
+	var values: Dictionary = {}
+	for key: String in ["duration_s", "swept_deg", "radius_m", "kept_share", "slowest_ms", "cost_s",
+			"kept_share_planing", "kept_share_off_plane"]:
+		var empty: Array[float] = []
+		values[key] = empty
+	var done: int = 0
+	var off_plane: int = 0
+	var fell: int = 0
+	var not_planing_at_entry: int = 0
+	for k: int in (2 if _quick() else GYBES):
+		var board: Sailed = _planing_board(GYBE_ENTRY_TWA_DEG, settle_s + k * MOMENT_S)
+		if not board.sim.telemetry.is_planing:
+			not_planing_at_entry += 1
+		var entry_ms: float = board.sim.telemetry.speed_ms
+		var falls_before: int = board.falls
+		var start_s: float = board.time_s
+		var heading_deg: float = board.sim.telemetry.heading_deg
+		var swept_deg: float = 0.0
+		var path_m: float = 0.0
+		var slowest_ms: float = entry_ms
+		var began: bool = false
+		var ended: bool = false
+		board.hands.tack = true
+		while board.time_s - start_s < 30.0:
+			board.hands.steer = 0.0
+			var t: Telemetry = board.tick()
+			swept_deg += absf(wrapf(t.heading_deg - heading_deg, -180.0, 180.0))
+			heading_deg = t.heading_deg
+			path_m += t.speed_ms * DT
+			slowest_ms = minf(slowest_ms, t.speed_ms)
+			var turning: bool = board.controller.manoeuvre != PlayerController.Manoeuvre.NONE
+			began = began or turning
+			if began and not turning:
+				ended = true
+				break
+		if not began:
+			continue
+		done += 1
+		var exit_ms: float = board.sim.telemetry.speed_ms
+		var kept: float = exit_ms / maxf(entry_ms, 0.1)
+		var planing_out: bool = board.sim.telemetry.is_planing
+		values["duration_s"].append(board.time_s - start_s)
+		values["swept_deg"].append(swept_deg)
+		values["radius_m"].append(path_m / maxf(deg_to_rad(swept_deg), 0.1))
+		values["kept_share"].append(kept)
+		values["slowest_ms"].append(slowest_ms)
+		off_plane += 0 if planing_out and ended else 1
+		values["kept_share_planing" if planing_out else "kept_share_off_plane"].append(kept)
+		# Back up to speed on the new side; the fall counts until 5 s after the turn.
+		board.side = -1.0
+		var turn_end_s: float = board.time_s
+		var falls_by_5s: int = board.falls
+		while board.time_s - start_s < LIMIT_S:
+			var t: Telemetry = board.step(GYBE_ENTRY_TWA_DEG)
+			path_m += t.speed_ms * DT
+			if board.time_s - turn_end_s <= 5.0:
+				falls_by_5s = board.falls
+			elif t.speed_ms >= 0.9 * polar_entry_ms:
+				break
+		fell += 1 if falls_by_5s > falls_before else 0
+		values["cost_s"].append(board.time_s - start_s - path_m / maxf(polar_entry_ms, 1.0))
+		_fall_times_s.append_array(board.fall_times_s)
+	var gybe: Dictionary = {"entry_twa_deg": GYBE_ENTRY_TWA_DEG, "count": done, "not_planing_at_entry": not_planing_at_entry,
+		"off_plane_share": float(off_plane) / maxi(done, 1), "fall_share": float(fell) / maxi(done, 1)}
+	for key: String in values:
+		gybe[key] = _median(values[key])
+	return gybe
+
+
+## A negative value means "did not happen within the limit" and is left out.
+func _keep(list: Array[float], value: float) -> void:
+	if value >= 0.0:
+		list.append(value)
+
+
+## The median, or null when nothing was measured.
+func _median(list: Array[float]) -> Variant:
+	if list.is_empty():
+		return null
+	var sorted: Array[float] = list.duplicate()
+	sorted.sort()
+	var middle: int = sorted.size() / 2
+	if sorted.size() % 2 == 1:
+		return sorted[middle]
+	return 0.5 * (sorted[middle - 1] + sorted[middle])
+
+
+## All blocks of a folder into one card.
+func _merge() -> void:
+	var folder: String = _options["merge"]
+	var blocks: Array = []
+	var worst: float = 0.0
+	var passed: bool = true
+	for name: String in DirAccess.get_files_at(folder):
+		if not name.ends_with(".json"):
+			continue
+		var block: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(name)))
+		worst = maxf(worst, block["repeat"]["max_difference_share"])
+		passed = passed and block["repeat"]["passed"]
+		block.erase("repeat")
+		blocks.append(block)
+	var seas: Array[String] = ["flat", "chop", "lake"]
+	blocks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if seas.find(a["sea"]) != seas.find(b["sea"]):
+			return seas.find(a["sea"]) < seas.find(b["sea"])
+		return a["wind_kt"] < b["wind_kt"])
+	var card: Dictionary = {
+		"format": "windsurfing-board-card-1",
+		"spec": "slalom-spec-1",
+		"physics_commit": _options.get("physics_commit", ""),
+		"game_commit": _options.get("game_commit", ""),
+		"measured": _options.get("measured", ""),
+		"command": "tools/board_card.sh",
+		"gear": {"board": "default", "sail": "default", "fin": "default", "sailor": "default"},
+		"repeat": {"max_difference_share": worst, "passed": passed},
+		"twa_deg": TWA_DEG,
+		"turn_speeds_ms": TURN_SPEEDS_MS,
+		"blocks": blocks,
+	}
+	var file: FileAccess = FileAccess.open(_options["out"], FileAccess.WRITE)
+	file.store_string(JSON.stringify(card, "\t"))
+	file.close()
+	print("%d blocks merged; largest difference between the two passes %.1f %%" % [blocks.size(), 100.0 * worst])
+
+
+func _read_user_args() -> Dictionary[String, String]:
+	var options: Dictionary[String, String] = {}
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and arg.contains("="):
+			var parts: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
+			options[parts[0]] = parts[1]
+	return options

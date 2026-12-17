@@ -1,6 +1,6 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **17 December 2026, 20:57**
+Made by `tools/slalom_status.py` at every commit; do not edit. **17 December 2026, 21:27**
 
 **Now:** Night run: measure the board on today's physics (the board card) and how well the current AI starts, so the training world matches the game.
 
@@ -27,14 +27,14 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **17 December 202
 
 ## Usage
 
-Plan limits: **5-hour window 68% (resets Dec 17, 11:10pm), Week 37% (resets Dec 18, 11pm)**
+Plan limits: **5-hour window 73% (resets Dec 17, 11:10pm), Week 38% (resets Dec 18, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 172 | 282k | 1.0M | 47.1M |
-| Sonnet 5.5 | 21 | 16k | 176k | 1.6M |
+| Sonnet 5.5 | 38 | 46k | 232k | 4.4M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
@@ -42,7 +42,7 @@ Plan limits: **5-hour window 68% (resets Dec 17, 11:10pm), Week 37% (resets Dec 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 172 | 282k | 1.0M | 47.1M |
-| Sonnet 5.5 | 21 | 16k | 176k | 1.6M |
+| Sonnet 5.5 | 38 | 46k | 232k | 4.4M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
