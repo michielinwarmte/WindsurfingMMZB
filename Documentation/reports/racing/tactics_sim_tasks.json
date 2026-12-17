@@ -28,7 +28,7 @@
   {
    "text": "Write the board measuring tool (tools/board_card.sh)",
    "who": "Sonnet",
-   "state": "doing"
+   "state": "done"
   },
   {
    "text": "Measure every number twice",
@@ -38,7 +38,7 @@
   {
    "text": "The current AI's slalom starts, 100 races (about 2 hours)",
    "who": "PC",
-   "state": "open"
+   "state": "doing"
   },
   {
    "text": "Check what each measured number means",

@@ -16,9 +16,9 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **17 December 202
 | ✅ | Write the spec, exact enough to build from, checked against the game's code | Opus |
 | ✅ | Write down the defaults taken in the night, to confirm | Sonnet |
 | ✅ | Backlog story, links and checks | Haiku |
-| 🔵 | Write the board measuring tool (tools/board_card.sh) | Sonnet |
+| ✅ | Write the board measuring tool (tools/board_card.sh) | Sonnet |
 | ⚪ | Measure every number twice | PC |
-| ⚪ | The current AI's slalom starts, 100 races (about 2 hours) | PC |
+| 🔵 | The current AI's slalom starts, 100 races (about 2 hours) | PC |
 | ⚪ | Check what each measured number means | Opus |
 | ⚪ | The start world in the training simulator (session 5) | Opus |
 | ⚪ | The game's side: inputs, choices, loading a brain (session 6) | Sonnet |
@@ -34,7 +34,7 @@ Plan limits: **5-hour window 73% (resets Dec 17, 11:10pm), Week 38% (resets Dec 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 172 | 282k | 1.0M | 47.1M |
-| Sonnet 5.5 | 39 | 47k | 233k | 4.6M |
+| Sonnet 5.5 | 40 | 47k | 234k | 4.8M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
@@ -42,7 +42,7 @@ Plan limits: **5-hour window 73% (resets Dec 17, 11:10pm), Week 38% (resets Dec 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 172 | 282k | 1.0M | 47.1M |
-| Sonnet 5.5 | 39 | 47k | 233k | 4.6M |
+| Sonnet 5.5 | 40 | 47k | 234k | 4.8M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
