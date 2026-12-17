@@ -536,6 +536,9 @@ starting points (*estimates*); the ledger shows after session 4 whether they are
 4. **What passes between chats is a file**, never memory: SPEC.md, the progress file, the results.
 5. **`/slalom status`** only tells where things stand. **`/slalom night`** works on by itself while you sleep: it takes the
    defaults of section 14, does sessions 1 and 4 to 8 as far as it gets, stops at the stop rules, and writes a morning report.
+   **To see what is going on:** double-click `tools/slalom_status.bat` for the page on this PC (now, the tasks, the plan's
+   limits, the tokens per model). Away from it: [tactics_sim_STATUS.md](tactics_sim_STATUS.md) on GitHub, and the usage in every
+   commit message. Once per PC: `python -I tools/slalom_status.py setup`.
 6. These two helpers are the one exception to "no agents" in section 10.
 7. The files live on the branch `tactics/1-spec`, made from `physics/realism-on` (TQ11).
 

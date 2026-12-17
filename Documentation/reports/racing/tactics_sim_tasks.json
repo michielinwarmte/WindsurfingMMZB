@@ -1,0 +1,16 @@
+{
+  "session": null,
+  "goal": "The set-up is finished. Next: session 1, the exact spec, with /slalom or /slalom night.",
+  "sessions_done": [3],
+  "waiting_for": [
+    "Start it: a new chat in the WindsurfingMMZB folder, then /slalom night",
+    "TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?"
+  ],
+  "tasks": [
+    {"text": "Plan checked and revised, slalom only", "who": "Opus", "state": "done"},
+    {"text": "Python, Godot and the training world installed and tested", "who": "Opus", "state": "done"},
+    {"text": "First board measurements and the current AI's starts", "who": "Opus", "state": "done"},
+    {"text": "The status page and the usage in the commits", "who": "Opus", "state": "done"},
+    {"text": "Spec: what the AI sees, chooses and is rewarded for", "who": "Opus", "state": "open"}
+  ]
+}

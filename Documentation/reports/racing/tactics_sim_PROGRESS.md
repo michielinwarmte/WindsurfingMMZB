@@ -53,4 +53,4 @@ Branch `tactics/1-spec`, made from `physics/realism-on` at 20e573e. Nothing is c
 **Not checked:** the project's own unit tests (`tools/test.sh`) were not run: nothing in `Game/` was changed. The measurements used the default gear;
 the races use each persona's own gear, which session 4 has to settle.
 
-**Tokens per model:** not known for this chat.
+**Tokens per model:** in [tactics_sim_STATUS.md](tactics_sim_STATUS.md) and in the commit messages, from here on.

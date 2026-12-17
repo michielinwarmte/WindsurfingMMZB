@@ -22,6 +22,15 @@ in the progress file first.
 
 **If the person said `night`:** they are asleep and cannot answer. Work by section 6 instead of stopping after one session.
 
+**Keep the person able to see what you do.** They look at a page made from `Documentation/reports/racing/tactics_sim_tasks.json`.
+At the start, write in it: `session` (its number), `goal` (one plain sentence: what you are doing and why) and `tasks`: every
+step you plan, each with `text` (plain words), `who` (Opus, Sonnet, Haiku or PC) and `state` (`open`, `doing`, `done`,
+`blocked`). Change it the moment a step starts or ends, add steps that turn up, put what you need from the person in
+`waiting_for`, and add a finished session to `sessions_done`. Commit and push after every finished task, not only at the end:
+away from home the person sees only GitHub. The usage is added to the commit by itself; never write it by hand. If
+`.sim_output/slalom_status/index.html` is older than a minute, start `python -I tools/slalom_status.py watch` in the
+background with the training world's Python (`tools/sail_env.sh` shows where it is).
+
 ## 2. Give the work to the right model
 
 The person chooses no models. Section 8.3 says who does what in this session:
@@ -57,7 +66,7 @@ A command that takes more than about ten minutes: start it yourself in the backg
 ## 5. At the end
 
 Run the checks through `slalom-runner`. Then write in the progress file: what was done, the numbers, what could not be
-checked, the tokens per model if they are known, and the next session. Tell the person in plain language what came out, what
+checked, the usage from `python -I tools/slalom_status.py once`, and the next session. Tell the person in plain language what came out, what
 they have to do or decide, and that `/slalom` in a new chat carries on.
 
 ## 6. Night mode (`/slalom night`)
