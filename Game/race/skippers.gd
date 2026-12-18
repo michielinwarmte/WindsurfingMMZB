@@ -4,7 +4,7 @@ extends RefCounted
 ## Game/race/skippers/ (allrounder, cautious, gambler, rookie), which becomes a scripted Skipper
 ## with that SkipperConfig; "persona:<name>" one of the personas in Game/race/personas/ (F4), a
 ## scripted Skipper whose sheet is drawn from the persona's skills for each race; "brain:<name>"
-## a trained network.
+## a trained network (a slalom brain, windsurfing-brain-2, only if BrainLoader accepts it).
 
 const FOLDER: String = "res://race/skippers"
 ## The personas (Persona, AI_FLEET_PLAN.md D3): persona:<name> is Game/race/personas/<name>.tres.
@@ -27,12 +27,16 @@ static func make(skipper_name: String) -> RaceSkipper:
 		return played
 	if skipper_name.begins_with("brain:"):
 		var brain_name: String = skipper_name.trim_prefix("brain:")
-		var brain: NeuralNet = NeuralNet.load_file(BRAINS_FOLDER.path_join(brain_name + ".json"))
+		# Through the strict door: a slalom brain (brain-2) that does not match this game is refused here.
+		var brain: NeuralNet = BrainLoader.load_file(BRAINS_FOLDER.path_join(brain_name + ".json"))
 		if brain == null:
 			return null
 		var learned: LearnedSkipper = LearnedSkipper.new()
 		learned.brain = brain
 		learned.brain_name = brain_name
+		# A start brain hands over at +30 s: whoever it names must exist, or the brain is refused now.
+		if BrainLoader.is_start_brain(brain) and not learned.prepare_successor():
+			return null
 		return learned
 	var config: SkipperConfig = load_config(skipper_name)
 	if config == null:

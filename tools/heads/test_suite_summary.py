@@ -134,5 +134,42 @@ class PhaseS3(unittest.TestCase):
         self.assertNotIn("--start_follow_s=30", args_s)
 
 
+class SkippersOption(unittest.TestCase):
+    """--skippers (session 6 of the slalom plan): a brain, or any skippers, sail in place of the phase's heads; the draw is the
+    same, so a brain and the rule skipper race the same races, on the same (default) gear."""
+
+    def strip(self, args):
+        return [a for a in args if not a.startswith("--skippers=") and not a.startswith("--gear=")]
+
+    def test_the_same_races_whoever_sails_them(self):
+        for phase in ("A", "B", "S", "S3", "R", "L"):
+            for seed in (1, 2, 3, 40):
+                base_args, base_drawn = random_suite.draw_race(random.Random(seed), phase)
+                brain_args, brain_drawn = random_suite.draw_race(random.Random(seed), phase, "brain:slalom_x_best")
+                self.assertEqual(self.strip(base_args), self.strip(brain_args), "%s %d" % (phase, seed))
+                self.assertEqual({k: v for k, v in base_drawn.items() if k != "who"}, {k: v for k, v in brain_drawn.items() if k != "who"})
+                self.assertEqual(brain_drawn["who"], "brain:slalom_x_best")
+
+    def test_the_brain_replaces_the_head_on_the_default_gear(self):
+        args, _ = random_suite.draw_race(random.Random(5), "S3", "brain:slalom_x_best")
+        self.assertIn("--skippers=brain:slalom_x_best", args)
+        self.assertNotIn("--skippers=persona:hana", args)
+        self.assertEqual(sum(1 for a in args if a.startswith("--skippers=")), 1)
+        self.assertIn("--boards=3", args, "three copies of the brain in phase S3")
+        self.assertIn("--gear=0", args)
+        self.assertNotIn("--gear=1", args)
+
+    def test_gear_1_can_be_asked_for_and_a_list_is_kept_whole(self):
+        args, _ = random_suite.draw_race(random.Random(5), "S3", "brain:a,persona:hana,persona:hana", "1")
+        self.assertIn("--skippers=brain:a,persona:hana,persona:hana", args)
+        self.assertIn("--gear=1", args)
+
+    def test_without_the_option_nothing_moves(self):
+        args, drawn = random_suite.draw_race(random.Random(5), "S3")
+        self.assertIn("--skippers=persona:hana", args)
+        self.assertIn("--gear=1", args)
+        self.assertEqual(drawn["who"].split(",")[0], "general head x3")
+
+
 if __name__ == "__main__":
     unittest.main()

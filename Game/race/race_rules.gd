@@ -206,6 +206,20 @@ func is_sailing(index: int) -> bool:
 	return index < _boards.size() and _boards[index].sailing
 
 
+## A board's place (game X, Z), compass heading and speed as the judge last saw them: what a skipper
+## looking at the boards round it sees (the learned slalom skipper reads the others from here).
+func board_position(index: int) -> Vector2:
+	return _boards[index].position if index < _boards.size() else Vector2.ZERO
+
+
+func board_heading_deg(index: int) -> float:
+	return _boards[index].heading_deg if index < _boards.size() else 0.0
+
+
+func board_speed_ms(index: int) -> float:
+	return _boards[index].speed_ms if index < _boards.size() else 0.0
+
+
 ## True when board i is clear astern of board j: all of its hull behind the line across j's stern.
 func is_clear_astern(i: int, j: int) -> bool:
 	var forward: Vector2 = Course.direction_of(_boards[j].heading_deg)

@@ -64,6 +64,8 @@ class Layer:
 
 
 var layers: Array[Layer] = []
+## The file format the brain was read as, and is written as (FORMAT, or BrainLoader.FORMAT_2 for a slalom brain).
+var format: String = FORMAT
 ## What each input is, in order (RaceObservation.names()), so a brain file says what it expects.
 var obs_names: PackedStringArray = PackedStringArray()
 ## Each input is multiplied by its scale before the first layer. Ones for a brain made by the
@@ -177,6 +179,7 @@ func select_inputs(observation: PackedFloat32Array, names: PackedStringArray) ->
 ## A copy of this network: the same weights, the names and the note.
 func copy() -> NeuralNet:
 	var net: NeuralNet = NeuralNet.new()
+	net.format = format
 	for layer: Layer in layers:
 		net.layers.append(layer.copy())
 	net.obs_names = obs_names.duplicate()
@@ -235,7 +238,7 @@ func to_dict() -> Dictionary:
 			rows.append(row)
 		layer_list.append({"w": rows, "b": Array(layer.biases), "act": layer.activation})
 	return {
-		"format": FORMAT,
+		"format": format,
 		"layers": layer_list,
 		"obs_names": Array(obs_names),
 		"obs_scale": Array(obs_scale),
@@ -246,6 +249,13 @@ func to_dict() -> Dictionary:
 
 ## The network a dictionary from to_dict() describes; null (with an error) if it is not one.
 static func from_dict(data: Dictionary) -> NeuralNet:
+	# A slalom brain (brain-2) is read strictly, wherever it comes from (BrainLoader, SPEC 10.2). A brain-1
+	# is read as it always was.
+	if str(data.get("format", FORMAT)) == BrainLoader.FORMAT_2:
+		var problem: String = BrainLoader.problem_with(data)
+		if not problem.is_empty():
+			push_error("NeuralNet: a windsurfing-brain-2 is refused: %s" % problem)
+			return null
 	var layer_list: Array = data.get("layers", [])
 	if layer_list.is_empty():
 		push_error("NeuralNet: the brain has no layers.")
@@ -272,6 +282,7 @@ static func from_dict(data: Dictionary) -> NeuralNet:
 			push_error("NeuralNet: a layer takes %d inputs but the one before gives %d." % [layer.in_count, net.layers[-1].out_count])
 			return null
 		net.layers.append(layer)
+	net.format = str(data.get("format", FORMAT))
 	net.obs_names = PackedStringArray(data.get("obs_names", []))
 	net.obs_scale = PackedFloat32Array(data.get("obs_scale", []))
 	if net.obs_scale.size() != net.input_count():

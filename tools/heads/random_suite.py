@@ -6,7 +6,7 @@ checks that must always hold (not by who wins), with every mark rounding measure
 
     python -I tools/heads/random_suite.py --run=<name> [--count=200] [--seed=1] [--cores=8]
         [--project=<a frozen copy>/Game] [--cpu_mask=0x5555] [--set=tune|holdout] [--phase=A|B|S|S3]
-        [--extra="--skipper.<switch>=1 ..."]
+        [--extra="--skipper.<switch>=1 ..."] [--skippers=<name,name,...>] [--gear=0|1]
 
   --phase=A      one general head on every board (the default): a persona at its best with steady hands
   --phase=B      the personas and characters: any of the 20 personas or the 4 characters, at the game's level (0.5)
@@ -34,6 +34,18 @@ checks that must always hold (not by who wins), with every mark rounding measure
                  expected at the mark within 8 s of the first; the rules and the wind shadows on; the same score, and the
                  penalties, the dirty wind and the overstand of the layline
   --extra="..."  arguments added to every race (an A/B: the same --seed and --set with and without a switch)
+  --skippers=... who sails, in place of the phase's own heads (session 6 of the slalom plan, SPEC.md 15 item 12): a list as
+                 run_race.gd's --skippers takes it, each name a character (allrounder), a persona (persona:hana) or a brain
+                 (brain:<name> of Game/race/brains/, e.g. a slalom brain), dealt round the boards. In the phases of several
+                 boards (S3, L: three of them) one name is three copies of it: "the three boards of phase S3 are copies of the
+                 brain"; "--skippers=brain:x,persona:hana,persona:hana" is a brain beside two heads. Nothing else of the draw
+                 changes (the same --seed and --set draw the same races whoever sails them), so a brain and the rule skipper
+                 race the same races: run the suite twice, once with --skippers=brain:x and once without (or with
+                 --skippers=persona:hana), and compare with suite_summary.py. The races sail on the default gear
+                 (--gear=0), the board the card was measured on, because a persona sails its own gear but a brain gets none
+                 (Skippers.gear_for()), and the two arms must sail the same boards; --gear=1 gives the old setting back.
+                 A brain refused by BrainLoader (the wrong spec, the wrong names) makes no board: the race has no result and
+                 the suite shows it as a failure, with the log.
 
 Speed (measured 8 November 2026 on the 8-core Ryzen 7 5800X3D, one board, the editor engine): 4.0x real time alone,
 4.2x each with 8 side by side on one logical processor per core (mask 0x5555; about 55 % CPU, 33x real time
@@ -166,8 +178,17 @@ def kind_matches(drawn, kind):
     return slalom == (kind == "slalom")
 
 
-def draw_race(rng, phase="A"):
-    """One race's arguments for run_race.gd and a short description of what was drawn."""
+def with_skippers(args, skippers, gear="0"):
+    """The race's arguments with the skippers of --skippers in place of the phase's own (every draw stays as it was: the
+    names are only swapped afterwards), on the gear of --gear (default 0, the default gear: SPEC.md 15 item 12)."""
+    out = [a for a in args if not a.startswith("--skippers=")]
+    out.insert(0, "--skippers=%s" % skippers)
+    return [("--gear=%s" % gear) if a.startswith("--gear=") else a for a in out]
+
+
+def draw_race(rng, phase="A", skippers="", gear="0"):
+    """One race's arguments for run_race.gd and a short description of what was drawn. With `skippers` (--skippers) those
+    sail in place of the phase's heads, on `gear`; the draw is the same."""
     if phase == "L":
         # Three copies of the general head on the top mark's drill, set down together below it.
         who = "general head x%d, top mark" % PHASE_L_BOARDS
@@ -256,6 +277,9 @@ def draw_race(rng, phase="A"):
         args += ["--spawn=anywhere", "--spawn_seed=%d" % seed]
         d["start"] = "anywhere"
     d["restart"] = "-"
+    if skippers:
+        args = with_skippers(args, skippers, gear)
+        d["who"] = skippers
     with_r = rng.random() < 0.2  # one draw whatever the phase: phase A's and B's races stay what they were
     if phase in DRILL_PHASES:
         # A drill has no countdown and no R: the race tool drops the boards after the gun (the start drawn above is not
@@ -737,7 +761,8 @@ def main(argv):
             # Each race number (and each redraw of it) its own draw: the same races whatever the order, and a run that
             # is stopped and started again goes on with new races instead of repeating its first ones.
             attempt += 1
-            args, drawn = draw_race(random.Random(seed * 1000003 + number * 101 + attempt), options.get("phase", "A"))
+            args, drawn = draw_race(random.Random(seed * 1000003 + number * 101 + attempt), options.get("phase", "A"),
+                                    options.get("skippers", ""), options.get("gear", "0"))
             if not kind_matches(drawn, options.get("kind", "")):
                 continue
             args += options.get("extra", "").split()

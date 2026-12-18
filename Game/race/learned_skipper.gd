@@ -15,7 +15,15 @@ extends RaceSkipper
 ##   "close-hauled on starboard", "now the other tack". The third number is not used.
 ## - "stick": the first number is the steering stick itself, held until the next decision, and the
 ##   third asks for a tack or gybe as it rises above 0.5.
-## In both, the second number is the sheet, through a dead zone that leaves the auto-sheet trimming.
+## - "intent" (the slalom brain, slalom-spec-1, SPEC.md section 7): eight outputs, one per intent (hold,
+##   head up 5 or 15 degrees, bear away 5 or 15, gybe now, hold back, full power); the highest is taken
+##   every 0.5 s. The driver keeps the wanted angle off the wind (40 to 165 degrees) and steers for it
+##   every tick, asks for a gybe only above 102 degrees, never takes the board through the wind, and
+##   leaves the sheet to the auto-sheet. The brain sees TacticsObservation's 89 numbers (never the
+##   old RaceObservation), and a brain of this kind is loaded only through BrainLoader's strict door.
+##   A brain whose note says part "start" hands its board to the rule skipper (or another brain) when
+##   the race clock reaches +30 s (BrainLoader.START_PART_END_S).
+## In the first two, the second number is the sheet, through a dead zone that leaves the auto-sheet trimming.
 ## In the wind-angle mode a brain whose third output is called "hold" (the trainer's brains since
 ## F5) uses it for the hands' hold-back skill (AI_FLEET_PLAN.md, D1): above 0 the sheet is eased
 ## until the board sails no faster than hold_from_output() says, down to 1.5 m/s at 1.
@@ -47,9 +55,9 @@ extends RaceSkipper
 ## the other boards with set_others() every tick (or at least every decision) if there are any.
 
 ## How the network's numbers are read (see above).
-enum ActionMode { STICK, TWA }
+enum ActionMode { STICK, TWA, INTENT }
 ## The modes' names, as the brain file and the trainer's --actions write them.
-const ACTION_MODE_NAMES: PackedStringArray = ["stick", "twa"]
+const ACTION_MODE_NAMES: PackedStringArray = ["stick", "twa", "intent"]
 
 ## Index of each action in the network's output.
 const STEER: int = 0
@@ -79,6 +87,8 @@ const TACK_THRESHOLD: float = 0.5
 const SHEET_DEAD_ZONE: float = 0.5
 ## The network decides every this many ticks of 1/60 s: ten times a second.
 const DECISION_TICKS: int = 6
+## A slalom brain (intent mode) decides every 0.5 s (SPEC 1.3); its note says so, and this is the default.
+const INTENT_DECISION_TICKS: int = 30
 ## Wind-angle mode: an output of 1 asks for this angle (dead downwind on starboard tack).
 const TWA_FULL_SCALE_DEG: float = 180.0
 ## An error of this many degrees from the angle wanted is a full stick; less is a part of it.
@@ -111,6 +121,20 @@ const CLOSEST_NOTE: String = "closest_twa_deg"
 const CLEAR_TACK_FROM_DEG: float = 25.0
 const CLEAR_TACK_TO_DEG: float = 165.0
 
+## The intent mode (SPEC 7). The angle the driver steers for, off the wind on the tack the board is on,
+## stays between these, so no intent can take the board up through the wind (SPEC 7.1).
+const WANTED_OFF_LEAST_DEG: float = 40.0
+const WANTED_OFF_MOST_DEG: float = 165.0
+## "Gybe now" first bears away to this angle when the board is below it (the bear-away), and the gybe
+## is asked once the angle is above GYBE_ASK_ABOVE_DEG: above 100 degrees the controller always gybes
+## (PlayerController.tack_up_to_twa_deg), so a gybe request can never become a tack.
+const GYBE_BEAR_AWAY_DEG: float = 105.0
+const GYBE_ASK_ABOVE_DEG: float = 102.0
+## A gybe asked for that has not begun within this long is dropped (SPEC 7.2), seconds.
+const GYBE_PENDING_DROP_S: float = 10.0
+## What each intent adds to the wanted angle, degrees, in the order of TacticsObservation.Intent.
+const INTENT_STEPS_DEG: PackedFloat64Array = [0.0, -5.0, -15.0, 5.0, 15.0, 0.0, 0.0, 0.0]
+
 
 ## Turns the network's answers into the hands: at each decision (decide()), and in the wind-angle
 ## mode also every tick in between (steer()), because the stick that holds a wind angle has to
@@ -137,13 +161,31 @@ class Driver:
 	var manoeuvre_gap_s: float = TACK_HOLD_S
 	## The closest to the wind it steers, degrees (CLOSEST_TWA_DEG; 0 for a brain from before RA14).
 	var closest_twa_deg: float = 0.0
+	## Intent mode (SPEC 7.2): the angle off the wind the driver steers for now, the angle it goes back to
+	## when a gybe is over, whether a gybe is asked for and not over yet, whether the board is held back,
+	## and the speed it is held to (the brain's note; SPEC 7.1: 3.0 m/s).
+	var wanted_off_deg: float = 0.0
+	var after_gybe_off_deg: float = 0.0
+	var gybe_pending: bool = false
+	var holding: bool = false
+	var hold_speed_ms: float = BrainLoader.DEFAULT_HOLD_SPEED_MS
+	## Seconds since the gybe was asked for, and whether the controller has begun the manoeuvre.
+	var _pending_s: float = 0.0
+	var _gybe_began: bool = false
 
 	func _init(the_hands: AiHands, action_mode: ActionMode = ActionMode.TWA) -> void:
 		hands = the_hands
 		mode = action_mode
 
-	## A decision: the network's three numbers.
-	func decide(action: PackedFloat32Array, in_manoeuvre: bool) -> void:
+	## A decision: the network's numbers. In the intent mode the telemetry is needed too (the angle the
+	## board sails at).
+	func decide(action: PackedFloat32Array, in_manoeuvre: bool, telemetry: Telemetry = null) -> void:
+		if mode == ActionMode.INTENT:
+			if telemetry == null:
+				push_error("LearnedSkipper.Driver: an intent decision needs the telemetry.")
+				return
+			decide_intent(LearnedSkipper.intent_of(action), telemetry, in_manoeuvre)
+			return
 		if mode == ActionMode.STICK:
 			tack_was_high = LearnedSkipper.apply_action(hands, action, tack_was_high, in_manoeuvre)
 			return
@@ -172,6 +214,9 @@ class Driver:
 	func steer(telemetry: Telemetry, in_manoeuvre: bool, dt: float) -> void:
 		since_tack_request_s += dt
 		since_manoeuvre_s = 0.0 if in_manoeuvre else since_manoeuvre_s + dt
+		if mode == ActionMode.INTENT:
+			_steer_intent(telemetry, in_manoeuvre, dt)
+			return
 		if mode != ActionMode.TWA or not has_wish:
 			return
 		var tack: float = LearnedSkipper.tack_of(telemetry)
@@ -183,6 +228,108 @@ class Driver:
 			since_tack_request_s = 0.0
 			return
 		hands.steer = LearnedSkipper.steer_toward_twa(telemetry.twa_deg, tack, maxf(off_wind_deg, closest_twa_deg))
+
+	# ------------------------------------------------------------ the intent mode (SPEC 7)
+
+	## Whether "gybe now" would be taken now (SPEC 7.3): the board is sailing, no manoeuvre is under way
+	## and none is asked for, the last manoeuvre ended at least manoeuvre_gap_s ago and the last
+	## request was at least TACK_REQUEST_EVERY_S ago.
+	func may_gybe(telemetry: Telemetry, in_manoeuvre: bool) -> bool:
+		return telemetry.sailor_state == WindsurferSim.SailorState.SAILING and not in_manoeuvre and not gybe_pending \
+				and since_manoeuvre_s >= manoeuvre_gap_s and since_tack_request_s >= TACK_REQUEST_EVERY_S
+
+	## One decision's intent (SPEC 7.1): the highest output of the brain, applied to the wanted angle, the
+	## gybe and the hold. The sheet is always the auto-sheet's; the push stays the pilot's own margin.
+	func decide_intent(intent: int, telemetry: Telemetry, in_manoeuvre: bool) -> void:
+		var tack: float = LearnedSkipper.tack_of(telemetry)
+		var angle_deg: float = LearnedSkipper.on_tack_angle_deg(telemetry.twa_deg, tack)
+		if not has_wish:
+			wanted_off_deg = clampf(angle_deg, WANTED_OFF_LEAST_DEG, WANTED_OFF_MOST_DEG)
+			after_gybe_off_deg = wanted_off_deg
+			has_wish = true
+		hands.sheet = 0.0
+		var step_deg: float = INTENT_STEPS_DEG[intent]
+		if intent == TacticsObservation.Intent.GYBE_NOW:
+			if may_gybe(telemetry, in_manoeuvre):
+				after_gybe_off_deg = wanted_off_deg
+				gybe_pending = true
+				_pending_s = 0.0
+				_gybe_began = false
+				# Below the bear-away angle the board first bears away to it.
+				if angle_deg < GYBE_BEAR_AWAY_DEG:
+					wanted_off_deg = GYBE_BEAR_AWAY_DEG
+		elif intent == TacticsObservation.Intent.HOLD_BACK:
+			holding = true
+			hands.hold_speed_ms = hold_speed_ms
+		elif intent == TacticsObservation.Intent.FULL_POWER:
+			holding = false
+			hands.hold_speed_ms = 0.0
+		elif in_manoeuvre or gybe_pending:
+			# During a gybe (or with one asked for) the head-up and bear-away steps change the angle the
+			# board goes back to after it, so the bear-away to 105 degrees is not undone.
+			after_gybe_off_deg = clampf(after_gybe_off_deg + step_deg, WANTED_OFF_LEAST_DEG, WANTED_OFF_MOST_DEG)
+		else:
+			wanted_off_deg = clampf(wanted_off_deg + step_deg, WANTED_OFF_LEAST_DEG, WANTED_OFF_MOST_DEG)
+
+	## The board is in the water (or the race moves on): nothing is held, a gybe asked for is dropped and
+	## the board goes back to the angle it would sail after it.
+	func drop_pending() -> void:
+		if gybe_pending:
+			wanted_off_deg = after_gybe_off_deg
+		gybe_pending = false
+		_gybe_began = false
+
+	## Lets go of the hands (the hand-over of a start brain, SPEC 10.3): no hold, no steer, no gybe asked for.
+	func release() -> void:
+		drop_pending()
+		holding = false
+		hands.hold_speed_ms = 0.0
+		hands.steer = 0.0
+		hands.tack = false
+
+	## The driver's part of the situation record (SPEC 6.2). Before the first decision the wanted angle is
+	## the angle the board sails at now, between its limits (as the fork's boards start).
+	func record(telemetry: Telemetry, in_manoeuvre: bool) -> Dictionary:
+		var wanted: float = wanted_off_deg
+		if not has_wish:
+			wanted = clampf(LearnedSkipper.on_tack_angle_deg(telemetry.twa_deg, LearnedSkipper.tack_of(telemetry)), WANTED_OFF_LEAST_DEG, WANTED_OFF_MOST_DEG)
+		return {
+			"wanted_off_deg": wanted,
+			"gybe_pending": gybe_pending,
+			"holding": holding,
+			"may_gybe": may_gybe(telemetry, in_manoeuvre),
+			"in_gybe_sequence": gybe_pending or in_manoeuvre,
+		}
+
+	## Every tick in the intent mode (SPEC 7.2), after the clocks: a gybe that has ended hands the board
+	## back to the angle after it; a gybe not begun within GYBE_PENDING_DROP_S is dropped; in a manoeuvre
+	## the controller turns by itself; a gybe asked for above GYBE_ASK_ABOVE_DEG (and 3 s after the last
+	## request) is asked of the controller; otherwise the stick steers for the wanted angle.
+	func _steer_intent(telemetry: Telemetry, in_manoeuvre: bool, dt: float) -> void:
+		if not has_wish:
+			return
+		if gybe_pending:
+			_pending_s += dt
+			if in_manoeuvre:
+				_gybe_began = true
+			elif _gybe_began:
+				# The gybe the driver asked for is over: back to the angle it was going to sail.
+				wanted_off_deg = after_gybe_off_deg
+				gybe_pending = false
+				_gybe_began = false
+			elif _pending_s > GYBE_PENDING_DROP_S:
+				drop_pending()
+		if in_manoeuvre:
+			hands.steer = 0.0
+			return
+		var tack: float = LearnedSkipper.tack_of(telemetry)
+		var angle_deg: float = LearnedSkipper.on_tack_angle_deg(telemetry.twa_deg, tack)
+		if gybe_pending and angle_deg > GYBE_ASK_ABOVE_DEG and since_tack_request_s >= TACK_REQUEST_EVERY_S:
+			hands.tack = true
+			hands.steer = 0.0
+			since_tack_request_s = 0.0
+			return
+		hands.steer = LearnedSkipper.steer_toward_twa(telemetry.twa_deg, tack, wanted_off_deg)
 
 
 ## pilot_margin_level() on the game's ladder, once worked out.
@@ -196,6 +343,8 @@ var brain: NeuralNet = null:
 		brain = value
 		if value != null and value.meta.has("decision_ticks"):
 			decision_ticks = maxi(int(value.meta["decision_ticks"]), 1)
+		elif BrainLoader.is_intent(value):
+			decision_ticks = INTENT_DECISION_TICKS  # a slalom brain decides twice a second, as it trained
 		if value != null:
 			manoeuvre_gap_s = gap_of(value)
 			closest_twa_deg = closest_of(value)
@@ -237,6 +386,20 @@ var _sea_height_m: float = 0.0
 var _since_manoeuvre_s: float = RaceObservation.SINCE_MANOEUVRE_SCALE_S
 ## The last answer of the brain, for the HUD and the tests.
 var last_action: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
+## The intent mode's last situation, its 89 numbers and the intent chosen (-1: none yet), for the tests and
+## for the parity test, which gives the same situations to the training world (SPEC 12.3).
+var last_situation: Dictionary = {}
+var last_observation: PackedFloat64Array = PackedFloat64Array()
+var last_intent: int = -1
+## A start brain hands its board over at +30 s (BrainLoader.START_PART_END_S); a successor made that way
+## sets this to false so that it does not hand over again.
+var hand_over_enabled: bool = true
+## Who sails the board after the hand-over (prepare_successor()), and whether it does already.
+var _successor: RaceSkipper = null
+var _handed_over: bool = false
+var _hand_over_failed: bool = false
+## The board card the inputs read (TacticsCard.default(), read at the first decision of an intent brain).
+var _card: TacticsCard = null
 
 
 ## The board this skipper sails: its simulation, its controller (set to these hands), the race and
@@ -255,6 +418,10 @@ func setup(sim: WindsurferSim, controller: PlayerController, hands: AiHands, rac
 	_ticks_to_decision = 0
 	_last_step = -1
 	_since_manoeuvre_s = RaceObservation.SINCE_MANOEUVRE_SCALE_S
+	# A new race (also R): a start brain sails its start again.
+	_handed_over = false
+	_hand_over_failed = false
+	last_intent = -1
 
 
 ## A night's brain by its run and generation ("all_s3 best", "night2b gen 40": Generations), so the
@@ -288,12 +455,20 @@ func set_others(positions: PackedVector2Array, velocities: PackedVector2Array) -
 		return
 	_others_positions = positions
 	_others_velocities = velocities
+	if _handed_over:
+		_successor.set_others(positions, velocities)
 
 
 ## Every tick, before the controller's update: a new decision every decision_ticks ticks, and the
 ## hands steered toward it (in the wind-angle mode) in between.
 func update(telemetry: Telemetry, dt: float) -> void:
 	if _controller == null or _hands == null:
+		return
+	if not _handed_over and _is_time_to_hand_over():
+		_hand_over()
+	if _handed_over:
+		_successor.update(telemetry, dt)
+		note = _successor.note
 		return
 	var in_manoeuvre: bool = _controller.manoeuvre != PlayerController.Manoeuvre.NONE
 	_see_rounding()
@@ -334,11 +509,16 @@ func _decide(telemetry: Telemetry, in_manoeuvre: bool) -> void:
 		# In the water the hands hold nothing, and no tack is left waiting for when the sailor is
 		# back up (RaceEnv.act() skips these decisions the same way).
 		_hands.tack = false
+		# An intent brain's gybe that was asked for is dropped (SPEC 7.2).
+		_driver.drop_pending()
 		return
 	_driver.mode = mode_of(brain)
+	_driver.manoeuvre_gap_s = manoeuvre_gap_s
+	if _driver.mode == ActionMode.INTENT:
+		_decide_intent(telemetry, in_manoeuvre)
+		return
 	_driver.uses_hold = uses_hold_of(brain)
 	_driver.push_index = push_index_of(brain) if _driver.mode == ActionMode.TWA else -1
-	_driver.manoeuvre_gap_s = manoeuvre_gap_s
 	_driver.closest_twa_deg = closest_twa_deg
 	var observation: PackedFloat32Array = RaceObservation.build(telemetry, _race, _index, _wind,
 			_others_positions, _others_velocities, in_manoeuvre, _since_manoeuvre_s, _driver.wanted_twa_deg, _hands.hold_speed_ms,
@@ -346,6 +526,88 @@ func _decide(telemetry: Telemetry, in_manoeuvre: bool) -> void:
 	# The brain's inputs by name: a brain from before a number was added still sails.
 	last_action = brain.forward(brain.select_inputs(observation, RaceObservation.names()))
 	_driver.decide(last_action, in_manoeuvre)
+
+
+## An intent brain's decision (SPEC 6 and 7): gather the situation, make the 89 numbers, ask the brain, and
+## give the highest of its eight outputs to the driver. Nothing is read by name and nothing is filled with
+## zeros: BrainLoader has already made sure the brain's numbers are these.
+func _decide_intent(telemetry: Telemetry, in_manoeuvre: bool) -> void:
+	if _card == null:
+		_card = TacticsCard.default()
+		if _card == null:
+			return  # the error is already pushed; the hands hold what they hold
+	_driver.hold_speed_ms = BrainLoader.hold_speed_of(brain)
+	var reference_ms: float = telemetry.tws_10m_kt * SimMath.KNOT_MS
+	var others: Dictionary = TacticsSituation.others_of(_race, _index, rules, _others_positions, _others_velocities,
+			telemetry.wind_from_bearing_deg, blind)
+	var penalties: int = rules.penalties(_index) if rules != null and _index < rules.board_count() else 0
+	last_situation = TacticsSituation.gather(telemetry, _race, _index, _wind, _card.record(TacticsSituation.sea_of(_sim), reference_ms),
+			_driver.record(telemetry, in_manoeuvre), _since_manoeuvre_s, in_manoeuvre, others, shore, penalties)
+	last_observation = TacticsObservation.build(last_situation)
+	last_action = brain.forward(TacticsObservation.to_float32(last_observation))
+	last_intent = intent_of(last_action)
+	note = "intent %s" % TacticsObservation.INTENT_NAMES[last_intent]
+	_driver.decide(last_action, in_manoeuvre, telemetry)
+
+
+# ---------------------------------------------------------------- the hand-over of a start brain (SPEC 10.3)
+
+## Whether a start brain's time is up: its board goes to the one its note names when the race clock reaches
+## +30 s. Not for a successor, a brain without a race, or after a failed attempt.
+func _is_time_to_hand_over() -> bool:
+	return hand_over_enabled and not _hand_over_failed and brain != null and _race != null \
+			and BrainLoader.is_start_brain(brain) and _race.clock_s() >= BrainLoader.START_PART_END_S
+
+
+## The hand-over: the intent driver lets go of the hands (no hold, no steer, no gybe asked for) and the
+## successor, set up on the same board and race, takes the controls. If there is no successor the
+## brain goes on sailing (with an error, once).
+func _hand_over() -> void:
+	if not prepare_successor():
+		_hand_over_failed = true
+		return
+	_driver.release()
+	_successor.random_seed = random_seed
+	_successor.level_spread = level_spread
+	_successor.sailing_area = sailing_area
+	_successor.rules = rules
+	_successor.shore = shore
+	_successor.setup(_sim, _controller, _hands, _race, _index)
+	_successor.set_others(_others_positions, _others_velocities)
+	_handed_over = true
+
+
+## Makes the skipper that takes over after a start brain, from the note's after_start ("rule:<character>",
+## by default the all-rounder, or "brain:<name>"); true when there is one. Skippers.make() calls it when it
+## makes a start brain, so a note that names nobody refuses the brain at once, not 30 s into a race.
+func prepare_successor() -> bool:
+	if _successor != null:
+		return true
+	if brain == null or not BrainLoader.is_start_brain(brain):
+		return false
+	var after: String = BrainLoader.after_start_of(brain)
+	var successor_name: String = after.trim_prefix("rule:")
+	if after.begins_with("brain:") and after.trim_prefix("brain:") == brain_name:
+		push_error("LearnedSkipper: the start brain %s names itself to take over." % brain_name)
+		return false
+	_successor = Skippers.make(successor_name)
+	if _successor == null:
+		push_error("LearnedSkipper: the start brain %s names '%s' to take over, and there is no such skipper." % [brain_name, after])
+		return false
+	var learned: LearnedSkipper = _successor as LearnedSkipper
+	if learned != null:
+		learned.hand_over_enabled = false
+	return true
+
+
+## Whether the board has been handed to the successor.
+func has_handed_over() -> bool:
+	return _handed_over
+
+
+## The skipper that took the board over (null before).
+func successor() -> RaceSkipper:
+	return _successor if _handed_over else null
 
 
 # ---------------------------------------------------------------- the two ways of answering
@@ -356,9 +618,13 @@ static func mode_of(net: NeuralNet) -> ActionMode:
 	return mode_named(str(net.meta.get("actions", "stick")))
 
 
-## The mode for a name ("twa" or "stick"); anything else is the wind-angle mode.
+## The mode for a name ("stick", "intent" or "twa"); anything else is the wind-angle mode.
 static func mode_named(name: String) -> ActionMode:
-	return ActionMode.STICK if name == "stick" else ActionMode.TWA
+	if name == "stick":
+		return ActionMode.STICK
+	if name == "intent":
+		return ActionMode.INTENT
+	return ActionMode.TWA
 
 
 static func mode_name(mode: ActionMode) -> String:
@@ -455,6 +721,21 @@ static func sheet_from_output(output: float) -> float:
 	if size <= SHEET_DEAD_ZONE:
 		return 0.0
 	return signf(output) * clampf((size - SHEET_DEAD_ZONE) / (1.0 - SHEET_DEAD_ZONE), 0.0, 1.0)
+
+
+## The intent a brain's eight outputs choose: the highest, the lower index on a tie (SPEC 7.1).
+static func intent_of(action: PackedFloat32Array) -> int:
+	var best: int = 0
+	for k: int in mini(action.size(), TacticsObservation.INTENT_NAMES.size()):
+		if action[k] > action[best]:
+			best = k
+	return best
+
+
+## The angle off the wind on the tack the board is on (SPEC 4.4): the wind angle times the tack, plus
+## 360 past dead downwind (by the lee, away from the wind on the other side).
+static func on_tack_angle_deg(twa_deg: float, tack: float) -> float:
+	return TacticsObservation.on_tack_angle(twa_deg, tack)
 
 
 ## The tack the board is on: +1 starboard (the wind from starboard), -1 port. Away from head to wind
