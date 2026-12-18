@@ -200,7 +200,8 @@ func test_shape_sail_follows_the_simulation() -> void:
 	assert_eq(rig.cloth_value("belly_side"), -1.0, "Starts on the leeward side at once")
 	assert_almost_eq(rig.cloth_value("flutter"), 0.0, 1e-6, "No flutter at 15 degrees")
 	assert_almost_eq(rig.cloth_value("camber"), sail_config.camber, 1e-6, "Full belly")
-	assert_between(rad_to_deg(rig.cloth_value("twist_head_rad")), RigVisuals.TWIST_LIGHT_DEG, RigVisuals.TWIST_LOADED_DEG)
+	var steady_head: float = RigFlex.steady_top_twist_rad(sail_config, 9.0, deg_to_rad(15.0), RigVisuals.STANDARD_AIR_KG_M3) * RigFlex.head_share(sail_config)
+	assert_almost_eq(rig.cloth_value("twist_head_rad"), steady_head, 1e-6, "The strip sail's steady twist, at once on the first tick")
 	assert_lt(rig.cloth_value("mast_bend_across_m"), 0.0, "The mast bends to leeward with the belly")
 	assert_gt(rig.cloth_value("mast_bend_aft_m"), 0.0, "The masthead falls back")
 	# Luffing: the flutter builds up and the belly goes slack.
@@ -288,6 +289,236 @@ func test_flutter_flaps_faster_in_more_wind() -> void:
 		rig.shape_sail(sail, 10.05)
 		phase_steps.append(fposmod(rig.cloth_value("flutter_phase_rad") - before, TAU))
 	assert_almost_eq(phase_steps[1], 2.0 * phase_steps[0], 1e-4, "Twice the wind, twice the flapping")
+
+
+# --- The twist from the physics (R1.1) ----------------------------------------------------
+
+func test_twist_is_the_strip_sails_steady_answer_with_the_strips_off() -> void:
+	# The game's default sail has no strips: the picture draws the twist the strip sail has in the
+	# same wind at the same angle (SailTwistTable), carried on up the straight line to the head.
+	# At 14 m/s of apparent wind (120 Pa, about an 18 kt reach on the plane) and 15 degrees: video
+	# 07's head twist is about 20 degrees (16 to 26) at about 130 Pa (sail_flex.py).
+	assert_false(RigFlex.strips_on(SailModel.new(sail_config)), "The default sail has no strips")
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = sail_side
+		_set_alpha(sail, 15.0)
+		sail.aws_ms = 14.0
+		rig.shape_sail(sail, 0.0, 1.225)
+		var head_deg: float = rad_to_deg(rig.cloth_value("twist_head_rad"))
+		assert_between(head_deg, 16.0, 26.0, "Video 07's band (sail side %d): %.1f degrees" % [sail_side, head_deg])
+		var top_deg: float = RigFlex.table_top_twist_deg(14.0, 15.0)
+		assert_almost_eq(head_deg, top_deg * RigFlex.head_share(sail_config), 1e-3, "The top batten's carried to the head")
+		assert_eq(rig.cloth_value("belly_side"), -float(sail_side), "Opens to leeward: the shader turns it to the belly's side")
+		assert_false(rig.flex().from_strips)
+	# The straight line from strip_twist_start (0.31) to the top batten (0.97), carried on to 1.
+	assert_almost_eq(RigFlex.head_share(sail_config), 0.69 / 0.66, 1e-6)
+
+
+func test_twist_grows_with_the_wind_and_the_angle_and_thin_air_twists_less() -> void:
+	var previous: float = -1.0
+	for aws_ms: float in [4.0, 8.0, 12.0, 16.0, 20.0]:
+		var twist: float = RigFlex.steady_top_twist_rad(sail_config, aws_ms, deg_to_rad(14.0), 1.225)
+		assert_gt(twist, previous, "More wind, more twist (%.0f m/s)" % aws_ms)
+		previous = twist
+	assert_gt(RigFlex.steady_top_twist_rad(sail_config, 12.0, deg_to_rad(16.0), 1.225),
+		RigFlex.steady_top_twist_rad(sail_config, 12.0, deg_to_rad(10.0), 1.225), "A bigger angle, more twist")
+	assert_lt(RigFlex.steady_top_twist_rad(sail_config, 12.0, deg_to_rad(14.0), 1.0),
+		RigFlex.steady_top_twist_rad(sail_config, 12.0, deg_to_rad(14.0), 1.225), "The lake's thin air presses less")
+	assert_almost_eq(RigFlex.steady_top_twist_rad(sail_config, 12.0, deg_to_rad(-14.0), 1.225),
+		RigFlex.steady_top_twist_rad(sail_config, 12.0, deg_to_rad(14.0), 1.225), 1e-9, "Backwinded: the same size")
+	assert_almost_eq(RigFlex.steady_top_twist_rad(sail_config, 0.0, 0.3, 1.225), 0.0, 1e-9, "No wind, no twist")
+
+
+func test_twist_follows_a_gust_with_the_strip_sails_lag() -> void:
+	var rig: RigVisuals = _rig()
+	var sail: SailModel = SailModel.new(sail_config)
+	sail.sail_side = -1
+	_set_alpha(sail, 14.0)
+	sail.aws_ms = 11.0
+	rig.shape_sail(sail, 0.0, 1.225)
+	var before: float = rig.cloth_value("twist_head_rad")
+	sail.aws_ms = 15.0
+	var after: float = RigFlex.steady_top_twist_rad(sail_config, 15.0, deg_to_rad(14.0), 1.225) * RigFlex.head_share(sail_config)
+	var lag_s: float = sail_config.strip_twist_lag_s
+	assert_almost_eq(lag_s, 0.2, 1e-9, "The strip sail's lag")
+	var time_s: float = 0.0
+	for i: int in 4:  # one lag in four ticks
+		time_s += 0.05
+		rig.shape_sail(sail, time_s, 1.225)
+	var share: float = (rig.cloth_value("twist_head_rad") - before) / (after - before)
+	assert_almost_eq(share, 1.0 - exp(-1.0), 1e-4, "After one lag, 63 % of the way: the head falls away in the gust")
+	for i: int in 40:
+		time_s += 0.05
+		rig.shape_sail(sail, time_s, 1.225)
+	assert_almost_eq(rig.cloth_value("twist_head_rad"), after, 1e-4, "Settled")
+	# The gust passes and the head comes back as fast.
+	sail.aws_ms = 11.0
+	for i: int in 4:
+		time_s += 0.05
+		rig.shape_sail(sail, time_s, 1.225)
+	assert_almost_eq((after - rig.cloth_value("twist_head_rad")) / (after - before), 1.0 - exp(-1.0), 1e-4, "And comes back")
+	# A board not posed for a second (out of view) takes the new shape at once.
+	sail.aws_ms = 15.0
+	rig.shape_sail(sail, time_s + 1.0, 1.225)
+	assert_almost_eq(rig.cloth_value("twist_head_rad"), after, 1e-6, "Snapped after a long gap")
+
+
+func test_twist_with_the_strips_on_is_the_strip_sails_own() -> void:
+	var config: SailConfig = _strip_config()
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(config)
+		assert_true(RigFlex.strips_on(sail))
+		sail.sail_side = sail_side
+		_set_alpha(sail, 14.0)
+		sail.aws_ms = 14.0
+		sail.strip_top_twist_rad = deg_to_rad(17.3)
+		rig.shape_sail(sail, 0.0, 1.225)
+		var top_drawn_deg: float = rad_to_deg(rig.cloth_value("twist_head_rad") / RigFlex.head_share(config))
+		assert_almost_eq(top_drawn_deg, 17.3, 0.5, "The strip sail's top batten twist (sail side %d)" % sail_side)
+		assert_true(rig.flex().from_strips)
+		# It is not eased again: the strips' own twist already lags.
+		sail.strip_top_twist_rad = deg_to_rad(21.0)
+		rig.shape_sail(sail, 1.0 / 60.0, 1.225)
+		assert_almost_eq(rad_to_deg(rig.flex().top_twist_rad), 21.0, 1e-4, "Drawn as the strips have it, every tick")
+
+
+func test_the_table_and_the_strip_sail_agree_on_the_same_state() -> void:
+	# The two ways to the drawn twist side by side: the strip sail stepped in an even wind
+	# (SailModel.compute(), its top batten's twist) and the table read at that sail's own apparent
+	# wind and angle of attack. In the wind tunnel's stance (rig-back 18 degrees, the boom on the
+	# centreline) they are the same steady answer: within half a degree. In a sailing stance (less
+	# rake, the boom out) the strips feel the rake; the table keeps the tunnel's.
+	var tunnel: SailConfig = _strip_config()
+	tunnel.max_rake_deg = 18.0
+	tunnel.sheet_angle_in_deg = 0.0
+	for case: Vector2 in [Vector2(8.0, 12.0), Vector2(12.0, 15.0), Vector2(16.0, 10.0)]:
+		var sail: SailModel = SailModel.new(tunnel)
+		_settle(sail, _constant_wind(case.x, case.y), 1.0, 1.0)
+		var table_deg: float = rad_to_deg(RigFlex.steady_top_twist_rad(tunnel, sail.aws_ms, sail.alpha_rad, 1.225))
+		assert_almost_eq(table_deg, rad_to_deg(sail.strip_top_twist_rad), 0.5,
+			"Tunnel stance, %.0f m/s at %.0f degrees: table %.2f, strips %.2f" % [case.x, case.y, table_deg, rad_to_deg(sail.strip_top_twist_rad)])
+	var sailing: SailConfig = _strip_config()
+	var boom_deg: float = 30.0
+	var sheet: float = (sailing.sheet_angle_out_deg - boom_deg) / (sailing.sheet_angle_out_deg - sailing.sheet_angle_in_deg)
+	for speed: float in [10.0, 14.0]:
+		var sail: SailModel = SailModel.new(sailing)
+		_settle(sail, _constant_wind(speed, 45.0), sheet, 0.4)
+		var table_deg: float = rad_to_deg(RigFlex.steady_top_twist_rad(sailing, sail.aws_ms, sail.alpha_rad, 1.225))
+		assert_almost_eq(table_deg, rad_to_deg(sail.strip_top_twist_rad), 2.5,
+			"Sailing stance, %.0f m/s at %.1f degrees: table %.2f, strips %.2f" % [speed, rad_to_deg(sail.alpha_rad), table_deg, rad_to_deg(sail.strip_top_twist_rad)])
+
+
+func test_the_table_is_the_strip_sails_answer_today() -> void:
+	# A stale table (the strip sail's numbers changed since make_sail_twist_table.gd ran) shows
+	# here: one row made again now, against the table's.
+	var maker: GDScript = load("res://dev/make_sail_twist_table.gd") as GDScript
+	var speeds: Array[float] = [14.0]
+	var row: PackedFloat64Array = maker.call("make_table", sail_config, speeds)
+	var index: int = SailTwistTable.SPEEDS_MS.find(14.0)
+	var width: int = SailTwistTable.ANGLES_DEG.size()
+	assert_gt(index, 0)
+	for column: int in width:
+		assert_almost_eq(row[column], SailTwistTable.TOP_TWIST_DEG[index * width + column], 0.01,
+			"14 m/s, %.0f degrees: run make_sail_twist_table.gd again if this fails" % SailTwistTable.ANGLES_DEG[column])
+	assert_almost_eq(SailTwistTable.MEAN_CHORD_M, sail_config.area_m2 / (sail_config.luff_m * sail_config.strip_axis_share), 1e-3)
+
+
+func test_another_sail_twists_by_its_own_chord() -> void:
+	# The table is the 8.0's; the 6.5 is read at the pressure times its mean chord over the 8.0's
+	# (RigFlex.steady_top_twist_rad()). Against the 6.5's own strips in the tunnel's stance.
+	var small: SailConfig = (load("res://config/sail_6_5.tres") as SailConfig).duplicate()
+	small.strip_sail = true
+	var strips: SailStrips = SailStrips.new()
+	strips.build(small)
+	for case: Vector2 in [Vector2(10.0, 12.0), Vector2(15.0, 14.0)]:
+		strips.reset()
+		var aoa: float = deg_to_rad(case.y)
+		for angle_deg: float in [0.0, 4.0, 8.0]:
+			strips.steady(deg_to_rad(angle_deg), deg_to_rad(SailStrips.CURVE_RIG_BACK_DEG), case.x, 1.225, 150, 0.15)
+		strips.steady(aoa, deg_to_rad(SailStrips.CURVE_RIG_BACK_DEG), case.x, 1.225, 150, 0.15)
+		var own_deg: float = rad_to_deg(strips.top_twist_rad)
+		var table_deg: float = rad_to_deg(RigFlex.steady_top_twist_rad(small, case.x, aoa, 1.225))
+		assert_almost_eq(table_deg, own_deg, 1.0, "The 6.5 at %.0f m/s and %.0f degrees: table %.2f, its strips %.2f" % [case.x, case.y, table_deg, own_deg])
+
+
+func test_a_puppet_draws_the_same_twist() -> void:
+	# A LAN puppet is a simulation that is never stepped: the travelled fields are written into it
+	# (BoardSnapshot). Its picture must twist the sail as the sailing board's does, with the strips
+	# off and on (the switch travels as the sail's own copy, whatever the puppet PC's config says).
+	for strips: bool in [false, true]:
+		var sailing: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
+		sailing.sail_config.strip_sail = strips
+		var puppet: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
+		sailing.reset(Vector3.ZERO, PI)
+		puppet.reset(Vector3.ZERO, PI)
+		var rig_sailing: RigVisuals = _rig()
+		var rig_puppet: RigVisuals = _rig()
+		var controls: SimControls = SimControls.new()
+		controls.sheet = 0.7
+		var worst: float = 0.0
+		var most: float = 0.0
+		for tick: int in 180:
+			sailing.step(1.0 / 60.0, controls)
+			BoardSnapshot.capture(sailing).apply(puppet)
+			rig_sailing.shape_sail(sailing.sail, sailing.time_s, sailing.air_density_kg_m3)
+			rig_puppet.shape_sail(puppet.sail, puppet.time_s, puppet.air_density_kg_m3)
+			worst = maxf(worst, absf(rig_sailing.cloth_value("twist_head_rad") - rig_puppet.cloth_value("twist_head_rad")))
+			most = maxf(most, rig_sailing.cloth_value("twist_head_rad"))
+		assert_eq(RigFlex.strips_on(puppet.sail), strips, "The switch travelled (strips %s)" % strips)
+		assert_gt(rad_to_deg(most), 3.0, "The sail twisted (strips %s)" % strips)
+		assert_lt(rad_to_deg(worst), 0.05, "The puppet draws the same twist (strips %s): worst %.4f degrees" % [strips, rad_to_deg(worst)])
+
+
+func test_the_twist_starts_above_the_boom() -> void:
+	# Max, 26 November 2026: more twist must not make the sail look eased. The twist starts at the
+	# strip sail's strip_twist_start of the luff, above the boom-level chord (the clew's batten
+	# line), so the boom's chord and the foot stay where the sheet holds them.
+	var rig: RigVisuals = _rig()
+	var mesh: Mesh = rig.sail_cloth().mesh
+	var material: ShaderMaterial = rig.sail_cloth().get_surface_override_material(0) as ShaderMaterial
+	var start_v: float = float(material.get_shader_parameter("twist_start_v"))
+	assert_almost_eq(start_v, sail_config.strip_twist_start, 1e-6)
+	var surface: int = 0
+	for i: int in mesh.get_surface_count():
+		if mesh.surface_get_material(i).resource_name == "sail_cloth":
+			surface = i
+	var arrays: Array = mesh.surface_get_arrays(surface)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var clew: int = _nearest_index(vertices, Vector3(sail_config.boom_m, sail_config.boom_height_m, 0.0))
+	var clew_v: float = 1.0 - uv[clew].y
+	assert_lt(clew_v, start_v - 0.03, "The clew's batten line (v %.3f) turns not at all" % clew_v)
+	var boom_v: float = (sail_config.boom_height_m - RigVisuals.SAIL_TACK_IN_MODEL_M) / (sail_config.mast_m - RigVisuals.SAIL_HEAD_BELOW_MAST_TOP_M - RigVisuals.SAIL_TACK_IN_MODEL_M)
+	assert_lt(boom_v, start_v - 0.03, "Nor the luff at the boom (v %.3f)" % boom_v)
+
+
+func _strip_config() -> SailConfig:
+	var config: SailConfig = sail_config.duplicate() as SailConfig
+	config.strip_sail = true
+	return config
+
+
+func _constant_wind(speed_ms: float, from_bearing_deg: float) -> WindField:
+	var config: WindConfig = WindConfig.new()
+	config.speed_kt = speed_ms / SimMath.KNOT_MS
+	config.from_bearing_deg = from_bearing_deg
+	config.height_gradient_enabled = false
+	config.gusts_enabled = false
+	config.shifts_enabled = false
+	return WindField.new(config)
+
+
+## SailModel.compute() repeated until a strip sail's flow has settled (4 s), the board at rest
+## heading North (as test_sail_strips.gd does).
+func _settle(sail: SailModel, wind: WindField, sheet: float, rake: float) -> void:
+	var body: SimRigidBody = SimRigidBody.new()
+	body.set_mass_properties(92.0, Basis.IDENTITY.scaled(Vector3(50.0, 6.0, 46.0)), Vector3(0.0, 0.97, 0.0))
+	var rig: RigFrame = RigFrame.rigid_on(body, sail.config.mast_foot_local)
+	for i: int in 720:
+		sail.compute(rig, wind, sheet, rake, 1.225, 0.0, 0.0, 0, 1.0 / 180.0)
 
 
 ## Gives the sail the simulation's lift and drag coefficients at an angle of attack.

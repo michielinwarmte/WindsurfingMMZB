@@ -18,7 +18,8 @@ extends Node3D
 ##   angle and the rake.
 ## The sail cloth bends in a vertex shader (sail_cloth.gdshader): belly to leeward, twist,
 ## and flutter when it has no pressure in it, from the instance uniforms that shape_sail()
-## sets. The mast (mast.gdshader) and the sail bend together: the top back and, with the
+## sets. How far the top twists open under load comes from the physics (RigFlex, rig_flex.gd:
+## the strip sail's twist, or its steady answer in the same wind). The mast (mast.gdshader) and the sail bend together: the top back and, with the
 ## pull, to leeward. The fin bends in fin_bend.gdshader by the simulation's beam (U2): its tip
 ## toward the side the fin's lift points, by FinModel.bend_tip_m, set every frame (_process).
 ##
@@ -70,12 +71,17 @@ const FLUTTER_NONE_LOAD: float = 0.45
 ## frequency grows in step with the wind (Virot et al. 2013; arXiv 2602.06237): with the
 ## shader's 0.9 m ripple length that is about 0.3 Hz per m/s, 3 Hz at 10 m/s.
 const FLAP_HZ_PER_MS: float = 0.3
-## Twist at the head, degrees: with a light pull and with a strong pull (the leech opens in
-## a gust, as a real sail's does).
+## The head's twist drawn before the simulation has shaped the sail (when the rig is built, and
+## in the gear view, Game/dev/gear_view.gd), degrees: about the physics' twist in light air.
+## Sailing, the twist comes from RigFlex.
 const TWIST_LIGHT_DEG: float = 8.0
-const TWIST_LOADED_DEG: float = 16.0
-## Sail lift at which the twist reaches TWIST_LOADED_DEG, N.
+## Sail lift at which the mast's sideways bend is full, N (until R1.2 draws it from the physics).
 const TWIST_FULL_LIFT_N: float = 1200.0
+## Where the drawn luff starts, the tack, in the sail model's own axes, m (TACK_Y in
+## build_rig_models.py, the same for every brand's sail): the twist runs up the luff from there.
+const SAIL_TACK_IN_MODEL_M: float = 0.19
+## The air's density when the rig has no simulation to ask (tests, dev views), kg/m3.
+const STANDARD_AIR_KG_M3: float = 1.225
 ## How far the masthead is bent back (the luff curve the downhaul pulls in), m, from the boom
 ## up, and how far it bends to leeward with a strong pull, m. A race sail's mast bends a lot:
 ## the Severne HGO 8.0 rigged in the wind tunnel (Zhang et al. 2025, figure 1) has its masthead
@@ -124,6 +130,8 @@ var _flutter_phase_rad: float = 0.0
 var _last_cloth_time_s: float = NAN
 # The values last given to the cloth's shader, by name (for tests and dev views).
 var _cloth_values: Dictionary[String, float] = {}
+# How the rig gives under load (the twist), from the physics: eased from tick to tick.
+var _flex: RigFlex = RigFlex.new()
 
 
 ## Loads the models and puts the board and fin in place. `gear` (the gear page's choice, or null
@@ -305,9 +313,11 @@ func pose_sailing(mast_dir: Vector3, boom_dir: Vector3) -> void:
 
 
 ## The sail's cloth from the simulation: the belly on the leeward side (the side the boom is
-## on, or the other side when the wind is on the sail's back), the twist from the pull, and
-## flutter when there is little pressure in the sail. `time_s` is the simulation clock.
-func shape_sail(sail: SailModel, time_s: float) -> void:
+## on, or the other side when the wind is on the sail's back), the twist from the load (RigFlex),
+## and flutter when there is little pressure in the sail. `time_s` is the simulation clock.
+## `air_density_kg_m3` is the simulation's air; left out, it is asked of the windsurfer that holds
+## this rig (its `sim`), or the standard air.
+func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) -> void:
 	var dt: float = _cloth_time_step(time_s)
 	var target_side: float = belly_side_for(sail.sail_side, sail.is_backwinded)
 	_belly_side = move_toward(_belly_side, target_side, BELLY_SWITCH_RATE * dt)
@@ -315,11 +325,25 @@ func shape_sail(sail: SailModel, time_s: float) -> void:
 	# A sail flaps faster in more wind.
 	var flap_hz: float = FLAP_HZ_PER_MS * sail.aws_ms
 	_flutter_phase_rad = fposmod(_flutter_phase_rad + TAU * flap_hz * dt, TAU)
+	var rho: float = air_density_kg_m3 if not is_nan(air_density_kg_m3) else _air_density()
+	_flex.update(sail, rho, dt, _flutter)
 	var pull: float = clampf(absf(sail.lift_n) / TWIST_FULL_LIFT_N, 0.0, 1.0)
-	var twist_rad: float = deg_to_rad(lerpf(TWIST_LIGHT_DEG, TWIST_LOADED_DEG, pull))
 	# A luffing sail loses most of its belly.
 	var camber: float = sail.config.camber * (1.0 - 0.6 * _flutter)
-	_set_cloth(_belly_side, camber, twist_rad, _flutter, pull)
+	_set_cloth(_belly_side, camber, _flex.head_twist_rad, _flutter, pull)
+
+
+## How the rig gives under load (the twist), for tests and dev views.
+func flex() -> RigFlex:
+	return _flex
+
+
+## The air's density of the windsurfer that holds this rig (WindsurferNode's `sim`), or the
+## standard air when there is none.
+func _air_density() -> float:
+	var parent: Node = get_parent()
+	var sim: WindsurferSim = parent.get("sim") as WindsurferSim if parent != null else null
+	return sim.air_density_kg_m3 if sim != null else STANDARD_AIR_KG_M3
 
 
 ## The fall on screen: the rig pivots about the mast foot until it lies on the water on the
@@ -337,7 +361,7 @@ func pose_fallen(eased: float, side: float, swim: float = 0.0, windward: float =
 	var mast_dir: Vector3 = _last_mast_dir.slerp(flat, eased).normalized()
 	_pose_rig(mast_dir, _last_boom_dir)
 	var camber: float = _sail_config.camber * lerpf(1.0, 0.3, eased)
-	_set_cloth(_belly_side, camber, deg_to_rad(TWIST_LIGHT_DEG) * (1.0 - eased), 0.0, 0.0)
+	_set_cloth(_belly_side, camber, _flex.head_twist_rad * (1.0 - eased), 0.0, 0.0)
 	_flutter = 0.0
 	_last_cloth_time_s = NAN
 
@@ -531,6 +555,8 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 	material.set_shader_parameter("mast_bend_start_m", _sail_height(sail_config.boom_height_m))
 	material.set_shader_parameter("boom_height_m", _sail_height(sail_config.boom_height_m))
 	material.set_shader_parameter("head_height_m", _sail_height(sail_config.mast_m - SAIL_HEAD_BELOW_MAST_TOP_M))
+	material.set_shader_parameter("tack_height_m", SAIL_TACK_IN_MODEL_M)
+	material.set_shader_parameter("twist_start_v", sail_config.strip_twist_start)
 	return material
 
 
@@ -552,10 +578,12 @@ func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter
 
 
 ## The time since the last shape_sail call by the simulation clock, so the cloth eases at the
-## same speed whatever the frame rate. On the first call, after a fall and after a reset (the
-## clock went back) it returns a long step, so the cloth takes its shape at once.
+## same speed whatever the frame rate. On the first call, after a fall, after a reset (the clock
+## went back) and after a gap of RigFlex.SNAP_FROM_S or more (a board not posed for a while) it
+## returns a long step, so the cloth takes its shape at once; otherwise at most 0.1 s.
 func _cloth_time_step(time_s: float) -> float:
-	var snap: bool = is_nan(_last_cloth_time_s) or time_s < _last_cloth_time_s
+	var snap: bool = is_nan(_last_cloth_time_s) or time_s < _last_cloth_time_s \
+		or time_s - _last_cloth_time_s >= RigFlex.SNAP_FROM_S
 	var dt: float = SNAP_STEP_S if snap else minf(time_s - _last_cloth_time_s, 0.1)
 	_last_cloth_time_s = time_s
 	return dt
