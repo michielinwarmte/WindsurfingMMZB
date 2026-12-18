@@ -20,6 +20,13 @@ extends Node3D
 ##
 ## Everything is in the board's own axes (x starboard, y up, z aft; the bow is -z), because
 ## the figure is a child of the windsurfer node, which carries the board's transform.
+##
+## Two bodies on the same joints (graphics overhaul F2.1, 18 December 2026): the detailed body
+## (SkinnedSailor: track B's model with fingers and toes, its bones laid on the skeleton, the default)
+## or the capsules (the fallback when the model cannot be loaded, the far figure, the tests'
+## reference). `detailed` chooses, before build(). The harness lines, the fall and the rise after a
+## waterstart are the same for both: the fall carries the whole body as one (a fall that goes limp is
+## wave 3).
 
 const WETSUIT: Color = Color(0.07, 0.08, 0.1)
 const LYCRA: Color = Color(0.85, 0.13, 0.1)
@@ -66,6 +73,11 @@ const UNFOLD_SHARE: float = 0.5
 
 ## The skeleton the figure is posed from (public so the tests can measure it).
 var skeleton: FigureSkeleton
+## The detailed body (set before build(); false draws the capsules). After build() it says which body
+## the figure has: it falls back to the capsules when the model cannot be loaded.
+var detailed: bool = true
+## The detailed body, when the figure has it (null with the capsules).
+var skinned: SkinnedSailor = null
 
 ## The figure's root, which the fall animates, and its parts.
 var _root: Node3D
@@ -104,12 +116,37 @@ var _was_fallen: bool = false
 var _unfolding: bool = false
 
 
-## Builds the figure's parts for a sailor of this height.
+## Builds the figure's parts for a sailor of this height: the detailed body or the capsules
+## (`detailed`), and the harness lines.
 func build(sailor_config: SailorConfig) -> void:
 	skeleton = FigureSkeleton.new(sailor_config.height_m)
 	_root = Node3D.new()
 	_root.name = "Sailor"
 	add_child(_root)
+	if detailed:
+		skinned = SkinnedSailor.new()
+		skinned.name = "SkinnedSailor"
+		if skinned.build(sailor_config.height_m):
+			_root.add_child(skinned)
+			# The harness lines end at the model's own hook once it has one (sailor_bones.json).
+			var hook: Vector3 = skinned.hook_offset()
+			if hook != Vector3.INF:
+				skeleton.hook_offset = hook
+		else:
+			push_warning("SailorFigure: the detailed sailor could not be loaded (%s); drawing the capsules." % SkinnedSailor.MODEL_PATH)
+			skinned.free()
+			skinned = null
+			detailed = false
+	if not detailed:
+		_build_capsules()
+	_build_harness_lines()
+	for child: Node in _root.get_children():
+		if child is Node3D:
+			_parts.append(child as Node3D)
+
+
+## The capsule figure's parts.
+func _build_capsules() -> void:
 	var s: FigureSkeleton = skeleton
 	_pelvis = _add_capsule("Pelvis", 0.1, 2.0 * s.hip_half_m, WETSUIT)
 	for piece: int in TORSO_NAMES.size():
@@ -133,15 +170,17 @@ func build(sailor_config: SailorConfig) -> void:
 		_forearms.append(_add_capsule("Forearm" + label, 0.037, s.forearm_m, WETSUIT))
 		_shoulder_balls.append(_add_sphere("Shoulder" + label, 0.068, LYCRA))
 		_hands.append(_add_sphere("Hand" + label, 0.045, SKIN))
+
+
+## The two harness lines (both bodies have them), each a node holding its pieces.
+func _build_harness_lines() -> void:
+	for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
 		var line: Node3D = Node3D.new()
-		line.name = "HarnessLine" + label
+		line.name = "HarnessLine" + ("Left" if side == FigureSkeleton.LEFT else "Right")
 		_root.add_child(line)
 		_harness_lines.append(line)
 		for piece: int in FigureSkeleton.LINE_POINTS - 1:
 			_line_pieces[side].append(VisualMath.add_limb(line, "Piece%d" % piece, 0.007, LINE))
-	for child: Node in _root.get_children():
-		if child is Node3D:
-			_parts.append(child as Node3D)
 
 
 ## The figure while sailing, from the simulation's sailor body. `boom_dir` and `mast_dir` are the
@@ -159,10 +198,46 @@ func pose_sailing(sim: WindsurferSim, boom_dir: Vector3, grip_offset: Vector3 = 
 		_lying_parts.clear()
 		for part: Node3D in _parts:
 			_lying_parts.append(part.transform)
+		if skinned != null:
+			skinned.hold_lying_pose()
 	var s: FigureSkeleton = skeleton
 	s.grip_offset_body = grip_offset
 	s.solve(sim, boom_dir, mast_dir, rig_flipping)
+	if skinned != null:
+		# The detailed body unfolds from how it lay in the water as the capsules do (_unfold).
+		skinned.take_pose(s, _unfold_share(raised) if _unfolding else 1.0)
+	else:
+		_place_capsules(s)
+	for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
+		# The harness lines: from the boom to the hook, taut while the sailor hangs in them; the loop
+		# hanging from the boom when not hooked in.
+		_harness_lines[side].visible = true
+		_lay_line(side, s.harness_lines[side])
+	_last_feet = s.feet_centre
+	if _unfolding:
+		_unfold(raised)
 
+
+## The figure's root transform (the fall and the rise after a waterstart move it): from the body's own
+## axes into the board's.
+func root_transform() -> Transform3D:
+	return _root.transform
+
+
+## A physics tick went by without a new pose (a race's far boards: WindsurferNode.after_step(false)).
+func tick_without_pose() -> void:
+	if skinned != null:
+		skinned.tick_without_pose()
+
+
+## Far from the camera (WindsurferNode.set_far_away): the detailed body does not pose its fingers and toes.
+func set_far_away(far: bool) -> void:
+	if skinned != null:
+		skinned.far_away = far
+
+
+## The capsules on the skeleton's joints.
+func _place_capsules(s: FigureSkeleton) -> void:
 	# The pelvis lies across the hips; the torso follows the spine up to the shoulders.
 	_place_between(_pelvis, s.hips[FigureSkeleton.LEFT], s.hips[FigureSkeleton.RIGHT])
 	_place_torso(s)
@@ -173,7 +248,6 @@ func pose_sailing(sim: WindsurferSim, boom_dir: Vector3, grip_offset: Vector3 = 
 	_harness.transform = Transform3D(_wider(belt_basis), s.spine_point(BELT_T))
 	var hook_basis: Basis = s.pelvis_basis
 	_hook.transform = Transform3D(hook_basis, s.hook)
-
 	for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
 		_place_from(_thighs[side], s.hips[side], s.knees[side], s.thigh_m)
 		_place_from(_shins[side], s.knees[side], s.ankles[side], s.shin_m)
@@ -183,24 +257,23 @@ func pose_sailing(sim: WindsurferSim, boom_dir: Vector3, grip_offset: Vector3 = 
 		_place_from(_forearms[side], s.elbows[side], s.wrists[side], s.forearm_m)
 		_shoulder_balls[side].position = s.shoulders[side]
 		_hands[side].position = s.hands[side]
-		# The harness lines: from the boom to the hook, taut while the sailor hangs in them; the loop
-		# hanging from the boom when not hooked in.
-		_harness_lines[side].visible = true
-		_lay_line(side, s.harness_lines[side])
-	_last_feet = s.feet_centre
-	if _unfolding:
-		_unfold(raised)
 
 
 ## Getting up after a waterstart: each part goes from how it lay in the water toward the standing
 ## pose just worked out, over the first UNFOLD_SHARE of the rise.
 func _unfold(raised: float) -> void:
-	var share: float = smoothstep(0.0, 1.0, raised / UNFOLD_SHARE)
+	var share: float = _unfold_share(raised)
 	if share >= 1.0 or raised >= 1.0:
 		_unfolding = false
 		return
 	for i: int in _parts.size():
 		_parts[i].transform = _lying_parts[i].interpolate_with(_parts[i].transform, share)
+
+
+## How far the body has unfolded from how it lay in the water (0 to 1) when it has got `raised` of the
+## way up.
+func _unfold_share(raised: float) -> float:
+	return 1.0 if raised >= 1.0 else smoothstep(0.0, 1.0, raised / UNFOLD_SHARE)
 
 
 ## The fall on screen: the figure keeps its last pose and goes over as one, pivoting about
@@ -295,7 +368,7 @@ func _lay_line(side: int, points: PackedVector3Array) -> void:
 	var pieces: Array = _line_pieces[side]
 	for piece: int in pieces.size():
 		if piece + 1 < points.size():
-			VisualMath.lay_segment(pieces[piece] as MeshInstance3D, points[piece], points[piece + 1])
+			VisualMath.lay_rod(pieces[piece] as MeshInstance3D, points[piece], points[piece + 1])
 
 
 ## The foot: the bootie and its sole from the heel to the ball of the foot, and the toes beyond the

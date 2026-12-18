@@ -15,7 +15,9 @@ extends Node3D
 ##                      starts the manoeuvre at --start (default 25 s); --times are then
 ##                      seconds after the start
 ##   --fall=1           a catapult at --start; --times are seconds after it
-##   --views=close,stern  only these views (default all six)
+##   --views=close,stern  only these views (default all six); also close-ups for the detailed sailor:
+##                      hands, hands_above, front_hand, feet, front_foot, shoulders
+##   --body=capsules    draw the capsule figure instead of the detailed sailor
 ##   --zoom=2.5         bring the cameras this many times closer (to look at the torso)
 ##   --sequence=bow     instead of six views per moment, one view (bow, stern, windward,
 ##                      leeward, close, top, or high: above the starboard quarter, which
@@ -58,6 +60,7 @@ func _ready() -> void:
 	_windsurfer.start_heading_deg = 270.0 + twa if port else 270.0 - twa
 	_windsurfer.autopilot_twa_deg = twa
 	_windsurfer.use_autopilot = not _options.has("manoeuvre")
+	_windsurfer.detailed_sailor = _options.get("body", "detailed") != "capsules"
 	add_child(_windsurfer)
 	_windsurfer.set_physics_process(false)
 	var sim: WindsurferSim = _windsurfer.sim
@@ -201,6 +204,28 @@ func _place_camera(view: String) -> void:
 	var windward: float = -signf(figure.facing_side) if figure.facing_side != 0.0 else 1.0
 	var middle: Vector3 = figure.pelvis.lerp(figure.neck, 0.5)
 	var offset: Vector3 = Vector3.ZERO
+	# The close-ups of the detailed sailor (graphics overhaul F2.1) look at the hands on the boom, the
+	# feet in the straps or the shoulders, from close by.
+	var front: int = figure.front_side()
+	match view:
+		"hands":
+			middle = figure.hands[0].lerp(figure.hands[1], 0.5)
+			offset = Vector3(0.75 * windward, 0.35, -0.55)
+		"hands_above":
+			middle = figure.hands[0].lerp(figure.hands[1], 0.5)
+			offset = Vector3(0.35 * windward, 0.8, 0.2)
+		"front_hand":
+			middle = figure.hands[front]
+			offset = Vector3(0.25 * windward, 0.12, -0.32)
+		"feet":
+			middle = figure.feet_centre + Vector3.UP * 0.12
+			offset = Vector3(1.0 * windward, 0.45, 0.25)
+		"front_foot":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.06
+			offset = Vector3(0.45 * windward, 0.3, -0.2)
+		"shoulders":
+			middle = figure.neck
+			offset = Vector3(0.9 * windward, 0.35, 0.7)
 	match view:
 		"bow":
 			offset = Vector3(0.6 * windward, 0.5, -4.2)

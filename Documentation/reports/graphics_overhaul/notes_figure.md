@@ -1,8 +1,18 @@
 # Track F notes: the sailor figure shows the physics' body
 
-Graphics overhaul, wave 1, 18 December 2026. Branch `graphics/sailor-figure`, folder
-`WindsurfingMMZB-graphics-figure`. The brief: `briefs/wave1_F.md` in the lead's folder. Updated at
-every commit, so a stopped run can be picked up.
+Graphics overhaul, wave 1 and wave 2, 18 December 2026. Branch `graphics/sailor-figure`, folder
+`WindsurfingMMZB-graphics-figure`. The briefs: `briefs/wave1_F.md` and `briefs/wave2_F.md` in the
+lead's folder. Updated at every commit, so a stopped run can be picked up.
+
+## Wave 2 state (F2.1 the skinned sailor, F2.2 the kit)
+
+| Task | State |
+|---|---|
+| F2.1 | in progress: `skinned_sailor.gd` lays track B's body (8de216e) on the skeleton's joints and draws the bones between ticks; `SailorFigure.detailed` (default on) chooses it or the capsules; harness lines fixed (they fanned out: `VisualMath.lay_segment` scales in the parent's axes, `lay_rod` added). `test_skinned_sailor.gd`: 8 of 9 green (bones on joints within 1 cm, no scale or shear, hands on the boom, soles on the deck, both tacks, taller sailor, frames between poses, far board). Open: the manoeuvre test measures the unblended pose (must read the drawn bones), the upper arm's roll flips in a tack and a gybe (66 and 100 degrees in a tick: the shortest swing from the rest arm), fingers 3.7 cm over the joints' step |
+| F2.2 | not started |
+
+Next: merge track B's wave 2 (1c6681d: hand poses, the tube's place in the hand, the hook's mouth, the
+kit), use its poses instead of the stand-in, then mend the open points above.
 
 ## State
 

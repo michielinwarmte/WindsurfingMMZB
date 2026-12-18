@@ -54,6 +54,9 @@ var wind_flag_wanted: bool = true
 ## Whether this board gets spray, wake, splashes and the rest of the effects (an opponent in a race
 ## may do without them, for the frame time). Set before the node is added.
 var effects_wanted: bool = true
+## The detailed sailor (SkinnedSailor) or the capsule figure (SailorFigure.detailed). Set before the
+## node is added.
+var detailed_sailor: bool = true
 ## In a race the runner steps this board (RaceRunner, on a worker thread with the others): the
 ## node's own _physics_process does nothing then. Set before the node is added.
 var stepped_by_runner: bool = false
@@ -209,6 +212,7 @@ func change_gear(new_gear: GearChoice) -> void:
 	if _sail_colour != Color.TRANSPARENT:
 		_rig.tint_sail(_sail_colour)
 	_rig.set_process(not _far_away)
+	_figure.set_far_away(_far_away)
 	# The drawn rig (DrawnRig) starts where the new rig is, as at a reset, not swinging in from the old.
 	_drawn_rig.snap()
 	_drawn_time_s = -1.0
@@ -303,6 +307,8 @@ func after_step(pose: bool = true) -> void:
 		_copy_state_to_visuals()
 	else:
 		_copy_place_to_visuals()
+		# The detailed sailor's bones carry on toward their last pose over the longer gap.
+		_figure.tick_without_pose()
 	_us_visuals += Time.get_ticks_usec() - t3
 	_ticks_counted += 1
 
@@ -315,13 +321,15 @@ func show_state(state: BoardSnapshot, age_s: float) -> void:
 
 
 ## A race's opponent far from the camera (RaceRunner.FAR_DETAIL_M): its fin's bend is not
-## updated every frame (the fin is under water, and a few pixels long that far away).
+## updated every frame (the fin is under water, and a few pixels long that far away), and the detailed
+## sailor's fingers and toes are not posed.
 func set_far_away(far: bool) -> void:
 	_keep_label_range()
 	if far == _far_away:
 		return
 	_far_away = far
 	_rig.set_process(not far)
+	_figure.set_far_away(far)
 
 
 func is_far_away() -> bool:
@@ -408,6 +416,7 @@ func _build_visuals() -> void:
 	_rig.build(sim.board_config, sim.sail_config, sim.fin_config, gear)
 	_figure = SailorFigure.new()
 	_figure.name = "SailorFigure"
+	_figure.detailed = detailed_sailor
 	add_child(_figure)
 	_figure.build(sim.sailor_config)
 	# Spray, wake, splashes, the streamer, the wind flag and the force view (F3).
