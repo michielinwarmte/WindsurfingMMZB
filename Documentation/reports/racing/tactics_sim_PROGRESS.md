@@ -41,6 +41,31 @@ Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under
 - The user's deadline: everything done by 18:00 on 18 December. The final report is due then (timer 17:47).
 - Then: session 5 (Opus xhigh is writing the start world), 6, 7, 8.
 
+## 18 December 2026, 10:00: session 5, the start world in the fork (Opus xhigh wrote it, Sonnet checked)
+
+Files in `tools/sail_env/sail_env/windsurf/` (card, geo, board, course, rules, obs, start_env, rule_sailor, check_rule_sailor,
+random_starts) and tests in `tools/sail_env/tests/windsurf/`. **Done when, met:** 36 unit tests pass; a random agent sailed
+10,000 starts, 0 errors (777 s); the rule sailor in the fork, 200 races (600 boards, 3 per start, seeds as drawn), against
+session 4's baseline in the game:
+
+| Measure | Fork | Game (session 4) | Band |
+|---|---|---|---|
+| On time | 81.8 % | 75.3 % | 65.3 to 85.3: inside |
+| Speed over the line, share of top (median) | 0.66 | 0.57 | 0.47 to 0.67: inside, near the top |
+| score_m (median) | 274 | 238 | |
+| No fall | 100 % | 95.0 % | the fork has no falls on a reach yet |
+| No penalty | 83.2 % | 97.3 % | the fork's sailor does not steer to keep clear |
+| Start, s after the gun (median) | 0.65 | 3.8 | the fork's board does exactly what it is told |
+
+The fork's sailor is a little too good (planing timings of the card in chop and on the lake do not fit together: the
+card is rough there). That is a reason to trust a gain over it a little less; parity (session 7) and the judgement in the
+game are the real test. **Defaults taken (to confirm):** chop and lake: planing time, re-planing time, onset speed and
+turn rates take the median over the five winds of that sea; missing values the sea's median; guards on near-zero card
+values; head-up and bear-away change the angle after a gybe while one is pending. The full list is in the agent's
+report (SPEC.md section 13 gets the rest). **Not checked:** parity with the game, GPU speed, the sailor against the
+game's own skipper beyond these numbers; the rule sailor is plain Python (a JAX port or recorded intents are needed as a
+teacher in session 8).
+
 ## 17 December 2026, 23:10: the rule skipper's slalom start, measured again (session 4)
 
 `--run=s4_rule_holdout_g0`: 100 races of three boards, hold-out, `--phase=S3 --kind=slalom`, `--gear=0` (default gear),

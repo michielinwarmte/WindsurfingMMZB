@@ -1,6 +1,6 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 09:10**
+Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 09:48**
 
 **Now:** Build the slalom start world in the training simulator (the board card is in, provisional), then the Godot side, parity and the first training of the start. Deadline: 18:00 on 18 December.
 
@@ -21,29 +21,29 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 | ✅ | Measure every number twice (flat: good; chop and lake: rough, accepted) | PC |
 | ✅ | The current AI's slalom starts, 100 races (about 2 hours) | PC |
 | ✅ | Check what each measured number means | Opus |
-| 🔵 | The start world in the training simulator (session 5) | Opus |
-| ⚪ | The game's side: inputs, choices, loading a brain (session 6) | Sonnet |
+| ✅ | The start world in the training simulator (session 5) | Opus |
+| 🔵 | The game's side: inputs, choices, loading a brain (session 6) | Sonnet |
 | ⚪ | Check that both worlds agree (session 7) | Sonnet |
 | ⚪ | First training of the start and its test in the game (session 8) | PC |
 
 ## Usage
 
-Plan limits: **5-hour window 22% (resets Dec 18, 9:20am), Week 42% (resets Dec 18, 11pm)**
+Plan limits: **5-hour window 23% (resets Dec 18, 2:20pm), Week 49% (resets Dec 18, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 283 | 426k | 1.6M | 61.4M |
-| Sonnet 5.5 | 118 | 94k | 435k | 15.1M |
+| Opus 5.5 | 324 | 517k | 1.7M | 75.5M |
+| Sonnet 5.5 | 240 | 304k | 954k | 53.7M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 283 | 426k | 1.6M | 61.4M |
-| Sonnet 5.5 | 118 | 94k | 435k | 15.1M |
+| Opus 5.5 | 324 | 517k | 1.7M | 75.5M |
+| Sonnet 5.5 | 240 | 304k | 954k | 53.7M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
@@ -56,8 +56,8 @@ Tokens, from the chats on the PC that made the commit.
 | ⚪ | 2. Persona fixed per person | Sonnet |
 | ✅ | 3. Fork set-up | Sonnet |
 | ✅ | 4. Board card, part 1 | Sonnet |
-| 🔵 | 5. The start world | Opus xhigh |
-| ⚪ | 6. Godot side | Sonnet |
+| ✅ | 5. The start world | Opus xhigh |
+| 🔵 | 6. Godot side | Sonnet |
 | ⚪ | 7. Parity for the start | Sonnet |
 | ⚪ | 8. Training 1: the slalom start | Sonnet |
 | ⚪ | 9. Robustness gate | Sonnet |

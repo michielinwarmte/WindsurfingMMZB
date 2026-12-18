@@ -9,6 +9,9 @@
 **Added by us:** this file and `requirements-lock.txt` (the versions that work on Windows with Python 3.12; `orbax-checkpoint` is
 held at 0.11.31, because newer ones hold file names too long for Windows).
 
+**Added by us, session 5 (18 December 2026):** the slalom start world in `sail_env/windsurf/` (`SPEC.md` there) and its
+tests in `tests/windsurf/`. It uses sail-env's weather (`weather.py`, `wind.py`) and `EnvParams` as they are.
+
 **Changed in sail-env's own files:** nothing yet. Our world goes into `sail_env/windsurf/`, so their files can stay as they are. Any
 change to theirs is written here, with the reason.
 
