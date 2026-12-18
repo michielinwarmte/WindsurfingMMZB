@@ -16,6 +16,11 @@ extends Node3D
 ## colour, as RaceRunner gives it, 0 to 1 each; the pictures get "_tint"), --gear_board=<id>,
 ## --gear_sail=<id>, --gear_fin=<id> (a gear page item, Game/gear/: sailed and shown as the game
 ## does; the pictures get "_gear").
+## A gust, as a sequence (graphics overhaul, R1.2 and R1.3: the head falls away, the mast swings,
+## the leech trembles): --gust=<extra kt> raises the wind by that much once the settling is over,
+## over GUST_RAMP_S, and holds it; --sequence=<s,s,...> captures the views at those times after the
+## gust's start (0 is the moment it starts), each time freezing the board for its pictures; the
+## pictures get "_g<time>". Each capture prints the rig's drawn flex (rig_flex: ...).
 
 const WINDSURFER_SCENE: PackedScene = preload("res://windsurfer/windsurfer.tscn")
 const OCEAN_SCRIPT: Script = preload("res://world/ocean.gd")
@@ -40,12 +45,18 @@ const VIEWS: Dictionary[String, Array] = {
 	"boom": [Vector3(-1.7, 2.1, -1.2), Vector3(0.3, 1.3, 0.2), 45.0],
 	"mast_foot": [Vector3(-0.9, 0.75, -1.0), Vector3(0.0, 0.15, -0.1), 40.0],
 	"fin": [Vector3(-1.3, -0.9, 1.6), Vector3(0.0, -0.25, 0.8), 45.0],
+	# Close on the upper leech from behind, a little to leeward and above, looking along the leech:
+	# the loose leech's tremble between the top battens (R1.3). Worked out from the rig's pose (see
+	# _leech_spot).
+	"leech": [],
 	# Looking down the mast from above the masthead: the batten lines show the belly's curve.
 	# The spot is worked out from the rig's pose (see _masthead_spot).
 	"masthead": [],
 }
 ## Views from under the water: the water is hidden for them.
 const UNDERWATER_VIEWS: Array[String] = ["fin"]
+## How long a gust (--gust) takes to rise to its full strength, s: a gust's front passing the rig.
+const GUST_RAMP_S: float = 0.5
 
 var _windsurfer: WindsurferNode
 var _camera: Camera3D
@@ -95,6 +106,10 @@ func _ready() -> void:
 		suffix += "_%skt" % options["wind_kt"]
 	if options.has("push"):
 		suffix += "_push%s" % options["push"]
+	if options.has("gust"):
+		var times: PackedFloat64Array = options.get("sequence", "0,0.25,0.5,1,2").split_floats(",")
+		_capture_gust(options.get("settle", "6").to_float(), options["gust"].to_float(), times, views, out_dir, tack, suffix)
+		return
 	_capture_views(options.get("settle", "6").to_float(), views, out_dir, tack, flutter, suffix)
 
 
@@ -111,6 +126,7 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 		tack, t.speed_kt, t.sail_side, t.sail_angle_deg, t.alpha_deg, t.heel_deg])
 	print("rig_view: sheet %.2f, TWA %.0f deg, AWA %.1f deg, apparent %.1f kt, rig lean %.1f deg, rake %.1f deg" % [
 		t.sheet, t.twa_deg, t.awa_deg, t.aws_kt, t.rig_lean_deg, t.rake * _windsurfer.sim.sail_config.max_rake_deg])
+	_print_flex("frozen")
 	var suffix: String = tint_suffix
 	if flutter > 0.0:
 		suffix += "_luff" if flutter == 1.0 else "_luff%.1f" % flutter
@@ -123,7 +139,7 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 			push_warning("rig_view: no view called '%s'." % view)
 			continue
 		_ocean.visible = not UNDERWATER_VIEWS.has(view)
-		_place_camera(_masthead_spot() if view == "masthead" else VIEWS[view])
+		_place_camera(_spot(view))
 		for i: int in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -131,6 +147,49 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 		get_viewport().get_texture().get_image().save_png(path)
 		print("rig_view: saved ", path)
 	print("rig_view: done")
+
+
+## The gust's sequence (--gust, --sequence): sails `settle_s`, then raises the wind by `extra_kt`
+## over GUST_RAMP_S and captures the views at each of `times` (s after the gust's start).
+func _capture_gust(settle_s: float, extra_kt: float, times: PackedFloat64Array, views: PackedStringArray, out_dir: String,
+		tack: String, suffix: String) -> void:
+	_place_camera(VIEWS["three_quarter"])
+	await get_tree().create_timer(settle_s, true, true).timeout
+	var sim: WindsurferSim = _windsurfer.sim
+	var from_rad: float = deg_to_rad(sim.wind_config.from_bearing_deg)
+	var base_ms: float = sim.wind_config.speed_kt * SimMath.KNOT_MS
+	var start_s: float = sim.time_s
+	print("rig_view: gust of %+.1f kt on %.1f kt at %.2f s" % [extra_kt, sim.wind_config.speed_kt, start_s])
+	for at_s: float in times:
+		while sim.time_s < start_s + at_s:
+			var share: float = clampf((sim.time_s - start_s) / GUST_RAMP_S, 0.0, 1.0)
+			sim.wind.set_wind(from_rad, base_ms + share * extra_kt * SimMath.KNOT_MS)
+			await get_tree().physics_frame
+		_windsurfer.process_mode = Node.PROCESS_MODE_DISABLED
+		_print_flex("%+.2f s" % at_s)
+		for view: String in views:
+			if not VIEWS.has(view):
+				continue
+			_ocean.visible = not UNDERWATER_VIEWS.has(view)
+			_place_camera(_spot(view))
+			for i: int in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var path: String = out_dir.path_join("rig_%s_%s%s_g%.2f.png" % [tack, view, suffix, at_s])
+			get_viewport().get_texture().get_image().save_png(path)
+			print("rig_view: saved ", path)
+		_windsurfer.process_mode = Node.PROCESS_MODE_INHERIT
+	print("rig_view: done")
+
+
+## The rig's drawn flex now (RigFlex), with the sail's load, for the record of a sequence.
+func _print_flex(label: String) -> void:
+	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
+	var flex: RigFlex = rig.flex()
+	var sail: SailModel = _windsurfer.sim.sail
+	print("rig_flex: %s  head twist %.1f deg, mast to leeward %.3f m, leech slack %.2f | aws %.1f m/s, alpha %.1f deg, lift %.0f N" % [
+		label, rad_to_deg(flex.head_twist_rad), flex.mast_lee_m, rig.cloth_value("leech_slack"),
+		sail.aws_ms, rad_to_deg(sail.alpha_rad), sail.lift_n])
 
 
 ## Puts the camera at a view's spot, in the board's axes, keeping the picture level.
@@ -141,6 +200,25 @@ func _place_camera(spot: Array) -> void:
 	_camera.fov = spot[2] as float
 	_camera.global_transform = Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye)
 	_camera.reset_physics_interpolation()
+
+
+## A view's camera spot: the fixed ones, or the ones worked out from the rig's pose.
+func _spot(view: String) -> Array:
+	if view == "masthead":
+		return _masthead_spot()
+	if view == "leech":
+		return _leech_spot()
+	return VIEWS[view]
+
+
+## Behind the upper leech, to leeward and above, looking along it toward the luff, in the board's
+## axes: from the sail's own frame (x along the boom, y up the mast, z across, the belly's side).
+func _leech_spot() -> Array:
+	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
+	var sail: Node3D = rig.get_node("Sail") as Node3D
+	var lee: float = signf(rig.cloth_value("belly_side"))
+	var to_board: Transform3D = rig.transform * sail.transform
+	return [to_board * Vector3(3.6, 5.6, 1.4 * lee), to_board * Vector3(1.0, 4.3, 0.0), 26.0]
 
 
 ## Above the masthead, looking down the mast to the boom, in the board's axes.
