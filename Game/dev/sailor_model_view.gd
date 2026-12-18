@@ -116,6 +116,8 @@ const VARIETY_LOOKS: Array = [
 ]
 ## The variety sheet: the sailors this far apart, four to a picture, turned this far toward the
 ## camera's right (a three-quarter view).
+## The racers of the sheet who wear sunglasses (about one in four, as on the water).
+const VARIETY_GLASSES: Array[int] = [1, 5, 10]
 const VARIETY_SPACING_M: float = 0.95
 const VARIETY_TURN_DEG: float = 30.0
 ## The level-of-detail table: these distances (metres), a perspective camera of this vertical field
@@ -184,6 +186,9 @@ func _dress(look: String) -> void:
 		if part == null or part == _body:
 			continue
 		part.visible = look != "clay" and ((kit_parts[part_name] as Dictionary)["outfits"] as Array).has(look)
+		if part_name == "Kit_Glasses" and part is MeshInstance3D:
+			# --glasses=1 shows the sunglasses (the game's default: not worn).
+			(part as MeshInstance3D).set_instance_shader_parameter("glasses_worn", 1.0 if _read_user_args().has("glasses") else 0.0)
 		if part_name == "Kit_Lycra" and part is MeshInstance3D:
 			var lycra: MeshInstance3D = part as MeshInstance3D
 			lycra.set_instance_shader_parameter("lycra_colour", LYCRA_COLOUR)
@@ -212,6 +217,8 @@ func _capture_variety(out_dir: String) -> void:
 		add_child(sailor)
 		sailor.position = Vector3((index - 0.5 * (VARIETY_LOOKS.size() - 1)) * VARIETY_SPACING_M, 0.0, 0.0)
 		apply_look(sailor, VARIETY_LOOKS[index] as Array, _bone_list)
+		var glasses: MeshInstance3D = sailor.find_child("Kit_Glasses", true, false) as MeshInstance3D
+		glasses.set_instance_shader_parameter("glasses_worn", 1.0 if VARIETY_GLASSES.has(index) else 0.0)
 		sailors.append(sailor)
 	for side: String in ["front", "back"]:
 		var turn_deg: float = VARIETY_TURN_DEG if side == "front" else 180.0 + VARIETY_TURN_DEG

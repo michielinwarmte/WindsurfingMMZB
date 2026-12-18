@@ -66,9 +66,14 @@ uniform float collar_band_m : hint_range(0.0, 0.1) = 0.02;
 // inner arm"): lines a little lighter than the neoprene.
 uniform float seam_width_m : hint_range(0.0, 0.01) = 0.003;
 uniform float seam_lightness : hint_range(0.0, 0.2) = 0.05;
-// The chest and back panels (rest pose, metres): between these heights, this far across from the
-// middle (estimates by eye from research/wetsuit_look.md "chest and back in mesh grey").
-uniform float panel_bottom_m = 1.06;
+// The chest-and-shoulder panel (repair round 1, after video 07 at 3.0 s: a grey panel over the chest
+// and the shoulders, bounded by seams): everything of the trunk above a line that runs from
+// panel_bottom_m at the middle up to panel_armpit_m at the armpits (front and back alike), and the
+// shoulder caps of the sleeves down to their seam. panel_top_m and panel_half_width_m are kept (wave 3's
+// numbers) but no longer bound it.
+uniform float panel_bottom_m = 1.22;
+uniform float panel_armpit_m = 1.33;
+uniform float panel_armpit_x_m = 0.17;
 uniform float panel_top_m = 1.40;
 uniform float panel_half_width_m = 0.13;
 // The stripe of the accent colour down the outer thigh: its width and how far down the leg it runs
@@ -94,14 +99,25 @@ uniform float mark_on_arm = 0.2;
 // How wet the sailor is (0 dry, 1 dripping): the neoprene and the skin get smoother and shinier, and
 // a thin film of water (a clear coat, at most water_film of full strength: wet neoprene has a soft
 // sheen, not a latex gloss) lies on the neoprene.
+// Repair round 1 (the review: "the gloss reads as latex"; real: videos 05 and 07, satin to matt
+// neoprene): rougher, a lower specular and a weak, broad water film; wet neoprene is a little darker.
 uniform float wetness : hint_range(0.0, 1.0) = 0.85;
-uniform float neoprene_dry_roughness : hint_range(0.0, 1.0) = 0.62;
-uniform float neoprene_wet_roughness : hint_range(0.0, 1.0) = 0.45;
+uniform float neoprene_dry_roughness : hint_range(0.0, 1.0) = 0.72;
+uniform float neoprene_wet_roughness : hint_range(0.0, 1.0) = 0.66;
+uniform float neoprene_specular : hint_range(0.0, 1.0) = 0.25;
+uniform float wet_darkening : hint_range(0.0, 1.0) = 0.15;
 uniform float skin_dry_roughness : hint_range(0.0, 1.0) = 0.6;
 uniform float skin_wet_roughness : hint_range(0.0, 1.0) = 0.45;
-uniform float water_film : hint_range(0.0, 1.0) = 0.35;
-uniform float water_film_roughness : hint_range(0.0, 1.0) = 0.22;
-uniform vec4 eye_colour : source_color = vec4(0.10, 0.07, 0.05, 1.0);
+uniform float water_film : hint_range(0.0, 1.0) = 0.07;
+uniform float water_film_roughness : hint_range(0.0, 1.0) = 0.5;
+// The iris's colour (one face for all sailors for now).
+uniform vec4 eye_colour : source_color = vec4(0.30, 0.22, 0.14, 1.0);
+// The eye (repair round 1: the eyeballs were dark slits): the white, the iris and the pupil by the angle
+// from the gaze (an eyeball of about 12 mm radius: iris about 5.8 mm round, pupil about 2 mm), a dark
+// ring round the iris (real eyes).
+uniform vec4 sclera_colour : source_color = vec4(0.86, 0.84, 0.80, 1.0);
+uniform float iris_angle_deg = 27.0;
+uniform float pupil_angle_deg = 10.0;
 uniform vec4 nail_colour : source_color = vec4(0.86, 0.68, 0.60, 1.0);
 
 varying flat float zone_code;
@@ -210,7 +226,14 @@ void fragment() {
 	bool neoprene = zone == ZONE_TORSO || limb_coordinate < covered_to;
 	vec3 colour;
 	if (zone == ZONE_EYE) {
-		colour = eye_colour.rgb;
+		// CUSTOM1 on the eyeballs: the direction from the eyeball's middle, (forward, outward, up).
+		float from_gaze_deg = degrees(acos(clamp(limb_detail.x, -1.0, 1.0)));
+		float soft = max(fwidth(from_gaze_deg), 0.5);
+		float iris = 1.0 - smoothstep(iris_angle_deg - soft, iris_angle_deg + soft, from_gaze_deg);
+		float pupil = 1.0 - smoothstep(pupil_angle_deg - soft, pupil_angle_deg + soft, from_gaze_deg);
+		float ring = smoothstep(iris_angle_deg - 6.0, iris_angle_deg, from_gaze_deg) * iris;
+		colour = mix(sclera_colour.rgb, eye_colour.rgb * (1.0 - 0.6 * ring), iris);
+		colour = mix(colour, vec3(0.02), pupil);
 		ROUGHNESS = 0.08;
 		SPECULAR = 0.6;
 	} else if (zone == ZONE_NAIL) {
@@ -251,28 +274,31 @@ void fragment() {
 			vec2 mark_p = vec2(along_m - mark_along, around_m - 2.0 * stripe_width_m);
 			colour = mix(colour, accent_colour.rgb, mark_mask(mark_p, mark_size_m) * step(stripe_length_m + 0.05, mark_along));
 		} else if (zone == ZONE_TORSO) {
-			// The chest and back panels of mesh neoprene, their seams, the side seams and the back zip.
+			// The chest-and-shoulder panel of mesh neoprene with its seam, the side seams and the back zip.
 			float height_m = rest_place.y;
 			float across_m = abs(rest_place.x);
-			float in_height = step(panel_bottom_m, height_m) * step(height_m, panel_top_m);
-			float panel = in_height * step(across_m, panel_half_width_m);
+			float line_m = panel_bottom_m + (panel_armpit_m - panel_bottom_m) * pow(clamp(across_m / panel_armpit_x_m, 0.0, 1.0), 1.6);
+			float panel = step(line_m, height_m);
 			colour = mix(colour, panel_colour.rgb, panel);
-			roughness_add -= 0.08 * panel;
-			seams = max(seams, in_height * line_mask(across_m - panel_half_width_m, seam_width_m));
-			float across_panel = step(across_m, panel_half_width_m);
-			seams = max(seams, across_panel * (line_mask(height_m - panel_bottom_m, seam_width_m) + line_mask(height_m - panel_top_m, seam_width_m)));
-			seams = max(seams, line_mask(asin(clamp(forward, -1.0, 1.0)) * radius_m, seam_width_m) * step(0.5, abs(outward)));
+			roughness_add -= 0.05 * panel;
+			seams = max(seams, line_mask(height_m - line_m, seam_width_m));
+			seams = max(seams, line_mask(asin(clamp(forward, -1.0, 1.0)) * radius_m, seam_width_m) * step(0.5, abs(outward)) * (1.0 - panel));
 			float zip = line_mask(rest_place.x, zip_width_m) * step(zip_bottom_m, height_m) * step(forward, -0.6);
 			colour = mix(colour, vec3(0.012), zip);
 			colour += vec3(0.06) * zip * line_mask(rest_place.x, 0.25 * zip_width_m) * step(0.5, fract(height_m / 0.004));
+		}
+		if (zone == ZONE_ARM) {
+			// The sleeve's cap above its shoulder seam is part of the panel.
+			colour = mix(colour, panel_colour.rgb, step(limb_coordinate, seam_at));
 		}
 		colour += vec3(seam_lightness) * seams;
 		if (band_width > 0.0) {
 			vec3 band_colour = (zone == ZONE_ARM || zone == ZONE_LEG) ? accent_colour.rgb : collar_colour.rgb;
 			colour = mix(colour, band_colour, end_band(limb_coordinate, covered_to, band_width));
 		}
+		colour *= 1.0 - wet_darkening * wetness;
 		ROUGHNESS = clamp(mix(neoprene_dry_roughness, neoprene_wet_roughness, wetness) + roughness_add, 0.0, 1.0);
-		SPECULAR = 0.5;
+		SPECULAR = neoprene_specular;
 		CLEARCOAT = water_film * wetness;
 		CLEARCOAT_ROUGHNESS = water_film_roughness;
 	} else {

@@ -155,6 +155,8 @@ def detail_coordinates(coords: np.ndarray, zones: np.ndarray, joints: dict, head
                  (outward, forward): outward is away from the body's middle line on a limb and toward
                  the sailor's right on the trunk, the neck and the head; forward is the way he faces
         7        the distance from that axis (metres), so a mark drawn round a limb keeps its size
+    On the eyeballs 4 to 7 mean something else: the unit direction from the eyeball's middle (forward,
+    outward, up) and its radius.
     """
     count = coords.shape[0]
     detail = np.zeros((count, 8))
@@ -181,6 +183,20 @@ def detail_coordinates(coords: np.ndarray, zones: np.ndarray, joints: dict, head
             detail[on_side, 3] = length
             detail[on_side, 4] = middle_share
             detail[on_side, 5:8] = around
+    # The eyeballs (repair round 1): CUSTOM1 = (the unit direction from the eyeball's middle to the
+    # vertex, as forward (the gaze, straight ahead), outward (away from the nose), up; the eyeball's
+    # radius), so the shader draws the white, the iris and the pupil.
+    for sign in (-1.0, 1.0):
+        eye = (zones == ZONES["eye"]) & (coords[:, 0] * sign > 0.0)
+        if not eye.any():
+            continue
+        middle = coords[eye].mean(axis=0)
+        rel = coords[eye] - middle
+        size = np.maximum(np.linalg.norm(rel, axis=1), 1e-6)
+        detail[eye, 4] = rel[:, 1] / size
+        detail[eye, 5] = sign * rel[:, 0] / size
+        detail[eye, 6] = rel[:, 2] / size
+        detail[eye, 7] = size
     return detail
 
 

@@ -1,5 +1,23 @@
 # The sailor's skeleton: what the game lays on FigureSkeleton's joints
 
+> **New in wave 3's repair round 1, for track F** (added only; names, bones, poses, the hook's mouth
+> and every earlier shader number unchanged):
+>
+> 1. **Sunglasses are off by default**: new instance uniform `glasses_worn` (float, 0 or 1, default 0)
+>    on `Kit_Glasses`. At 0 the glasses are not drawn (their vertices collapse in the shader); set 1
+>    for about one racer in four (the review, after the videos: most race without). `visible` on the
+>    node still works too. The glasses are now a real pair: two lenses, a frame with a bridge,
+>    temples (420 triangles).
+> 2. **The harness** is a stiff grey shell tilted up at the back (front band 0.935 to 1.04 m, back
+>    plate 1.05 to 1.25 m), weighted to `pelvis` and `spine_01` only (no thigh weights), with a dark
+>    edge as a second surface. Its default `harness_colour` is now grey (0.30, 0.32, 0.35).
+> 3. **The spreader bar** is a padded plate 28 x 7 cm with a steel hook plate on it; the hook is flat
+>    steel 5 cm wide. `kit.hook.mouth` unchanged; `kit.hook.mouth_width_m` is now 0.027.
+> 4. **The eyes** have a white, an iris and a pupil (`CUSTOM1` on the eyeballs now holds the direction
+>    from the eyeball's middle; section 7b). One face for every racer.
+> 5. The vest covers the trunk again and is smooth outside; the lycra lies 5 mm over it, smooth, its
+>    hem just above the harness at the front (1.045 m) and under the back plate (1.03 m).
+
 > **New in wave 3, for track F** (added only: no bone, bone name, kit part name, kind, pose, json key
 > or shader number of wave 2 (1c6681d) was renamed or removed; code written for wave 2 still works):
 >
@@ -237,7 +255,8 @@ Four more UV maps in the glb (`TEXCOORD_2` to `_5`), which Godot's glTF import p
 - `CUSTOM1` = (middle share, outward, forward, distance): the elbow's or the knee's share of the
   limb (0.560, 0.499), the unit direction from the limb's axis to the vertex as (outward: away from
   the body's middle line on a limb, toward the right hand on the trunk; forward: the way he faces),
-  and the distance from that axis (metres).
+  and the distance from that axis (metres). On the eyeballs (repair round 1): (forward, outward, up,
+  radius), the direction from the eyeball's middle, for the white, the iris and the pupil.
 
 The suit's shader draws from these, in metres of this mesh: the chest and back panels, the seams
 (shoulder, inner arm, outer and inner leg, panel edges, trunk sides), the accent stripe down the
@@ -333,9 +352,10 @@ is not shown ignores its numbers. Defaults in brackets; the ranges are what look
 | `Kit_Lycra` | `race_number` | int | 7 | 0 to 99; below 0 none |
 | `Kit_Helmet` | `helmet_colour` | Color | matt dark grey (0.12, 0.13, 0.14) | dark matt colours and strong colours |
 | `Kit_Glasses` | `lens_colour` | Color | dark blue-black (0.02, 0.03, 0.05) | the mirror coat's tint: dark, blue, red, gold, green |
+| `Kit_Glasses` | `glasses_worn` | float | 0 (not worn) | 0 or 1; about one racer in four wears them |
 | `Kit_Shoe_L`, `Kit_Shoe_R` | `shoe_colour` | Color | near black (0.022, 0.023, 0.026) | blacks and dark greys, a dark blue |
 | `Kit_Vest` | `vest_colour` | Color | dark grey (0.10, 0.11, 0.12) | dark greys and black (shows at the collar and shoulders) |
-| `Kit_Harness` | `harness_colour` | Color | near-black blue (0.03, 0.035, 0.05) | blacks, dark greys, dark blues |
+| `Kit_Harness` | `harness_colour` | Color | grey (0.30, 0.32, 0.35) | greys, blacks, dark blues (a matt shell) |
 
 ## 11. Builds and the far sailor (wave 3, B3.1)
 

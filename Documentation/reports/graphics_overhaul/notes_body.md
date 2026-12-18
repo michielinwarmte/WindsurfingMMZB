@@ -192,6 +192,31 @@ real life") put the helmet first and asked for every part to be built from refer
   the race digits (texture derivatives inside a branch: textureGrad with p's own derivatives); the
   view's pictures were narrower than asked on this screen (the sheet now takes the picture's size).
 
+## Repair round 1 (the independent review of 8b235cc: `.screenshots/review/kit_b3/REVIEW.md`)
+
+- Sunglasses (FAIL): rebuilt as a real pair (two superellipse lenses wrapped round the face with a nose
+  cut, a frame with a bridge, temples back under the helmet's strap; gradient mirror lens) after the
+  video 08 frame (wraparound sports glasses); off by default (`glasses_worn`), on for 3 of the 12 in
+  the variety sheet. Mended.
+- Eyes: white, iris and pupil from the eyeball's own direction (CUSTOM1). Mended (one face for all).
+- Harness (FAIL): raised and tilted (back 1.05 to 1.25 m, 8 cm above the hook), made stiff (each way
+  round as far out as its furthest point: it bridges the small of the back and the buttocks),
+  weighted to pelvis and spine_01 only, matt grey with a dark edge; it stands over the lycra at the
+  back. The bar a padded plate 28 x 7 cm with a 5 x 6.5 cm steel plate; the hook flat steel 5 cm wide.
+  After the video 05 frames (grey hard shell above the hips) and the reviewer's harness references.
+  The mouth did not move (test). Mended; the hiked pose no longer shows a nappy.
+- Suit material: rougher (0.72 dry, 0.66 wet), specular 0.25, a weak broad water film, a little
+  darker wet: satin, after video 05 and 07. The grey panel is now the chest-and-shoulder yoke of video
+  07, bounded by a seam, with the sleeves' caps. Mended (judge on the pictures).
+- Vest and lycra: the vest covers the trunk again and both are smoothed (12 steps, then pushed back to
+  their distance from the skin): no chest, abs or navel; the lycra 5 mm loose over the vest, its hem
+  flared 4 mm, just above the harness at the front. Mended.
+- Not done this round (time): the helmet's details (ear covers in the shell with holes, real vents,
+  a flat dial, two tones), the shoes' facets and sole, builds that differ in girth more than +-1 cm.
+- The wrist in the "on the boom" test pose droops because the pose aims the hand down; the grip pose
+  itself (fingers and thumb) needs no other wrist: the game should keep the wrist near straight
+  (video 07).
+
 ## Next (for a later wave)
 
 - The second forearm twist bone (design above), once track F can drive it.

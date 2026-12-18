@@ -24,6 +24,7 @@ const ZONE_ARM: int = 2
 const ZONE_LEG: int = 3
 const ZONE_HAND: int = 4
 const ZONE_FOOT: int = 5
+const ZONE_EYE: int = 6
 const ZONE_NAIL: int = 7
 const TWIST_BONES: PackedStringArray = [
 	"upperarm_twist_l", "lowerarm_twist_l", "thigh_twist_l", "upperarm_twist_r", "lowerarm_twist_r", "thigh_twist_r",
@@ -458,7 +459,12 @@ func test_the_suit_s_detail_coordinates_survive_into_godot() -> void:
 		worst_place_m = maxf(worst_place_m, rest.distance_to(vertices[index]))
 		var zone: int = _zone(limb[index])
 		var around: Vector2 = Vector2(custom1[4 * index + 1], custom1[4 * index + 2])
-		assert_almost_eq(around.length(), 1.0, 0.01, "the way round is a unit direction")
+		if zone != ZONE_EYE:
+			assert_almost_eq(around.length(), 1.0, 0.01, "the way round is a unit direction")
+		else:
+			# On the eyeballs CUSTOM1 is (forward, outward, up, radius): a unit direction from the middle.
+			var from_middle: Vector3 = Vector3(custom1[4 * index], custom1[4 * index + 1], custom1[4 * index + 2])
+			assert_almost_eq(from_middle.length(), 1.0, 0.01, "an eye vertex carries its direction from the eyeball's middle")
 		if zone == ZONE_ARM:
 			assert_almost_eq(custom0[4 * index + 3], arm_m, 0.002, "an arm vertex carries the arm's length")
 			assert_almost_eq(custom1[4 * index], 0.3255 / 0.581, 0.01, "and the elbow's share of it")
@@ -583,6 +589,31 @@ func test_the_levels_of_detail_are_made_but_not_for_the_helmet() -> void:
 	assert_gt(helmet_at, 0, "the import has the helmet's own mesh options")
 	if helmet_at > 0:
 		assert_true(text.substr(helmet_at, 240).contains("\"generate/lods\": 2"), "the helmet's levels of detail are off")
+
+
+## Repair round 1: the sunglasses are a real pair (lenses, frame, temples: more than a band) and are
+## not worn unless the game says so (glasses_worn, default 0); the harness rides on the pelvis and the
+## lowest spine bone only, never the thighs.
+func test_the_glasses_are_worn_only_when_asked_and_the_harness_skips_the_thighs() -> void:
+	var glasses: MeshInstance3D = _model.find_child("Kit_Glasses", true, false) as MeshInstance3D
+	var triangles: int = 0
+	for surface: int in glasses.mesh.get_surface_count():
+		triangles += (glasses.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		var material: ShaderMaterial = glasses.mesh.surface_get_material(surface) as ShaderMaterial
+		assert_true(bool(material.get_shader_parameter("hide_unless_worn")), "the glasses' surface %d hides unless worn" % surface)
+	assert_gt(triangles, 300, "a frame with two lenses and temples, not a band (%d triangles)" % triangles)
+	var kit_shader: Shader = load(KIT_PART_SHADER_PATH) as Shader
+	assert_true(kit_shader.code.contains("instance uniform float glasses_worn : instance_index(6) = 0.0;"), "glasses off by default")
+	var harness: MeshInstance3D = _model.find_child("Kit_Harness", true, false) as MeshInstance3D
+	var bones_used: Dictionary = {}
+	var arrays: Array = harness.mesh.surface_get_arrays(0)
+	var bone_ids: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	for index: int in bone_ids.size():
+		if weights[index] > 0.0:
+			bones_used[harness.skin.get_bind_name(bone_ids[index])] = true
+	for bone_name: String in bones_used:
+		assert_true(bone_name in ["pelvis", "spine_01"], "the harness follows only the pelvis and spine_01 (%s)" % bone_name)
 
 
 static func _quaternion(values: Variant) -> Quaternion:

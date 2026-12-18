@@ -886,16 +886,16 @@
  },
  "kit": {
   "triangles": {
-   "Kit_Vest": 1984,
-   "Kit_Lycra": 1999,
-   "Kit_Harness": 1060,
+   "Kit_Vest": 2608,
+   "Kit_Lycra": 2000,
+   "Kit_Harness": 1100,
    "Kit_Shoe_L": 1719,
    "Kit_Shoe_R": 1697,
    "Kit_Helmet": 2724,
-   "Kit_Glasses": 172,
+   "Kit_Glasses": 420,
    "Kit_Hook": 596
   },
-  "triangles_in_all": 11951,
+  "triangles_in_all": 12864,
   "hook": {
    "bone": "pelvis",
    "mouth": [
@@ -911,7 +911,7 @@
    "mouth_ahead_of_figure_skeleton_m": 0.0386,
    "about": "mouth: the inside bottom of the hook, where a harness line rests, in model space (Godot axes). figure_skeleton_hook: FigureSkeleton's hook point (HOOK_FORWARD_M in front of the middle of the hip joints, HOOK_UP_M above it), which lies inside the belly of this body, so the hook's mouth is built as near it as the harness and the spreader bar allow: at its height, mouth_ahead_of_figure_skeleton_m further forward. The hook opens upward; its tip is tip_above_mouth_m higher.",
    "tip_above_mouth_m": 0.04,
-   "mouth_width_m": 0.0288
+   "mouth_width_m": 0.0268
   },
   "strap": {
    "left": {
