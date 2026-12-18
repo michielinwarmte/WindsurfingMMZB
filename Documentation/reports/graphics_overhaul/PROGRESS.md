@@ -15,8 +15,18 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   foot poses, the kit); R2 (Opus, since 22:35: the mast's shape again, belly and luff, the flip,
   the load view, small parts); F2 (Opus, since 22:45: the skinned sailor in the game, the kit's
   switches, the setting). The usage watch runs in the background (stops at 5-hour 76 %, week 78 %).
-- **Joined:** nothing yet. Done: L0 (baseline.md), L1 (`tools/graphics/`), L2 (seven notes in
-  `research/`), the review.
+- **Joined:** milestone 1, at `9ad7a9a` (18 Dec 23:05): three clean merges, nothing under the
+  physics changed, check 615 files, 1450 unit tests with the one known red, the rig view's GPU
+  time within noise of before; the report is [join_m1.md](join_m1.md), the sheets in
+  `.screenshots/overhaul/compare_before_m1/`. In stills milestone 1 looks nearly as before (the
+  top a little more open, the masthead a little to leeward, sagging harness lines): it shows in
+  motion. The joiner of milestone 1 is no longer out. Done before: L0 (baseline.md), L1
+  (`tools/graphics/`), L2 (seven notes in `research/`), the review.
+- **From the join's review, for wave 3's briefs:** R: `_air_density()` looks the simulation up by
+  name every tick (keep it); the batten heights are the default sail's for every sail. F:
+  `_shape_harness_lines` makes new arrays every tick. B: the suit's shader has the arm's, leg's
+  and neck's lengths written in (matters when builds are scaled); check the licence wording in
+  `sailor_model.md` before a release.
 - **Next action:** read the joiner's report and its compare sheets (`.screenshots/overhaul/compare_before_m1/`).
   When B2, R2 and F2 have reported: the joiner of milestone 2 (merge their last commits, check,
   all tests, capture `m2`, compare), then the play folder of milestone 2 (L6; milestone 1 gets no
@@ -45,6 +55,9 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 18 Dec 20:45-21:20 | Planning: five research agents (physics state against the picture; documents and tools; usage and permissions; body mesh sources; what a slalom racer wears), the lead's reading and questions, four usage probes | Sonnet x3, Haiku x1, guide x1, Fable | 0.12 M + 0.18 M + 0.17 M + 0.07 M + 0.06 M | about 9 (all of the window so far) | This plan |
 | 18 Dec 21:35-22:05 | The independent review (Opus, xhigh) and the preflight L0 (Sonnet); the lead's fixes to the plan | Opus x1, Sonnet x1, Fable | 0.25 M + 0.09 M | 7 (9 to 16) | Five blockers and fifteen should-fixes answered (PLAN section 12); baseline.md |
 | 18 Dec 22:10-22:15 | L2: seven reference lookups, and the proof that an agent commits in its own folder | Haiku x8 | 0.49 M together | see next row | Seven notes in `research/`; the proof passed |
+| 18 Dec 21:38-21:51 | L1: the capture set | Sonnet | 0.11 M | 16 to 19 with L2 and the lead's briefs | `tools/graphics/`; the "before" set |
+| 18 Dec 21:51-22:47 | Wave 1: B1 (31 min), R1 (41 min), F1 (55 min); B2 and R2 started in it | Opus xhigh x3 | 0.35 M + 0.43 M + 0.52 M | 25 (19 to 44) for the hour: about 7 per Opus run with the lead's turns | The body `8de216e`, the rig `89832ed`, the figure `dfd02ef` |
+| 18 Dec 22:50-23:05 | The join of milestone 1 | Sonnet | 0.16 M | in wave 2's row | `9ad7a9a`, join_m1.md |
 
 ## Log
 
