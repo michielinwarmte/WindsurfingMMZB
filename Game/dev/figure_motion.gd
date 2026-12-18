@@ -29,6 +29,14 @@ extends SceneTree
 ##   --from=<s> --seconds=<s>     record from this time for this long instead of the case's window
 ##   --dump=<from>,<to>           print the joints named in --dump_joints (default the pelvis, the
 ##                                neck, the hands and the ankles) every tick between these times
+##   --ranges=<csv>               also the range of every quantity the figure draws from the physics'
+##                                body (FigureSkeleton.drawn_values) and of the physics fields behind
+##                                them, per case: min, 5th, 50th and 95th percentile, max, and the
+##                                share of ticks away from rest (rule 12 of the graphics overhaul
+##                                plan: a drawn quantity that never leaves its rest value is a fault
+##                                to explain). Printed and appended to the CSV.
+## The cases gust12, gust18 and gust24 are a beam reach in the lake's own gusts (the wind's gusts on,
+## its shifts off) and waves: "a reach in gusts at 12, 18 and 24 kt, chop".
 
 const DT: float = 1.0 / 60.0
 const ENVIRONMENT_PATH: String = "res://maps/silvaplana/environment_silvaplana.tres"
@@ -68,6 +76,9 @@ const CASES: Dictionary[String, Array] = {
 	"gybe18": ["lake", 18.0, 135.0, "none", "gybe", 30.0, 29.0, 16.0],
 	"gybe24": ["lake", 24.0, 135.0, "none", "gybe", 30.0, 29.0, 16.0],
 	"water18": ["lake", 18.0, 90.0, "none", "fall", 25.0, 25.0, 15.0],
+	"gust12": ["lakegust", 12.0, 90.0, "none", "none", 0.0, 20.0, 40.0],
+	"gust18": ["lakegust", 18.0, 90.0, "none", "none", 0.0, 20.0, 40.0],
+	"gust24": ["lakegust", 24.0, 90.0, "none", "none", 0.0, 20.0, 40.0],
 }
 
 ## The body's places in the sweep, one after the other (side, back; side +1 is the most rail).
@@ -140,6 +151,7 @@ func _run_case(case_name: String, out_path: String) -> void:
 	var world: Array[PackedVector3Array] = []
 	var contexts: Array[String] = []
 	var times: PackedFloat64Array = PackedFloat64Array()
+	var ranges: Dictionary[String, PackedFloat64Array] = {}
 	var pointing: bool = false
 	var tack_sign: float = 1.0
 	var event_done: bool = false
@@ -188,6 +200,8 @@ func _run_case(case_name: String, out_path: String) -> void:
 		contexts.append(_context(ws, s))
 		if trace != null:
 			trace.store_line(_trace_row(ws, s))
+		if _options.has("ranges") and sim.sailor_state == WindsurferSim.SailorState.SAILING:
+			_collect_ranges(ranges, sim, s)
 		if _options.has("dump"):
 			_dump(sim.time_s, joints, contexts[contexts.size() - 1])
 	if trace != null:
@@ -198,6 +212,8 @@ func _run_case(case_name: String, out_path: String) -> void:
 		" (RAN AGROUND)" if aground else "", times.size(), record_from_s, sim.telemetry.speed_ms,
 		"fallen" if sim.sailor_state == WindsurferSim.SailorState.FALLEN else "sailing"])
 	_report(case_name, times, positions, angles, world, contexts, out_path)
+	if _options.has("ranges"):
+		_report_ranges(case_name, ranges, _options["ranges"])
 	ws.queue_free()
 	root.remove_child(ws)
 
@@ -221,11 +237,11 @@ func _make_windsurfer(place: String, wind_kt: float, twa: float) -> WindsurferNo
 	ws.set_physics_process(false)
 	_grid = environment.depth_grid()
 	var sim: WindsurferSim = ws.sim
-	if place == "lake":
+	if place == "lake" or place == "lakegust":
 		var wind: WindConfig = (sim.wind as MapWindField).config.duplicate() as WindConfig
 		wind.speed_kt = wind_kt
 		wind.from_bearing_deg = from_deg
-		wind.gusts_enabled = false
+		wind.gusts_enabled = place == "lakegust"
 		wind.shifts_enabled = false
 		sim.wind_config = wind
 		sim.wind = WindField.new(wind)
@@ -339,10 +355,18 @@ func _context(ws: WindsurferNode, s: FigureSkeleton) -> String:
 			holds += "%s%s%.2f%s " % ["L" if side == 0 else "R", ["boom", "mast", "free"][grips.holds[side]], grips.along_m[side],
 				"*" if grips.is_reaching(side) else ""]
 	var drawn_rig: DrawnRig = ws.get("_drawn_rig") as DrawnRig
-	return "%s v=%.1f stance=%.2f lean=%+.2f facing=%+.2f yaw=%+.0f manoeuvre=%d hooked=%s press=%+.2f/%+.2f straps=%s flip=%s %s" % [
+	var line: String = "%s v=%.1f stance=%.2f lean=%+.2f facing=%+.2f yaw=%+.0f manoeuvre=%d hooked=%s press=%+.2f/%+.2f straps=%s flip=%s %s" % [
 		state, sim.telemetry.speed_ms, sim.stance, sim.lean, s.facing_side, sim.telemetry.yaw_rate_dps,
 		ws.controller.manoeuvre, s.hooked, sim.feet_roll_press, sim.feet_pitch_press, s.get("in_straps"),
 		drawn_rig.flipping if drawn_rig != null else false, holds]
+	# What the figure reads from the physics' body (FigureBodyCues; the figure before the graphics
+	# overhaul had none).
+	var cues: FigureBodyCues = s.get("cues") as FigureBodyCues
+	if cues != null:
+		line += "give=%+.3f drop=%.3f arms=%.2f air=%.2f brace=%.2f/%.2f/%.2f com_y=%.3f" % [cues.knee_bend_m, cues.drop_m,
+			s.get("arm_extension"), cues.airborne, cues.brace_lee, cues.brace_windward, cues.brace_tip,
+			sim.body.to_body(sim.sailor.position - sim.body.origin_world()).y]
+	return line
 
 
 ## The tables: per joint the largest step and spike, and the world's shake.
@@ -434,6 +458,70 @@ func _report(case_name: String, times: PackedFloat64Array, positions: Array[Pack
 		shown[tick] = true
 		printed += 1
 		print("  spike %.1f cm %s at %.2f s: %s" % [spike[0], spike[1], times[tick], contexts[tick]])
+
+
+## The physics fields behind the figure's drawn quantities (WindsurferSim, read only), by name.
+static func _physics_values(sim: WindsurferSim) -> Dictionary[String, float]:
+	return {
+		"sim.knee_bend_m": sim.knee_bend_m,
+		"sim.leg_sway_m": sim.leg_sway_m,
+		"sim.hang_back_m": sim.hang_back_m,
+		"sim.one_body_drop_m": sim.one_body_drop_m,
+		"sim.pulled_in_m": sim.pulled_in_m,
+		"sim.rail_press": sim.rail_press,
+		"sim.trim_press_m": sim.trim_press_m,
+		"sim.feet_roll_press": sim.feet_roll_press,
+		"sim.feet_pitch_press": sim.feet_pitch_press,
+		"sim.back_foot_share": sim.telemetry.back_foot_share,
+		"sim.toes_share": sim.telemetry.toes_share,
+		"sim.harness_tension_n": sim.harness_tension_n,
+		"sim.harness_jolt_n": sim.harness_jolt_n,
+		"sim.hand_force_n": sim.hand_force_world.length(),
+		"sim.lee_fall_share": sim.lee_fall_share,
+		"sim.windward_fall_share": sim.windward_fall_share,
+		"sim.tipping_share": sim.tipping_share,
+		"sim.launch_coupling": sim.launch_coupling,
+		"sim.rider_pitch_rate_rads": sim.rider_pitch_rate_rads,
+		"sim.rider_roll_rate_rads": sim.rider_roll_rate_rads,
+		"sim.lean": sim.lean,
+	}
+
+
+func _collect_ranges(ranges: Dictionary[String, PackedFloat64Array], sim: WindsurferSim, s: FigureSkeleton) -> void:
+	var values: Dictionary[String, float] = _physics_values(sim)
+	values.merge(s.drawn_values())
+	for value_name: String in values:
+		if not ranges.has(value_name):
+			ranges[value_name] = PackedFloat64Array()
+		ranges[value_name].append(values[value_name])
+
+
+## The ranges of one case: per quantity the min, the 5th, 50th and 95th percentiles and the max, and
+## the share of ticks it was away from its rest value by more than a small tolerance (the rest value
+## is 0 for the shares, the forces and the feet's and the head's angles; the case's median for the
+## joints' angles, which are never 0).
+func _report_ranges(case_name: String, ranges: Dictionary[String, PackedFloat64Array], out_path: String) -> void:
+	print("  ranges (%s): %-24s %9s %9s %9s %9s %9s %7s" % [case_name, "quantity", "min", "p5", "p50", "p95", "max", "moving"])
+	var label: String = _options.get("label", "")
+	for value_name: String in ranges:
+		var values: PackedFloat64Array = ranges[value_name]
+		if values.is_empty():
+			continue
+		var sorted: PackedFloat64Array = values.duplicate()
+		sorted.sort()
+		var median: float = _percentile(sorted, 0.5)
+		# Away from rest: from zero for the shares and the forces, from the median for the angles.
+		var rest: float = median if value_name.ends_with("_deg") and not value_name.begins_with("foot_") and not value_name.begins_with("toe_") and not value_name.begins_with("head_") else 0.0
+		var tolerance: float = 0.5 if value_name.ends_with("_deg") else (5.0 if value_name.ends_with("_n") else 0.005)
+		var moving: int = 0
+		for value: float in values:
+			if absf(value - rest) > tolerance:
+				moving += 1
+		var share: float = float(moving) / float(values.size())
+		var row: Array = [value_name, sorted[0], _percentile(sorted, 0.05), median, _percentile(sorted, 0.95), sorted[sorted.size() - 1], share]
+		print("    %-36s %9.3f %9.3f %9.3f %9.3f %9.3f %6.0f%%" % [row[0], row[1], row[2], row[3], row[4], row[5], 100.0 * share])
+		_append(out_path, "label,case,quantity,min,p5,p50,p95,max,moving_share",
+			"%s,%s,%s,%.4f,%.4f,%.4f,%.4f,%.4f,%.3f" % [label, case_name, row[0], row[1], row[2], row[3], row[4], row[5], row[6]])
 
 
 ## One tick's joints, for --dump.

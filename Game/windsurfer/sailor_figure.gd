@@ -77,7 +77,12 @@ var _neck: MeshInstance3D
 var _head: Node3D
 var _harness: MeshInstance3D
 var _hook: MeshInstance3D
-var _harness_lines: Array[MeshInstance3D] = []
+## The two harness lines (each a node holding its pieces, so it shows or hides as one) and their
+## pieces: FigureSkeleton.LINE_POINTS - 1 straight pieces per line, laid through the skeleton's
+## points (straight when taut, a curve when slack or hanging).
+var _harness_lines: Array[Node3D] = []
+var _line_pieces: Array[Array] = [[], []]
+var _toes: Array[Node3D] = []
 var _thighs: Array[MeshInstance3D] = []
 var _shins: Array[MeshInstance3D] = []
 var _knees: Array[MeshInstance3D] = []
@@ -128,8 +133,12 @@ func build(sailor_config: SailorConfig) -> void:
 		_forearms.append(_add_capsule("Forearm" + label, 0.037, s.forearm_m, WETSUIT))
 		_shoulder_balls.append(_add_sphere("Shoulder" + label, 0.068, LYCRA))
 		_hands.append(_add_sphere("Hand" + label, 0.045, SKIN))
-		var line: MeshInstance3D = VisualMath.add_limb(_root, "HarnessLine" + label, 0.007, LINE)
+		var line: Node3D = Node3D.new()
+		line.name = "HarnessLine" + label
+		_root.add_child(line)
 		_harness_lines.append(line)
+		for piece: int in FigureSkeleton.LINE_POINTS - 1:
+			_line_pieces[side].append(VisualMath.add_limb(line, "Piece%d" % piece, 0.007, LINE))
 	for child: Node in _root.get_children():
 		if child is Node3D:
 			_parts.append(child as Node3D)
@@ -169,15 +178,15 @@ func pose_sailing(sim: WindsurferSim, boom_dir: Vector3, grip_offset: Vector3 = 
 		_place_from(_thighs[side], s.hips[side], s.knees[side], s.thigh_m)
 		_place_from(_shins[side], s.knees[side], s.ankles[side], s.shin_m)
 		_knees[side].position = s.knees[side]
-		_pose_foot(_feet[side], s.ankles[side] - Vector3.UP * s.ankle_height_m, s.foot_dirs[side])
+		_pose_foot(side, s)
 		_place_from(_upper_arms[side], s.shoulders[side], s.elbows[side], s.upper_arm_m)
 		_place_from(_forearms[side], s.elbows[side], s.wrists[side], s.forearm_m)
 		_shoulder_balls[side].position = s.shoulders[side]
 		_hands[side].position = s.hands[side]
-		# The harness lines: from the hook to the boom, taut while the sailor hangs in them.
-		_harness_lines[side].visible = s.hooked
-		if s.hooked:
-			VisualMath.lay_segment(_harness_lines[side], s.hook, s.harness_line_ends[side])
+		# The harness lines: from the boom to the hook, taut while the sailor hangs in them; the loop
+		# hanging from the boom when not hooked in.
+		_harness_lines[side].visible = true
+		_lay_line(side, s.harness_lines[side])
 	_last_feet = s.feet_centre
 	if _unfolding:
 		_unfold(raised)
@@ -272,23 +281,46 @@ func _place_between(node: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	_place_from(node, a, b, (b - a).length())
 
 
-## A foot standing on the deck at `ground` (under the ankle), pointing along `direction`:
-## the heel a little behind the ankle, the toes ahead of it.
-func _pose_foot(foot: Node3D, ground: Vector3, direction: Vector3) -> void:
-	var back: Vector3 = -direction
-	var right: Vector3 = Vector3.UP.cross(back).normalized()
-	foot.transform = Transform3D(Basis(right, Vector3.UP, back), ground)
+## A foot on the deck under its ankle (FigureSkeleton.foot_grounds), pointing where the skeleton
+## points it and tilted by its pitch and roll (FigureSkeleton.foot_basis); the toes bend up at the
+## ball of the foot by toe_bend_rad, so they stay flat on the deck when the heel lifts.
+func _pose_foot(side: int, s: FigureSkeleton) -> void:
+	_feet[side].transform = Transform3D(s.foot_basis(side), s.foot_grounds[side])
+	var toes: Node3D = _toes[side]
+	toes.transform = Transform3D(Basis(Vector3.RIGHT, s.toe_bend_rad[side]), toes.position)
 
 
+## A harness line through the skeleton's points, one straight piece between each two.
+func _lay_line(side: int, points: PackedVector3Array) -> void:
+	var pieces: Array = _line_pieces[side]
+	for piece: int in pieces.size():
+		if piece + 1 < points.size():
+			VisualMath.lay_segment(pieces[piece] as MeshInstance3D, points[piece], points[piece + 1])
+
+
+## The foot: the bootie and its sole from the heel to the ball of the foot, and the toes beyond the
+## ball as a part of their own that bends there. Local -z is toward the toes, the origin on the deck
+## under the ankle (the ankle about a quarter of the foot from the heel).
 func _build_foot(node_name: String) -> Node3D:
 	var foot: Node3D = Node3D.new()
 	foot.name = node_name
 	_root.add_child(foot)
 	var length: float = skeleton.foot_length_m
-	# The ankle is about a quarter of the foot from the heel; local -z is toward the toes.
-	var middle_z: float = -(0.5 * length - 0.25 * length)
-	VisualMath.add_box(foot, "Bootie", Vector3(0.1, 0.075, length), Vector3(0.0, 0.055, middle_z), BOOTIE)
-	VisualMath.add_box(foot, "Sole", Vector3(0.11, 0.02, length + 0.01), Vector3(0.0, 0.01, middle_z), SOLE)
+	var heel_z: float = FigureSkeleton.HEEL_BEHIND_SHARE * length
+	var ball_z: float = -FigureSkeleton.BALL_AHEAD_SHARE * length
+	var toe_z: float = -(1.0 - FigureSkeleton.HEEL_BEHIND_SHARE) * length
+	var rear_length: float = heel_z - ball_z
+	var rear_middle: float = 0.5 * (heel_z + ball_z)
+	VisualMath.add_box(foot, "Bootie", Vector3(0.1, 0.075, rear_length), Vector3(0.0, 0.055, rear_middle), BOOTIE)
+	VisualMath.add_box(foot, "Sole", Vector3(0.11, 0.02, rear_length + 0.005), Vector3(0.0, 0.01, rear_middle + 0.0025), SOLE)
+	var toes: Node3D = Node3D.new()
+	toes.name = "Toes"
+	toes.position = Vector3(0.0, 0.0, ball_z)
+	foot.add_child(toes)
+	var toes_length: float = ball_z - toe_z
+	VisualMath.add_box(toes, "Bootie", Vector3(0.1, 0.05, toes_length), Vector3(0.0, 0.045, -0.5 * toes_length), BOOTIE)
+	VisualMath.add_box(toes, "Sole", Vector3(0.11, 0.02, toes_length + 0.005), Vector3(0.0, 0.01, -0.5 * toes_length - 0.0025), SOLE)
+	_toes.append(toes)
 	return foot
 
 

@@ -23,6 +23,13 @@ extends Node3D
 ##   --out=<prefix>     where to save: <prefix>_<moment>.png, or <prefix>_<view>.png for a
 ##                      sequence (default ../.screenshots/figure)
 ##   --screenshot=<file> also save the first sheet there (lets tools/screenshot.sh run it)
+##   --force=lee_fall_share:0.95,launch_coupling:1   after every physics step, before the figure
+##                      is posed, set these fields of the simulation (the physics' own values are
+##                      overwritten for the picture only: a near fall or a jump made to happen, to
+##                      see what the figure draws from it; it proves the mapping, not that the game
+##                      gets there). From --force_from to --force_until seconds after --start
+##                      (defaults 1 and 2); --times are then seconds after the start
+##   --label=<text>     a line of text on every view (what the picture shows)
 
 const DT: float = 1.0 / 60.0
 const VIEW_WIDTH: int = 640
@@ -64,7 +71,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var start_s: float = _options.get("start", "25").to_float()
-	var relative: bool = _options.has("manoeuvre") or _options.has("fall")
+	var relative: bool = _options.has("manoeuvre") or _options.has("fall") or _options.has("force")
 	var times: PackedFloat64Array = PackedFloat64Array()
 	for part: String in _options.get("times", "8").split(","):
 		times.append(part.to_float() + (start_s if relative else 0.0))
@@ -122,7 +129,27 @@ func _sail_until(until_s: float, start_s: float) -> void:
 		if _options.has("fall") and now >= start_s and not _fall_done:
 			sim.force_fall("catapult")
 			_fall_done = true
-		_windsurfer._physics_process(DT)
+		# The game's own tick (WindsurferNode._physics_process), with the forced fields set between
+		# the physics and the picture.
+		_windsurfer.sail(DT)
+		_windsurfer.step_physics(DT)
+		_force_fields(sim, start_s)
+		_windsurfer.after_step()
+
+
+## --force: the fields set for the picture between --force_from and --force_until (seconds after
+## --start).
+func _force_fields(sim: WindsurferSim, start_s: float) -> void:
+	if not _options.has("force"):
+		return
+	var from_s: float = start_s + _options.get("force_from", "1").to_float()
+	var until_s: float = start_s + _options.get("force_until", "2").to_float()
+	if sim.time_s < from_s or sim.time_s > until_s:
+		return
+	for pair: String in _options["force"].split(","):
+		var parts: PackedStringArray = pair.split(":")
+		if parts.size() == 2:
+			sim.set(parts[0], parts[1].to_float())
 
 
 ## The keys a player would press for a manoeuvre, as tools/matrix.sh does: Space for a tack
@@ -208,6 +235,13 @@ func _status_line(moment_s: float) -> String:
 	line += "\nharness %.0f N %s  hips %.2f m off the centre of mass  %s %s" % [
 		sim.harness_tension_n, "hooked in" if figure.hooked else "unhooked", figure.pelvis_offset_m,
 		_windsurfer.controller.manoeuvre_name(), "FALLEN" if _windsurfer.is_fallen() else ""]
+	# What the figure reads from the physics' body (FigureBodyCues).
+	var cues: FigureBodyCues = figure.cues
+	line += "\nknee give %+.3f m  arms %.2f (work %.2f)  toes %+.2f  brace %.2f/%.2f/%.2f  air %.2f" % [
+		cues.knee_bend_m, figure.arm_extension, cues.arms_work, cues.toes_press, cues.brace_lee,
+		cues.brace_windward, cues.brace_tip, cues.airborne]
+	if _options.has("label"):
+		line += "\n" + _options["label"]
 	return line
 
 
