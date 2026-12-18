@@ -222,6 +222,216 @@ func test_the_suit_shader_has_the_numbers_skeleton_md_names() -> void:
 	assert_gt(float(cold["leg_to"]), 0.95, "the full suit's legs reach the ankle")
 
 
+## B2.0: the body in the test poses of Game/dev/sailor_model_view_poses.gd (on the boom, hiked,
+## crouched, twisted, the wrist rolled, on the toes and the heels), skinned as the graphics card does
+## it. Skin pressed together inside a deep bend (the elbow's crease, the groin, the back of the knee)
+## collapses there as real flesh would and is hidden in the fold, so only a little of it is allowed;
+## the surfaces seen from outside (the head, the neck, the back, the shoulder's top, the outside of the
+## upper arm and the forearm in a rolled wrist) keep all but at most two triangles (one under the jaw
+## collapses when the head turns 110 degrees against the hips).
+const POSE_MAX_COLLAPSED: int = 48
+const POSE_MAX_SPOILED_SEEN: int = 2
+const POSE_MAX_FOLDED: int = 100
+const BONES_THAT_MUST_STAY_WHOLE: PackedStringArray = [
+	"head", "neck_01", "spine_01", "spine_02", "upperarm_twist_l", "upperarm_twist_r", "lowerarm_twist_l", "lowerarm_twist_r",
+]
+
+
+func test_the_test_poses_bend_the_body_without_collapsing_it() -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	for pose: String in SailorModelPoses.POSE_NAMES:
+		poser.set_pose(pose)
+		var stats: Dictionary = poser.skin_stats(_body)
+		var collapsed: int = 0
+		var folded: int = 0
+		for bone_name: String in stats:
+			var entry: Dictionary = stats[bone_name]
+			collapsed += int(entry["collapsed"])
+			folded += int(entry["folded"])
+			if BONES_THAT_MUST_STAY_WHOLE.has(bone_name) and pose != "boom_bent":
+				assert_lte(int(entry["collapsed"]) + int(entry["folded"]), POSE_MAX_SPOILED_SEEN,
+					"%s: (almost) no triangle of %s collapses or folds" % [pose, bone_name])
+		assert_lte(collapsed, POSE_MAX_COLLAPSED, "%s: at most %d collapsed triangles (%d)" % [pose, POSE_MAX_COLLAPSED, collapsed])
+		assert_lte(folded, POSE_MAX_FOLDED, "%s: at most %d folded triangles (%d)" % [pose, POSE_MAX_FOLDED, folded])
+	poser.set_pose("rest")
+
+
+func test_a_rolled_wrist_is_shared_by_the_forearm_s_twist_bone() -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	for pose: String in ["wrist_in", "wrist_out"]:
+		poser.set_pose(pose)
+		for side: String in ["l", "r"]:
+			assert_almost_eq(absf(poser.rolls_deg["lowerarm_twist_" + side]), 90.0, 0.5, "%s: the %s hand is rolled 90 degrees" % [pose, side])
+			# The twist bone turns by half the hand's roll against the forearm (SKELETON.md, section 6).
+			# (The poser's own bone places: the skeleton outside the scene tree does not update its own.)
+			var globals: Array[Transform3D] = poser.posed_globals()
+			var forearm: Basis = globals[_skeleton.find_bone("lowerarm_" + side)].basis
+			var twist: Basis = globals[_skeleton.find_bone("lowerarm_twist_" + side)].basis
+			var relative: Quaternion = Quaternion(forearm.orthonormalized()).inverse() * Quaternion(twist.orthonormalized())
+			assert_almost_eq(rad_to_deg(relative.get_angle()), 45.0, 1.0, "%s: the %s forearm's twist bone turns half" % [pose, side])
+		var stats: Dictionary = poser.skin_stats(_body)
+		for bone_name: String in ["lowerarm_l", "lowerarm_twist_l", "hand_l", "lowerarm_r", "lowerarm_twist_r", "hand_r"]:
+			var entry: Dictionary = stats.get(bone_name, {"collapsed": 0, "folded": 0})
+			assert_eq(int(entry["collapsed"]) + int(entry["folded"]), 0, "%s: the forearm and the hand stay whole (%s)" % [pose, bone_name])
+	poser.set_pose("rest")
+
+
+## B2.2: the hands' grip and open poses and the toes' poses in sailor_bones.json exist, name real
+## bones and are rotations; the grip closes round a tube of the boom's grip diameter where the list
+## says the tube lies in the hand.
+const BOOM_GRIP_RADIUS_M: float = 0.0165  # tools/blender/build_rig_models.py BOOM_GRIP_RADIUS
+## How far a gripping finger's middle and last joints may lie from the line the builder laid them on
+## (the tube's radius, the finger's half thickness and a 2 mm gap: 26.5 mm), and never inside the tube.
+const GRIP_JOINT_TOLERANCE_M: float = 0.006
+
+
+func test_the_hand_and_foot_poses_exist_and_name_real_bones() -> void:
+	var hands: Dictionary = _list["hand_poses"]
+	var feet: Dictionary = _list["foot_poses"]
+	assert_almost_eq(float(hands["tube_radius_m"]), BOOM_GRIP_RADIUS_M, 0.0005, "the grip is made for the boom's grip tube")
+	for side: String in ["left", "right"]:
+		var suffix: String = "_l" if side == "left" else "_r"
+		for pose: String in ["grip", "open"]:
+			var rotations: Dictionary = (hands[side] as Dictionary)[pose]
+			assert_eq(rotations.size(), 15, "%s %s: the 15 finger and thumb bones" % [side, pose])
+			for bone_name: String in rotations:
+				assert_true(_skeleton.find_bone(bone_name) >= 0 and bone_name.ends_with(suffix), "%s %s: %s is a bone of that hand" % [side, pose, bone_name])
+				assert_almost_eq(_quaternion(rotations[bone_name]).length(), 1.0, 0.001, "%s is a rotation" % bone_name)
+		for pose: String in ["flat", "pressed", "lifted"]:
+			var toes: Dictionary = (feet[side] as Dictionary)[pose]
+			assert_true(toes.has("ball" + suffix), "%s toes %s turn the toe bone" % [side, pose])
+	for limit: String in ["up", "down", "roll"]:
+		assert_true((feet["ankle_limits_deg"] as Dictionary).has(limit), "the ankle's limit " + limit)
+	# The toes bend straight up and down: pressed lowers the tips, lifted raises them, both sides alike.
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	var tip_heights: Dictionary = {}
+	for pose: String in ["flat", "pressed", "lifted"]:
+		poser.set_pose("rest")
+		for side: String in ["left", "right"]:
+			poser.set_local_rotations((feet[side] as Dictionary)[pose])
+		poser.apply()
+		var globals: Array[Transform3D] = poser.posed_globals()
+		var tip_l: Vector3 = globals[_skeleton.find_bone("ball_l")] * Vector3(0.0, 0.0737, 0.0)
+		var tip_r: Vector3 = globals[_skeleton.find_bone("ball_r")] * Vector3(0.0, 0.0737, 0.0)
+		assert_almost_eq(tip_l.y, tip_r.y, 0.001, "%s: both toes at one height" % pose)
+		assert_almost_eq(tip_l.x, -tip_r.x, 0.001, "%s: the toes mirror each other" % pose)
+		tip_heights[pose] = tip_l.y
+	assert_lt(float(tip_heights["pressed"]), float(tip_heights["flat"]) - 0.01, "pressed toes go down")
+	assert_gt(float(tip_heights["lifted"]), float(tip_heights["flat"]) + 0.02, "lifted toes go up")
+	poser.set_pose("rest")
+
+
+func test_the_grip_closes_round_the_boom_s_tube() -> void:
+	var hands: Dictionary = _list["hand_poses"]
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	poser.set_pose("rest")
+	for side: String in ["left", "right"]:
+		poser.set_local_rotations((hands[side] as Dictionary)["grip"])
+	poser.apply()
+	var globals: Array[Transform3D] = poser.posed_globals()
+	for side: String in ["left", "right"]:
+		var suffix: String = "_l" if side == "left" else "_r"
+		var entry: Dictionary = hands[side]
+		var hand: Transform3D = globals[_skeleton.find_bone("hand" + suffix)]
+		var centre: Vector3 = hand * _vector(entry["tube_centre"])
+		var axis: Vector3 = (hand.basis * _vector(entry["tube_axis"])).normalized()
+		var wanted_m: float = float((entry["finger_line_from_tube_axis_m"] as Dictionary)["index"])
+		for finger: String in ["index", "middle", "ring", "pinky"]:
+			for joint: String in ["02", "03"]:
+				var point: Vector3 = globals[_skeleton.find_bone("%s_%s%s" % [finger, joint, suffix])].origin
+				var offset: Vector3 = point - centre
+				var from_axis_m: float = (offset - axis * offset.dot(axis)).length()
+				assert_almost_eq(from_axis_m, wanted_m, GRIP_JOINT_TOLERANCE_M, "%s %s joint %s: %.1f mm from the tube's axis" % [side, finger, joint, 1000.0 * from_axis_m])
+				assert_gt(from_axis_m, BOOM_GRIP_RADIUS_M, "%s %s joint %s is outside the tube" % [side, finger, joint])
+		# The tube lies across the hand, and further from the wrist than FigureSkeleton's fist point.
+		assert_lt(absf(axis.dot((globals[_skeleton.find_bone("middle_01" + suffix)].origin - hand.origin).normalized())), 0.3,
+			"%s: the tube lies across the fingers" % side)
+	poser.set_pose("rest")
+
+
+## B2.1: the race kit. Every part of the list's kit_parts is in the model by its name, of its kind
+## (skinned on the skeleton, or rigid under a BoneAttachment3D of its bone), within the budget.
+const KIT_MAX_TRIANGLES: int = 10000
+const MAX_FILE_BYTES: int = 6 * 1024 * 1024
+const LYCRA_SHADER_PATH: String = "res://windsurfer/sailor_lycra.gdshader"
+
+
+func test_every_kit_part_is_there_of_its_kind_on_its_bone() -> void:
+	var kit_parts: Dictionary = _list["kit_parts"]
+	var triangles: int = 0
+	for part_name: String in kit_parts:
+		var entry: Dictionary = kit_parts[part_name]
+		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
+		assert_not_null(node, "the kit part %s is in the model" % part_name)
+		if node == null:
+			continue
+		if bool(entry["skinned"]):
+			assert_eq(node.get_parent(), _skeleton, "%s sits on the skeleton (skinned)" % part_name)
+			assert_not_null(node.skin, "%s has a skin" % part_name)
+		else:
+			var attachment: BoneAttachment3D = node.get_parent() as BoneAttachment3D
+			assert_not_null(attachment, "%s (rigid) sits under a BoneAttachment3D" % part_name)
+			if attachment != null:
+				assert_eq(attachment.bone_name, str(entry["bone"]), "%s follows the bone %s" % [part_name, entry["bone"]])
+		if part_name != BODY_MESH:
+			for surface: int in node.mesh.get_surface_count():
+				triangles += (node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	assert_lte(triangles, KIT_MAX_TRIANGLES, "the kit has at most 10 000 triangles (%d)" % triangles)
+	assert_gt(triangles, 3000, "the kit is all there (%d triangles)" % triangles)
+	var outfits_of_shoes: Array = (kit_parts["Kit_Shoe_L"] as Dictionary)["outfits"]
+	assert_false(outfits_of_shoes.has("warm"), "bare feet in the warm outfit")
+	var file: FileAccess = FileAccess.open(MODEL_PATH, FileAccess.READ)
+	assert_lt(file.get_length(), MAX_FILE_BYTES, "sailor.glb stays under 6 MB (%d bytes)" % file.get_length())
+
+
+func test_the_lycra_gets_its_shader_with_the_number_by_itself() -> void:
+	var lycra: MeshInstance3D = _model.find_child("Kit_Lycra", true, false) as MeshInstance3D
+	var material: ShaderMaterial = lycra.mesh.surface_get_material(0) as ShaderMaterial
+	assert_not_null(material, "Kit_Lycra's material is a ShaderMaterial (the import's external material)")
+	if material != null:
+		assert_eq(material.shader.resource_path, LYCRA_SHADER_PATH, "it is the lycra's shader")
+		var names: PackedStringArray = PackedStringArray()
+		for uniform: Dictionary in material.shader.get_shader_uniform_list():
+			names.append(str(uniform["name"]))
+		for wanted: String in ["lycra_colour", "number_colour", "race_number"]:
+			assert_true(material.shader.code.contains("instance uniform") and material.shader.code.contains(" " + wanted + " "),
+				"the lycra has the per-sailor number " + wanted)
+	var body_material: ShaderMaterial = _body.mesh.surface_get_material(0) as ShaderMaterial
+	assert_true(body_material != null and body_material.shader.resource_path == SUIT_SHADER_PATH, "the body gets the suit's shader by itself")
+
+
+func test_the_hook_s_mouth_is_where_figure_skeleton_puts_the_hook() -> void:
+	var hook: Dictionary = (_list["kit"] as Dictionary)["hook"]
+	var pelvis: Vector3 = 0.5 * (_bone_head("thigh_l") + _bone_head("thigh_r"))
+	# FigureSkeleton: hook = pelvis - pelvis_basis.z * HOOK_FORWARD_M + pelvis_basis.y * HOOK_UP_M, the
+	# pelvis's z axis to the back (+Z in the model, which faces -Z).
+	var wanted: Vector3 = pelvis + Vector3(0.0, FigureSkeleton.HOOK_UP_M, -FigureSkeleton.HOOK_FORWARD_M)
+	assert_lt(_vector(hook["figure_skeleton_hook"]).distance_to(wanted), 0.001, "the list names FigureSkeleton's hook point")
+	# That point lies inside this body's belly, so the hook's mouth is built at its height, straight in
+	# front of it, as near as the harness and the bar allow (a few centimetres).
+	var mouth: Vector3 = _vector(hook["mouth"])
+	assert_almost_eq(mouth.y, wanted.y, 0.001, "the hook's mouth is at the game's hook height")
+	assert_almost_eq(mouth.x, 0.0, 0.001, "the hook's mouth is in the middle")
+	var ahead_m: float = wanted.z - mouth.z
+	assert_true(ahead_m >= 0.0 and ahead_m < 0.08, "the mouth is in front of FigureSkeleton's hook, by %.1f cm" % (100.0 * ahead_m))
+	assert_almost_eq(ahead_m, float(hook["mouth_ahead_of_figure_skeleton_m"]), 0.001, "the list says how far")
+	wanted = mouth
+	# The hook's own geometry reaches the mouth: its round bar's top surface lies there.
+	var node: MeshInstance3D = _model.find_child("Kit_Hook", true, false) as MeshInstance3D
+	var bone_rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("pelvis"))
+	var place: Transform3D = bone_rest * node.transform
+	var nearest_m: float = INF
+	for surface: int in node.mesh.get_surface_count():
+		for vertex: Vector3 in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			nearest_m = minf(nearest_m, (place * vertex).distance_to(wanted))
+	assert_lt(nearest_m, 0.012, "the hook's bar passes at the mouth (%.1f mm)" % (1000.0 * nearest_m))
+
+
+static func _quaternion(values: Variant) -> Quaternion:
+	var list: Array = values as Array
+	return Quaternion(float(list[0]), float(list[1]), float(list[2]), float(list[3]))
+
+
 func _bone_head(name: String) -> Vector3:
 	return _skeleton.get_bone_global_rest(_skeleton.find_bone(name)).origin
 

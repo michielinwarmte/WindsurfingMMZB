@@ -37,9 +37,121 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
   takes the collar band too, else the band's lower edge was jagged where torso triangles reach up.
   A first leg seam at the hip read as a belt line: removed.
 
-## Next (wave 2, not started)
+## Wave 2 (brief `briefs/wave2_B.md`): B2.0, then B2.2, then B2.1
 
-- B2.1 the kit by the `Kit_*` names; B2.2 grip and open hand poses, toes that press.
+- **B2.0 (the body in a sailor's poses), done.** `Game/dev/sailor_model_view_poses.gd`
+  (`SailorModelPoses`) sets ten poses on the view's `Skeleton3D` the way SKELETON.md section 6 tells
+  track F to: limbs reach a target with two bones, the upper arm and the thigh only swing from their
+  parent, the forearm and the shin lie in the elbow's or the knee's hinge, the twist bones turn by
+  half the roll. Poses: rest, on the boom (elbows 165 and 90 degrees), hiked (video 08: trunk back
+  20, hips 102, knees 129; the ankles 30 degrees pointed, an estimate), crouched (knees 80, shins 30
+  forward), twisted (chest 40 against the hips, head 70 more), the wrist rolled +-90 degrees from the
+  forearm's own roll, on the toes (heel up 35, toes 35 up), on the heels. `tools/screenshot.sh
+  res://dev/sailor_model_view.tscn .screenshots/sailor/poses.png 6000 --settings=defaults --poses=all`
+  makes one sheet per pose (four views, four close-ups at its weak spots) and prints the skin's
+  numbers; the sheets are in `pictures/body/poses/`. The numbers come from skinning the mesh on the
+  CPU from the poser's own bone places (`skinned_vertices`, `skin_stats`), because
+  `bake_mesh_from_current_skeleton_pose` read the bones of the pose before (the skeleton updates a
+  frame later): the first run's numbers were all one pose late.
+- Two tests (`test_sailor_model.gd`, 11 tests): every pose within 48 collapsed and 100 folded
+  triangles (inside the deep creases), the head, neck, back and the twist bones' flesh whole (at most
+  2 triangles); the rolled wrists: 90 degrees, the twist bone at 45, the forearm and hand whole.
+- Mended: the ankles' and wrists' weights now pass from the limb to the foot or hand as a smooth
+  curve along the limb, the same all round (`sailor_rig.smooth_joint_weights`). MakeHuman's own
+  changed unevenly round the ring (0.35 to 0.67 at one height). Honest result: it did not remove the
+  small fin at the back of the ankle on tiptoe (that is the heel rising into the Achilles, below);
+  the collapsed triangles of the foot on tiptoe went from 5 to 3. Kept because even weights round the
+  ring are better for the wrist's roll and for kit made from the body's faces.
+
+### B2.0: the numbers per pose (collapsed / folded triangles of 27 036; the rolls the twist bones took half of)
+
+| Pose | Collapsed | Folded | Where | Rolls (degrees) |
+|---|---|---|---|---|
+| rest | 0 | 0 | | |
+| on the boom, elbows 165 | 4 | 2 | armpit (inner) | forearm 50, upper arm 4 |
+| on the boom, elbows 90 | 26 | 24 | the elbow's inner crease, the wrist bent 90 | forearm 9, upper arm 2 |
+| hiked | 25 | 26 | the groin crease (hips 78 degrees bent) | thigh 21, upper arm 9, forearm 50 |
+| crouched | 38 | 76 | the groin, the back of the knee (both deep creases) | thigh 18, upper arm 24, forearm 51 |
+| twisted | 1 | 2 | under the jaw | forearm 45 |
+| wrist rolled +-90 | 4 | 2 | armpit (none in the forearm or hand) | forearm 90 |
+| on the toes | 16 | 82 | the top of the toes' base (the toes bent up 35) | |
+| on the heels | 10 | 12 | the ball of the foot | |
+
+### B2.0: what is still not good, and why
+
+1. **The back of the ankle** creases with a dent when the foot points 30 degrees (hiked) and pushes a
+   small fin out at the back on tiptoe (heel up 35). The heel bone rises toward the calf about the
+   ankle joint 5 cm in front of it; skin weighted half to each moves half way and is pressed in.
+   Real skin creases there too, more softly. A fix needs a helper bone for the Achilles or a
+   corrective shape, neither of which the game drives today. On the board the feet point little.
+2. **The front of the knee and the point of the elbow** go sharp-cornered at 50 degrees and more of
+   bend (linear blend skinning loses volume on the outside of a hinge). The same fix as 1.
+3. **The deep creases** (the elbow's inside at 90, the groin at 80 to 100, the back of the knee at
+   100) collapse; hidden in the fold, as flesh pressed together would be.
+4. **A wrist rolled 90 degrees** thins the forearm a little half way and at the wrist (each about
+   8 % by the maths of two blended turns 45 degrees apart). One twist bone turned by half is the best
+   one bone can do; two twist bones per forearm would halve it but need track F to drive them.
+   The game's own roll on the boom is about 50 degrees (palm down), so it stays at about 3 %.
+5. Upper-arm and thigh rolls stay small (24 and 21 degrees at most) with "the upper arm with the
+   chest's roll, the thigh with the pelvis's": the rule in SKELETON.md works for these poses.
+
+- **B2.2 (hands and feet), done.** `tools/blender/sailor_hands.py` works out the poses from the rest
+  bones and the builder writes them into `sailor_bones.json` (`hand_poses`, `foot_poses`; SKELETON.md
+  section 9 and the note at its top for track F). The grip: the boom's grip tube (16.5 mm radius,
+  read from `build_rig_models.py`) across the base of the fingers on the palm side, 6 mm into the
+  palm; each finger laid as chords round a circle 26.5 mm from the tube's axis (relaxed hook, 2 mm
+  of air), the tips bending 0.6 of a full wrap; the thumb under the tube. The open hand: 6, 10, 6
+  degrees a joint. The toes: flat, pressed (-18), lifted (+30) about the body's crosswise axis (the
+  toe bone's own x axis is 30 degrees off it). The view: `--hands=1` (the arms as on the boom, a
+  bar of the grip's diameter at each hand's tube place, both hands from six sides, the open hand)
+  and `--feet=1` (the three toe poses on a deck under a strap-sized band); pictures in
+  `pictures/body/hands_feet/`. Two tests: every pose names 15 real bones of its hand (or the toe
+  bone), unit rotations, the toes go straight down and up alike on both feet; the grip's middle and
+  last finger joints lie 26.5 mm +- 6 mm from the tube's axis and outside the tube (13 tests green).
+- Choice: **the thumb under the tube**, as the brief says ("overhand, thumb under"), although
+  research/hands_grip.md's list for the animator says the thumb rests on top (its source says
+  thumbs under grab and pull, thumbs on top push away). Under is the grip that holds when pulled.
+- Found for track F: the grip's tube is 0.106 m from the wrist joint, FigureSkeleton's fist point
+  0.061 m: the game must lay the hand by `tube_centre`, not by HAND_RATIO (SKELETON.md, top).
+- Not good yet: the strap band in the feet pictures is a flat box: it rests on the instep's height
+  under its middle and stands a few millimetres clear of the foot's outer edge.
+
+- **B2.1 (the kit), done.** `tools/blender/sailor_kit.py` (called by the builder): Kit_Vest,
+  Kit_Lycra, Kit_Harness, Kit_Shoe_L/R skinned (the body's faces in a generous region, cut cleanly
+  by planes with Blender's bisect, which blends the weights at the cut; pushed out along the normals
+  by the layers under them; decimated; given thickness by Solidify); Kit_Helmet, Kit_Glasses on
+  `head`, Kit_Hook on `pelvis` (rigid). 9 079 triangles, `sailor.glb` 1.33 MB. The lycra's shader
+  `Game/windsurfer/sailor_lycra.gdshader` (colour, number 0 to 99 from seven-bar digits of our own);
+  the glb's import gives `Body` and `Kit_Lycra` their shader materials. The view shows the outfit's
+  parts (`--looks=warm,cold`; clay hides them), the close-ups now include the harness, and
+  `--kit_close=1` gives the pose sheets close-ups of the head, a hand, a foot and the harness.
+  Pictures in `pictures/body/kit/`. Three tests (16 in the file): every kit part by its name, kind
+  and bone, within 10 000 triangles and 6 MB, bare feet in the warm outfit; the lycra's and the
+  body's shaders arrive by themselves; the hook.
+- **Choices**: layers from the skin wetsuit, vest, lycra, harness (research/impact_vest_lycra.md
+  supports vest over wetsuit and harness over vest; the lycra's place was not found; the harness
+  outermost keeps the hook free, the lycra's hem is tucked under it). The helmet gets a short peak
+  because the plan asks for a brim (the research's example has none). Upright armhole cuts applied
+  only above 1.2 m (planes square to the hanging arm sliced the whole torso). Solidify without "even
+  thickness" (it pushed a 10 cm spike out of the harness's back). The lycra 6 mm off the vest (2 mm
+  let the vest poke through when the arms rose).
+- **Found for track F (SKELETON.md, top, point 5)**: FigureSkeleton's hook point is about 6 mm
+  inside this body's belly. The hook's mouth is built at its height 3.9 cm further forward; the list
+  has both (`kit.hook.mouth`, `kit.hook.figure_skeleton_hook`).
+- **Not good yet (B2.1)**: the helmet reads as a round bowl (an ellipsoid fitted to the skull, no
+  ear pieces or chin strap); the glasses are one wraparound band; the digits look like a digital
+  clock's; one small grey patch of the vest shows through the lycra at the left armhole with the
+  arms raised; the hiked pose's harness close-up is cut by the close-up camera's clipping (a picture
+  fault); the vest's foam blocks are hidden under the lycra except at the collar and shoulders; the
+  shoes are the foot's shape 4 mm out (no sole edge, no split toe of their own). Not done (time):
+  the wetsuit's panels, seams, knee pads, zip and made-up mark. The body under the kit is not
+  hidden: nothing showed through in the rest, boom and hiked poses.
+
+## Next
+
+- Wave 3 (B3.1): kit colours per racer (the lycra's are shader numbers already), builds by scale,
+  levels of detail. The wetsuit's panels, knee pads, zip and mark (left from B2.1). A helmet with ear
+  pieces and a chin strap. Two twist bones per forearm if the game's wrist rolls show the thinning.
 - Suit panels, knee pads, zip, logo (from the body's UV map); a hair or stubble look is not needed
   under the helmet.
 

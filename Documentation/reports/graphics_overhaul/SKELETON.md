@@ -1,5 +1,37 @@
 # The sailor's skeleton: what the game lays on FigureSkeleton's joints
 
+> **New in wave 2, for track F** (the bones, their names and lengths did not change):
+>
+> 1. **The hands' poses** are in `sailor_bones.json` under `hand_poses` (section 9): for each hand a
+>    `grip` and an `open` pose, each 15 local rotations `[x, y, z, w]` of the finger and thumb bones
+>    for `Skeleton3D.set_bone_pose_rotation` (the whole rotation against the parent, rest included);
+>    blend them per bone with a slerp.
+> 2. **Where the boom lies in a gripping hand**: `hand_poses.<side>.tube_centre` and `tube_axis`, in
+>    the hand bone's own frame. The tube's centre is **0.106 m from the wrist joint**, where
+>    FigureSkeleton's fist point (`HAND_RATIO` x H = 0.061 m) is 4.5 cm nearer the wrist. Lay the hand
+>    so the boom runs through `tube_centre` along `tube_axis`, or the boom will sit in the palm and
+>    the fingers close on air in front of it.
+> 3. **The toes' poses** are under `foot_poses` (flat, pressed, lifted: the toe bone's local
+>    rotation), with `ankle_limits_deg` (how far the foot may turn against the shin before the skin
+>    creases badly: 20 up, 30 down, 15 roll).
+> 4. The twist rule of section 6 was tried on ten poses (B2.0, `notes_body.md`): it holds; nothing
+>    to change.
+> 5. **The hook**: FigureSkeleton's hook point (`HOOK_FORWARD_M` 0.13 m in front of the middle of
+>    the hip joints, `HOOK_UP_M` 0.05 m above it) lies about 6 mm **inside this body's belly**, so no
+>    hook can have its mouth there. `Kit_Hook`'s mouth is built at that height, **0.039 m further
+>    forward** (in front of the harness and the spreader bar): `kit.hook.mouth` in
+>    `sailor_bones.json` (model space), next to `kit.hook.figure_skeleton_hook`. Draw the harness
+>    lines to the list's `mouth` (laid on the pelvis bone), or set `HOOK_FORWARD_M` to about 0.169;
+>    otherwise the lines end inside the harness.
+> 6. **The kit is in the model** with the names and kinds of section 8 (`Kit_Helmet`, `Kit_Glasses`,
+>    `Kit_Vest`, `Kit_Lycra`, `Kit_Harness`, `Kit_Hook`, `Kit_Shoe_L`, `Kit_Shoe_R`). Checked in
+>    Godot (the test): skinned parts are `MeshInstance3D` children of the `Skeleton3D`; each rigid
+>    part arrives as a child of a `BoneAttachment3D` whose `bone_name` is its bone. The materials
+>    come by themselves: `Body` gets `body_suit.tres` (the suit's shader) and `Kit_Lycra` gets
+>    `kit_lycra.tres` (`Game/windsurfer/sailor_lycra.gdshader`) from the glb's import settings. Per
+>    sailor on `Kit_Lycra`: instance uniforms `lycra_colour`, `number_colour`, `race_number` (0 to
+>    99, below 0 none). The other parts carry plain materials of their own.
+
 The detailed sailor (`Game/assets/models/sailor/sailor.glb`, built by
 `tools/blender.sh tools/blender/build_sailor.py`; how it is made and its licences:
 [sailor_model.md](sailor_model.md)). This page is for the code that poses it in the game (track F,
@@ -165,22 +197,56 @@ without new code. The list's `kit_parts` holds this table.
 | Name | How it moves | Outfits | In wave 1 |
 |---|---|---|---|
 | `Body` | skinned to the skeleton (a child of `Skeleton3D`) | warm and cold (the shader's numbers make the short or the full suit) | yes |
-| `Kit_Helmet` | rigid on `head` | warm and cold | wave 2 |
-| `Kit_Glasses` | rigid on `head` | warm and cold | wave 2 |
-| `Kit_Vest` (impact vest) | skinned | warm and cold | wave 2 |
-| `Kit_Lycra` (race lycra over the vest, the number and the race's colour) | skinned | warm and cold | wave 2 |
-| `Kit_Harness` (waist harness) | skinned | warm and cold | wave 2 |
-| `Kit_Hook` (spreader bar and hook) | rigid on `pelvis` | warm and cold | wave 2 |
-| `Kit_Shoe_L`, `Kit_Shoe_R` (neoprene shoes) | skinned | cold only (warm is bare feet) | wave 2 |
+| `Kit_Helmet` | rigid on `head` | warm and cold | yes (wave 2) |
+| `Kit_Glasses` | rigid on `head` | warm and cold | yes (wave 2) |
+| `Kit_Vest` (impact vest) | skinned | warm and cold | yes (wave 2) |
+| `Kit_Lycra` (race lycra over the vest, the number and the race's colour) | skinned | warm and cold | yes (wave 2) |
+| `Kit_Harness` (waist harness) | skinned | warm and cold | yes (wave 2) |
+| `Kit_Hook` (spreader bar and hook) | rigid on `pelvis` | warm and cold | yes (wave 2) |
+| `Kit_Shoe_L`, `Kit_Shoe_R` (neoprene shoes) | skinned | cold only (warm is bare feet) | yes (wave 2) |
 
 - **Skinned** parts are `MeshInstance3D` children of the `Skeleton3D` with their own skin to the same
   bones: they bend with the body and need nothing from the game.
 - **Rigid** parts are built parented to one bone; Godot's glTF import puts such a node under a
-  `BoneAttachment3D` of that bone, so it follows the bone (not yet checked with a real part: wave 2
-  builds the first one and checks it).
+  `BoneAttachment3D` of that bone, so it follows the bone (checked in wave 2 with the helmet, the
+  glasses and the hook: `test_every_kit_part_is_there_of_its_kind_on_its_bone`).
+- **What each part is** (wave 2, `tools/blender/sailor_kit.py`; sizes and sources in
+  `sources_body.md`): the vest, 12 mm foam in blocks with a high neck and padded shoulders, its hem
+  just above the harness; the lycra over it (sleeveless, the number on the chest and the back), its
+  hem tucked under the harness; the waist harness, 10 mm thick, its back plate higher than its
+  front; the spreader bar (25 cm) and a hook that opens upward; the helmet, a closed shell lower at
+  the back with a short peak; wraparound glasses; 5 mm neoprene shoes up to 6 cm above the ankle.
+  Layers from the skin: wetsuit, vest, lycra, harness. 9 079 triangles in all.
 - **The outfits** (plan decision D1): **warm** = Sotavento (water about 21 °C): the short wetsuit,
   bare feet; **cold** = Lake Silvaplana and open water (about 15 °C): the full wetsuit and the shoes.
   Helmet, glasses, vest, lycra, harness and hook are worn in both. The game picks the outfit by the
   spot (track F's `sailor_kit.gd`): sets each part's `visible`, and the shader's `sleeve_to` and
   `leg_to` on `Body`.
-- Until the helmet and the glasses come the head is bare (expected in wave 1).
+- The scene now: `Skeleton3D` holds `Body`, `Kit_Vest`, `Kit_Lycra`, `Kit_Harness`, `Kit_Shoe_L`,
+  `Kit_Shoe_R` (skinned) and three `BoneAttachment3D` nodes holding `Kit_Helmet`, `Kit_Glasses`
+  (bone `head`) and `Kit_Hook` (bone `pelvis`).
+
+## 9. The hands' and the toes' poses (wave 2, B2.2)
+
+`sailor_bones.json` holds them, written by the builder (`tools/blender/sailor_hands.py`):
+
+- `hand_poses.left.grip`, `.open` (and `right`): `{bone: [x, y, z, w]}` for the 15 bones of the
+  fingers and the thumb: the bone's whole local rotation (what `set_bone_pose_rotation` takes; the
+  bone keeps its rest position). The game blends a hand from open to grip with
+  `open.slerp(grip, amount)` per bone. The hand bone itself is the game's to turn (the wrist).
+- **The grip** (research/hands_grip.md and the brief): overhand, the four fingers hooked round the
+  boom's grip tube (radius `hand_poses.tube_radius_m`, 16.5 mm, read from
+  `tools/blender/build_rig_models.py`), each finger's joints 26.5 mm from the tube's axis (the tube,
+  the finger's half thickness, a 2 mm gap: a relaxed hook, not a fist); the fingertips bend 0.6 of
+  a full wrap; the thumb under the tube.
+- `hand_poses.<side>.tube_centre`, `tube_axis`: the tube's middle and direction in the hand bone's
+  frame (metres from the wrist joint) while gripping. The left hand's centre is (0.030, 0.101,
+  0.011), 0.106 m from the wrist; the right hand's mirrors it. The test checks that the grip lays the
+  fingers round a tube there.
+- **The open hand**: each finger joint bent 6, 10 and 6 degrees (a relaxed hand), the thumb at rest.
+- `foot_poses.left.flat`, `.pressed`, `.lifted` (and `right`): `{"ball_l": [x, y, z, w]}`, the toe
+  bone turned straight up or down about the body's crosswise axis (`toe_angles_deg`: 0, -18, +30).
+  The toe bone's own x axis is about 30 degrees off the crosswise line, so turning it about its x
+  axis would bend the toes sideways too: use these rotations.
+- `foot_poses.ankle_limits_deg`: up 20, down 30 (B2.0: 35 down pushes a small fin of skin out at the
+  back of the ankle), roll 15 (not looked at: an estimate).
