@@ -1,0 +1,12 @@
+{
+ "_about": "Where people talk in each video, set by hand after reading its captions (tools/video/subtitles.py --show). \"speech\": \"all\", or [[from_s, to_s], ...], or [] for no speech (music only). Only these stretches of the captions are stored in git; the rest is song lyrics or noise. Read on 14 Dec 2026.",
+ "01_yWc4jUGIm7c": {"speech": [], "note": "a song only"},
+ "05_aOh4VOciz3E": {"speech": "all", "note": "Nico Prien's voice-over the whole video (the same words are burned into the picture)"},
+ "06_S64Vlm8PLOY": {"speech": [], "note": "a song only"},
+ "07_UE9JXU4x1b4": {"speech": [], "note": "music only (YouTube took it for Vietnamese: '[âm nhạc]' = '[music]')"},
+ "09_FfcK6OPow3Y": {"speech": [], "note": "a song only"},
+ "10_h7bJeJLOQGg": {"speech": [], "note": "one caption, 'foreign' at 0:01: YouTube heard speech it could not read (not English; the title is Dutch). Speech to text on the sound once the video is downloaded"},
+ "12_1336YmXFVb0": {"speech": [], "note": "a song only"},
+ "13__GfYQt8KGeM": {"speech": [[0, 40]], "note": "the rider talks 0:00-0:39 (the wind, the gear); then songs"},
+ "15_L7L2ePDd2uo": {"speech": [[0, 172], [175, 225], [251, 278], [312, 362], [414, 536], [557, 655], [758, 818], [897, 948], [1074, 1142]], "note": "Nico Prien talks most of the video; songs at 3:50-4:10, 4:54-5:00, 10:56-12:36, 13:44-14:48 and 16:12-17:53 are left out"}
+}

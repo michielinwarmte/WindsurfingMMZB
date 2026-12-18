@@ -134,3 +134,50 @@ f471a388-e1ff-40d3-acd7-053d2daf0af8, body node 27a67c4c-5983). Videos and frame
 - **26 Nov 2026, evening: the sheet-in, the sail's flex, the speed.** Max's drone photo of a sail fully in; the sheet-in measured in the game (the player's auto-sheet eased the boom 20 to 39 deg below full push) and fixed in the push ladder; video 07 from ahead read for the twist (`tools/video/sail_flex.py`: 15 deg off the centreline just above the boom to 25 deg at 57 % of the luff, a head twist of about 20 deg, 16 to 26) and the mast's bend (about 0.2 m to leeward at 1.8 m above the boom); the game's sail now stalls later above 8 m/s from it. Max: the videos' boards do roughly 30 to 35 kn (an indicative case in the reality check: neither the game's flat water nor its sea is the videos' chop). Seven marked side views for the fore-and-aft balance. All in the Claude Doc's tab "The sailor's forces" and `Documentation/reports/reality_fixes/PROGRESS.md`.
 
 - **26 Nov 2026, late: the body tracker.** MediaPipe on Max's yes (Q51); `tools/video/pose_track.py`. Video 07 on every frame: the pull 0.87 of the weight, the legs 1.6 to 3.0 cm (not 5: `front_bounce.py` followed the board's pitching nose), the body 0.71 of the board's up-and-down. 04 and 06 (from leeward) do not track. Results in `Documentation/reports/reality_fixes/PROGRESS.md`, section "The body tracker".
+
+## Batch 2: videos 09 to 15 (planned 14 Dec 2026, not started)
+
+Max, 14 Dec 2026: seven new links, "not to download now", "no analyze yet only plan". The links,
+Max's words, what each page says and the plan per video: [INDEX.md](INDEX.md), "09 to 15".
+Backlog: E01.S25. The same bar and the same pitstops as batch 1: one video at a time, its
+section in the Claude Doc written in full after each, the comparison tables rewritten once at
+the end. Start only when Max says.
+
+Two additions to the bar (Max, 14 Dec 2026: "some are full video's with multiple shots. i want
+you to analyze different moments. maybe speech for more information"): every video is read
+whole, with a moments list (every shot: time, camera, rider, what happens, what it can measure)
+and several moments measured per video, so a number comes with its spread; and what is said
+(captions, or speech to text) and shown on screen is used, each fact labelled "said at mm:ss".
+The steps: [INDEX.md](INDEX.md), "How".
+
+| Order | Video | Focus | Why this place | Status |
+|---|---|---|---|---|
+| 1 | 14 Sotavento, FPV drone | the sail's twist and the mast's bend in race wind; Sotavento's colours | the sail strips (E01.S24) have only video 07 above the tunnel's 8 m/s | planned |
+| 2 | 13 Łeba, iSonic 60 + 5.6 | big waves and chop, the pitch, the legs; a reality-check case | the only video with the gear and the wind given by the sailor | planned |
+| 3 | 09 Geraldton | the board over swell, the crests (E01.S05), rake, lean, wet length | the dive after a crest has waited for video since 5 Nov | planned |
+| 4 | 10 Geraldton speed (Max's link starts at 2:30) | the same, plus a speed point if a GPS speed shows or is said | speed is the reality check's weakest case | planned |
+| 5 | 12 Bages, the jump | take-off, time in the air, pitch in the air, the landing | one jump, a short video | planned |
+| 6 | 11 lake, 60 fps drone | the legs and pitch over lake chop, the gybes to a sixtieth of a second | the game's own lake chop to compare with | planned |
+| 7 | 15 Egypt, slow motion | the slow-motion factor first, then the wet length and the tail flying on a big fin | 19 minutes and many shots: the longest moments list, the time factor, the speech | planned |
+
+### Log (batch 2)
+
+- **14 Dec 2026, planned.** The seven pages read for title, channel, length and the gear in their
+  descriptions (no download, no frame seen). Branch `docs/video-batch2`.
+- **14 Dec 2026, Max's notes on the plan.** The Invictus 98 and 88 are litres, not widths, and
+  which of the two is in a shot does not matter. Every video is read whole at several moments,
+  with the speech and the text on screen (the bar above; INDEX.md "How"); no cuts needed from Max.
+- **14 Dec 2026, Max: be proactive, for the whole project.** When something is unclear, find the
+  videos and the moments that show it and analyse those (the videos we have, no new downloads);
+  ask Max only what is left. A rule in CLAUDE.md now, and the table "Where to look" in INDEX.md
+  (built from the doc's sections for 01 to 08). For batch 2 the pages' keywords and chapters and
+  YouTube's auto captions (yt-dlp, text only) answered most of the open points: see INDEX.md, "What
+  the pages and the speech already answered". Nothing is open for Max.
+- **14 Dec 2026, the subtitles of every video (Max: "get the subtitles of every video and link
+  it", and "stop with this local only").** `tools/video/subtitles.py` fetches every video's
+  captions and YouTube page as text (no video); the speech and the info go in git, song lyrics are
+  left out. [SUBTITLES.md](SUBTITLES.md) links them all with the facts and their times. Found: 01 to
+  08 are Nico Prien's shorts; 02 is Puerto Rico, 06 Turkey, 07 Norway (the doc's open question);
+  15 is mostly speech (the Red Sea's wind, Soma Bay, the gear). 05 and 07 were refused at first
+  ("too many requests" on YouTube's translated track); fixed by asking only for each video's own
+  track: 05 is all speech (the harness-lines explainer), 07 music only.
