@@ -19,9 +19,15 @@ is near the end.
 
 ## Pictures (`.screenshots/overhaul/figure_after/` in this folder; git ignores it)
 
-Made by `.sim_output/figure/pictures.sh` (the dev view `figure_view.tscn`, `--settings=defaults`).
-The "before" sheets are the lead's capture set, `.screenshots/overhaul/before/figure/` in the lead's
-folder, with the same options.
+Made with the dev view (a window opens for seconds), from the repo root with `GODOT` set:
+`tools/godot.sh --path Game --resolution 1280x720 --audio-driver Dummy res://dev/figure_view.tscn -- --settings=defaults <options>`,
+options per picture: `--wind=12|18|24 --times=6,14,22 --out=<dir>/fig_<kt>kt`;
+`--wind=24 --times=14,14.2,14.4,14.6,14.8,15.0 --sequence=close --out=<dir>/chop24`;
+`--wind=18 --start=14 --force=lee_fall_share:0.95 --force_from=1 --force_until=2 --times=0.8,1.3,1.8,2.2,2.6,3.2 --sequence=close`
+(the same with `windward_fall_share:0.95`, and `launch_coupling:1 --force_until=2.5` for the jump);
+`--force=harness_tension_n:0 --force_from=0 --force_until=9 --times=1.5` (unhooked). The "before" sheets
+are the lead's capture set, `.screenshots/overhaul/before/figure/` in the lead's folder, with the same
+options.
 
 - `fig_12kt_t006.0/014.0/022.0.png`, `fig_18kt_*`, `fig_24kt_*`: six cameras each. At 12 kt the figure
   is not hooked in (396 N, lean 0.27) and its arms carry the pull: elbows bent and out (before: lower
