@@ -422,6 +422,8 @@ def make_train(cfg: PPOConfig, env, env_params, env_params_fn=None, curriculum=N
             info = {**info, "learner": learner, "opp_fixed": jnp.broadcast_to(fixed, learner.shape)}
             fresh = draw_choice(jax.random.fold_in(k_opp, 999))
             league = {**league, "choice": jnp.where(done[:, :1], fresh, league["choice"])}
+        if learner is None and "present" in info:  # boards not in the race (the slalom start world, windsurf/): outside the loss
+            learner = info["present"]
         teacher_action = None
         if use_teacher:  # what the teacher would do here (its own key: the student's random stream is unchanged)
             teacher_action = teacher(jax.random.fold_in(k_act, 1), runner.env_state, runner.last_obs)
