@@ -9,6 +9,7 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 - Max: confirm the defaults taken in the night (progress file, session 1)
 - Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?
 - Max: the 2 % repeat limit was not met for chop and lake timing numbers; the card is used as measured (default taken on the user's order)
+- Max/Michiel: approve the parity run (session 7 is not done) and decide on the shore look-out for brain boards; go/no-go advice: no-go for now (brain 40.3 % on time in the game against 75.3 % for the rule skipper)
 
 ## Tasks
 
@@ -35,7 +36,7 @@ Plan limits: **5-hour window 45% (resets Dec 18, 7:30pm), Week 62% (resets Dec 1
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 337 | 530k | 1.8M | 76.3M |
-| Sonnet 5.5 | 390 | 438k | 1.7M | 80.0M |
+| Sonnet 5.5 | 393 | 439k | 1.8M | 80.3M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
@@ -43,7 +44,7 @@ Plan limits: **5-hour window 45% (resets Dec 18, 7:30pm), Week 62% (resets Dec 1
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 337 | 530k | 1.8M | 76.3M |
-| Sonnet 5.5 | 390 | 438k | 1.7M | 80.0M |
+| Sonnet 5.5 | 393 | 439k | 1.8M | 80.3M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
@@ -57,9 +58,9 @@ Tokens, from the chats on the PC that made the commit.
 | ✅ | 3. Fork set-up | Sonnet |
 | ✅ | 4. Board card, part 1 | Sonnet |
 | ✅ | 5. The start world | Opus xhigh |
-| 🔵 | 6. Godot side | Sonnet |
+| ✅ | 6. Godot side | Sonnet |
 | ⚪ | 7. Parity for the start | Sonnet |
-| ⚪ | 8. Training 1: the slalom start | Sonnet |
+| 🔵 | 8. Training 1: the slalom start | Sonnet |
 | ⚪ | 9. Robustness gate | Sonnet |
 | ⚪ | 10. Slalom generator | Sonnet |
 | ⚪ | 11. Board card, part 2 | Sonnet |
