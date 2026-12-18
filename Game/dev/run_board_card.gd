@@ -44,7 +44,9 @@ const REACH_AGAIN_MS: float = 3.5
 ## Planing has started or ended when it has stayed so this long (it can flicker tick by tick).
 const PLANING_HELD_S: float = 1.0
 const GYBE_ENTRY_TWA_DEG: float = 115.0
-const GYBES: int = 8
+## Gybe-only runs (--gybe_only=1) change these: the entry angle and the number of gybes.
+var _gybe_entry_deg: float = GYBE_ENTRY_TWA_DEG
+var _gybe_count: int = 8
 ## Nine repeats, 2.3 s apart: the moments are spread over several wave cycles, so each repeat meets other
 ## waves (session 4's first card had them 0.7 s apart, all inside one wave cycle, and all starting at 0 s).
 const REPEATS: int = 9
@@ -134,8 +136,28 @@ func _initialize() -> void:
 		if _sea == "lake":
 			var lake: EnvironmentConfig = load(TrainingDrops.LAKE_ENVIRONMENT_PATH)
 			_wind_from_deg = lake.map_wind().lake_from_deg(14.5 * 3600.0)
-		_measure_block()
+		if _options.get("gybe_only", "0") == "1":
+			_measure_gybe_only()
+		else:
+			_measure_block()
 	quit()
+
+
+## Only the gybe block, at another entry angle (session 7's parity test found the card's gybes, entered at 115 deg,
+## do not match the gybes a slalom start sails at 125 to 145 deg). The polar speed at the entry angle and the speed from
+## which the board takes its course come from the card already measured (--polar_entry_ms=, --fast_from_ms=).
+##   --gybe_only=1 --entry=135 --gybes=16 --polar_entry_ms=12.3 --fast_from_ms=9 --wind_kt=22 --out=<file.json>
+func _measure_gybe_only() -> void:
+	_gybe_entry_deg = _options.get("entry", "115").to_float()
+	_gybe_count = _options.get("gybes", "8").to_int()
+	_fast_from_ms = _options.get("fast_from_ms", str(FAST_FROM_MS)).to_float()
+	_fall_times_s = []
+	var gybe: Dictionary = _gybes(_options["polar_entry_ms"].to_float(), 70.0)
+	var file: FileAccess = FileAccess.open(_options["out"], FileAccess.WRITE)
+	file.store_string(JSON.stringify({"wind_kt": _wind_kt, "sea": _sea, "gybe": gybe}, "\t"))
+	file.close()
+	print("gybe block %s %s entry %s: %d gybes, fall share %.2f, kept %.2f" % [_wind_kt, _sea, _gybe_entry_deg,
+		int(gybe["count"]), float(gybe["fall_share"]), float(gybe["kept_share"])])
 
 
 func _measure_block() -> void:
@@ -493,8 +515,8 @@ func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
 	var off_plane: int = 0
 	var fell: int = 0
 	var not_planing_at_entry: int = 0
-	for k: int in (2 if _quick() else GYBES):
-		var board: Sailed = _planing_board(GYBE_ENTRY_TWA_DEG, settle_s + k * MOMENT_S + _shift_s)
+	for k: int in (2 if _quick() else _gybe_count):
+		var board: Sailed = _planing_board(_gybe_entry_deg, settle_s + k * MOMENT_S + _shift_s)
 		if not board.sim.telemetry.is_planing:
 			not_planing_at_entry += 1
 		var entry_ms: float = board.sim.telemetry.speed_ms
@@ -539,7 +561,7 @@ func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
 		var falls_by_5s: int = board.falls
 		var back_s: float = -1.0
 		while board.time_s - start_s < LIMIT_S:
-			var t: Telemetry = board.step(GYBE_ENTRY_TWA_DEG)
+			var t: Telemetry = board.step(_gybe_entry_deg)
 			if back_s < 0.0:
 				path_m += t.speed_ms * DT
 				if t.speed_ms >= 0.9 * polar_entry_ms:
@@ -551,7 +573,7 @@ func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
 		fell += 1 if falls_by_5s > falls_before else 0
 		var cost_until_s: float = back_s if back_s >= 0.0 else board.time_s - start_s
 		values["cost_s"].append(cost_until_s - path_m / maxf(polar_entry_ms, 1.0))
-	var gybe: Dictionary = {"entry_twa_deg": GYBE_ENTRY_TWA_DEG, "count": done, "not_planing_at_entry": not_planing_at_entry,
+	var gybe: Dictionary = {"entry_twa_deg": _gybe_entry_deg, "count": done, "not_planing_at_entry": not_planing_at_entry,
 		"off_plane_share": float(off_plane) / maxi(done, 1), "fall_share": float(fell) / maxi(done, 1)}
 	for key: String in values:
 		gybe[key] = _median(values[key])
