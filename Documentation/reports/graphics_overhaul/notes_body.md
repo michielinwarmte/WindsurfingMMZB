@@ -147,13 +147,44 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
   the wetsuit's panels, seams, knee pads, zip and made-up mark. The body under the kit is not
   hidden: nothing showed through in the rest, boom and hiked poses.
 
+## Wave 3 (brief `briefs/wave3_B.md`; started before milestone 2's join): B3.0, then B3.1
+
+Started from the merge of `origin/graphics/overhaul-18dec` (milestone 1 joined, 1246f0d). Track F
+builds on wave 2's model (1c6681d): nothing of it is renamed or removed, only added (SKELETON.md, top).
+The lead's message mid-run (the team: "the helmet is now a WW2 one, Michiel dislikes it", "details like
+real life") put the helmet first and asked for every part to be built from references.
+
+- **B3.0, done** (commit after this note): the helmet (skate-style shell after ION Hardcap Select,
+  GUN Gust, Simba Sentinel, Decathlon KS 500: cut round the ears, ear pads, vents, strap and buckle,
+  dial, matt dark, no peak), the shoes (voxel-remeshed round toe box, flat sole band, cuff, seams,
+  weights from the nearest skin), the race digits (Pillow, our own bold lettering, automatic black or
+  white), the spreader bar (steel bar on a pad over the harness's new front opening, a flat 22 x 10 mm
+  J hook; the mouth did not move: test), the vest cut away under the lycra (no patch in the boom
+  pose), the wetsuit's panels, seams, stripe, knee pads, zip and mark from new mesh attributes
+  (CUSTOM0/1: rest place, limb length, way round), the bands from the mesh's own limb length, the
+  licence wording checked word for word. New kit shader `sailor_kit_part.gdshader` and 17 materials
+  (`tools/blender/sailor_materials.py` writes them and the import's list). Where the footstrap lies
+  (`kit.strap`): bare foot 5.6 cm, shoe 6.6 cm under it. 20 tests green. Pictures:
+  `pictures/body/wave3/`.
+- Tried and changed: a 1.2 cm helmet peak (read as a loose plate from the side: removed); a ring
+  crossed by a wave as the mark (read as a "no entry" sign: two stacked waves now); the strap 3 cm
+  behind the ball (the bare foot stood 6.6 cm under it: 2 cm now); shoes 4 mm off the skin (6.6 ->
+  shoe 7.3 cm under the strap: 2.5 mm now).
+- **Choice: no second forearm twist bone** this wave. The 90 degree roll thins the forearm about 8 %
+  with one bone at half, but the game rolls about 50 degrees on the boom (3 %), and a second bone
+  needs track F's code. The design that keeps wave 2's code working, for later: two new bones,
+  children of `lowerarm_twist_*` (same axis), one at a third of the forearm and one at its end;
+  weights split so that, left at rest, they turn with `lowerarm_twist_*` (half the roll: the same
+  picture as now); the game then turns the first by minus a quarter of the roll and the second by
+  plus a quarter, giving 0, 1/4, 1/2, 3/4, 1 along the forearm (about 2 % thinning at 90 degrees).
+- Found: `tools/screenshot.sh` once ran 3 minutes and saved nothing while another Godot ran on the PC
+  (track F's); running Godot directly with the same arguments took 6 seconds. The commands are in
+  the next section.
+
 ## Next
 
-- Wave 3 (B3.1): kit colours per racer (the lycra's are shader numbers already), builds by scale,
-  levels of detail. The wetsuit's panels, knee pads, zip and mark (left from B2.1). A helmet with ear
-  pieces and a chin strap. Two twist bones per forearm if the game's wrist rolls show the thinning.
-- Suit panels, knee pads, zip, logo (from the body's UV map); a hair or stubble look is not needed
-  under the helmet.
+- B3.1: colours per sailor (the numbers exist: section 10 of SKELETON.md), the skin tones and builds
+  in the list, the sheet of 12, the triangles by distance (LOD), a lighter model if needed, tests.
 
 ## Choices made (and why)
 

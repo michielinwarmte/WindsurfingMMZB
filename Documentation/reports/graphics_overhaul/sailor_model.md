@@ -162,6 +162,52 @@ the head from the front and from the left).
 - **Licences**: nothing new was downloaded; every kit shape is made by the script, the digits are
   drawn by the shader, no maker's name or logo is anywhere in the model or its materials.
 
+## 7c. Wave 3 (B3.0): the kit made right
+
+The lead's look at wave 2's pictures, and the team's ("the helmet is now a WW2 one, Michiel dislikes
+it"; "these details should be like real life"), asked for each part to be built from what the real
+thing looks like. What changed and what each was built from (sizes in `sources_body.md`):
+
+- **Helmet**: rebuilt from the makers' product pages of today's water-sports helmets: ION Hardcap
+  Select (removable ear pads, magnetic chin buckle, ABS and EVA), GUN Sails Gust (matt ABS shell,
+  several vents, removable ear pads, a 360-degree fit system, quick-release buckle), Simba Sentinel
+  (low profile, cut out round the ears for side vision), Decathlon KS 500 (ear pads in layers);
+  research/helmet_glasses.md. A compact skate-style shell 22 mm off the skin (cast from the head's
+  middle onto the skin and smoothed), low over the forehead, cut up round each ear, down to the nape;
+  an edge trim; soft ear pads hanging from the cut-outs; seven small vents; a chin strap with a
+  buckle; the fit dial at the back; no peak (none of those helmets has one; a 1.2 cm peak was tried
+  and read as a loose plate from the side); matt dark by default, the colour a number per sailor.
+- **Shoes**: research/feet_straps.md (5 mm boots; round toe or split toe; thin soles); the lead chose
+  one round toe box. The foot's skin pushed out, closed, remeshed in 6 mm cells so the toes become one
+  box, smoothed, the underside pressed flat as a boot's sole; a grey sole band 8 mm high, a cuff, a
+  seam round the toe box and one up the heel; weighted from the nearest skin so the toe bone bends it.
+- **Race number**: a bold, plain lettering of our own drawn with Pillow (`tools/blender/sailor_digits.py`,
+  strokes with round ends, no font file), into `race_digits.png` (2000 x 320); black on a light lycra,
+  white on a dark one.
+- **Spreader bar and hook**: research/harness.md (bars 20 to 32 cm; a waist harness); the lead's "a
+  steel bar of about a centimetre on a bar with a pad behind it". A steel bar 25 x 4 cm on a black
+  pad 28 x 7 cm that bridges the harness's front opening; the hook flat steel 22 x 10 mm in a J, its
+  mouth 2.9 cm wide where wave 2 put it.
+- **Vest**: cut away where the lycra covers it by more than 2.5 cm, so it cannot show through when
+  the arms rise (checked in the boom pose).
+- **Wetsuit detail** (research/wetsuit_look.md): chest and back panels in mesh grey, seams (shoulder,
+  inner arm, outer and inner leg, panel edges, trunk sides), an accent stripe down the outer thigh,
+  hexagon knee pads on the full suit, a back zip, a made-up mark of two stacked waves on the upper arm
+  and the lower leg (a ring crossed by a wave was tried first and read as a "no entry" sign).
+- **Any build**: the suit's bands now take the limb's length from the mesh (`CUSTOM0.w`), not from
+  constants written in the shader.
+- **Licence wording** checked again on 19 December 2026 against
+  https://static.makehumancommunity.org/about/license.html: the three quotes in section 5 are word for
+  word what the page says. Nothing new was downloaded: every kit shape and the digits are made by our
+  scripts.
+- **Not done**: a second twist bone per forearm. The one twist bone turned by half still thins the
+  forearm about 8 % at a 90 degree roll, but the game's own roll on the boom is about 50 degrees
+  (about 3 %), and a second bone only helps once the game's code drives it (a rule change in
+  `skinned_sailor.gd`, track F); left for a later wave with the rule written out in notes_body.md.
+
+Counts after B3.0: body 27 036 triangles, kit 12 819 (body and kit 39 855, limit 40 000);
+`sailor.glb` about 1.9 MB (limit 6 MB).
+
 ## 8. What is next
 
 - Wave 2 (B2.1, B2.2): the kit (helmet, glasses, impact vest, lycra, harness and hook, shoes) by the

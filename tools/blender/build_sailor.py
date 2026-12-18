@@ -102,6 +102,8 @@ def main() -> None:
     sailor_rig.write_weights(body, all_bones, skin)
     zones, values = sailor_zones.zones_and_coordinates(coords, skin, all_bones, joints, head_middle, remembered)
     sailor_zones.write_limb_uv(body, zones, values)
+    # The suit's detail coordinates (B3.0): the rest place, the limb's length, the way round it.
+    sailor_zones.write_detail_uvs(body, sailor_zones.detail_coordinates(coords, zones, joints, head_middle))
     finish_objects(body, rig)
     # The race kit (B2.1): skinned parts from the body's faces, rigid parts on a bone.
     kit = sailor_kit.build_kit(REPO, body, rig, coords, zones, values, head_middle)
@@ -255,6 +257,7 @@ def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body, ki
         "foot_poses": foot_poses,
         "kit_parts": KIT_PARTS,
         "kit": {"triangles": kit["parts"], "triangles_in_all": sum(kit["parts"].values()), "hook": kit["hook"],
+                "strap": kit["strap"],
                 "lycra": "Kit_Lycra's material kit_lycra is Game/assets/models/sailor/kit_lycra.tres "
                          "(Game/windsurfer/sailor_lycra.gdshader): instance uniforms lycra_colour, number_colour, "
                          "race_number (0 to 99; below 0 no number)"},

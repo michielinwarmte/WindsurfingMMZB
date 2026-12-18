@@ -1,8 +1,10 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://windsurfer/sailor_lycra.gdshader" id="1_lycra"]
+[ext_resource type="Texture2D" path="res://assets/models/sailor/race_digits.png" id="2_digits"]
 
 [resource]
 resource_name = "kit_lycra"
 render_priority = 0
 shader = ExtResource("1_lycra")
+shader_parameter/digit_atlas = ExtResource("2_digits")

@@ -886,16 +886,16 @@
  },
  "kit": {
   "triangles": {
-   "Kit_Vest": 2556,
+   "Kit_Vest": 1984,
    "Kit_Lycra": 1999,
-   "Kit_Harness": 1076,
-   "Kit_Shoe_L": 749,
-   "Kit_Shoe_R": 749,
-   "Kit_Helmet": 1464,
+   "Kit_Harness": 1060,
+   "Kit_Shoe_L": 1827,
+   "Kit_Shoe_R": 1881,
+   "Kit_Helmet": 3300,
    "Kit_Glasses": 172,
-   "Kit_Hook": 314
+   "Kit_Hook": 596
   },
-  "triangles_in_all": 9079,
+  "triangles_in_all": 12819,
   "hook": {
    "bone": "pelvis",
    "mouth": [
@@ -910,7 +910,104 @@
    ],
    "mouth_ahead_of_figure_skeleton_m": 0.0386,
    "about": "mouth: the inside bottom of the hook, where a harness line rests, in model space (Godot axes). figure_skeleton_hook: FigureSkeleton's hook point (HOOK_FORWARD_M in front of the middle of the hip joints, HOOK_UP_M above it), which lies inside the belly of this body, so the hook's mouth is built as near it as the harness and the spreader bar allow: at its height, mouth_ahead_of_figure_skeleton_m further forward. The hook opens upward; its tip is tip_above_mouth_m higher.",
-   "tip_above_mouth_m": 0.04
+   "tip_above_mouth_m": 0.04,
+   "mouth_width_m": 0.0288
+  },
+  "strap": {
+   "left": {
+    "bone": "foot_l",
+    "middle_from_ankle_m": 0.1099,
+    "middle": [
+     -0.19682,
+     0.00781,
+     -0.12843
+    ],
+    "width_m": 0.045,
+    "bare_foot_top_m": 0.0562,
+    "shoe_top_m": 0.0664,
+    "strap_inside_height_m": 0.055,
+    "foot_top_behind_ball_m": {
+     "0.00": [
+      0.0405,
+      0.0481
+     ],
+     "0.01": [
+      0.0429,
+      0.0516
+     ],
+     "0.02": [
+      0.0487,
+      0.0564
+     ],
+     "0.03": [
+      0.0562,
+      0.0607
+     ],
+     "0.04": [
+      0.051,
+      0.0673
+     ],
+     "0.05": [
+      0.0656,
+      0.0742
+     ],
+     "0.06": [
+      0.0644,
+      0.0778
+     ],
+     "0.08": [
+      0.0612,
+      0.0994
+     ]
+    }
+   },
+   "right": {
+    "bone": "foot_r",
+    "middle_from_ankle_m": 0.1099,
+    "middle": [
+     0.19682,
+     0.00781,
+     -0.12843
+    ],
+    "width_m": 0.045,
+    "bare_foot_top_m": 0.0562,
+    "shoe_top_m": 0.0655,
+    "strap_inside_height_m": 0.055,
+    "foot_top_behind_ball_m": {
+     "0.00": [
+      0.0405,
+      0.0473
+     ],
+     "0.01": [
+      0.0429,
+      0.0514
+     ],
+     "0.02": [
+      0.0487,
+      0.0568
+     ],
+     "0.03": [
+      0.0562,
+      0.0614
+     ],
+     "0.04": [
+      0.051,
+      0.0675
+     ],
+     "0.05": [
+      0.0656,
+      0.0699
+     ],
+     "0.06": [
+      0.0644,
+      0.0791
+     ],
+     "0.08": [
+      0.0612,
+      0.0948
+     ]
+    }
+   }
   },
   "lycra": "Kit_Lycra's material kit_lycra is Game/assets/models/sailor/kit_lycra.tres (Game/windsurfer/sailor_lycra.gdshader): instance uniforms lycra_colour, number_colour, race_number (0 to 99; below 0 no number)"
  },

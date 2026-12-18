@@ -108,6 +108,100 @@ def zones_and_coordinates(coords: np.ndarray, weights: np.ndarray, bones: list, 
     return zones, values
 
 
+def _limb_frame(points: np.ndarray, root: np.ndarray, middle: np.ndarray, end: np.ndarray, outward: np.ndarray) -> tuple:
+    """For points on a two-bone limb: the limb's length (metres), the middle joint's share of it, and
+    each point's way round the limb: (outward, forward) components of the unit direction from the
+    nearer bone's axis to the point, in the plane square to that bone, and its distance from that axis. `outward` is the side away from
+    the body's middle line (Blender axes; forward is +y)."""
+    first, second = middle - root, end - middle
+    length = float(np.linalg.norm(first) + np.linalg.norm(second))
+    middle_share = float(np.linalg.norm(first)) / length
+    around = np.zeros((len(points), 3))
+    for start, bone in ((root, first), (middle, second)):
+        axis = bone / np.linalg.norm(bone)
+        side = outward - axis * (outward @ axis)
+        side /= np.linalg.norm(side)
+        ahead = np.cross(axis, side)
+        if ahead[1] < 0.0:
+            ahead = -ahead
+        rel = points - start
+        radial = rel - np.outer(rel @ axis, axis)
+        if start is root:
+            t_first = np.clip(rel @ first / (first @ first), 0.0, 1.0)
+            near_first = np.linalg.norm(points - (root + np.outer(t_first, first)), axis=1)
+            t_second = np.clip((points - middle) @ second / (second @ second), 0.0, None)
+            near_second = np.linalg.norm(points - (middle + np.outer(t_second, second)), axis=1)
+            on_first = near_first <= near_second
+            mask = on_first
+        else:
+            mask = ~on_first
+        size = np.maximum(np.linalg.norm(radial, axis=1), 1e-6)
+        around[mask, 0] = (radial @ side)[mask] / size[mask]
+        around[mask, 1] = (radial @ ahead)[mask] / size[mask]
+        around[mask, 2] = size[mask]
+    return length, middle_share, around
+
+
+def detail_coordinates(coords: np.ndarray, zones: np.ndarray, joints: dict, head_middle: np.ndarray) -> np.ndarray:
+    """The suit's detail coordinates of every vertex (wave 3, B3.0): an array of 8 numbers a vertex,
+    in Godot's axes where a direction is meant:
+
+        0, 1, 2  the vertex's place in the rest pose (x to the right hand, y up, z to the back; metres)
+        3        the length of the limb it lies on (shoulder to wrist, hip to ankle, the neck's base to
+                 the middle of the head; the torso takes the neck's, for the collar), so the shader turns
+                 a band in metres into a share of the limb without lengths of its own (any build)
+        4        the middle joint's share of that limb (the elbow, the knee; 0 elsewhere)
+        5, 6     the way round the limb or trunk: the unit direction from its axis to the vertex, as
+                 (outward, forward): outward is away from the body's middle line on a limb and toward
+                 the sailor's right on the trunk, the neck and the head; forward is the way he faces
+        7        the distance from that axis (metres), so a mark drawn round a limb keeps its size
+    """
+    count = coords.shape[0]
+    detail = np.zeros((count, 8))
+    detail[:, 0] = coords[:, 0]
+    detail[:, 1] = coords[:, 2]
+    detail[:, 2] = -coords[:, 1]
+    neck_base = joints["neck_01"][0]
+    neck_length = float(np.linalg.norm(head_middle - neck_base))
+    detail[:, 3] = neck_length
+    hips = 0.5 * (joints["thigh_l"][0] + joints["thigh_r"][0])
+    # The trunk, the neck and the head: round the upright line through the middle of the hip joints.
+    flat = coords[:, :2] - hips[:2]
+    size = np.maximum(np.linalg.norm(flat, axis=1), 1e-6)
+    detail[:, 5] = flat[:, 0] / size
+    detail[:, 6] = flat[:, 1] / size
+    detail[:, 7] = size
+    for side, sign in (("l", -1.0), ("r", 1.0)):
+        outward = np.array([sign, 0.0, 0.0])
+        for zone_numbers, names in (((ZONES["arm"], ZONES["hand"]), ("upperarm", "lowerarm", "hand")),
+                                    ((ZONES["leg"], ZONES["foot"]), ("thigh", "calf", "foot"))):
+            on_side = np.isin(zones, zone_numbers) & (coords[:, 0] * sign > 0.0)
+            root, middle, end = (joints[f"{name}_{side}"][0] for name in names)
+            length, middle_share, around = _limb_frame(coords[on_side], root, middle, end, outward)
+            detail[on_side, 3] = length
+            detail[on_side, 4] = middle_share
+            detail[on_side, 5:8] = around
+    return detail
+
+
+def write_detail_uvs(mesh_object, detail: np.ndarray) -> None:
+    """Stores detail_coordinates() in four more UV maps ("detail_a" to "detail_d", TEXCOORD_2 to 5 in
+    the glTF file). Godot's glTF import packs TEXCOORD_2 and 3 into the mesh's CUSTOM0 and TEXCOORD_4
+    and 5 into CUSTOM1 (four floats each, not compressed), which the suit's shader reads."""
+    mesh = mesh_object.data
+    corner_vertex = np.zeros(len(mesh.loops), dtype=np.int64)
+    mesh.loops.foreach_get("vertex_index", corner_vertex)
+    for index, name in enumerate(("detail_a", "detail_b", "detail_c", "detail_d")):
+        layer = mesh.uv_layers.get(name) or mesh.uv_layers.new(name=name)
+        u = detail[corner_vertex, 2 * index]
+        # The exporter writes 1 - v (Blender's v runs up, glTF's down).
+        v = 1.0 - detail[corner_vertex, 2 * index + 1]
+        layer.data.foreach_set("uv", np.column_stack([u, v]).astype(np.float64).ravel())
+    mesh.uv_layers.active_index = 0
+    for index, uv_layer in enumerate(mesh.uv_layers):
+        uv_layer.active_render = index == 0
+
+
 def write_limb_uv(mesh_object, zones: np.ndarray, values: np.ndarray) -> None:
     """Stores the coordinates in a second UV map named "limb" (each vertex's value on all its corners)."""
     mesh = mesh_object.data
