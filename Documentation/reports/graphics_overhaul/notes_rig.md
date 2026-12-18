@@ -202,6 +202,35 @@ pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
   0.16 s, the head last at about 0.5 s. In this dev view the boom does not swing (the board is
   frozen); in the game DrawnRig swings it across in 0.35 to 0.9 s at the same moment.
 
+### R2.4 The load view (done)
+
+- `ForceArrows` (F3, off by default, only where `effects_wanted`): four new arrows, named in the
+  legend: "hands" (`hand_force_world`, the rig's pull on the sailor through the hands and the
+  harness together, at the grip `body.point_world(hand_grip_body)`), "harness" (`harness_tension_n`
+  along the line from the hook, the sailor's centre of mass where the physics hangs it, to the grip),
+  "legs" (`leg_force_world`, the legs' push on the sailor, at `feet_body`), "mast foot"
+  (`mast_foot_force_world`, the rig's push on the board, at `rig.foot_world`); the same 1 m per
+  500 N as the others.
+- A read-out under the legend (`WindsurferEffects.load_readout()`): `hull.trim_deg`,
+  `felt_bounce_dps`, the four loads and the harness jolt, and what the rig draws (head twist,
+  masthead to leeward, leech slack, belly depth, luff soft and hollow, stall by third). The legend
+  is 430 px wide and wraps.
+- Tufts: with the strip sail on (the board that holds the arrays), one line per strip at the drawn
+  leech at the strip's height (`RigVisuals.leech_point(v)`, `leech_stream(v)`: the flat leech read
+  from the cloth mesh once, turned by the twist and moved with the mast's bend as the shader does),
+  green and along the flow while attached, red and swinging by up to 1 rad at 4 Hz as it lets go
+  (look numbers). None with the strips off.
+- Tests (`test_load_view.gd`, 4 of 4, both tacks): each sailor arrow equals its field x 1/500 and
+  starts where it acts; the harness arrow runs along the line to the grip; the hands are pulled to
+  the sail's side; the rig balances (sail less hands less mast foot has no level part); the legend
+  names all ten arrows; the read-out shows the trim, the bounce and the rig's numbers; a tuft
+  streams attached and swings let go; a tuft per strip, up the leech in order, out at the leech,
+  streaming away from the mast, and none without strips. test_effects 19 of 19; check 613 files.
+- `rig_view.gd --forces=1 --strips=1` (the dev view's own config copies; the game's switch is
+  not touched). Picture: `.screenshots/rig/r2_4/rig_starboard_port_strips_18kt.png` (every arrow
+  and the tufts; the read-out at 18 kt: hands 684 N, harness 682 N, legs 624 N, mast foot 477 N,
+  trim 4.2 deg, bounce 9 deg/s), legend crop `.screenshots/rig/compare/r2_4_legend_crop.png`.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one

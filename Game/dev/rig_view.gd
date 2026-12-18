@@ -29,6 +29,10 @@ extends Node3D
 ## and drag from the sail's own curves, the apparent wind kept), stepped on the simulation's clock
 ## for 0.6 s and then pictured `frames` times `every` seconds apart; the pictures get
 ## "_<state>_f<n>". The boom stays where it was (the sheet is not changed): it shows the cloth.
+## The load view (R2.4): --forces=1 shows the F3 arrows, the legend and the read-out (as in the
+## game); --strips=1 sails this board with the strip sail (the dev view's own copy of the configs,
+## as rig_ranges.gd does; the game's switch is not touched), so the tufts at the leech show; the
+## pictures get "_strips".
 ## The state "flip" (R2.2) is the sheeted state whose sail goes over to the other side at the first
 ## picture: no settling, the pictures run through the battens' flip from the bottom up (use
 ## --state_frames=8 --state_every=0.08 to see all of it; the boom does not swing in this view).
@@ -89,6 +93,9 @@ func _ready() -> void:
 	# sailing North on the left (port tack). The autopilot holds a beam reach.
 	_windsurfer.start_heading_deg = 0.0 if tack == "port" else 180.0
 	_windsurfer.use_autopilot = true
+	var strips: bool = options.get("strips", "0") == "1"
+	if strips:
+		_windsurfer.own_config_copies = true
 	var gear_wanted: bool = options.has("gear_board") or options.has("gear_sail") or options.has("gear_fin")
 	if gear_wanted:
 		_windsurfer.gear = GearChoice.from_ids(options.get("gear_board", ""), options.get("gear_sail", ""), options.get("gear_fin", ""))
@@ -99,6 +106,9 @@ func _ready() -> void:
 		wind.speed_kt = options["wind_kt"].to_float()
 		_windsurfer.wind_config = wind
 	add_child(_windsurfer)
+	if strips:
+		_windsurfer.sim.sail_config.strip_sail = true
+		_windsurfer.sim.sail.copy_config()
 	# The autopilot at a push level (--push=0.5), as main.gd's --push with --autopilot=1: the
 	# auto-sheet eases the sail below full push. The pictures get "_push<level>".
 	if options.has("push"):
@@ -118,7 +128,7 @@ func _ready() -> void:
 	var screenshot: String = options.get("screenshot", "")
 	var out_dir: String = screenshot.get_base_dir() if screenshot != "" else "user://"
 	var flutter: float = options.get("flutter", "0").to_float()
-	var suffix: String = ("_tint" if tinted else "") + ("_gear" if gear_wanted else "")
+	var suffix: String = ("_tint" if tinted else "") + ("_gear" if gear_wanted else "") + ("_strips" if strips else "")
 	if options.has("wind_kt"):
 		suffix += "_%skt" % options["wind_kt"]
 	if options.has("push"):

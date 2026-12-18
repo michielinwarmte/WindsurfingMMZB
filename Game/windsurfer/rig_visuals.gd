@@ -164,6 +164,10 @@ var _flex: RigFlex = RigFlex.new()
 # Which side each batten's belly is on (-1 to +1), the lowest batten first, the head last
 # (BATTEN_V's lines from the bottom up, then the head), for the flip (R2.2).
 var _batten_sides: PackedFloat32Array = PackedFloat32Array()
+# The flat cloth's leech, in the sail model's axes: for each row (v rising), its v, and its x and y
+# (m), for the load view's tufts (leech_point()).
+var _leech_v: PackedFloat32Array = PackedFloat32Array()
+var _leech_xy: PackedVector2Array = PackedVector2Array()
 var _battens_were_flipping: bool = false
 
 
@@ -194,6 +198,7 @@ func build(board_config: BoardConfig, sail_config: SailConfig, fin_config: FinCo
 	_mast_tube = _mast.find_child("Mast", true, false) as MeshInstance3D
 	_set_up_cloth(sail_config, _panels_of(sail_item))
 	_set_up_mast(sail_config)
+	_read_leech()
 	_set_cloth(_belly_side, sail_config.camber, deg_to_rad(TWIST_LIGHT_DEG), 0.0, RigFlex.MAST_SET_M)
 	if sail_item != null:
 		tint_sail(sail_item.cloth_colour())
@@ -397,6 +402,80 @@ func battens_flipping() -> bool:
 		if absf(side - _batten_sides[0]) > 1e-4 or absf(side) < 0.9999:
 			return true
 	return false
+
+
+## The flat cloth's leech, row by row: the vertex furthest along each batten line (u near 1).
+func _read_leech() -> void:
+	var by_v: Dictionary[float, Vector2] = {}
+	var mesh: Mesh = _cloth.mesh
+	for surface: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		for i: int in uvs.size():
+			if uvs[i].x < 0.995:
+				continue
+			var v: float = snappedf(1.0 - uvs[i].y, 0.0005)
+			if not by_v.has(v) or vertices[i].x > by_v[v].x:
+				by_v[v] = Vector2(vertices[i].x, vertices[i].y)
+	var rows: Array[float] = by_v.keys()
+	rows.sort()
+	_leech_v.clear()
+	_leech_xy.clear()
+	for v: float in rows:
+		_leech_v.append(v)
+		_leech_xy.append(by_v[v])
+
+
+## Where the drawn leech is at the share `v` of the luff (the rig's axes, as the cloth's shader puts
+## it): the flat leech turned about the mast by the twist there and moved with the mast's bend; the
+## belly is nothing at the leech. The loose leech's tremble is left out. For the load view's tufts.
+func leech_point(v: float) -> Vector3:
+	var flat: Vector2 = _leech_at(v)
+	var angle: float = _belly_side * _flex.head_twist_rad * _twist_share(v)
+	var turned: Vector3 = Vector3(flat.x * cos(angle), flat.y, flat.x * sin(angle))
+	return _sail.transform * (turned + _mast_bend_in_model(flat.y))
+
+
+## The way the flow leaves the drawn leech at the share `v` (the rig's axes, a unit vector): along the
+## batten line's last piece, turned by the twist (the same slope as the cloth's shader at u = 1).
+func leech_stream(v: float) -> Vector3:
+	var angle: float = _belly_side * _flex.head_twist_rad * _twist_share(v)
+	var depth_ratio: float = cloth_value("camber") * (1.0 - 0.35 * smoothstep(0.6, 1.0, v)) if not is_nan(cloth_value("camber")) else 0.0
+	var slope: float = _belly_side * depth_ratio * -EXIT_POWER / (1.0 - DRAFT_POSITION)
+	var along: Vector3 = Vector3(cos(angle) - slope * sin(angle), 0.0, sin(angle) + slope * cos(angle))
+	return (_sail.transform.basis * along).normalized()
+
+
+## The twist's share at the share `v` of the luff: none below SailConfig.strip_twist_start, then
+## straight up to the head (as the cloth's shader).
+func _twist_share(v: float) -> float:
+	var start: float = _sail_config.strip_twist_start
+	return maxf(v - start, 0.0) / maxf(1.0 - start, 0.05)
+
+
+## The flat leech's x and y at the share `v`, straight between its rows.
+func _leech_at(v: float) -> Vector2:
+	if _leech_v.is_empty():
+		return Vector2.ZERO
+	var k: int = _leech_v.bsearch(v)
+	if k <= 0:
+		return _leech_xy[0]
+	if k >= _leech_v.size():
+		return _leech_xy[_leech_v.size() - 1]
+	var share: float = (v - _leech_v[k - 1]) / maxf(_leech_v[k] - _leech_v[k - 1], 1e-6)
+	return _leech_xy[k - 1].lerp(_leech_xy[k], share)
+
+
+## The mast's bend at a height in the sail model's axes (mast_bend.gdshaderinc's mast_bend()).
+func _mast_bend_in_model(y: float) -> Vector3:
+	var foot: float = _sail_height(0.0)
+	var boom: float = _sail_height(_sail_config.boom_height_m)
+	var top: float = _sail_height(_sail_config.mast_m)
+	var s: float = clampf((y - boom) / maxf(top - boom, 0.01), 0.0, 1.0)
+	var across: float = cloth_value("mast_bend_across_m") if not is_nan(cloth_value("mast_bend_across_m")) else 0.0
+	var aft: float = cloth_value("mast_bend_aft_m") if not is_nan(cloth_value("mast_bend_aft_m")) else 0.0
+	return Vector3(aft * s * s, 0.0, across * RigFlex.mast_bend_share(y - foot, boom - foot, top - foot))
 
 
 ## How the rig gives under load (the twist), for tests and dev views.

@@ -13,7 +13,9 @@ extends Node3D
 ##   wind above CREST_SPRAY_FROM_KT,
 ## - a streamer at the masthead showing the apparent wind (telltale.gd),
 ## - a wind flag on a buoy near the start showing the true wind (wind_flag.gd),
-## - the debug view of the forces, switched with F3 or --forces=1 (force_arrows.gd).
+## - the debug view of the forces, switched with F3 or --forces=1 (force_arrows.gd): the board's
+##   and the sailor's forces, a read-out of the trim, the bounce and what the rig draws, and with
+##   the strip sail on a tuft per strip at the leech (the load view, graphics overhaul R2.4).
 ## This node rides on the board, so the spray emitters sit in the board's axes (+X starboard,
 ## -Z the bow); everything that belongs to the water stays in the world (top_level).
 
@@ -476,3 +478,63 @@ func _update_forces() -> void:
 	var against_flow: Vector3 = -flow.normalized() if flow.length() > 0.01 else Vector3.ZERO
 	_forces.set_force("drag", wet, against_flow * sim.hull.resistance_n)
 	_forces.set_force("weight", sim.sailor.position, Vector3.DOWN * sim.sailor.mass_kg * g)
+	_update_sailor_forces(sim)
+	var rig: RigVisuals = get_parent().get_node_or_null("Rig") as RigVisuals if get_parent() != null else null
+	_forces.set_readout(load_readout(sim, rig))
+	_update_tufts(sim, rig)
+
+
+## The sailor's forces in the load view (R2.4), from the simulation (read only): the rig's pull on
+## the sailor at the hands (WindsurferSim.hand_force_world: the hands and the harness together),
+## the harness line's tension along the line from the hook (the sailor's centre of mass, where the
+## physics hangs it) to the grip, the legs' push on the sailor at the feet, and the rig's push on the
+## board at the mast foot.
+func _update_sailor_forces(sim: WindsurferSim) -> void:
+	var hands: Vector3 = sim.body.point_world(sim.hand_grip_body)
+	_forces.set_force("hands", hands, sim.hand_force_world)
+	_forces.set_force("harness", sim.sailor.position, harness_line_force(hands, sim.sailor.position, sim.harness_tension_n))
+	_forces.set_force("legs", sim.body.point_world(sim.feet_body), sim.leg_force_world)
+	_forces.set_force("mast foot", sim.rig.foot_world, sim.mast_foot_force_world)
+
+
+## The harness line's pull on the sailor: the tension along the line from the hook to the grip, as
+## the physics has it (WindsurferSim._apply_rig_forces: the line from the centre of mass to the
+## hands).
+static func harness_line_force(hands_world: Vector3, hook_world: Vector3, tension_n: float) -> Vector3:
+	var line: Vector3 = hands_world - hook_world
+	if line.length() < 0.05:
+		return Vector3.ZERO
+	return line.normalized() * maxf(tension_n, 0.0)
+
+
+## The load view's read-out: the hull's trim and the felt bounce, the sailor's loads, and what the
+## rig draws now (RigVisuals, when there is one).
+static func load_readout(sim: WindsurferSim, rig: RigVisuals) -> PackedStringArray:
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("trim %.1f deg, felt bounce %.0f deg/s" % [sim.hull.trim_deg, sim.felt_bounce_dps])
+	lines.append("hands %.0f N, harness %.0f N (jolt %.0f N), legs %.0f N, mast foot %.0f N" % [
+		sim.hand_force_world.length(), sim.harness_tension_n, sim.harness_jolt_n, sim.leg_force_world.length(),
+		sim.mast_foot_force_world.length()])
+	if rig != null:
+		lines.append("rig drawn: head twist %.1f deg, masthead %.2f m to leeward, leech slack %.2f" % [
+			rad_to_deg(rig.cloth_value("twist_head_rad")), absf(rig.cloth_value("mast_bend_across_m")), rig.cloth_value("leech_slack")])
+		lines.append("belly x%.3f, luff soft %.2f hollow %.2f, stall %.2f / %.2f / %.2f (low / mid / high)" % [
+			rig.flex().belly_depth_share, rig.cloth_value("luff_ripple"), rig.cloth_value("luff_hollow"),
+			rig.cloth_value("stall_low"), rig.cloth_value("stall_mid"), rig.cloth_value("stall_high")])
+	return lines
+
+
+## With the strip sail on (this board holds the strips' arrays), a tuft per strip at the drawn leech
+## at the strip's height, streaming along the leech's chord or flapping as its flow has let go.
+func _update_tufts(sim: WindsurferSim, rig: RigVisuals) -> void:
+	var points: PackedVector3Array = PackedVector3Array()
+	var stream: PackedVector3Array = PackedVector3Array()
+	var attached: PackedFloat64Array = PackedFloat64Array()
+	var strips: SailStrips = sim.sail._strips if RigFlex.strips_on(sim.sail) else null
+	if rig != null and strips != null:
+		var to_world: Transform3D = rig.global_transform
+		for i: int in mini(strips.eta.size(), strips.attached.size()):
+			points.append(to_world * rig.leech_point(strips.eta[i]))
+			stream.append(to_world.basis * rig.leech_stream(strips.eta[i]))
+			attached.append(strips.attached[i])
+	_forces.set_tufts(points, stream, attached, TAU * ForceArrows.TUFT_FLAP_HZ * sim.time_s)

@@ -27,4 +27,8 @@ tunes the look is labelled "look".
 
 | The flip, batten by batten (R2.2) | `SailModel.sail_side`, `is_backwinded` (the side the belly should be on) | each batten's side moves toward it at 2 / 0.12 s per s, the lowest first, the next once the one below is half over; the head follows the top batten; the rows between battens take the sides of the battens around them | The videos' rig flip on the plane, 0.6 s (01, 02) to 0.75 s (08) (`research/docs_and_tools.md`, section 3): the chain takes 0.54 s. The snap's 0.12 s and the half-over chain are ESTIMATES: no source gives the order or the timing (`research/sail_flex_look.md`); the bottom-up order is the brief's |
 
+| Load view arrows (R2.4, F3 only) | `hand_force_world` at `body.point_world(hand_grip_body)`; `harness_tension_n` along (grip - `sailor.position`); `leg_force_world` at `body.point_world(feet_body)`; `mast_foot_force_world` at `rig.foot_world` | 1 m of arrow per 500 N, from where the force acts, along it | The physics' own fields and points (`WindsurferSim._apply_rig_forces`: the harness line runs from the centre of mass to the grip) |
+| Load view read-out (R2.4) | `hull.trim_deg`, `felt_bounce_dps`, the loads, `harness_jolt_n`; RigVisuals' drawn values | as numbers | The fields themselves |
+| Tufts at the leech (R2.4, strip sail on) | `SailModel._strips.eta`, `attached` | a 0.35 m line at the drawn leech at v = eta, along the leech's last chord piece when attached, swinging by (1 - attached) x 1 rad at 4 Hz, green to red | LOOK numbers (a wool tuft's length and flick); the place is the cloth shader's leech |
+
 Numbers in real sailing (`Game/dev/rig_ranges.gd`, 18 December 2026): see `notes_rig.md`.
