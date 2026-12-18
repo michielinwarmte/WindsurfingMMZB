@@ -94,6 +94,7 @@ def main() -> None:
                                 for name, (h, t) in joints.items()})
     head_middle = sailor_fit.head_centre(coords, weights, bones)
 
+    weights = sailor_rig.smooth_joint_weights(coords, weights, bones, joints)
     all_bones, skin = sailor_rig.split_twist_weights(coords, weights, bones, joints)
     skin = sailor_rig.limit_weights(skin)
     sailor_rig.write_weights(body, all_bones, skin)

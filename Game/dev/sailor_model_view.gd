@@ -12,6 +12,13 @@ extends Node3D
 ## from the left).
 ## Options: --looks=<look>,<look>,... from "clay" (plain grey: the shape), "warm" (the short wetsuit:
 ## Sotavento) and "cold" (the full wetsuit: Silvaplana and open water); all three by default.
+##
+## The test poses (task B2.0, Game/dev/sailor_model_view_poses.gd): --poses=all (or a list of
+## SailorModelPoses.POSE_NAMES) makes, instead of the sheets above, one sheet per pose and look,
+## sailor_pose_<pose>_<look>.png: four views of the whole body (front, left, back, front right from
+## above) and four close-ups at that pose's weak spots (POSE_CLOSE_UPS), and prints how the skin
+## deformed (collapsed and folded triangles per bone, and the rolls the twist bones took half of).
+## The looks default to clay there.
 
 const MODEL: PackedScene = preload("res://assets/models/sailor/sailor.glb")
 const BONES_PATH: String = "res://assets/models/sailor/sailor_bones.json"
@@ -31,6 +38,38 @@ const HEAD_VIEW_HEIGHT_M: float = 0.42
 const CLOSE_TILE: int = 640
 ## The foot from above, in front and outside (straight down the leg would hide it).
 const FOOT_FROM_ABOVE: Vector3 = Vector3(0.35, -0.6, 0.72)
+## The pose sheets: four views of the whole body, each [the camera's place round the body in degrees
+## from the front toward his right, its height above level in degrees], in tiles this size.
+const POSE_VIEWS: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(270.0, 0.0), Vector2(180.0, 0.0), Vector2(45.0, 30.0)]
+const POSE_TILE: Vector2i = Vector2i(480, 640)
+## A close-up shows only what lies within this many metres in front of its target point, so a leg or
+## an arm in front does not hide the joint.
+const CLOSE_CLEAR_M: float = 0.45
+## Each pose's close-ups: [bone, share of the way from its head to its child's head, the way the camera
+## looks (a direction), metres of the scene in the picture's height]. The left side of the body, which
+## the sheets see from outside.
+const POSE_CLOSE_UPS: Dictionary = {
+	"rest": [["upperarm_l", 0.0, Vector3(0.4, -0.6, 0.7), 0.4], ["lowerarm_l", 0.0, Vector3.RIGHT, 0.32],
+		["calf_l", 0.0, Vector3.RIGHT, 0.36], ["foot_l", 0.4, Vector3.RIGHT, 0.32]],
+	"boom_straight": [["upperarm_l", 0.0, Vector3(0.4, -0.7, 0.6), 0.4], ["upperarm_l", 0.15, Vector3(0.6, 0.8, 0.1), 0.4],
+		["lowerarm_l", 0.0, Vector3.RIGHT, 0.32], ["hand_l", 0.0, Vector3(0.2, -0.8, 0.5), 0.3]],
+	"boom_bent": [["upperarm_l", 0.0, Vector3(0.4, -0.7, 0.6), 0.4], ["upperarm_l", 0.15, Vector3(0.6, 0.8, 0.1), 0.4],
+		["lowerarm_l", 0.0, Vector3.RIGHT, 0.32], ["lowerarm_l", 0.0, Vector3(0.3, -0.3, 1.0), 0.32]],
+	"hiked": [["thigh_l", 0.0, Vector3.RIGHT, 0.45], ["pelvis", 0.0, Vector3(0.5, 0.3, -1.0), 0.5],
+		["calf_l", 0.0, Vector3.RIGHT, 0.32], ["foot_l", 0.0, Vector3.RIGHT, 0.32]],
+	"crouched": [["calf_l", 0.0, Vector3.RIGHT, 0.36], ["calf_l", 0.0, Vector3(0.6, 0.0, -1.0), 0.36],
+		["foot_l", 0.0, Vector3(0.6, -0.3, 0.8), 0.32], ["pelvis", 0.0, Vector3(0.4, 0.2, -1.0), 0.55]],
+	"twisted": [["neck_01", 0.3, Vector3.BACK, 0.4], ["neck_01", 0.3, Vector3.RIGHT, 0.4],
+		["spine_01", 0.0, Vector3.BACK, 0.55], ["upperarm_r", 0.0, Vector3(0.0, -0.5, -1.0), 0.4]],
+	"wrist_in": [["lowerarm_l", 0.5, Vector3.RIGHT, 0.36], ["lowerarm_l", 0.5, Vector3.DOWN, 0.36],
+		["lowerarm_l", 0.5, Vector3.UP, 0.36], ["hand_l", 0.0, Vector3.BACK, 0.3]],
+	"wrist_out": [["lowerarm_l", 0.5, Vector3.RIGHT, 0.36], ["lowerarm_l", 0.5, Vector3.DOWN, 0.36],
+		["lowerarm_l", 0.5, Vector3.UP, 0.36], ["hand_l", 0.0, Vector3.BACK, 0.3]],
+	"toes": [["foot_l", 0.5, Vector3.RIGHT, 0.32], ["foot_l", 0.5, Vector3.BACK, 0.32],
+		["foot_l", 0.5, Vector3.FORWARD, 0.32], ["foot_l", 0.5, Vector3(0.3, -0.6, 0.7), 0.32]],
+	"heels": [["foot_l", 0.5, Vector3.RIGHT, 0.32], ["foot_l", 0.5, Vector3.BACK, 0.32],
+		["foot_l", 0.5, Vector3.FORWARD, 0.32], ["foot_l", 0.5, Vector3(0.3, -0.6, 0.7), 0.32]],
+}
 var _camera: Camera3D
 var _body: MeshInstance3D
 var _joints: Dictionary = {}
@@ -49,6 +88,10 @@ func _ready() -> void:
 	_outfits = bone_list["outfits"]
 	var screenshot: String = options.get("screenshot", "")
 	var out_dir: String = screenshot.get_base_dir() if screenshot != "" else "user://"
+	if options.has("poses"):
+		await _capture_poses(options, out_dir, screenshot)
+		get_tree().quit(0)
+		return
 	var looks: PackedStringArray = options.get("looks", "clay,warm,cold").split(",")
 	var first: Image = null
 	for look: String in looks:
@@ -121,11 +164,108 @@ func _capture_close_ups() -> Image:
 	return sheet
 
 
+## The pose sheets (--poses=...): for each pose and look, four views of the whole body and four
+## close-ups, and the skin's numbers printed.
+func _capture_poses(options: Dictionary[String, String], out_dir: String, screenshot: String) -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_body.get_parent() as Skeleton3D)
+	var wanted: String = options.get("poses", "all")
+	var poses: PackedStringArray = SailorModelPoses.POSE_NAMES if wanted == "all" else wanted.split(",")
+	var looks: PackedStringArray = options.get("looks", "clay").split(",")
+	var first: Image = null
+	for pose: String in poses:
+		poser.set_pose(pose)
+		_print_skin_numbers(pose, poser)
+		for look: String in looks:
+			_dress(look)
+			var sheet: Image = await _capture_pose_sheet(pose, poser)
+			sheet.save_png(out_dir.path_join("sailor_pose_%s_%s.png" % [pose, look]))
+			if first == null:
+				first = sheet
+	if screenshot != "" and first != null:
+		first.save_png(screenshot)
+	print("sailor_model_view: done")
+
+
+## Four views of the whole posed body in a row, and the pose's four close-ups below them.
+func _capture_pose_sheet(pose: String, poser: SailorModelPoses) -> Image:
+	var points: PackedVector3Array = poser.skinned_vertices(_body)
+	var bounds: AABB = AABB(points[0], Vector3.ZERO)
+	for point: Vector3 in points:
+		bounds = bounds.expand(point)
+	var middle: Vector3 = bounds.get_center()
+	var reach_m: float = bounds.size.length()
+	var sheet: Image = Image.create(POSE_TILE.x * 4, POSE_TILE.y * 2, false, Image.FORMAT_RGBA8)
+	var strip: Rect2i = Rect2i((PICTURE_SIZE.x - PICTURE_SIZE.y * POSE_TILE.x / POSE_TILE.y) / 2, 0,
+		PICTURE_SIZE.y * POSE_TILE.x / POSE_TILE.y, PICTURE_SIZE.y)
+	for index: int in POSE_VIEWS.size():
+		var around_rad: float = deg_to_rad(POSE_VIEWS[index].x)
+		var above_rad: float = deg_to_rad(POSE_VIEWS[index].y)
+		var place: Vector3 = Vector3(sin(around_rad) * cos(above_rad), sin(above_rad), -cos(around_rad) * cos(above_rad))
+		var picture: Image = await _picture(-place, Vector3.UP, middle, reach_m * 0.82)
+		var tile: Image = picture.get_region(strip)
+		tile.resize(POSE_TILE.x, POSE_TILE.y, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, POSE_TILE), Vector2i(index * POSE_TILE.x, 0))
+	var close_ups: Array = POSE_CLOSE_UPS.get(pose, POSE_CLOSE_UPS["rest"])
+	var skeleton: Skeleton3D = poser.skeleton
+	for index: int in close_ups.size():
+		var shot: Array = close_ups[index]
+		var bone_index: int = skeleton.find_bone(str(shot[0]))
+		var head: Vector3 = skeleton.get_bone_global_pose(bone_index).origin
+		var children: PackedInt32Array = skeleton.get_bone_children(bone_index)
+		var target: Vector3 = head
+		if children.size() > 0 and float(shot[1]) > 0.0:
+			target = head.lerp(skeleton.get_bone_global_pose(_main_child(skeleton, bone_index)).origin, float(shot[1]))
+		var direction: Vector3 = (shot[2] as Vector3).normalized()
+		var up: Vector3 = Vector3.UP if absf(direction.y) < 0.9 else Vector3.BACK
+		var picture: Image = await _picture(direction, up, target, float(shot[3]), CLOSE_CLEAR_M)
+		var tile: Image = picture.get_region(strip)
+		tile.resize(POSE_TILE.x, POSE_TILE.y, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, POSE_TILE), Vector2i(index * POSE_TILE.x, POSE_TILE.y))
+	return sheet
+
+
+## The child that continues a bone's chain (the first child that is not a twist bone).
+func _main_child(skeleton: Skeleton3D, bone_index: int) -> int:
+	for child: int in skeleton.get_bone_children(bone_index):
+		if not skeleton.get_bone_name(child).contains("twist"):
+			return child
+	return skeleton.get_bone_children(bone_index)[0]
+
+
+## The pose's skin numbers: the bones with collapsed or folded triangles, and the twist bones' rolls.
+func _print_skin_numbers(pose: String, poser: SailorModelPoses) -> void:
+	var stats: Dictionary = poser.skin_stats(_body)
+	var lines: PackedStringArray = PackedStringArray()
+	var total_collapsed: int = 0
+	var total_folded: int = 0
+	for bone_name: String in stats:
+		var entry: Dictionary = stats[bone_name]
+		total_collapsed += int(entry["collapsed"])
+		total_folded += int(entry["folded"])
+		if int(entry["collapsed"]) > 0 or int(entry["folded"]) > 0 or float(entry["smallest_share"]) < 0.4:
+			lines.append("%s %d/%d collapsed, %d folded, smallest %.2f" % [bone_name, entry["collapsed"],
+				entry["triangles"], entry["folded"], entry["smallest_share"]])
+	print("pose %s: %d collapsed, %d folded triangles in all" % [pose, total_collapsed, total_folded])
+	for line: String in lines:
+		print("  ", line)
+	# --folds_of=<bone>: where that bone's folded triangles lie in the rest pose (the weights to mend).
+	var folds_of: String = _read_user_args().get("folds_of", "")
+	if stats.has(folds_of):
+		print("  folded at (rest): ", (stats[folds_of] as Dictionary).get("folded_at", PackedVector3Array()))
+	var rolls: PackedStringArray = PackedStringArray()
+	for twist: String in poser.rolls_deg:
+		rolls.append("%s %.0f" % [twist, poser.rolls_deg[twist]])
+	print("  rolls (deg): ", ", ".join(rolls))
+
+
 ## Points the straight-on camera along `direction` at `middle`, `height` metres of the scene in the
-## picture's height, and returns the picture.
-func _picture(direction: Vector3, up: Vector3, middle: Vector3, height: float) -> Image:
+## picture's height, and returns the picture. With `clear_m` above zero only what lies within that
+## many metres in front of `middle` is drawn.
+func _picture(direction: Vector3, up: Vector3, middle: Vector3, height: float, clear_m: float = 0.0) -> Image:
 	_camera.size = height
-	_camera.global_transform = Transform3D(Basis.looking_at(direction, up), middle - direction * 20.0)
+	var distance_m: float = 20.0
+	_camera.near = 0.1 if clear_m <= 0.0 else distance_m - clear_m
+	_camera.global_transform = Transform3D(Basis.looking_at(direction, up), middle - direction * distance_m)
 	for frame: int in 3:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

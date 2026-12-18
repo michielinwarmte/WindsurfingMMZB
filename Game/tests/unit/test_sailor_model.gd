@@ -222,6 +222,60 @@ func test_the_suit_shader_has_the_numbers_skeleton_md_names() -> void:
 	assert_gt(float(cold["leg_to"]), 0.95, "the full suit's legs reach the ankle")
 
 
+## B2.0: the body in the test poses of Game/dev/sailor_model_view_poses.gd (on the boom, hiked,
+## crouched, twisted, the wrist rolled, on the toes and the heels), skinned as the graphics card does
+## it. Skin pressed together inside a deep bend (the elbow's crease, the groin, the back of the knee)
+## collapses there as real flesh would and is hidden in the fold, so only a little of it is allowed;
+## the surfaces seen from outside (the head, the neck, the back, the shoulder's top, the outside of the
+## upper arm and the forearm in a rolled wrist) keep all but at most two triangles (one under the jaw
+## collapses when the head turns 110 degrees against the hips).
+const POSE_MAX_COLLAPSED: int = 48
+const POSE_MAX_SPOILED_SEEN: int = 2
+const POSE_MAX_FOLDED: int = 100
+const BONES_THAT_MUST_STAY_WHOLE: PackedStringArray = [
+	"head", "neck_01", "spine_01", "spine_02", "upperarm_twist_l", "upperarm_twist_r", "lowerarm_twist_l", "lowerarm_twist_r",
+]
+
+
+func test_the_test_poses_bend_the_body_without_collapsing_it() -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	for pose: String in SailorModelPoses.POSE_NAMES:
+		poser.set_pose(pose)
+		var stats: Dictionary = poser.skin_stats(_body)
+		var collapsed: int = 0
+		var folded: int = 0
+		for bone_name: String in stats:
+			var entry: Dictionary = stats[bone_name]
+			collapsed += int(entry["collapsed"])
+			folded += int(entry["folded"])
+			if BONES_THAT_MUST_STAY_WHOLE.has(bone_name) and pose != "boom_bent":
+				assert_lte(int(entry["collapsed"]) + int(entry["folded"]), POSE_MAX_SPOILED_SEEN,
+					"%s: (almost) no triangle of %s collapses or folds" % [pose, bone_name])
+		assert_lte(collapsed, POSE_MAX_COLLAPSED, "%s: at most %d collapsed triangles (%d)" % [pose, POSE_MAX_COLLAPSED, collapsed])
+		assert_lte(folded, POSE_MAX_FOLDED, "%s: at most %d folded triangles (%d)" % [pose, POSE_MAX_FOLDED, folded])
+	poser.set_pose("rest")
+
+
+func test_a_rolled_wrist_is_shared_by_the_forearm_s_twist_bone() -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	for pose: String in ["wrist_in", "wrist_out"]:
+		poser.set_pose(pose)
+		for side: String in ["l", "r"]:
+			assert_almost_eq(absf(poser.rolls_deg["lowerarm_twist_" + side]), 90.0, 0.5, "%s: the %s hand is rolled 90 degrees" % [pose, side])
+			# The twist bone turns by half the hand's roll against the forearm (SKELETON.md, section 6).
+			# (The poser's own bone places: the skeleton outside the scene tree does not update its own.)
+			var globals: Array[Transform3D] = poser.posed_globals()
+			var forearm: Basis = globals[_skeleton.find_bone("lowerarm_" + side)].basis
+			var twist: Basis = globals[_skeleton.find_bone("lowerarm_twist_" + side)].basis
+			var relative: Quaternion = Quaternion(forearm.orthonormalized()).inverse() * Quaternion(twist.orthonormalized())
+			assert_almost_eq(rad_to_deg(relative.get_angle()), 45.0, 1.0, "%s: the %s forearm's twist bone turns half" % [pose, side])
+		var stats: Dictionary = poser.skin_stats(_body)
+		for bone_name: String in ["lowerarm_l", "lowerarm_twist_l", "hand_l", "lowerarm_r", "lowerarm_twist_r", "hand_r"]:
+			var entry: Dictionary = stats.get(bone_name, {"collapsed": 0, "folded": 0})
+			assert_eq(int(entry["collapsed"]) + int(entry["folded"]), 0, "%s: the forearm and the hand stay whole (%s)" % [pose, bone_name])
+	poser.set_pose("rest")
+
+
 func _bone_head(name: String) -> Vector3:
 	return _skeleton.get_bone_global_rest(_skeleton.find_bone(name)).origin
 

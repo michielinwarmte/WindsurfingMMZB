@@ -21,3 +21,8 @@ draws no physics field: the body is posed by track F from FigureSkeleton's joint
 | A flatlock seam ringing the top of each sleeve, 3 mm, a little lighter | | `seam_width_m`, `seam_lightness` | research/wetsuit_look.md (flatlock stitching, thin seam lines along the shoulder); place and width estimates |
 | Wet shine: roughness 0.62 dry to 0.45 wet, a clear coat of water at 35 % (roughness 0.22); skin 0.6 to 0.45 | | `wetness`, `water_film`, the roughness uniforms | estimate, by eye on the view's pictures ("wet-look shine: not found" in research/wetsuit_look.md) |
 | Skin a sailor's tan (0.72, 0.50, 0.37) | | `skin_colour` | estimate |
+| The hiked test pose: trunk back 20 degrees, hips 102 between trunk and thigh, knees 129 | | `SailorModelPoses._pose_hiked` | video 08 at 2.8 s (research/docs_and_tools.md) |
+| The hiked pose's ankles 30 degrees pointed | | `HIKED_ANKLE_POINTED_DEG` | estimate (a level deck would need 47, near the ankle's limit) |
+| The other test poses (boom at chin height, elbows 165 and 90, crouch with knees 80, chest 40 and head 70 turned, wrist +-90, heel up 35, toes 20 up) | | `SailorModelPoses` | the brief's list (wave2_B.md); the angles not given there are estimates |
+| The ankles' and wrists' weights as a smooth curve along the limb: the foot's share from 0 at 7.5 cm above the ankle joint to 1 at 2 cm below; the hand's from 0 at 4 cm before the wrist to 1 at 2.5 cm beyond | | `sailor_rig.SMOOTHED_JOINTS` | MakeHuman's average shares there (measured by `.sim_output/b20_ankle_weights.py`); the curve through them an estimate |
+| Collapsed = less than 25 % of the rest area; folded = the face turned more than 90 degrees against its bone | | `SailorModelPoses.COLLAPSED_AREA_SHARE` | a definition (estimate) |
