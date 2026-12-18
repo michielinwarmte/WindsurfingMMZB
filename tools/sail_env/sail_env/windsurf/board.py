@@ -67,6 +67,14 @@ class BoardCard:
     gybe_off_share: jnp.ndarray
     gybe_fall_share: jnp.ndarray  # x k_f, at most 1
     gybe_cost_s: jnp.ndarray      # x g
+    # The gybe's outcome numbers at each entry angle (card.GYBE_ENTRY_NAMES), after the same factors; start_gybe reads
+    # them at the angle the gybe starts at (the scalars above are the block's own, measured at 135 deg).
+    ge_deg: jnp.ndarray           # (E,)
+    ge_fall: jnp.ndarray          # (E,) x k_f, at most 1
+    ge_off: jnp.ndarray           # (E,)
+    ge_kept_planing: jnp.ndarray  # (E,) after the gybe-cost factor g
+    ge_kept_off_plane: jnp.ndarray  # (E,)
+    ge_slowest_ms: jnp.ndarray    # (E,) x k_v
     fall_down_s: jnp.ndarray
     tau_1: jnp.ndarray            # s, speeding up before planing (SPEC 4.3)
     tau_2: jnp.ndarray            # s, speeding up planing
@@ -121,6 +129,9 @@ def board_card(table: cardlib.CardTable, sea, s_ref_ms, f, knot_ms) -> BoardCard
     def kept(share):  # SPEC 9.4: kept' = clamp(1 - g (1 - kept), 0.05, 1.3)
         return jnp.clip(1.0 - g * (1.0 - share), 0.05, 1.3)
 
+    def gye(name):
+        return cardlib.at_wind(table.gybe_entry[name][sea], s_kt)
+
     duration = jnp.maximum(gy("duration_s"), 0.5)
     bc = BoardCard(
         twa_grid=table.twa_deg, speed_grid=table.turn_speeds_ms,
@@ -134,6 +145,9 @@ def board_card(table: cardlib.CardTable, sea, s_ref_ms, f, knot_ms) -> BoardCard
         kept_planing=kept(gy("kept_share_planing")), kept_off_plane=kept(gy("kept_share_off_plane")),
         gybe_slowest_ms=gy("slowest_ms") * k_v, gybe_off_share=gy("off_plane_share"),
         gybe_fall_share=jnp.minimum(gy("fall_share") * f["k_f"], 1.0), gybe_cost_s=gy("cost_s") * g,
+        ge_deg=table.gybe_entry_deg, ge_fall=jnp.minimum(gye("fall_share") * f["k_f"], 1.0), ge_off=gye("off_plane_share"),
+        ge_kept_planing=kept(gye("kept_share_planing")), ge_kept_off_plane=kept(gye("kept_share_off_plane")),
+        ge_slowest_ms=gye("slowest_ms") * k_v,
         fall_down_s=sc("fall_down_s"),
         tau_1=jnp.float32(1.0), tau_2=jnp.float32(1.0), tau_dec=jnp.float32(1.0),
     )
@@ -278,11 +292,14 @@ def substep(bc: BoardCard, b: Board, w_ref_deg, w_local_deg, s_eff_ms, u_fall, u
 
 def start_gybe(bc: BoardCard, b: Board, a_deg, u_fall, u_off) -> Board:
     """The gybe starts (SPEC 4.5): its outcome is drawn now, its turn and speed are fixed."""
-    outcome = jnp.where(u_fall < bc.gybe_fall_share, GYBE_FALL,
-                        jnp.where(u_off < bc.gybe_off_share, GYBE_OFF_PLANE, GYBE_PLANING)).astype(jnp.int32)
-    kept = jnp.where(outcome == GYBE_PLANING, bc.kept_planing, bc.kept_off_plane)
+    def at_entry(values):  # linear between the card's entry angles, the end values beyond them
+        return jnp.interp(jnp.abs(a_deg), bc.ge_deg, values)
+
+    outcome = jnp.where(u_fall < at_entry(bc.ge_fall), GYBE_FALL,
+                        jnp.where(u_off < at_entry(bc.ge_off), GYBE_OFF_PLANE, GYBE_PLANING)).astype(jnp.int32)
+    kept = jnp.where(outcome == GYBE_PLANING, at_entry(bc.ge_kept_planing), at_entry(bc.ge_kept_off_plane))
     v_out = b.v * kept
-    v_min = jnp.minimum(jnp.minimum(bc.gybe_slowest_ms, b.v), v_out)
+    v_min = jnp.minimum(jnp.minimum(at_entry(bc.ge_slowest_ms), b.v), v_out)
     theta = (180.0 - a_deg) + (180.0 - GYBE_EXIT_DEG)  # through dead downwind to 120 deg on the new tack
     return b.replace(gybing=jnp.bool_(True), g_t=jnp.float32(0.0), g_theta=jnp.maximum(theta, 0.0), g_h0=b.h,
                      g_tack0=b.tack, g_v_in=b.v, g_v_min=v_min, g_v_out=v_out, g_outcome=outcome,

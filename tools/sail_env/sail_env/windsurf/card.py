@@ -35,6 +35,11 @@ SCALARS = ("best_reach_twa_deg", "planing_onset_ms", "off_plane_speed_ms", "acce
            "t90_from_slow_s", "t_hold_down_s", "replane_s", "fall_down_s")
 TWA_ARRAYS = ("polar_fast_ms", "polar_slow_ms")
 SPEED_ARRAYS = ("turn_up_dps", "turn_down_dps")
+# The gybe's outcome numbers per entry angle (18 December 2026, session 7's parity test: the card's gybes entered at 115 deg
+# fall at 22 kt and more where the gybes of a slalom start, at 125 to 150 deg, do not). `gybe_by_entry` of a block holds
+# them at the angles `entries_deg`; board.py reads them at the angle the gybe starts at. A card without `gybe_by_entry`
+# gives one entry, the block's own `gybe` numbers, at any angle.
+GYBE_ENTRY_NAMES = ("fall_share", "off_plane_share", "kept_share", "kept_share_planing", "kept_share_off_plane", "slowest_ms")
 GYBE_SCALARS = ("duration_s", "swept_deg", "radius_m", "kept_share", "kept_share_planing", "kept_share_off_plane",
                 "slowest_ms", "off_plane_share", "fall_share", "cost_s")
 
@@ -73,6 +78,22 @@ def check_card(card: dict) -> None:
         for name in GYBE_SCALARS:
             if name not in b["gybe"]:
                 raise CardError("%s %s: gybe.%s missing" % (b["wind_kt"], b["sea"], name))
+    entries = _entries(card)
+    if entries is not None:
+        if list(entries) != sorted(entries) or len(entries) < 1:
+            raise CardError("gybe_by_entry.entries_deg must rise")
+        for b in card["blocks"]:
+            for name in GYBE_ENTRY_NAMES:
+                if len(b["gybe_by_entry"].get(name, [])) != len(entries):
+                    raise CardError("%s %s: gybe_by_entry.%s needs %d numbers" % (b["wind_kt"], b["sea"], name, len(entries)))
+
+
+def _entries(card):
+    """The entry angles of the card's gybe_by_entry (the same in every block), or None when it has none."""
+    found = {tuple(b["gybe_by_entry"]["entries_deg"]) if "gybe_by_entry" in b else None for b in card["blocks"]}
+    if len(found) != 1:
+        raise CardError("gybe_by_entry: every block needs it, with the same entries_deg")
+    return next(iter(found))
 
 
 def _block(card, wind_kt, sea):
@@ -119,6 +140,17 @@ def fill_card(card: dict):
             for name in ("kept_share_planing", "kept_share_off_plane"):
                 if b["gybe"][name] is None:
                     b["gybe"][name] = b["gybe"]["kept_share"]  # SPEC 3.1: the pooled value
+        if _entries(card) is not None:
+            for name in GYBE_ENTRY_NAMES:
+                for k in range(len(_entries(card))):
+                    for b in blocks:
+                        if b["gybe_by_entry"][name][k] is None:
+                            if name.startswith("kept_share_"):  # the pooled value of the same entry (SPEC 3.1)
+                                b["gybe_by_entry"][name][k] = b["gybe_by_entry"]["kept_share"][k]
+                            else:
+                                b["gybe_by_entry"][name][k] = _median([o["gybe_by_entry"][name][k] for o in blocks])
+                            if b["gybe_by_entry"][name][k] is None:  # no gybe of that entry kept anything: the block's own
+                                b["gybe_by_entry"][name][k] = b["gybe"][name]
     return card, notes
 
 
@@ -134,6 +166,8 @@ class CardTable:
     turn_down: jnp.ndarray        # (3, 5, 8) deg/s
     scalars: dict                 # name -> (3, 5): every name of SCALARS
     gybe: dict                    # name -> (3, 5): every name of GYBE_SCALARS
+    gybe_entry_deg: jnp.ndarray   # (E,) the entry angles of the gybe's outcome numbers
+    gybe_entry: dict              # name -> (3, 5, E): every name of GYBE_ENTRY_NAMES, at each entry angle
 
 
 def card_table(card: dict) -> CardTable:
@@ -141,6 +175,13 @@ def card_table(card: dict) -> CardTable:
     def grid(fn):
         return jnp.asarray([[fn(_block(card, w, s)) for w in WINDS_KT] for s in SEAS], jnp.float32)
 
+    entries = _entries(card)
+    if entries is None:  # an older card: the block's own gybe numbers at any angle
+        entry_deg = jnp.asarray([135.0], jnp.float32)
+        gybe_entry = {n: grid(lambda b, n=n: [b["gybe"][n]]) for n in GYBE_ENTRY_NAMES}
+    else:
+        entry_deg = jnp.asarray(entries, jnp.float32)
+        gybe_entry = {n: grid(lambda b, n=n: b["gybe_by_entry"][n]) for n in GYBE_ENTRY_NAMES}
     return CardTable(
         twa_deg=jnp.asarray(card["twa_deg"], jnp.float32),
         turn_speeds_ms=jnp.asarray(card["turn_speeds_ms"], jnp.float32),
@@ -151,6 +192,7 @@ def card_table(card: dict) -> CardTable:
         turn_down=grid(lambda b: b["turn_down_dps"]),
         scalars={n: grid(lambda b, n=n: b[n]) for n in SCALARS},
         gybe={n: grid(lambda b, n=n: b["gybe"][n]) for n in GYBE_SCALARS},
+        gybe_entry_deg=entry_deg, gybe_entry=gybe_entry,
     )
 
 

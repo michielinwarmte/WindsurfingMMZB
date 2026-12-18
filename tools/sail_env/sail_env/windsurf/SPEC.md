@@ -287,6 +287,12 @@ Started by the driver (section 7.2) when `a > 102` deg on a board that is sailin
 
 - **The outcome** is drawn when it starts: a fall with probability `fall_share`; else a drop off the plane with
   probability `off_plane_share`; else it stays planing.
+  **From 18 December 2026 these four numbers (`fall_share`, `off_plane_share`, the kept shares, `slowest_ms`) are read at the
+  angle `a0` the gybe starts at**: each block's `gybe_by_entry` holds them at `entries_deg` (105, 120, 135, 150, 165), linear
+  between, the end values beyond (`card.py` `GYBE_ENTRY_NAMES`, `board.py` `start_gybe`). Session 7's parity test found that
+  a gybe entered at 115 deg (what the card first measured) falls at 22 kt and more, while the gybes of a slalom start, at
+  125 to 150 deg, do not. The block's own `gybe` (rate, radius, cost, and what the observation reads) is the measurement at
+  135 deg; the old one is kept as `gybe_115`. A card without `gybe_by_entry` gives one entry: the block's `gybe`.
 - **The turn.** The heading turns away from the wind (through dead downwind) at the card's rate
   `omega = swept_deg / duration_s` (deg/s; after the radius factor, `omega / k_radius`), from the entry angle `a0` to 120 deg
   on the new tack: `theta = (180 - a0) + (180 - 120)` degrees, taking `theta / omega` seconds. Heading:
