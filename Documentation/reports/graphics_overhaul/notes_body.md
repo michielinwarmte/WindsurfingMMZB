@@ -17,10 +17,19 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
 - Godot imports it as `sailor (Node3D) / Sailor (Node3D) / Skeleton3D / Body (MeshInstance3D)`:
   59 bones, one surface `body_suit`, 27 036 triangles, UV2 present (0 to 1).
 
+- **B1.2 (the body)**: `Game/tests/unit/test_sailor_model.gd` (8 tests, about 2 150 asserts, all
+  green): one Skeleton3D, every bone of the list at its place, the ten lengths within 1 cm of
+  FigureSkeleton's (measured again in Godot; the feet on the mesh itself), facing -Z with the right
+  hand on +X, 27 036 triangles, four weights a vertex, the names of SKELETON.md, the zones in UV2.
+  `SKELETON.md` and `sailor_model.md` written (licences quoted from the makers' pages and files);
+  `sources_body.md`, `physics_requests_body.md`. The view `Game/dev/sailor_model_view.*` (eight sides
+  and close-ups, `--looks=clay,warm,cold`); the clay pictures in `pictures/body/`.
+- Found on the way: Blender's UV v runs up and glTF's down; the exporter writes 1 - v, so the zone
+  arrived in Godot as 7 - zone. The builder now stores 1 - value; the test checks the zones in Godot.
+
 ## Next
 
-- B1.2: the unit test, `SKELETON.md`, `sailor_model.md`, pictures of the bare body.
-- B1.3: `sailor_suit.gdshader`, the view `Game/dev/sailor_model_view.*`, both outfits in pictures.
+- B1.3: `sailor_suit.gdshader`, both outfits in the view's pictures, the suit's test.
 
 ## Choices made (and why)
 

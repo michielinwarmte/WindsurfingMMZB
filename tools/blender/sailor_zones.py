@@ -114,7 +114,9 @@ def write_limb_uv(mesh_object, zones: np.ndarray, values: np.ndarray) -> None:
     layer = mesh.uv_layers.get("limb") or mesh.uv_layers.new(name="limb")
     corner_vertex = np.zeros(len(mesh.loops), dtype=np.int64)
     mesh.loops.foreach_get("vertex_index", corner_vertex)
-    uv = np.column_stack([values[corner_vertex], (zones[corner_vertex] + 0.5) / ZONE_SLOTS])
+    # Blender's v runs up the picture, glTF's and Godot's down it: the exporter writes 1 - v, so the
+    # zone is stored here as 1 - (zone + 0.5) / 8 to arrive in Godot as (zone + 0.5) / 8.
+    uv = np.column_stack([values[corner_vertex], 1.0 - (zones[corner_vertex] + 0.5) / ZONE_SLOTS])
     layer.data.foreach_set("uv", uv.astype(np.float64).ravel())
     # The body's own UV map stays the first one (TEXCOORD_0) and the one used for drawing.
     mesh.uv_layers.active_index = 0

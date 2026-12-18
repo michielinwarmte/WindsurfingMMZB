@@ -188,6 +188,16 @@
     -0.14842
    ]
   },
+  "hand_left": {
+   "bone": "hand_l",
+   "at": "",
+   "position": [
+    -0.54975,
+    1.01847,
+    -0.24866
+   ],
+   "note": "the middle of the fist (FigureSkeleton.hands), in the open rest hand"
+  },
   "shoulder_right": {
    "bone": "upperarm_r",
    "at": "head",
@@ -250,6 +260,16 @@
     0.00781,
     -0.14842
    ]
+  },
+  "hand_right": {
+   "bone": "hand_r",
+   "at": "",
+   "position": [
+    0.54975,
+    1.01847,
+    -0.24866
+   ],
+   "note": "the middle of the fist (FigureSkeleton.hands), in the open rest hand"
   }
  },
  "spine_bones_t": {
@@ -318,6 +338,90 @@
    "pinky_02_r",
    "pinky_03_r"
   ]
+ },
+ "kit_parts": {
+  "Body": {
+   "skinned": true,
+   "bone": "",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Helmet": {
+   "skinned": false,
+   "bone": "head",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Glasses": {
+   "skinned": false,
+   "bone": "head",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Vest": {
+   "skinned": true,
+   "bone": "",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Lycra": {
+   "skinned": true,
+   "bone": "",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Harness": {
+   "skinned": true,
+   "bone": "",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Hook": {
+   "skinned": false,
+   "bone": "pelvis",
+   "outfits": [
+    "warm",
+    "cold"
+   ]
+  },
+  "Kit_Shoe_L": {
+   "skinned": true,
+   "bone": "",
+   "outfits": [
+    "cold"
+   ]
+  },
+  "Kit_Shoe_R": {
+   "skinned": true,
+   "bone": "",
+   "outfits": [
+    "cold"
+   ]
+  }
+ },
+ "outfits": {
+  "warm": {
+   "sleeve_to": 0.457,
+   "leg_to": 0.406,
+   "bare_feet": true
+  },
+  "cold": {
+   "sleeve_to": 0.974,
+   "leg_to": 0.977,
+   "bare_feet": false
+  }
  },
  "bones": [
   {

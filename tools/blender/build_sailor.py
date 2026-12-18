@@ -44,6 +44,30 @@ BONES_PATH = OUT_DIR / "sailor_bones.json"
 # How far any length may be from the game's (metres): the brief's limit.
 LENGTH_TOLERANCE_M = 0.01
 MATERIAL_NAME = "body_suit"
+# The kit parts the game finds by name (SKELETON.md, section "Kit parts"): skinned to the body's bones
+# or rigid on one bone, and the outfits each belongs to. "warm" is the short wetsuit with bare feet
+# (Sotavento, about 21 degrees C), "cold" the full wetsuit with neoprene shoes (Silvaplana and open
+# water, about 15 degrees C): plan decision D1. Only Body exists in wave 1; the others come in wave 2.
+KIT_PARTS = {
+    "Body": {"skinned": True, "bone": "", "outfits": ["warm", "cold"]},
+    "Kit_Helmet": {"skinned": False, "bone": "head", "outfits": ["warm", "cold"]},
+    "Kit_Glasses": {"skinned": False, "bone": "head", "outfits": ["warm", "cold"]},
+    "Kit_Vest": {"skinned": True, "bone": "", "outfits": ["warm", "cold"]},
+    "Kit_Lycra": {"skinned": True, "bone": "", "outfits": ["warm", "cold"]},
+    "Kit_Harness": {"skinned": True, "bone": "", "outfits": ["warm", "cold"]},
+    "Kit_Hook": {"skinned": False, "bone": "pelvis", "outfits": ["warm", "cold"]},
+    "Kit_Shoe_L": {"skinned": True, "bone": "", "outfits": ["cold"]},
+    "Kit_Shoe_R": {"skinned": True, "bone": "", "outfits": ["cold"]},
+}
+# The suit shader's two numbers per outfit (sleeve_to, leg_to: how far along the arm and the leg the
+# neoprene reaches, 0 at the shoulder or hip joint, 1 at the wrist or ankle joint). Short suit:
+# sleeves to about 6 cm above the elbow, legs to about 8 cm above the knee; full suit: to just above
+# the wrist and the ankle bones, about 1.5 and 2 cm above the joints (research/wetsuit_look.md: the
+# cut from makers' pages, the centimetres an estimate).
+OUTFITS = {
+    "warm": {"sleeve_to": 0.457, "leg_to": 0.406, "bare_feet": True},
+    "cold": {"sleeve_to": 0.974, "leg_to": 0.977, "bare_feet": False},
+}
 
 
 def main() -> None:
@@ -183,6 +207,14 @@ def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body) ->
                                       ("toes", f"ball_{side}")):
             joints[f"{game_joint}_{game_side}"] = {"bone": bone_name, "at": "head",
                                                    "position": by_name[bone_name]["head"]}
+        # FigureSkeleton's "hand": the middle of the fist round the boom, HAND_RATIO of the height
+        # from the wrist. In this open rest hand: that far from the wrist toward the middle knuckle.
+        wrist = np.array(by_name[f"hand_{side}"]["head"])
+        knuckle = np.array(by_name[f"middle_01_{side}"]["head"])
+        grip = wrist + (knuckle - wrist) / np.linalg.norm(knuckle - wrist) * target["hand"]
+        joints[f"hand_{game_side}"] = {"bone": f"hand_{side}", "at": "",
+                                       "position": [round(float(v), 5) for v in grip],
+                                       "note": "the middle of the fist (FigureSkeleton.hands), in the open rest hand"}
     neck_y = shoulder_mid[1]
     spine_bones = {}
     for name in ("pelvis", "spine_01", "spine_02", "spine_03", "neck_01"):
@@ -212,9 +244,11 @@ def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body) ->
         "spine_bones_t": spine_bones,
         "twist_bones": {name: limb for name, limb in sailor_rig.TWIST_BONES.items()},
         "fingers": fingers,
+        "kit_parts": KIT_PARTS,
+        "outfits": OUTFITS,
         "bones": bones,
     }
-    BONES_PATH.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
+    BONES_PATH.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

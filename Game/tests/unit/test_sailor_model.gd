@@ -1,0 +1,214 @@
+extends GutTest
+## The sailor's detailed body (Game/assets/models/sailor/sailor.glb, built by
+## tools/blender/build_sailor.py; the page is Documentation/reports/graphics_overhaul/SKELETON.md):
+## it loads with one skeleton, every bone of the bone list is where the list says, its joint-to-joint
+## lengths are FigureSkeleton's (so nothing stretches when the game lays the bones on its joints), it
+## faces the bow, it is within the triangle budget, and the names and the limb coordinates the suit's
+## shader and the game look for are there.
+
+const MODEL_PATH: String = "res://assets/models/sailor/sailor.glb"
+const BONES_PATH: String = "res://assets/models/sailor/sailor_bones.json"
+const SAILOR_CONFIG_PATH: String = "res://config/sailor_default.tres"
+const SUIT_SHADER_PATH: String = "res://windsurfer/sailor_suit.gdshader"
+## The brief's limits: lengths within 1 cm of the game's, at most 30 000 triangles.
+const LENGTH_TOLERANCE_M: float = 0.01
+const MAX_TRIANGLES: int = 30000
+## A bone's place in the model against the bone list (the list is rounded to 0.01 mm).
+const POSITION_TOLERANCE_M: float = 0.001
+const BODY_MESH: String = "Body"
+const BODY_SURFACE: String = "body_suit"
+## The zones the builder stores in UV2.y as (zone + 0.5) / 8 (tools/blender/sailor_zones.py).
+const ZONE_SLOTS: int = 8
+const ZONE_HEAD: int = 1
+const ZONE_ARM: int = 2
+const ZONE_LEG: int = 3
+const ZONE_HAND: int = 4
+const ZONE_FOOT: int = 5
+const ZONE_NAIL: int = 7
+const TWIST_BONES: PackedStringArray = [
+	"upperarm_twist_l", "lowerarm_twist_l", "thigh_twist_l", "upperarm_twist_r", "lowerarm_twist_r", "thigh_twist_r",
+]
+
+var _model: Node3D
+var _skeleton: Skeleton3D
+var _body: MeshInstance3D
+var _list: Dictionary = {}
+var _figure: FigureSkeleton
+
+
+func before_all() -> void:
+	_model = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
+	var skeletons: Array[Node] = _model.find_children("*", "Skeleton3D", true, false)
+	if skeletons.size() > 0:
+		_skeleton = skeletons[0] as Skeleton3D
+	_body = _model.find_child(BODY_MESH, true, false) as MeshInstance3D
+	_list = JSON.parse_string(FileAccess.get_file_as_string(BONES_PATH)) as Dictionary
+	var config: SailorConfig = load(SAILOR_CONFIG_PATH) as SailorConfig
+	_figure = FigureSkeleton.new(config.height_m)
+
+
+func after_all() -> void:
+	_model.free()
+
+
+func test_the_model_loads_with_one_skeleton_and_the_body_on_it() -> void:
+	assert_not_null(_model, "sailor.glb loads as a scene")
+	assert_eq(_model.find_children("*", "Skeleton3D", true, false).size(), 1, "one Skeleton3D")
+	assert_true(_body != null, "the body's mesh is called Body")
+	assert_eq(_body.get_parent(), _skeleton, "Body sits on the skeleton (skinned)")
+	assert_not_null(_body.skin, "Body has a skin")
+
+
+func test_every_bone_of_the_list_is_in_the_skeleton_where_the_list_puts_it() -> void:
+	var bones: Array = _list["bones"]
+	assert_eq(_skeleton.get_bone_count(), bones.size(), "the skeleton has exactly the bones of the list")
+	for entry: Variant in bones:
+		var bone: Dictionary = entry as Dictionary
+		var index: int = _skeleton.find_bone(str(bone["name"]))
+		assert_true(index >= 0, "bone %s exists" % bone["name"])
+		if index < 0:
+			continue
+		var parent: int = _skeleton.get_bone_parent(index)
+		var parent_name: String = _skeleton.get_bone_name(parent) if parent >= 0 else ""
+		assert_eq(parent_name, str(bone["parent"]), "%s's parent" % bone["name"])
+		var rest: Transform3D = _skeleton.get_bone_global_rest(index)
+		var head: Vector3 = _vector(bone["head"])
+		var tail: Vector3 = _vector(bone["tail"])
+		assert_lt(rest.origin.distance_to(head), POSITION_TOLERANCE_M, "%s's head is where the list says" % bone["name"])
+		# The bone's own y axis runs along it, from its head to its tail (the convention the list states).
+		assert_gt(rest.basis.y.normalized().dot((tail - head).normalized()), 0.999, "%s's y axis runs along it" % bone["name"])
+
+
+func test_the_joint_to_joint_lengths_are_figure_skeletons() -> void:
+	var hip_mid: Vector3 = 0.5 * (_bone_head("thigh_l") + _bone_head("thigh_r"))
+	var shoulder_mid: Vector3 = 0.5 * (_bone_head("upperarm_l") + _bone_head("upperarm_r"))
+	_assert_length(hip_mid.distance_to(shoulder_mid), _figure.torso_m, "hips to shoulders")
+	_assert_length(_bone_head("upperarm_l").distance_to(_bone_head("upperarm_r")), 2.0 * _figure.shoulder_half_m, "between the shoulder joints")
+	_assert_length(_bone_head("thigh_l").distance_to(_bone_head("thigh_r")), 2.0 * _figure.hip_half_m, "between the hip joints")
+	var head_middle: Vector3 = _vector((_list["joints"]["head"] as Dictionary)["position"])
+	_assert_length(shoulder_mid.distance_to(head_middle), _figure.neck_m, "shoulder line to the middle of the head")
+	for side: String in ["l", "r"]:
+		_assert_length(_bone_head("thigh_" + side).distance_to(_bone_head("calf_" + side)), _figure.thigh_m, "thigh " + side)
+		_assert_length(_bone_head("calf_" + side).distance_to(_bone_head("foot_" + side)), _figure.shin_m, "shin " + side)
+		_assert_length(_bone_head("upperarm_" + side).distance_to(_bone_head("lowerarm_" + side)), _figure.upper_arm_m, "upper arm " + side)
+		_assert_length(_bone_head("lowerarm_" + side).distance_to(_bone_head("hand_" + side)), _figure.forearm_m, "forearm " + side)
+
+
+func test_the_feet_have_the_game_s_length_and_ankle_height() -> void:
+	# Measured on the mesh itself: the vertices of the foot zone (and the toe nails) of each side.
+	var arrays: Array = _body.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var limb: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	for side: String in ["l", "r"]:
+		# The sailor's left is -X, his right +X.
+		var sign_x: float = -1.0 if side == "l" else 1.0
+		var front: float = INF
+		var back: float = -INF
+		var sole: float = INF
+		for index: int in vertices.size():
+			var zone: int = _zone(limb[index])
+			var vertex: Vector3 = vertices[index]
+			if (zone == ZONE_FOOT or zone == ZONE_NAIL) and vertex.y < 0.2 and vertex.x * sign_x > 0.0:
+				front = minf(front, vertex.z)
+				back = maxf(back, vertex.z)
+				sole = minf(sole, vertex.y)
+		_assert_length(back - front, _figure.foot_length_m, "foot %s, heel to toes" % side)
+		_assert_length(_bone_head("foot_" + side).y - sole, _figure.ankle_height_m, "ankle %s above the sole" % side)
+
+
+func test_the_sailor_faces_the_bow_with_his_right_hand_on_plus_x() -> void:
+	assert_gt(_bone_head("hand_r").x, 0.3, "the right hand is on +X")
+	assert_lt(_bone_head("hand_l").x, -0.3, "the left hand is on -X")
+	var head_middle: Vector3 = _vector((_list["joints"]["head"] as Dictionary)["position"])
+	# The nose: the head zone's vertex furthest forward. Forward is -Z.
+	var arrays: Array = _body.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var limb: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var nose_z: float = INF
+	for index: int in vertices.size():
+		if _zone(limb[index]) == ZONE_HEAD and vertices[index].y > head_middle.y - 0.1:
+			nose_z = minf(nose_z, vertices[index].z)
+	assert_lt(nose_z, head_middle.z - 0.08, "the face is toward -Z")
+	assert_gt(_bone_head("ball_l").y, -0.01, "the feet stand on y = 0")
+	assert_lt(_bone_head("ball_l").z, _bone_head("foot_l").z, "the toes point to -Z")
+
+
+func test_the_body_is_within_the_triangle_budget_with_four_weights_a_vertex() -> void:
+	var triangles: int = 0
+	for surface: int in _body.mesh.get_surface_count():
+		triangles += (_body.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	assert_lte(triangles, MAX_TRIANGLES, "at most 30 000 triangles at full detail (%d)" % triangles)
+	assert_gt(triangles, 20000, "the full-detail body, not a simplified one (%d)" % triangles)
+	var format: int = _body.mesh.surface_get_format(0)
+	assert_eq(format & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS, 0, "at most four bones per vertex")
+
+
+func test_the_names_of_skeleton_md_are_there() -> void:
+	assert_eq(_body.mesh.get_surface_count(), 1, "Body has one surface")
+	assert_eq((_body.mesh as ArrayMesh).surface_get_name(0), BODY_SURFACE, "its surface is body_suit")
+	var material: Material = _body.mesh.surface_get_material(0)
+	assert_true(material != null and material.resource_name == BODY_SURFACE, "its material is body_suit")
+	for bone: String in TWIST_BONES:
+		assert_true(_skeleton.find_bone(bone) >= 0, "twist bone " + bone)
+	var fingers: Dictionary = _list["fingers"]
+	assert_eq(fingers.size(), 10, "five finger chains a hand")
+	for chain: String in fingers:
+		for bone: Variant in fingers[chain] as Array:
+			assert_true(_skeleton.find_bone(str(bone)) >= 0, "finger bone %s" % bone)
+	for toe: String in ["ball_l", "ball_r"]:
+		assert_true(_skeleton.find_bone(toe) >= 0, "toe bone " + toe)
+	for joint: String in ["pelvis", "neck", "head", "shoulder_left", "elbow_right", "wrist_left", "hip_right",
+			"knee_left", "ankle_right", "toes_left"]:
+		assert_true((_list["joints"] as Dictionary).has(joint), "the list names the game's joint " + joint)
+
+
+func test_the_limb_coordinates_survive_into_godot() -> void:
+	var arrays: Array = _body.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var limb: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	assert_eq(limb.size(), vertices.size(), "every vertex has its limb coordinate (UV2)")
+	var counts: PackedInt32Array = PackedInt32Array()
+	counts.resize(ZONE_SLOTS)
+	var wrist_r: Vector3 = _bone_head("hand_r")
+	var elbow_r: Vector3 = _bone_head("lowerarm_r")
+	var forearm: Vector3 = (wrist_r - elbow_r).normalized()
+	var shoulder_r: Vector3 = _bone_head("upperarm_r")
+	var low_arm: int = 0
+	var high_arm: int = 0
+	for index: int in vertices.size():
+		var zone: int = _zone(limb[index])
+		counts[zone] += 1
+		var vertex: Vector3 = vertices[index]
+		if vertex.x <= 0.0:
+			continue
+		# On the right arm: the coordinate is small at the shoulder and near 1 at the wrist; every hand
+		# vertex is beyond the plane through the wrist square to the forearm.
+		if zone == ZONE_ARM and vertex.distance_to(shoulder_r) < 0.08:
+			low_arm += 1
+			assert_lt(limb[index].x, 0.2, "an arm vertex at the shoulder is near 0")
+		if zone == ZONE_ARM and vertex.distance_to(wrist_r) < 0.03:
+			high_arm += 1
+			assert_gt(limb[index].x, 0.9, "an arm vertex at the wrist is near 1")
+		if zone == ZONE_HAND:
+			assert_gt((vertex - wrist_r).dot(forearm), -0.001, "a hand vertex is beyond the wrist")
+	assert_gt(low_arm, 0, "some arm vertices sit at the shoulder")
+	assert_gt(high_arm, 0, "some arm vertices sit at the wrist")
+	for zone: int in ZONE_SLOTS:
+		assert_gt(counts[zone], 0, "zone %d has vertices" % zone)
+
+
+func _bone_head(name: String) -> Vector3:
+	return _skeleton.get_bone_global_rest(_skeleton.find_bone(name)).origin
+
+
+func _zone(limb: Vector2) -> int:
+	return clampi(int(floor(limb.y * ZONE_SLOTS)), 0, ZONE_SLOTS - 1)
+
+
+func _assert_length(model_m: float, game_m: float, what: String) -> void:
+	assert_almost_eq(model_m, game_m, LENGTH_TOLERANCE_M, "%s: %.4f m in the model, %.4f m in the game" % [what, model_m, game_m])
+
+
+static func _vector(values: Variant) -> Vector3:
+	var list: Array = values as Array
+	return Vector3(float(list[0]), float(list[1]), float(list[2]))
