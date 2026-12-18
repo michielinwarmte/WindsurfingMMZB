@@ -1,0 +1,271 @@
+# Track F notes: the sailor figure shows the physics' body
+
+Graphics overhaul, wave 1, 18 December 2026. Branch `graphics/sailor-figure`, folder
+`WindsurfingMMZB-graphics-figure`. The brief: `briefs/wave1_F.md` in the lead's folder. Updated at
+every commit, so a stopped run can be picked up.
+
+## State
+
+| Task | State |
+|---|---|
+| F1.1 the body shows the physics' body | done: a test per field on both tacks (`Game/tests/unit/test_figure_physics_body.gd`, 16 tests, green; `test_sailor_figure.gd` 9 green); shake at the baseline except max24's worst tick (below); sheets at 12, 18, 24 kt |
+| F1.2 near falls and air | done: tests for each share, the smooth return and the tuck; sequences of a near catapult, a near fall back and a jump (forced) |
+
+F1.1 and F1.2 went in one code commit: both live in the same reader of the physics' body
+(`FigureBodyCues`) and the same hip target, and were built and measured together.
+
+Next: wave 2 (F2.1, F2.2) lays the detailed body on these joints; the list of what the skeleton gives
+is near the end.
+
+## Pictures (`.screenshots/overhaul/figure_after/` in this folder; git ignores it)
+
+Made with the dev view (a window opens for seconds), from the repo root with `GODOT` set:
+`tools/godot.sh --path Game --resolution 1280x720 --audio-driver Dummy res://dev/figure_view.tscn -- --settings=defaults <options>`,
+options per picture: `--wind=12|18|24 --times=6,14,22 --out=<dir>/fig_<kt>kt`;
+`--wind=24 --times=14,14.2,14.4,14.6,14.8,15.0 --sequence=close --out=<dir>/chop24`;
+`--wind=18 --start=14 --force=lee_fall_share:0.95 --force_from=1 --force_until=2 --times=0.8,1.3,1.8,2.2,2.6,3.2 --sequence=close`
+(the same with `windward_fall_share:0.95`, and `launch_coupling:1 --force_until=2.5` for the jump);
+`--force=harness_tension_n:0 --force_from=0 --force_until=9 --times=1.5` (unhooked). The "before" sheets
+are the lead's capture set, `.screenshots/overhaul/before/figure/` in the lead's folder, with the same
+options.
+
+- `fig_12kt_t006.0/014.0/022.0.png`, `fig_18kt_*`, `fig_24kt_*`: six cameras each. At 12 kt the figure
+  is not hooked in (396 N, lean 0.27) and its arms carry the pull: elbows bent and out (before: lower
+  elbows). At 18 and 24 kt, hooked in and hiked out, the sheets look like before (the arms already
+  long, the press 0).
+- `fig_18kt_port_t014.0.png`: port tack.
+- `chop24_close.png`: 24 kt, 0.2 s apart (the knee give, -0.022 to +0.023 m, in the hips).
+- `nearfall_lee_close.png`, `nearfall_windward_close.png`, `jump_close.png`: forced shares (the label on
+  each view says what); fully hiked at 18 kt the sink and the tuck are small (the stretched pose).
+- `unhooked_t001.5.png`: forced harness tension 0: arms at work (0.82), the loop hanging.
+- `toes_t001.5.png`: forced toes press; the camera frames the torso, so the feet's tilt is not seen
+  well (numbers and tests only).
+
+## What was built
+
+New `Game/windsurfer/figure_body_cues.gd` (`FigureBodyCues`): reads the physics' body every tick and
+eases it in the simulation's time (snaps after a gap over 0.5 s, as the rest of the figure). The
+skeleton (`figure_skeleton.gd`) shares it out over the joints; `sailor_figure.gd` draws the feet with
+toes and the harness lines as curves; `figure_motion.gd` logs every drawn quantity's range
+(`--ranges=<csv>`) and has three gusty cases (`gust12`, `gust18`, `gust24`); `figure_view.gd` can make a
+near fall or a jump happen for the picture (`--force=field:value`, `--label`). Mappings and their
+sources: `sources_figure.md`. Wishes for the physics: `physics_requests_figure.md`.
+
+- **The trap kept**: `knee_bend_m`, `hang_back_m`, `one_body_drop_m` and `pulled_in_m` already move
+  the centre of mass the hips follow. Nothing adds them to the hips again: unhooked and standing the
+  hips' target is exactly the old one (`com - 0.06`). They change how the joints share the motion:
+  where the minimum height held the hips up (hiked out), the knees' give and a share of the drop now
+  reach the hips; the arms' length; the reach the upper body may take when it sinks.
+- **Knees**: the give in the hips, hiked out too (it never reached them before when the minimum
+  height held). Half hiked out the knees bend for it (test: +5 deg or more for 6 cm); fully hiked on
+  flat water the figure is stretched between a straight front leg and long arms, so the hips sink
+  round the front foot and the knees hardly change. In the lake's chop at 24 kt the front knee runs
+  24 to 84 degrees (p5 to p95) over a case.
+- **Arms**: long hiked out (as before), less long when the hands carry the pull instead of the
+  harness (the arms at work), less so when the body hangs back on them, bent when the sail pulls the
+  body in, locked against a catapult, pulled in against a fall back. The elbows go out with the work.
+- **Feet**: pitch, roll and toe bend from the toes-or-heels press (`rail_press` toward leeward,
+  `feet_roll_press`), more on the foot with the weight (`Telemetry.back_foot_share`); the ankle rises
+  with the tilt; the capsule foot has its toes as a part of their own that bends at the ball.
+- **Harness lines**: straight from the boom to the hook under tension, a small sag below 400 N, a
+  hanging loop (0.76 m, swinging) when not hooked in, a twitch on a jolt.
+- **Near falls (F1.2)**: `lee_fall_share`, `windward_fall_share`, `tipping_share` from half the limit:
+  the body sinks 8 cm toward the feet, the head goes back (catapult) or forward (fall back), the arms
+  stay long or pull in, the elbows go out (tipped). Up in about a third of a second, back in about
+  half a second, without a jump (test: under 1 cm a tick).
+- **Air (F1.2)**: the legs tuck (0.15 m toward the feet) once the launch coupling has stayed above 0.7
+  for 0.2 s (full at 0.5 s); the landing is the physics' knee give.
+
+## Choices made (where I would have asked)
+
+1. **Arms longer when hanging back, standing: tried and dropped** (`HANG_BACK_ARMS_TRIED`). Making the
+   arms long by `hang_back_m` alone (standing at low speed the physics hangs the body back 0.1 to
+   0.3 m) made the hips shake between the arms' and the legs' reach: `figure_motion` broad18 hips'
+   spike 1.8 -> 7.6 cm, body18 1.4 -> 6.9, max24 4.4 -> 9.9. A cap at 0.4 still shook (broad18 1.9,
+   body18 3.0, gybe24 head 6.5 -> 5.7 p99 1.7 -> 3.8). The arms now take their length from the hike as
+   before, and the hang-back only eases the work bend (a body hanging back on its arms keeps them
+   straighter). Back to the baseline in all five cases.
+2. **The air from the coupling's duration, not its value**: in the lake's chop at 24 kt the launch
+   coupling is above 0.5 on a third of the ticks (the hull skips from crest to crest); a tuck from the
+   value pumped the hips by up to 15 cm at the chop's rhythm.
+3. **The line's twitch also from the tension's rise**: `harness_jolt_n` is always 0 in the game (the
+   harness rope is off, `harness_line_stiffness_n_m = 0`), so the eased tension rising faster than
+   1500 N/s twitches the line too.
+4. **The toes' press from `rail_press` and `feet_roll_press`, not `Telemetry.toes_share`**: the
+   physics' feet moment swings from -1 to +1 tick by tick (99 % of ticks moving, p5 -1, p95 +1 at
+   beam24); eased it is kept in the range table only.
+5. **The trunk's lean in a brace through the arms' length, not the torso's pole**: tilting the pole
+   toward or away from the sail does not move the neck in the plane of the body (the pole's part along
+   the hips-to-hands line drops out), so it was removed.
+6. **The knee give in the vertical, the brace and the tuck toward the feet**: the give along the legs
+   slid the hips up round a straight front leg when fully hiked; the tuck straight down did not bend
+   the knees at all there.
+
+## Shake: figure_motion before and after
+
+`tools/godot.sh --headless --no-header --path Game -s res://dev/figure_motion.gd -- --out=<csv> --ranges=<csv>`,
+all cases, on the untouched code first (`before`, 18 December 2026) and on this branch (`after`). In cm per
+tick (step) and cm per tick per tick (spike: a smooth movement is 1 to 2, a jump you see 10 or more), the
+hips (pelvis) and the head, in the board's axes. "(worse)" marks more than 15 % + 0.2 above the baseline.
+The gybes, tack18, broad24 and max24 from the last run after the foot tilt's final easing.
+
+| case | hips step max | hips spike max | hips spike p99 | head step max | head spike max | head spike p99 |
+|---|---|---|---|---|---|---|
+| beam18 | 2.42 / 2.47 | 1.33 / 1.32 | 0.68 / 0.62 | 4.22 / 4.19 | 2.08 / 2.05 | 1.10 / 1.03 |
+| beam24 | 3.97 / 4.03 | 1.59 / 1.64 | 0.91 / 0.92 | 6.70 / 6.74 | 2.52 / 2.57 | 1.46 / 1.45 |
+| broad18 | 2.26 / 2.26 | 1.78 / 1.87 | 0.49 / 0.37 | 2.17 / 2.13 | 1.86 / 1.96 | 0.53 / 0.45 |
+| broad24 | 2.35 / 2.79 | 1.07 / 1.11 | 0.56 / 0.58 | 3.81 / 3.94 | 1.18 / 1.14 | 0.79 / 0.80 |
+| max18 | 3.49 / 3.31 | 5.04 / 4.15 | 3.54 / 2.60 | 3.67 / 3.99 | 5.01 / 4.10 | 3.55 / 2.60 |
+| max24 | 3.59 / 4.50 (worse) | 4.43 / 5.47 (worse) | 2.80 / 2.94 | 4.72 / 5.27 | 4.55 / 5.53 (worse) | 2.88 / 3.02 |
+| maxmap | 2.92 / 2.81 | 1.88 / 2.31 | 1.17 / 1.17 | 3.84 / 3.67 | 2.03 / 2.25 | 1.18 / 1.18 |
+| broadmap | 2.29 / 2.29 | 1.28 / 1.28 | 0.65 / 0.65 | 3.68 / 3.66 | 1.95 / 1.95 | 1.01 / 1.01 |
+| beammap | 2.33 / 2.40 | 1.11 / 1.09 | 0.57 / 0.56 | 3.92 / 3.92 | 1.79 / 1.76 | 0.89 / 0.86 |
+| body18 | 3.69 / 3.71 | 1.41 / 1.46 | 0.85 / 0.88 | 5.30 / 5.34 | 1.40 / 1.45 | 0.90 / 0.95 |
+| body24 | 14.11 / 14.16 | 14.15 / 14.21 | 1.20 / 1.22 | 17.50 / 17.65 | 17.52 / 17.67 | 1.24 / 1.33 |
+| tack18 | 4.04 / 2.97 | 4.37 / 2.33 | 0.74 / 0.75 | 6.34 / 4.68 | 4.37 / 3.82 | 1.35 / 1.19 |
+| tack12 | 5.14 / 5.13 | 5.38 / 5.38 | 0.42 / 0.41 | 5.48 / 5.48 | 5.36 / 5.37 | 0.81 / 0.85 |
+| gybe18 | 4.37 / 4.27 | 4.46 / 4.41 | 1.41 / 1.36 | 9.88 / 9.95 | 6.40 / 6.54 | 3.10 / 3.70 |
+| gybe24 | 5.12 / 5.06 | 4.17 / 4.34 | 1.37 / 1.38 | 7.19 / 7.34 | 6.52 / 6.67 | 1.73 / 2.01 |
+| water18 | 35.47 / 35.45 | 35.56 / 35.53 | 1.51 / 1.51 | 39.36 / 39.25 | 39.46 / 39.35 | 1.68 / 1.67 |
+
+One case is worse: **max24** (Max's settings: toes and back foot pressed 100 % on a broad reach at 24 kt,
+the board stalled and the sailor standing slowly): its single worst tick, 5.5 against 4.4 cm, is the back
+leg at its reach limit (the known spot of the sailor polish report, section 5, "standing slowly with the
+back foot pressed the hips still move a few centimetres a tick"); its 99th percentile is within 5 %. The
+same worst tick came with the old arms (5.6) and without the feet's tilt (5.2, at another moment): any
+small change moves where the legs hit their reach in that case. Everywhere else the hips and the head
+are at the baseline or steadier (tack18: 4.4 -> 2.3 cm worst spike).
+
+## Range of every drawn quantity in real sailing (rule 12)
+
+The same run, `--ranges`: per case p5 .. p95 (min .. max) and the share of ticks away from rest (0 for the
+shares, forces and the feet's and head's angles; the case's median for the joints' angles). Cases: a beam
+reach in the lake's own gusts and chop at 12, 18 and 24 kt (`gust12`, `gust18`, `gust24`), the steady
+24 kt beam reach (`beam24`), a tack and a gybe at 18 kt, and Max's pressed broad reach at 24 kt (`max24`).
+Rows starting `sim.` are the physics' own fields.
+
+| quantity | gust12 | gust18 | gust24 | beam24 | tack18 | gybe18 | max24 |
+|---|---|---|---|---|---|---|---|
+| sim.knee_bend_m | -0.021..0.029 (-0.032..0.065) 74% | -0.071..0.057 (-0.123..0.092) 94% | -0.068..0.070 (-0.122..0.167) 88% | -0.061..0.073 (-0.114..0.126) 92% | -0.058..0.066 (-0.086..0.109) 91% | -0.036..0.052 (-0.056..0.150) 65% | -0.058..0.067 (-0.172..0.272) 81% |
+| sim.leg_sway_m | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| sim.hang_back_m | 0.017..0.225 (-0.149..0.290) 99% | 0.335..0.495 (0.243..0.538) 100% | 0.115..0.535 (-0.019..0.636) 100% | 0.129..0.495 (0.009..0.680) 100% | -0.073..0.453 (-0.181..0.510) 96% | 0.140..0.491 (0.018..0.548) 100% | 0.233..0.592 (0.123..0.763) 100% |
+| sim.one_body_drop_m | 0.000..0.000 (0.000..0.000) 0% | 0.022..0.061 (0.000..0.074) 98% | 0.000..0.064 (0.000..0.111) 19% | 0.000..0.000 (0.000..0.127) 2% | 0.000..0.019 (0.000..0.044) 7% | 0.000..0.061 (0.000..0.094) 25% | 0.000..0.085 (0.000..0.257) 32% |
+| sim.pulled_in_m | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.007 (0.000..0.011) 10% | 0.000..0.015 (0.000..0.069) 11% | 0.000..0.018 (0.000..0.035) 15% | 0.000..0.001 (0.000..0.001) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| sim.rail_press | -0.235..0.255 (-0.302..0.348) 65% | 0.000..0.000 (-0.075..0.077) 4% | -0.082..0.060 (-0.200..0.212) 27% | -0.073..0.104 (-0.142..0.226) 24% | -0.276..0.263 (-0.312..0.263) 58% | -0.526..0.323 (-0.526..0.526) 63% | -0.414..0.376 (-0.526..0.402) 87% |
+| sim.trim_press_m | 0.000..0.026 (0.000..0.044) 13% | -0.225..-0.225 (-0.225..-0.225) 100% | -0.225..-0.199 (-0.225..-0.178) 100% | -0.225..-0.167 (-0.225..-0.152) 100% | -0.225..0.028 (-0.225..0.050) 74% | -0.225..0.000 (-0.225..0.021) 88% | -0.225..-0.053 (-0.225..0.000) 98% |
+| sim.feet_roll_press | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.082..0.859 (0.000..1.000) 97% |
+| sim.feet_pitch_press | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.138..1.000 (0.000..1.000) 98% |
+| sim.back_foot_share | 0.000..0.337 (0.000..0.456) 11% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.044 (0.000..0.080) 27% | 0.000..0.098 (0.000..0.123) 27% | 0.000..0.413 (0.000..0.466) 17% | 0.000..0.294 (0.000..0.416) 18% | 0.134..1.000 (0.000..1.000) 96% |
+| sim.toes_share | -0.500..0.416 (-0.739..1.000) 99% | -1.000..1.000 (-1.000..1.000) 100% | -1.000..1.000 (-1.000..1.000) 100% | -1.000..1.000 (-1.000..1.000) 99% | -1.000..0.833 (-1.000..1.000) 99% | -0.571..0.705 (-0.997..0.962) 100% | -0.999..1.000 (-1.000..1.000) 100% |
+| sim.harness_tension_n | 189..363 (169..460) 100% | 674..882 (445..1020) 100% | 344..799 (117..1122) 100% | 302..744 (107..909) 100% | 0..756 (0..869) 95% | 153..449 (51..496) 100% | 230..520 (151..713) 100% |
+| sim.harness_jolt_n | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| sim.hand_force_n | 221..382 (177..467) 100% | 674..892 (446..1023) 100% | 347..813 (120..1132) 100% | 304..766 (112..939) 100% | 172..766 (20..897) 100% | 170..449 (81..497) 100% | 247..525 (163..721) 100% |
+| sim.lee_fall_share | 0.000..0.126 (0.000..0.230) 54% | 0.000..0.154 (0.000..0.274) 60% | 0.000..0.177 (0.000..0.309) 58% | 0.000..0.198 (0.000..0.302) 53% | 0.000..0.126 (0.000..0.312) 62% | 0.000..0.087 (0.000..0.115) 46% | 0.000..0.179 (0.000..0.246) 35% |
+| sim.windward_fall_share | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.048) 1% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.125) 1% |
+| sim.tipping_share | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.115 (0.000..0.319) 44% | 0.000..0.149 (0.000..0.586) 29% | 0.000..0.142 (0.000..0.597) 27% | 0.000..0.143 (0.000..0.300) 20% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.111 (0.000..0.813) 10% |
+| sim.launch_coupling | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.803 (0.000..0.984) 36% | 0.000..0.832 (0.000..0.984) 37% | 0.000..0.881 (0.000..0.991) 35% | 0.000..0.225 (0.000..0.736) 10% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| sim.rider_pitch_rate_rads | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| sim.rider_roll_rate_rads | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| sim.lean | 0.165..0.235 (0.137..0.263) 100% | 0.856..0.939 (0.822..0.965) 100% | 0.375..0.892 (0.237..0.937) 100% | 0.339..0.734 (0.242..0.801) 100% | -0.721..0.923 (-0.787..0.965) 100% | -0.195..0.020 (-0.223..0.115) 97% | -0.160..0.323 (-0.196..0.366) 100% |
+| knee_give_m | -0.021..0.029 (-0.032..0.065) 74% | -0.071..0.057 (-0.123..0.092) 94% | -0.068..0.070 (-0.122..0.167) 88% | -0.061..0.073 (-0.114..0.126) 92% | -0.058..0.066 (-0.086..0.109) 91% | -0.036..0.052 (-0.056..0.150) 65% | -0.058..0.067 (-0.172..0.250) 81% |
+| knee_front_deg | 19..70 (13..103) 96% | 24.5..40.7 (21.6..53.7) 88% | 22.1..81.3 (18.7..92.2) 99% | 23.5..83.8 (19.8..89.9) 98% | 21..86 (11..104) 97% | 21..100 (2..109) 97% | 30..86 (8..106) 99% |
+| knee_back_deg | 35.5..79.8 (17.6..87.1) 93% | 19.5..45.3 (17.2..53.2) 97% | 19.9..66.3 (15.5..77.0) 97% | 20.0..68.2 (16.5..75.3) 98% | 19.2..91.0 (14.5..100.0) 99% | 18.9..81.0 (1.7..91.9) 85% | 11.6..28.8 (1.7..50.9) 80% |
+| hang_back_share | 0.076..0.741 (0.000..0.942) 99% | 0.999..1.000 (0.925..1.000) 100% | 0.429..1.000 (0.142..1.000) 100% | 0.494..1.000 (0.213..1.000) 100% | 0.002..1.000 (0.000..1.000) 92% | 0.453..1.000 (0.156..1.000) 100% | 0.781..1.000 (0.448..1.000) 100% |
+| drop_m | 0.000..0.000 (0.000..0.000) 0% | 0.025..0.058 (0.005..0.069) 100% | 0.000..0.060 (0.000..0.090) 24% | 0.000..0.001 (0.000..0.088) 3% | 0.000..0.018 (0.000..0.036) 9% | 0.000..0.058 (0.000..0.079) 27% | 0.000..0.078 (0.000..0.196) 40% |
+| pulled_in_share | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.028 (0.000..0.039) 33% | 0.000..0.061 (0.000..0.255) 42% | 0.000..0.067 (0.000..0.127) 31% | 0.000..0.002 (0.000..0.003) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| trunk_lean_deg | 3.3..58.6 (0.2..72.3) 98% | 21.8..37.2 (14.1..43.1) 89% | 1.8..32.4 (0.0..52.5) 96% | 1.4..25.6 (0.1..45.5) 96% | 2.5..43.7 (0.3..47.8) 96% | 3.3..39.7 (1.2..41.4) 98% | 7.4..43.8 (0.4..48.6) 93% |
+| body_line_deg | 57.7..80.5 (54.0..86.2) 92% | 41.2..53.5 (36.8..57.1) 82% | 46.6..82.7 (37.7..89.6) 98% | 55.0..84.1 (45.2..89.7) 97% | 43.3..82.8 (39.2..88.9) 96% | 58.4..84.4 (56.2..89.6) 91% | 63.4..85.6 (59.3..89.5) 98% |
+| arm_extension | 0.145..0.217 (0.106..0.249) 100% | 0.922..1.000 (0.875..1.000) 100% | 0.421..0.978 (0.198..1.000) 100% | 0.359..0.832 (0.221..0.922) 100% | 0.000..0.935 (0.000..0.986) 88% | 0.000..0.157 (0.000..0.181) 83% | 0.020..0.381 (0.006..0.422) 100% |
+| arms_work | 0.699..1.000 (0.552..1.000) 100% | 0.000..0.398 (0.000..0.712) 77% | 0.000..0.575 (0.000..1.000) 81% | 0.000..0.604 (0.000..1.000) 83% | 0.000..1.000 (0.000..1.000) 90% | 0.548..1.000 (0.243..1.000) 100% | 0.000..1.000 (0.000..1.000) 94% |
+| arms_n | 222..379 (183..454) 100% | 15..144 (6..225) 100% | 22..189 (8..527) 100% | 23..197 (8..463) 100% | 15..592 (5..687) 100% | 183..442 (103..486) 100% | 35..512 (11..600) 100% |
+| harness_n | 0.000..0.000 (0.000..0.000) 0% | 703..857 (538..902) 100% | 363..797 (0..873) 99% | 307..724 (0..779) 98% | 0..772 (0..824) 72% | 0.000..0.000 (0.000..0.000) 0% | 0..365 (0..475) 16% |
+| elbow_front_deg | 68..103 (31..117) 96% | 2.0..53.9 (2.0..66.7) 95% | 2..91 (2..113) 98% | 2..90 (2..101) 98% | 33..98 (2..114) 98% | 57..126 (2..139) 97% | 75..124 (68..137) 98% |
+| elbow_back_deg | 50..90 (2..104) 97% | 2.0..47.4 (2.0..61.3) 96% | 2.0..80.1 (2.0..98.9) 98% | 2.0..78.8 (2.0..88.5) 98% | 2..109 (2..152) 98% | 2..87 (2..130) 99% | 2.0..38.2 (2.0..61.5) 15% |
+| elbow_out | 0.974..1.200 (0.864..1.200) 100% | 0.450..0.749 (0.450..0.984) 100% | 0.450..0.881 (0.450..1.200) 100% | 0.450..0.903 (0.450..1.200) 100% | 0.450..1.200 (0.450..1.200) 100% | 0.861..1.200 (0.632..1.200) 100% | 0.450..1.200 (0.450..1.200) 100% |
+| toes_press | -0.236..0.231 (-0.340..0.300) 78% | -0.000..0.007 (-0.049..0.060) 8% | -0.042..0.070 (-0.218..0.177) 51% | -0.091..0.065 (-0.221..0.122) 36% | -0.273..0.023 (-0.304..0.067) 73% | -0.211..0.526 (-0.519..0.526) 69% | 0.122..0.877 (0.027..0.963) 100% |
+| foot_front_pitch_deg | -0.956..1.547 (-1.429..2.125) 41% | -0.003..0.083 (-0.237..0.531) 0% | -0.257..0.641 (-1.284..1.687) 10% | -0.504..0.596 (-1.298..1.151) 11% | -1.567..0.139 (-1.704..0.620) 29% | -0.8..4.9 (-5.1..5.2) 45% | 0.4..6.2 (0.1..8.1) 94% |
+| foot_back_pitch_deg | -1.421..2.464 (-1.960..3.168) 52% | -0.002..0.049 (-0.139..0.312) 0% | -0.151..0.377 (-0.755..0.992) 4% | -0.297..0.365 (-0.763..0.677) 6% | -1.615..0.179 (-2.206..0.365) 30% | -1.5..4.4 (-4.1..6.9) 46% | 0.8..8.7 (0.2..12.2) 98% |
+| foot_front_roll_deg | -0.956..1.547 (-1.429..2.125) 41% | -0.003..0.083 (-0.237..0.531) 0% | -0.257..0.641 (-1.284..1.687) 10% | -0.504..0.596 (-1.298..1.151) 11% | -1.567..0.662 (-1.567..1.704) 29% | -2.2..4.9 (-3.4..5.2) 45% | 0.4..6.2 (0.1..8.1) 94% |
+| foot_back_roll_deg | -0.355..0.616 (-0.490..0.792) 9% | -0.000..0.012 (-0.035..0.078) 0% | -0.038..0.094 (-0.189..0.248) 0% | -0.074..0.091 (-0.191..0.169) 0% | -0.230..0.246 (-0.529..0.552) 2% | -0.807..1.278 (-4.436..3.047) 26% | 0.203..2.168 (0.054..3.044) 84% |
+| toe_bend_back_deg | 0.000..2.464 (0.000..3.168) 31% | 0.000..0.049 (0.000..0.312) 0% | 0.000..0.377 (0.000..0.992) 3% | 0.000..0.365 (0.000..0.677) 3% | 0.000..0.179 (0.000..0.365) 0% | 0.0..4.4 (0.0..6.9) 36% | 0.8..8.7 (0.2..12.2) 98% |
+| weight_back_foot | 0.000..1.000 (0.000..1.000) 87% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.044 (0.000..0.080) 27% | 0.000..0.097 (0.000..0.121) 28% | 0.000..1.000 (0.000..1.000) 44% | 0.000..1.000 (0.000..1.000) 36% | 0.000..1.000 (0.000..1.000) 94% |
+| toes_moment_eased | -0.469..0.361 (-0.596..0.807) 99% | -0.739..0.485 (-0.935..0.803) 99% | -0.755..0.686 (-0.933..0.877) 100% | -0.772..0.613 (-0.951..0.812) 99% | -0.742..0.574 (-0.923..0.782) 98% | -0.531..0.704 (-0.691..0.754) 99% | -0.733..0.952 (-0.937..0.997) 99% |
+| harness_sag_m | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.001 (0.000..0.025) 1% | 0.000..0.004 (0.000..0.025) 2% | 0.000..0.000 (0.000..0.025) 1% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.002 (0.000..0.025) 3% |
+| tension_rate_n_s | 0.000..0.000 (0.000..0.000) 0% | -526..543 (-1771..1215) 100% | -1305..999 (-3644..3332) 100% | -1380..899 (-2444..2808) 100% | -439..349 (-2088..2600) 77% | 0.000..0.000 (0.000..0.000) 0% | -179..308 (-2200..2458) 24% |
+| line_twitch | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.002 (0.000..0.824) 4% | 0.000..0.003 (0.000..0.535) 4% | 0.000..0.003 (0.000..0.410) 4% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.012 (0.000..0.328) 7% |
+| air_time_s | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.067 (0.000..0.233) 8% | 0.000..0.083 (0.000..0.267) 12% | 0.000..0.133 (0.000..0.383) 14% | 0.000..0.000 (0.000..0.033) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| brace_lee | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| brace_windward | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| brace_tip | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.009) 1% | 0.000..0.000 (0.000..0.011) 1% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.010 (0.000..0.164) 7% |
+| brace_crouch_m | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.001) 0% | 0.000..0.000 (0.000..0.001) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.001 (0.000..0.013) 2% |
+| head_nod_deg | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| airborne | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.003) 0% | 0.000..0.000 (0.000..0.018) 1% | 0.000..0.008 (0.000..0.216) 7% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| air_tuck_m | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.001) 0% | 0.000..0.000 (0.000..0.003) 0% | 0.000..0.001 (0.000..0.032) 2% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% | 0.000..0.000 (0.000..0.000) 0% |
+| hooked | 0.000..0.000 (0.000..0.000) 0% | 1.000..1.000 (1.000..1.000) 100% | 1.000..1.000 (0.000..1.000) 98% | 1.000..1.000 (0.000..1.000) 96% | 0.000..1.000 (0.000..1.000) 69% | 0.000..0.000 (0.000..0.000) 0% | 0.000..1.000 (0.000..1.000) 11% |
+
+Quantities that never or hardly leave rest, explained:
+- `sim.leg_sway_m`: always 0 in the physics (FQ1).
+- `sim.harness_jolt_n`: always 0 (the harness rope is off, FQ in `physics_requests_figure.md`); the
+  line's twitch comes from the tension's rise instead (4 to 7 % of the ticks at 24 kt).
+- `sim.rider_pitch_rate_rads`, `sim.rider_roll_rate_rads`: always 0 (their switches are off, FQ3).
+- `sim.feet_roll_press`, `sim.feet_pitch_press`: only the player's mouse body sets them (max24: 0.1 to
+  1); the AI's feet tilt only by `rail_press` (a few degrees, up to 7 in a gybe's carve).
+- The braces: `lee_fall_share` stays below 0.31 and `windward_fall_share` below 0.13 in these cases
+  (the counter starts at 0.5), `tipping_share` reaches 0.81 once in max24 (brace_tip 0.16). A near fall
+  is rare in sailing that does not fall; it is shown by forcing it (pictures) and by the tests.
+- The tuck: the launch coupling stays above 0.7 for at most 0.38 s (beam24), so the tuck reaches 3 cm
+  at most there; a real jump (seconds in the air) is shown by forcing it.
+- `harness_sag_m`: hooked in, the tension stays above 400 N almost always (sag on 1 to 3 % of ticks).
+
+## For next wave's body: what the skeleton gives (FigureSkeleton, after `solve()`)
+
+Everything in the board's own axes (x starboard, y up, z aft; the bow is -z). Arrays are `[LEFT,
+RIGHT]`, the sailor's own left and right. The skeleton is solved once a physics tick
+(`SailorFigure.pose_sailing`); a skinned body must interpolate between the last two solved poses
+itself (F2.1).
+
+- **Bone lengths** (m, from `SailorConfig.height_m`, Winter 2009): `thigh_m`, `shin_m`,
+  `ankle_height_m`, `foot_length_m`, `upper_arm_m`, `forearm_m`, `hand_m`, `torso_m`,
+  `shoulder_half_m`, `hip_half_m`, `neck_m`; `leg_length_m()`, `arm_length_m()`.
+- **Joints**: `pelvis` (between the hip joints), `spine` (the middle of the back), `neck` (between
+  the shoulder joints), `head` (the middle of the head); `hips`, `knees`, `ankles`, `shoulders`,
+  `elbows`, `wrists`, `hands` (the middle of the fist). The spine as one curve: `spine_point(t)`
+  (t 0 pelvis, 0.5 spine, 1 neck) and its turn `spine_basis(t_from, t_to)`.
+- **Bases** (x the sailor's right, y up the body, z out of the back: -z is where it faces):
+  `pelvis_basis`, `chest_basis`, `head_basis` (with the near-fall nod, `head_nod_rad`, + the chin
+  down).
+- **Each foot**: `foot_dirs` (horizontal, where the toes point), `foot_pitch_rad` (+ the heel up),
+  `foot_roll_rad` (+ its right edge up), `toe_bend_rad` (the toes bent up at the ball, + up; the
+  ball is `BALL_AHEAD_SHARE` of the foot ahead of the ankle), `foot_weight` (0 to 1, the two add to
+  1), `foot_grounds` (the deck point under the ankle after the tilt) and the whole orientation
+  `foot_basis(side)` (x right, y up out of the sole, -z the toes); whether it steps:
+  `feet.is_stepping(side)`, `feet.lift` (m off the deck); `in_straps`.
+- **Each hand**: `hands` (where it got to), `hand_targets` (where it reaches for), what it holds
+  `grips.holds` (`FigureHands.Hold.BOOM`, `MAST`, `FREE`) and where (`grips.along_m`: m from the mast
+  along the boom, or below the boom down the mast), `grips.is_reaching(side)` (a regrip under way),
+  how open `hand_open` (0 closed round the hold, 1 open), and its orientation `hand_basis(side)`
+  (y wrist to fist, x along what it holds: the line the fingers close round; overhand, knuckles up,
+  thumb on top, `research/hands_grip.md`). The drawn boom: `grips.boom_root`, `grips.boom_dir`,
+  `grips.mast_dir`, the windward arm `grips.arm_offset` and `grips.point_of(...)`.
+- **The harness**: `hooked`, `hook` (the hook's point, in front of the pelvis), `harness_line_ends`
+  (where the two lines meet the boom), `harness_lines` (each `LINE_POINTS` points from its end on the
+  boom to the hook, or to `harness_loop_bottom` when not hooked in), `harness_sag_m`.
+- **What the physics' body says** (for the kit and later detail): `cues` (`FigureBodyCues`: the
+  knees' give, the loads `pull_n`, `harness_n`, `arms_n`, `arms_work`, the press `toes_press`,
+  `back_foot_share`, the braces, `airborne`, the line's `jolt`), `arm_extension`,
+  `elbow_out_weight()`, `brace_crouch_m`, `air_tuck_m`; the facing `facing_side` (-1 the sail to port
+  ... +1 to starboard, 0 facing the bow); `pelvis_offset_m`.
+- **Not given** (left for F2.1): the wrist's own bend (the hand is aimed along the forearm), the
+  fingers' joint angles (from `hand_open` and a grip pose), each toe's spread.
+
+## Failed or left
+
+- Fully hiked out on flat water (open water, 18 and 24 kt, lean 0.8) the figure is stretched between
+  its straight front leg and its arms: the give, the pull-in and the arms' work cannot bend the
+  joints there (the tests check them at 14 kt). In the lake's chop the knees and arms move (range
+  table).
+- `leg_sway_m` is never set by the physics (always 0): which leg takes the give comes from the
+  geometry (FQ1).
+- The rider's own pitch and roll rates are 0 in the game (their switches are off, FQ3).
+- Near falls happen rarely in real sailing (the range table): in the cases run, `lee_fall_share`
+  reached 0.30 at most on reaches, so the brace shows in the catapult cases and when forced.
