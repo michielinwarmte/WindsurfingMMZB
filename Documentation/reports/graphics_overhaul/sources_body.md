@@ -25,4 +25,12 @@ draws no physics field: the body is posed by track F from FigureSkeleton's joint
 | The hiked pose's ankles 30 degrees pointed | | `HIKED_ANKLE_POINTED_DEG` | estimate (a level deck would need 47, near the ankle's limit) |
 | The other test poses (boom at chin height, elbows 165 and 90, crouch with knees 80, chest 40 and head 70 turned, wrist +-90, heel up 35, toes 20 up) | | `SailorModelPoses` | the brief's list (wave2_B.md); the angles not given there are estimates |
 | The ankles' and wrists' weights as a smooth curve along the limb: the foot's share from 0 at 7.5 cm above the ankle joint to 1 at 2 cm below; the hand's from 0 at 4 cm before the wrist to 1 at 2.5 cm beyond | | `sailor_rig.SMOOTHED_JOINTS` | MakeHuman's average shares there (measured by `.sim_output/b20_ankle_weights.py`); the curve through them an estimate |
+| The grip's tube: radius 16.5 mm | 0.0165 m | `sailor_hands.read_boom_grip_radius` | `tools/blender/build_rig_models.py` BOOM_GRIP_RADIUS (the boom's 29 mm tube with grip tape; research/hands_grip.md: 25 to 30 mm booms, tape about 1.5 mm a side) |
+| Overhand grip, thumb under, a relaxed hook not a fist | | `sailor_hands.grip_pose` | the brief (wave2_B.md) and research/hands_grip.md (the harness carries the load; "no fist") |
+| Finger half thickness 8 mm, skin over the knuckles 11 mm, 2 mm of air, the tube 6 mm into the palm, the tips bending 0.6 of a full wrap | | `FINGER_HALF_THICKNESS_M`, `PALM_SKIN_M`, `RELAXED_GAP_M`, `TUBE_INTO_PALM_M`, `TIP_BEND_SHARE` | estimates (the tips' share from research/hands_grip.md point 5: tips 30-50 against middle joints 70-90) |
+| The thumb: 38 degrees toward the palm, its joints 28 and 34 | | `THUMB_OPPOSITION_DEG`, `THUMB_BEND_DEG` | estimates, looked at on the view's pictures |
+| The open hand: 6, 10, 6 degrees a finger joint | | `OPEN_BEND_DEG` | estimate (a relaxed hand) |
+| The toes: pressed -18, lifted +30 degrees | | `TOE_ANGLES_DEG` | estimates within what B2.0's toes and heels sheets show clean |
+| The ankle's limits: up 20, down 30, roll 15 degrees | | `ANKLE_LIMITS_DEG` | B2.0's sheets (up and down); roll an estimate |
+| The strap band: 4.5 cm wide, 1.2 cm thick, centred 1.2 cm behind the ball of the foot | | `sailor_model_view._strap_over` (picture only) | research/feet_straps.md (slalom: only the toes show past the strap); the sizes estimates |
 | Collapsed = less than 25 % of the rest area; folded = the face turned more than 90 degrees against its bone | | `SailorModelPoses.COLLAPSED_AREA_SHARE` | a definition (estimate) |

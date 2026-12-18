@@ -33,6 +33,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sailor_fit  # noqa: E402
+import sailor_hands  # noqa: E402
 import sailor_mpfb  # noqa: E402
 import sailor_rig  # noqa: E402
 import sailor_zones  # noqa: E402
@@ -231,6 +232,8 @@ def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body) ->
     for name, value in after.items():
         game_name = name[:-2] if name.endswith(("_l", "_r")) else name
         lengths[name] = {"game_m": round(target[game_name], 5), "model_m": round(value, 5)}
+    # The hands' grip round the boom's grip tube and the open hand, the toes' poses (B2.2).
+    hand_poses, foot_poses = sailor_hands.hand_and_foot_poses(bones, sailor_hands.read_boom_grip_radius(REPO))
     document = {
         "about": "The sailor's body (tools/blender/build_sailor.py): its bones and the game's joints. "
                  "Documentation/reports/graphics_overhaul/SKELETON.md explains every field.",
@@ -245,6 +248,8 @@ def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body) ->
         "spine_bones_t": spine_bones,
         "twist_bones": {name: limb for name, limb in sailor_rig.TWIST_BONES.items()},
         "fingers": fingers,
+        "hand_poses": hand_poses,
+        "foot_poses": foot_poses,
         "kit_parts": KIT_PARTS,
         "outfits": OUTFITS,
         "bones": bones,

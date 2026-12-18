@@ -95,9 +95,30 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
 5. Upper-arm and thigh rolls stay small (24 and 21 degrees at most) with "the upper arm with the
    chest's roll, the thigh with the pelvis's": the rule in SKELETON.md works for these poses.
 
+- **B2.2 (hands and feet), done.** `tools/blender/sailor_hands.py` works out the poses from the rest
+  bones and the builder writes them into `sailor_bones.json` (`hand_poses`, `foot_poses`; SKELETON.md
+  section 9 and the note at its top for track F). The grip: the boom's grip tube (16.5 mm radius,
+  read from `build_rig_models.py`) across the base of the fingers on the palm side, 6 mm into the
+  palm; each finger laid as chords round a circle 26.5 mm from the tube's axis (relaxed hook, 2 mm
+  of air), the tips bending 0.6 of a full wrap; the thumb under the tube. The open hand: 6, 10, 6
+  degrees a joint. The toes: flat, pressed (-18), lifted (+30) about the body's crosswise axis (the
+  toe bone's own x axis is 30 degrees off it). The view: `--hands=1` (the arms as on the boom, a
+  bar of the grip's diameter at each hand's tube place, both hands from six sides, the open hand)
+  and `--feet=1` (the three toe poses on a deck under a strap-sized band); pictures in
+  `pictures/body/hands_feet/`. Two tests: every pose names 15 real bones of its hand (or the toe
+  bone), unit rotations, the toes go straight down and up alike on both feet; the grip's middle and
+  last finger joints lie 26.5 mm +- 6 mm from the tube's axis and outside the tube (13 tests green).
+- Choice: **the thumb under the tube**, as the brief says ("overhand, thumb under"), although
+  research/hands_grip.md's list for the animator says the thumb rests on top (its source says
+  thumbs under grab and pull, thumbs on top push away). Under is the grip that holds when pulled.
+- Found for track F: the grip's tube is 0.106 m from the wrist joint, FigureSkeleton's fist point
+  0.061 m: the game must lay the hand by `tube_centre`, not by HAND_RATIO (SKELETON.md, top).
+- Not good yet: the strap band in the feet pictures is a flat box: it rests on the instep's height
+  under its middle and stands a few millimetres clear of the foot's outer edge.
+
 ## Next
 
-- B2.2 grip and open hand poses, toes that press; then B2.1 the kit.
+- B2.1 the kit.
 - Suit panels, knee pads, zip, logo (from the body's UV map); a hair or stubble look is not needed
   under the helmet.
 

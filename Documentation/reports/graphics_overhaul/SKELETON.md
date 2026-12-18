@@ -1,5 +1,22 @@
 # The sailor's skeleton: what the game lays on FigureSkeleton's joints
 
+> **New in wave 2, for track F** (the bones, their names and lengths did not change):
+>
+> 1. **The hands' poses** are in `sailor_bones.json` under `hand_poses` (section 9): for each hand a
+>    `grip` and an `open` pose, each 15 local rotations `[x, y, z, w]` of the finger and thumb bones
+>    for `Skeleton3D.set_bone_pose_rotation` (the whole rotation against the parent, rest included);
+>    blend them per bone with a slerp.
+> 2. **Where the boom lies in a gripping hand**: `hand_poses.<side>.tube_centre` and `tube_axis`, in
+>    the hand bone's own frame. The tube's centre is **0.106 m from the wrist joint**, where
+>    FigureSkeleton's fist point (`HAND_RATIO` x H = 0.061 m) is 4.5 cm nearer the wrist. Lay the hand
+>    so the boom runs through `tube_centre` along `tube_axis`, or the boom will sit in the palm and
+>    the fingers close on air in front of it.
+> 3. **The toes' poses** are under `foot_poses` (flat, pressed, lifted: the toe bone's local
+>    rotation), with `ankle_limits_deg` (how far the foot may turn against the shin before the skin
+>    creases badly: 20 up, 30 down, 15 roll).
+> 4. The twist rule of section 6 was tried on ten poses (B2.0, `notes_body.md`): it holds; nothing
+>    to change.
+
 The detailed sailor (`Game/assets/models/sailor/sailor.glb`, built by
 `tools/blender.sh tools/blender/build_sailor.py`; how it is made and its licences:
 [sailor_model.md](sailor_model.md)). This page is for the code that poses it in the game (track F,
@@ -184,3 +201,28 @@ without new code. The list's `kit_parts` holds this table.
   spot (track F's `sailor_kit.gd`): sets each part's `visible`, and the shader's `sleeve_to` and
   `leg_to` on `Body`.
 - Until the helmet and the glasses come the head is bare (expected in wave 1).
+
+## 9. The hands' and the toes' poses (wave 2, B2.2)
+
+`sailor_bones.json` holds them, written by the builder (`tools/blender/sailor_hands.py`):
+
+- `hand_poses.left.grip`, `.open` (and `right`): `{bone: [x, y, z, w]}` for the 15 bones of the
+  fingers and the thumb: the bone's whole local rotation (what `set_bone_pose_rotation` takes; the
+  bone keeps its rest position). The game blends a hand from open to grip with
+  `open.slerp(grip, amount)` per bone. The hand bone itself is the game's to turn (the wrist).
+- **The grip** (research/hands_grip.md and the brief): overhand, the four fingers hooked round the
+  boom's grip tube (radius `hand_poses.tube_radius_m`, 16.5 mm, read from
+  `tools/blender/build_rig_models.py`), each finger's joints 26.5 mm from the tube's axis (the tube,
+  the finger's half thickness, a 2 mm gap: a relaxed hook, not a fist); the fingertips bend 0.6 of
+  a full wrap; the thumb under the tube.
+- `hand_poses.<side>.tube_centre`, `tube_axis`: the tube's middle and direction in the hand bone's
+  frame (metres from the wrist joint) while gripping. The left hand's centre is (0.030, 0.101,
+  0.011), 0.106 m from the wrist; the right hand's mirrors it. The test checks that the grip lays the
+  fingers round a tube there.
+- **The open hand**: each finger joint bent 6, 10 and 6 degrees (a relaxed hand), the thumb at rest.
+- `foot_poses.left.flat`, `.pressed`, `.lifted` (and `right`): `{"ball_l": [x, y, z, w]}`, the toe
+  bone turned straight up or down about the body's crosswise axis (`toe_angles_deg`: 0, -18, +30).
+  The toe bone's own x axis is about 30 degrees off the crosswise line, so turning it about its x
+  axis would bend the toes sideways too: use these rotations.
+- `foot_poses.ankle_limits_deg`: up 20, down 30 (B2.0: 35 down pushes a small fin of skin out at the
+  back of the ankle), roll 15 (not looked at: an estimate).

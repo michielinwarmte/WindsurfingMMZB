@@ -45,6 +45,9 @@ var _rest_local: Array[Transform3D] = []
 ## The turn (in model space) of each bone set by the pose, from its rest; a bone that has none turns
 ## with its parent.
 var _turns: Dictionary[int, Basis] = {}
+## Local rotations set straight from a list (the hands' and the toes' poses of sailor_bones.json):
+## bone -> its whole rotation against its parent, as Skeleton3D.set_bone_pose_rotation takes it.
+var _locals: Dictionary[int, Quaternion] = {}
 ## The roll each twist bone was given half of in the last pose (degrees; the numbers to report).
 var rolls_deg: Dictionary[String, float] = {}
 ## Each bone's turn as last worked out (its own or its parent's).
@@ -66,6 +69,7 @@ func _init(target: Skeleton3D) -> void:
 ## Sets one of POSE_NAMES on the skeleton.
 func set_pose(pose_name: String) -> void:
 	_turns.clear()
+	_locals.clear()
 	rolls_deg.clear()
 	match pose_name:
 		"boom_straight":
@@ -113,6 +117,9 @@ func posed_globals() -> Array[Transform3D]:
 		var turn: Basis = Basis.IDENTITY if parent < 0 else _effective[parent]
 		if _turns.has(index):
 			turn = _turns[index]
+		if _locals.has(index) and parent >= 0:
+			var placed: Basis = (globals[parent].basis * Basis(_locals[index])).orthonormalized()
+			turn = placed * _rest_global[index].basis.inverse()
 		_effective[index] = turn
 		var turned: Basis = (turn * _rest_global[index].basis).orthonormalized()
 		if parent < 0:
@@ -120,6 +127,14 @@ func posed_globals() -> Array[Transform3D]:
 		else:
 			globals[index] = Transform3D(turned, globals[parent] * _rest_local[index].origin)
 	return globals
+
+
+## Sets bones' local rotations straight from a list: {bone name: [x, y, z, w]} (a hand's grip or open
+## pose, a toe pose of sailor_bones.json), on top of the pose set so far. Call apply() after.
+func set_local_rotations(rotations: Dictionary) -> void:
+	for bone_name: String in rotations:
+		var q: Array = rotations[bone_name]
+		_locals[bone(bone_name)] = Quaternion(float(q[0]), float(q[1]), float(q[2]), float(q[3])).normalized()
 
 
 func rest_basis(index: int) -> Basis:

@@ -276,6 +276,84 @@ func test_a_rolled_wrist_is_shared_by_the_forearm_s_twist_bone() -> void:
 	poser.set_pose("rest")
 
 
+## B2.2: the hands' grip and open poses and the toes' poses in sailor_bones.json exist, name real
+## bones and are rotations; the grip closes round a tube of the boom's grip diameter where the list
+## says the tube lies in the hand.
+const BOOM_GRIP_RADIUS_M: float = 0.0165  # tools/blender/build_rig_models.py BOOM_GRIP_RADIUS
+## How far a gripping finger's middle and last joints may lie from the line the builder laid them on
+## (the tube's radius, the finger's half thickness and a 2 mm gap: 26.5 mm), and never inside the tube.
+const GRIP_JOINT_TOLERANCE_M: float = 0.006
+
+
+func test_the_hand_and_foot_poses_exist_and_name_real_bones() -> void:
+	var hands: Dictionary = _list["hand_poses"]
+	var feet: Dictionary = _list["foot_poses"]
+	assert_almost_eq(float(hands["tube_radius_m"]), BOOM_GRIP_RADIUS_M, 0.0005, "the grip is made for the boom's grip tube")
+	for side: String in ["left", "right"]:
+		var suffix: String = "_l" if side == "left" else "_r"
+		for pose: String in ["grip", "open"]:
+			var rotations: Dictionary = (hands[side] as Dictionary)[pose]
+			assert_eq(rotations.size(), 15, "%s %s: the 15 finger and thumb bones" % [side, pose])
+			for bone_name: String in rotations:
+				assert_true(_skeleton.find_bone(bone_name) >= 0 and bone_name.ends_with(suffix), "%s %s: %s is a bone of that hand" % [side, pose, bone_name])
+				assert_almost_eq(_quaternion(rotations[bone_name]).length(), 1.0, 0.001, "%s is a rotation" % bone_name)
+		for pose: String in ["flat", "pressed", "lifted"]:
+			var toes: Dictionary = (feet[side] as Dictionary)[pose]
+			assert_true(toes.has("ball" + suffix), "%s toes %s turn the toe bone" % [side, pose])
+	for limit: String in ["up", "down", "roll"]:
+		assert_true((feet["ankle_limits_deg"] as Dictionary).has(limit), "the ankle's limit " + limit)
+	# The toes bend straight up and down: pressed lowers the tips, lifted raises them, both sides alike.
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	var tip_heights: Dictionary = {}
+	for pose: String in ["flat", "pressed", "lifted"]:
+		poser.set_pose("rest")
+		for side: String in ["left", "right"]:
+			poser.set_local_rotations((feet[side] as Dictionary)[pose])
+		poser.apply()
+		var globals: Array[Transform3D] = poser.posed_globals()
+		var tip_l: Vector3 = globals[_skeleton.find_bone("ball_l")] * Vector3(0.0, 0.0737, 0.0)
+		var tip_r: Vector3 = globals[_skeleton.find_bone("ball_r")] * Vector3(0.0, 0.0737, 0.0)
+		assert_almost_eq(tip_l.y, tip_r.y, 0.001, "%s: both toes at one height" % pose)
+		assert_almost_eq(tip_l.x, -tip_r.x, 0.001, "%s: the toes mirror each other" % pose)
+		tip_heights[pose] = tip_l.y
+	assert_lt(float(tip_heights["pressed"]), float(tip_heights["flat"]) - 0.01, "pressed toes go down")
+	assert_gt(float(tip_heights["lifted"]), float(tip_heights["flat"]) + 0.02, "lifted toes go up")
+	poser.set_pose("rest")
+
+
+func test_the_grip_closes_round_the_boom_s_tube() -> void:
+	var hands: Dictionary = _list["hand_poses"]
+	var poser: SailorModelPoses = SailorModelPoses.new(_skeleton)
+	poser.set_pose("rest")
+	for side: String in ["left", "right"]:
+		poser.set_local_rotations((hands[side] as Dictionary)["grip"])
+	poser.apply()
+	var globals: Array[Transform3D] = poser.posed_globals()
+	for side: String in ["left", "right"]:
+		var suffix: String = "_l" if side == "left" else "_r"
+		var entry: Dictionary = hands[side]
+		var hand: Transform3D = globals[_skeleton.find_bone("hand" + suffix)]
+		var centre: Vector3 = hand * _vector(entry["tube_centre"])
+		var axis: Vector3 = (hand.basis * _vector(entry["tube_axis"])).normalized()
+		var wanted_m: float = float((entry["finger_line_from_tube_axis_m"] as Dictionary)["index"])
+		for finger: String in ["index", "middle", "ring", "pinky"]:
+			for joint: String in ["02", "03"]:
+				var point: Vector3 = globals[_skeleton.find_bone("%s_%s%s" % [finger, joint, suffix])].origin
+				var offset: Vector3 = point - centre
+				var from_axis_m: float = (offset - axis * offset.dot(axis)).length()
+				assert_almost_eq(from_axis_m, wanted_m, GRIP_JOINT_TOLERANCE_M, "%s %s joint %s: %.1f mm from the tube's axis" % [side, finger, joint, 1000.0 * from_axis_m])
+				assert_gt(from_axis_m, BOOM_GRIP_RADIUS_M, "%s %s joint %s is outside the tube" % [side, finger, joint])
+		# The tube lies across the hand, and further from the wrist than FigureSkeleton's fist point.
+		assert_lt(absf(axis.dot((globals[_skeleton.find_bone("middle_01" + suffix)].origin - hand.origin).normalized())), 0.3,
+			"%s: the tube lies across the fingers" % side)
+	poser.set_pose("rest")
+
+
+static func _quaternion(values: Variant) -> Quaternion:
+	var list: Array = values as Array
+	return Quaternion(float(list[0]), float(list[1]), float(list[2]), float(list[3]))
+
+
 func _bone_head(name: String) -> Vector3:
 	return _skeleton.get_bone_global_rest(_skeleton.find_bone(name)).origin
 
