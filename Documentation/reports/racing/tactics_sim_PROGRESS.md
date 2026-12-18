@@ -2,6 +2,39 @@
 
 The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in a new chat (`/slalom night` works through the night). Newest first.
 
+## MORNING REPORT, 18 December 2026, 16:50 (for Michiel and Max)
+
+**Short version: the start brain does not work in the game yet. No-go as it is. Training itself works, the game and the training world do not agree yet.**
+
+**What is finished**
+- Session 3 (fork set-up), 4 (board card, provisional), 5 (the start world in the fork), 6 (the game's side: brain loader, the 89 inputs, intents, hand-over at +30 s) are done and pushed.
+- Session 8 (training) ran twice; both brains were measured. Session 7 (parity tests) is **not done** (see below).
+
+**The numbers**
+- Round 1 (12 M steps, plain copy of the rule sailor, then PPO): on time 42 % in the fork against 82 % for the rule sailor. It had barely learned the rare switches (hold back, full power, gybe).
+- Round 2 (10 M steps, weighted copying, smaller entropy bonus): in the fork on 192 hold-out races: on time 74.7 % (rule sailor 81.6 %), score_m median 253 (275.5), no penalty 97.9 % (83.7 %), start 3.75 s after the gun (0.66 s). Better than the rule sailor in 68 of 192 races. About level with the game's own rule skipper (75.3 % on time, median 237.6).
+- **In the game** (100 hold-out races, 300 boards, same races as the session 4 baseline, `s8_brain_run2`): on time **40.3 %** (rule skipper 75.3 %), score_m median **-7.5** (237.6), no fall 83 % (95 %), not aground 78.7 % (99.3 %), better in 50 boards, worse in 242. The brain loses in the game what it wins in the fork.
+- Even on the 236 boards that did not run aground, the brain's median score is 46.5 against 255.1 for the rule skipper. So the shore is not the whole story: the fork world and the game disagree about how the board behaves or what it sees.
+
+**What went wrong / what could not be checked**
+- The parity tests (session 7) are not done: the agent that was to write them was waiting for a Bash permission that nobody could give in the night; only two partial files exist (`Game/dev/parity_inputs.gd`, `tools/parity/parity_brain.py`, not committed, not read by me). Earlier I did compare 36 random situations of the game's 89 inputs with the fork: worst difference 6e-6, so the inputs are probably fine. The network outputs and the behaviour (same intents from the same drop, positions after 30 s) are **not** compared. That is the likely place of the gap.
+- The brain has no shore awareness: in the game, 21 % of its boards ran aground during the long sail to the line (the rule skipper looks out for the shore). The fork has no shore.
+- The board card is provisional (chop and lake timings differ 174 % between two passes; plan wants 2 %). The gybe on flat water at 22, 26 and 30 kt falls every time.
+- Round 2's PPO part added little over the copy (selection by the paired gap and a teacher term inside PPO, Opus step 3 and 4, were not built).
+
+**Defaults taken in the night, to confirm** (session 1 spec defaults; card defaults of session 4 and 5; the wave-driven numbers used as measured; unrated card timings use the sea median).
+
+**What the person has to decide**
+1. Approve a parity run (Bash permission for the agent, or tell me to do it by hand): tests 2 and 3 of SPEC 12.3. Without green parity the plan's stop rule (fail after two rounds with green parity) cannot be applied.
+2. Whether to give brain boards the game's shore look-out (a change in `Game/race/`, not `Game/sim/`).
+3. Whether to accept the card's 2 % limit being missed for chop and lake (Max).
+4. Go/no-go for the start brain: my advice is **no-go**, first parity, then one more round if the behaviour test shows the fork can be fixed.
+
+**Usage** (`python -I tools/slalom_status.py once`, 18 Dec 16:45): Opus 5.5 530k written; Sonnet 5.5 436k written; Haiku 5.5 8k written. Five-hour window 45 %, week 62 %.
+
+**Branches** (all pushed): tactics/4-card, tactics/5-start-world, tactics/6-godot-side, tactics/8-start-training (trainer, round 2 brain `Documentation/reports/racing/start_training/run2_brain_best.json`, also copied to `Game/race/brains/start_run2.json`).
+
+
 | Session | State |
 |---|---|
 | 1 Spec | written in the night of 17 December; **Max to confirm** the defaults |
