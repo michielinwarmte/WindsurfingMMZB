@@ -1,0 +1,23 @@
+# Sources of track F's mappings (the sailor figure)
+
+One row per mapping: what is drawn, the physics field, the formula, where its numbers come from. An
+estimate says so. Code: `Game/windsurfer/figure_body_cues.gd` (the fields read and eased) and
+`Game/windsurfer/figure_skeleton.gd` (the joints). Every field is a plain number or vector of
+`WindsurferSim` or its telemetry, so it reaches a LAN puppet (`BoardSnapshot` copies every script
+variable of those parts). Ranges in real sailing: `notes_figure.md`, the range table.
+
+| Drawn | Physics field | Formula | Numbers from |
+|---|---|---|---|
+| The hips sink on the knees' give, hiked out too | `knee_bend_m` (`windsurfer_sim.gd:170`) | Hips start at the posture without the give (`com.y - 0.06 + give`), no lower than 0.65 m above the deck; the give is then taken off in the vertical. Unhooked/standing this equals the old `com - 0.06`; hiked out (the minimum height holds) the give now reaches the hips. The upper-body reach may grow by the sink, up to 0.98 of the torso and arms' reach | Physics' own give, clamped to ±0.25 m (`SailorConfig.leg_travel_m`); 0.98: estimate |
+| The hips lower with the one-body drop | `one_body_drop_m` (`:139`) | The minimum height is lowered by `0.5 x drop` | 0.5: estimate (a body of fixed size low under the boom cannot reach it) |
+| The arms long or bent | `lean` (hike, as before), `hand_force_world`, `harness_tension_n`, `hang_back_m`, `pulled_in_m` | `arm_extension = hike x (1 - 0.35 x arms_work x (1 - 0.5 x hang_back_share)) x (1 - pulled_in_share) x (1 - 0.5 x brace_windward)`, at least `brace_lee x hike`; the shoulders stay `lerp(0.71, 0.97, arm_extension)` of the arm's reach from the hands | 0.71 / 0.97: the figure's old standing / hiked reach (elbow about 90 / 28 degrees); boards.co.uk "Speed and control" (arms nearly straight in the harness); 0.35, 0.5: estimates |
+| Who carries the pull | `hand_force_world`, `harness_tension_n`, `sailor.position`, `hand_grip_body` | `arms = hand_force_world - T x line_dir` (line from the centre of mass to the grip, as `_apply_rig_forces` fits it) when the figure is hooked, all of `hand_force_world` when not; `arms_work = (arms - 40 N) / (300 N - 40 N)` | 300 N: estimate (video 07's harness carries 780 N, `research/docs_and_tools.md` section 3; a person holds about a third steadily with bent arms) |
+| The elbows down or out | `arms_work`, `tipping_share` | Pole = down + outward x `lerp(0.45, 1.2, max(arms_work, brace_tip))` | Estimates (was a fixed 0.6) |
+| Each foot's pitch, roll and toe bend | `rail_press`, `feet_roll_press` (+ the leeward rail is the toes) | `toes_press = rail_press x leeward + feet_roll_press`; tilt = `toes_press x 10 deg` (toes) or `x 6 deg` (heels), times `lerp(0.6, 1.4, weight)`, at most 14 deg; a turn about the board's fore-aft axis, seen in the foot's axes as pitch and roll; about the ball (toes) or the heel; the ankle rises with it; toe bend = the heel lift | Estimates; `research/feet_straps.md` (no angles found) |
+| The weight on each foot | `Telemetry.back_foot_share` (from `feet_body`, moved by `trim_press_m` and `feet_pitch_press`) | In the straps `back = back_foot_share`, half each elsewhere, a stepping foot none | Physics |
+| Harness lines | `harness_tension_n`, `harness_jolt_n` | Hooked: straight from the boom to the hook; sag `0.025 m x (1 - smoothstep(150, 400 N, T))`; unhooked: a 0.76 m loop hangs from the boom (pendulum, damping 0.25); twitch `0.02 m x jolt x sin(9 Hz)`, decay 0.15 s, from `harness_jolt_n / 300 N` or the eased tension rising faster than 1500 to 4000 N/s | Loop 0.61-0.91 m: `research/harness.md` (surf-magazin.de); the rest estimates. `harness_jolt_n` is always 0 in the game (the rope is off: `harness_line_stiffness_n_m = 0`), hence the tension's rate |
+| Near a catapult | `lee_fall_share` | `brace_lee = smoothstep(0.5, 1, share)` (up at 12, down at 7 rad/s): the hips sink 0.08 m toward the feet, the arms stay long, the head back 12 deg | Estimates |
+| Near a fall back | `windward_fall_share` | `brace_windward`: sink 0.08 m, arms pull in (x0.5), head forward 12 deg | Estimates |
+| Tipped off the feet | `tipping_share` | `brace_tip`: sink 0.08 m, elbows out | Estimates |
+| The tuck in the air | `launch_coupling` | The time the coupling stays above 0.7; tuck `smoothstep(0.2, 0.5 s, time) x 0.15 m` toward the feet | Estimates; video 01's jump (2.35 s in the air) by eye; a chop skip is about 0.1 s |
+| The hands open or closed | `FigureHands` holds | 1 free or regripping, 0 holding, eased at 20 rad/s | For the detailed body |
