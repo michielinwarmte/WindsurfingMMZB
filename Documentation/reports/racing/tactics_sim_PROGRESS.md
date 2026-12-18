@@ -2,13 +2,13 @@
 
 The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in a new chat (`/slalom night` works through the night). Newest first.
 
-## MORNING REPORT, 18 December 2026, 16:50 (for Michiel and Max)
+## MORNING REPORT, 18 December 2026, 17:45 (for Michiel and Max)
 
-**Short version: the start brain does not work in the game yet. No-go as it is. Training itself works, the game and the training world do not agree yet.**
+**Short version: the start brain does not work in the game yet. No-go as it is. Training itself works, but the fork's board does not behave like the game's board (the parity test of behaviour is red), mostly in the gybe at 18 to 26 kt. That is the next thing to fix, before a third training round.**
 
 **What is finished**
 - Session 3 (fork set-up), 4 (board card, provisional), 5 (the start world in the fork), 6 (the game's side: brain loader, the 89 inputs, intents, hand-over at +30 s) are done and pushed.
-- Session 8 (training) ran twice; both brains were measured. Session 7 (parity tests) is **not done** (see below).
+- Session 8 (training) ran twice; both brains were measured. Session 7 (parity tests) ran at 17:30 and is **done, with a red result**: inputs green (largest difference 3.7e-7, limit 1e-4), network green (3.6e-7, limit 1e-5), behaviour **red** (fork and game within 10 m after 30 s in only 3 of 9 cases, worst 59 m). Report: `tactics_sim_parity_s7.md`, branch tactics/7-parity.
 
 **The numbers**
 - Round 1 (12 M steps, plain copy of the rule sailor, then PPO): on time 42 % in the fork against 82 % for the rule sailor. It had barely learned the rare switches (hold back, full power, gybe).
@@ -17,7 +17,7 @@ The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in
 - Even on the 236 boards that did not run aground, the brain's median score is 46.5 against 255.1 for the rule skipper. So the shore is not the whole story: the fork world and the game disagree about how the board behaves or what it sees.
 
 **What went wrong / what could not be checked**
-- The parity tests (session 7) are not done: the agent that was to write them was waiting for a Bash permission that nobody could give in the night; only two partial files exist (`Game/dev/parity_inputs.gd`, `tools/parity/parity_brain.py`, not committed, not read by me). Earlier I did compare 36 random situations of the game's 89 inputs with the fork: worst difference 6e-6, so the inputs are probably fine. The network outputs and the behaviour (same intents from the same drop, positions after 30 s) are **not** compared. That is the likely place of the gap.
+- The parity agent waited about 7 hours for a Bash permission; after the user's "go" it ran in 25 minutes. Test 1 and 2 are green, so the numbers the brain reads and the answers it gives are the same in game and fork. **Test 3 (behaviour) is red, and that is the likely place of the gap.** Causes, from the traces: (1) the card's gybe block says every gybe at 24 kt falls and ends at rest (fall share 1.0, kept 0.05), but the game's board did not fall in any of 9 runs and kept 5 to 7 m/s (the card measured gybes entered at 115 deg; the script gybes start at 125 to 145 deg, or the gybe block is noisy); a brain trained in the fork learns that gybing at 22 kt or more is a disaster; (2) at 18 kt the fork gets onto the plane slower (7.5 against 10.2 m/s at 8 s, `tau_1` 12 s); (3) the game loses speed in turns, the fork does not; (4) the game's heading wanders 2 to 4 degrees, the fork's is exact. Not compared: the line crossing time and the lake. Thin coverage in test 1: no board had started, fallen or gybed in the 255 situations. Also: the plan's stop rule (fail after two rounds with green parity) does **not** apply, parity is not green.
 - The brain has no shore awareness: in the game, 21 % of its boards ran aground during the long sail to the line (the rule skipper looks out for the shore). The fork has no shore.
 - The board card is provisional (chop and lake timings differ 174 % between two passes; plan wants 2 %). The gybe on flat water at 22, 26 and 30 kt falls every time.
 - Round 2's PPO part added little over the copy (selection by the paired gap and a teacher term inside PPO, Opus step 3 and 4, were not built).
@@ -25,14 +25,14 @@ The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in
 **Defaults taken in the night, to confirm** (session 1 spec defaults; card defaults of session 4 and 5; the wave-driven numbers used as measured; unrated card timings use the sea median).
 
 **What the person has to decide**
-1. Approve a parity run (Bash permission for the agent, or tell me to do it by hand): tests 2 and 3 of SPEC 12.3. Without green parity the plan's stop rule (fail after two rounds with green parity) cannot be applied.
+1. Repair the fork's board: re-measure the gybe block at 22 and 26 kt with entries at 110 to 145 degrees (session 11 plans 100 gybes per block), look at `tau_1` at 18 kt, then run `tools/parity/run_parity.sh --only=behaviour` until it is green. Then train round 3.
 2. Whether to give brain boards the game's shore look-out (a change in `Game/race/`, not `Game/sim/`).
 3. Whether to accept the card's 2 % limit being missed for chop and lake (Max).
 4. Go/no-go for the start brain: my advice is **no-go**, first parity, then one more round if the behaviour test shows the fork can be fixed.
 
 **Usage** (`python -I tools/slalom_status.py once`, 18 Dec 16:45): Opus 5.5 530k written; Sonnet 5.5 436k written; Haiku 5.5 8k written. Five-hour window 45 %, week 62 %.
 
-**Branches** (all pushed): tactics/4-card, tactics/5-start-world, tactics/6-godot-side, tactics/8-start-training (trainer, round 2 brain `Documentation/reports/racing/start_training/run2_brain_best.json`, also copied to `Game/race/brains/start_run2.json`).
+**Branches** (all pushed): tactics/4-card, tactics/5-start-world, tactics/6-godot-side, tactics/7-parity (the three parity tests), tactics/8-start-training (trainer, round 2 brain `Documentation/reports/racing/start_training/run2_brain_best.json`, also copied to `Game/race/brains/start_run2.json`).
 
 
 | Session | State |

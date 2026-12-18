@@ -1,6 +1,6 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 16:35**
+Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 17:38**
 
 **Now:** Build the slalom start world in the training simulator (the board card is in, provisional), then the Godot side, parity and the first training of the start. Deadline: 18:00 on 18 December.
 
@@ -9,7 +9,7 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 - Max: confirm the defaults taken in the night (progress file, session 1)
 - Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?
 - Max: the 2 % repeat limit was not met for chop and lake timing numbers; the card is used as measured (default taken on the user's order)
-- Max/Michiel: approve the parity run (session 7 is not done) and decide on the shore look-out for brain boards; go/no-go advice: no-go for now (brain 40.3 % on time in the game against 75.3 % for the rule skipper)
+- Max/Michiel: the parity test of behaviour is red (the fork's gybe at 18 to 26 kt ends at rest, the game's does not): re-measure the gybe block, then train round 3. Brain in the game: 40.3 % on time against 75.3 % for the rule skipper, advice no-go for now
 
 ## Tasks
 
@@ -29,14 +29,14 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 
 ## Usage
 
-Plan limits: **5-hour window 45% (resets Dec 18, 7:30pm), Week 62% (resets Dec 18, 11pm)**
+Plan limits: **5-hour window 54% (resets Dec 18, 7:30pm), Week 63% (resets Dec 18, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 337 | 530k | 1.8M | 76.3M |
-| Sonnet 5.5 | 393 | 439k | 1.8M | 80.3M |
+| Sonnet 5.5 | 429 | 477k | 2.1M | 88.2M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
@@ -44,7 +44,7 @@ Plan limits: **5-hour window 45% (resets Dec 18, 7:30pm), Week 62% (resets Dec 1
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 337 | 530k | 1.8M | 76.3M |
-| Sonnet 5.5 | 393 | 439k | 1.8M | 80.3M |
+| Sonnet 5.5 | 429 | 477k | 2.1M | 88.2M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
@@ -59,7 +59,7 @@ Tokens, from the chats on the PC that made the commit.
 | ✅ | 4. Board card, part 1 | Sonnet |
 | ✅ | 5. The start world | Opus xhigh |
 | ✅ | 6. Godot side | Sonnet |
-| ⚪ | 7. Parity for the start | Sonnet |
+| ✅ | 7. Parity for the start | Sonnet |
 | 🔵 | 8. Training 1: the slalom start | Sonnet |
 | ⚪ | 9. Robustness gate | Sonnet |
 | ⚪ | 10. Slalom generator | Sonnet |
