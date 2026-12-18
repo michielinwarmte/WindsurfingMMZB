@@ -5,53 +5,55 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Milestone:** wave 1 is built (all three tracks reported and pushed); its join is out. Wave 2
-  runs already, each track from its own wave 1.
-- **Wave 1's commits to join:** body `8de216e` (branch `graphics/sailor-model`), rig `89832ed`
-  (`graphics/rig`), figure `dfd02ef` (`graphics/sailor-figure`). The branches have moved on since,
-  so the join merges these commits, not the branch tips.
-- **Wave 2's commits to join:** body `1c6681d` (B2: ten poses checked and the weights mended, hand
-  and foot poses in `sailor_bones.json`, all eight kit parts, 9 079 triangles), rig `90c0ea5` (R2:
-  the mast as a beam on a joint at the foot, the belly's measured shape, the luff, stall by height,
-  the flip from the bottom up, the load view on F3; R2.3 dropped for time, moved to wave 3), and
-  the figure's last commit when F2 reports.
-- **Runs out (18 Dec 23:30):** F2 only (Opus, since 22:50: the skinned sailor in the game, the
-  kit's switches, the setting; the lead sent it track B's commit `1c6681d` to merge, with the
-  hand's tube centre and the hook's mouth). The usage watch runs in the background (stops at
-  5-hour 76 %, week 78 %). The team confirmed on 18 Dec 23:30 that stopping at 76 % is right.
-- **Briefs ready for wave 3:** `briefs/wave3_B.md` (the helmet, shoes, digits and hook made right,
-  the wetsuit's detail, variety, the far sailor) and `briefs/wave3_R.md` (the board's and fin's
-  cues, the small parts, the surfaces). `wave3_F.md` is to be written from F2's report: the gybe's
-  foot change, the mast hand in the tack, falls that go limp, the fleet's cost (F3.1, F3.2), the
-  variety set per racer, `_shape_harness_lines`' arrays.
-- **Joined:** milestone 1, at `9ad7a9a` (18 Dec 23:05): three clean merges, nothing under the
-  physics changed, check 615 files, 1450 unit tests with the one known red, the rig view's GPU
-  time within noise of before; the report is [join_m1.md](join_m1.md), the sheets in
-  `.screenshots/overhaul/compare_before_m1/`. In stills milestone 1 looks nearly as before (the
-  top a little more open, the masthead a little to leeward, sagging harness lines): it shows in
-  motion. The joiner of milestone 1 is no longer out. Done before: L0 (baseline.md), L1
-  (`tools/graphics/`), L2 (seven notes in `research/`), the review.
-- **From the join's review, for wave 3's briefs:** R: `_air_density()` looks the simulation up by
-  name every tick (keep it); the batten heights are the default sail's for every sail. F:
-  `_shape_harness_lines` makes new arrays every tick. B: the suit's shader has the arm's, leg's
-  and neck's lengths written in (matters when builds are scaled); check the licence wording in
-  `sailor_model.md` before a release.
-- **Next action:** read the joiner's report and its compare sheets (`.screenshots/overhaul/compare_before_m1/`).
-  When B2, R2 and F2 have reported: the joiner of milestone 2 (merge their last commits, check,
-  all tests, capture `m2`, compare), then the play folder of milestone 2 (L6; milestone 1 gets no
-  play folder of its own: the detailed sailor follows within the hour and one build shows both).
-  Then wave 3 (R3, B3, F3; briefs to write), which by the usage will fall in the next 5-hour
-  window (after Sat 19 Dec 01:30): set the wake-up as PLAN section 7 says.
-- **For the team, found on the way** (details in each track's `physics_requests_<track>.md`): in
-  the game as it ships `leg_sway_m` and `harness_jolt_n` are always 0 (the harness rope is off),
-  the rider's own pitch and roll rates are 0 (their switches are off), and the fall shares stay
-  under 0.31 in normal sailing; the picture reads them, but they do not move. The rig reads the
-  private `SailModel._strip_on` until the physics offers a getter.
-- **If a run was cut off:** its notes file `notes_<track>.md` in its folder says where it stood;
-  a new agent continues from there with the same brief.
-- **Usage at the last probe:** 18 Dec 22:05: 5-hour 16 % (resets Sat 19 Dec 01:30), week 37 %
-  (resets Mon 21 Dec 16:00), top model's week 8 %. Seen so far: about 5 points of the 5-hour
-  window cost 1 point of the week.
+- **Where we are (19 Dec 00:20):** milestones 1 and 2 are joined and pushed (`02d061e`: the
+  detailed sailor in the game, the kit, the sail's twist, mast bend, belly and flip from the
+  physics, the load view on F3; check 624 files, 1480 unit tests with the one known red; the
+  reports are [join_m1.md](join_m1.md) and [join_m2.md](join_m2.md)). **The team then looked and
+  said the look is not good enough** (PLAN D8): the feet are not in the straps, the stance is
+  "laughable", the helmet reads as an army helmet, the sail is ugly (profile, loose leech, flip)
+  and the pictures did not use the brand sails. So wave 3 is now a rebuild to real frames, and
+  every milestone gets an independent look before it is accepted or shown (PLAN D9,
+  [briefs/REVIEWER.md](briefs/REVIEWER.md)).
+- **The real frames:** [research/stance_from_videos.md](research/stance_from_videos.md) (frames in
+  `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
+  (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
+  08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
+- **Runs out:** B3 (Opus, since 18 Dec 23:38, folder `WindsurfingMMZB-graphics-body`: the helmet
+  first, then shoes, the number's lettering, the hook, the wetsuit's detail, variety, the far
+  sailor; the lead sent it the team's words about the helmet). The usage watch runs in the
+  background (stops at 5-hour 86 %, week 78 %).
+- **Next actions, in this order:**
+  1. When B3 reports: the independent look at the kit (Opus, `briefs/REVIEWER.md`, run in the body
+     folder), and its findings back to track B.
+  2. **At 01:31, just after the 5-hour reset of 01:30** (the window stands at 74 %, so not before):
+     three Opus rebuilds: `briefs/wave3_F_stance.md` (folder `-figure`: the rig measured first,
+     the feet in the straps, the seated stance), `briefs/wave3_R_shape.md` (folder `-rig`: the wide
+     sleeve, the profile, twist and leech as one curve, the red ribbon at the masthead, the flip in
+     a real gybe), `briefs/wave3_S_look.md` (the new track S: folder `WindsurfingMMZB-graphics-sail`,
+     branch `graphics/sail-look`, made from the rig's `90c0ea5`: film and cloth, the brand
+     liveries, battens and seams). At most three Opus at once: if B3 or its reviewer is still out,
+     S waits for the free place.
+  3. When each reports: an independent look per track (Opus), the findings back to the track, at
+     most two rounds; what still fails is reported as failing.
+  4. The join of milestone 3 (Sonnet, as `join_m2.md`), an independent look at the whole game at
+     the player's own camera, then the play folder (L6) and the documents (L5).
+  5. After that, if the week allows: what wave 3 was before (`briefs/wave3_R.md`: the board's and
+     the fin's cues, the small parts, the surfaces; the rest of `briefs/wave3_B.md`; F3.1 and F3.2:
+     the gybe's foot change, falls that go limp, the fleet's cost).
+- **For the team, found on the way** (details in each track's `physics_requests_<track>.md`):
+  - In the game as it ships `leg_sway_m` and `harness_jolt_n` are always 0 (the harness rope is
+    off), the rider's own pitch and roll rates are 0 (their switches are off), and the fall shares
+    stay under 0.31 in normal sailing: the picture reads them, but they do not move.
+  - The rig reads the private `SailModel._strip_on` and `_strips` until the physics offers getters.
+  - The mast's bend against video 07: 0.11 m drawn at 1.8 m above the boom by the tunnel's law,
+    about 0.2 m in the video.
+  - **The stance may be held back by the physics' rig**: in the videos the rig is raked back 33 to
+    41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
+    sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
+    measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
+- **Usage at the last probe:** 19 Dec 00:19: 5-hour 74 % (resets 01:30), week 47 % (resets Mon
+  21 Dec 16:00), top model's week 13 %. About 5 points of the 5-hour window cost 1 point of the
+  week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
   Documentation/reports/graphics_overhaul/PROGRESS.md on branch graphics/overhaul-18dec".
 
@@ -68,6 +70,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 18 Dec 21:51-22:47 | Wave 1: B1 (31 min), R1 (41 min), F1 (55 min); B2 and R2 started in it | Opus xhigh x3 | 0.35 M + 0.43 M + 0.52 M | 25 (19 to 44) for the hour: about 7 per Opus run with the lead's turns | The body `8de216e`, the rig `89832ed`, the figure `dfd02ef` |
 | 18 Dec 22:50-23:05 | The join of milestone 1 | Sonnet | 0.16 M | in wave 2's row | `9ad7a9a`, join_m1.md |
 | 18 Dec 22:23-23:22 | Wave 2 so far: B2 (50 min), R2 (49 min); F2 still out | Opus xhigh x3 | 0.51 M + 0.44 M | 14 (44 to 58) with the join and the lead's turns | The kit `1c6681d`, the rig `90c0ea5` |
+| 18 Dec 22:50-00:03 | F2 (73 min), the join of milestone 2, B3 started, two research runs on the videos (stance, sail), the showcase page | Opus xhigh, Sonnet x3 | 0.59 M + 0.15 M + 0.13 M + 0.13 M | 16 (58 to 74) with the lead's turns | The skinned sailor `2ee111e`; the join `02d061e`; the two research notes |
 
 ## Log
 

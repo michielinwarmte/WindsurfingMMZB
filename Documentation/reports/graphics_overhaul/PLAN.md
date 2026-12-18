@@ -31,6 +31,8 @@ playable, so the work can stop at any limit and continue from there.
 | D5 | Usage | Tracked by Haiku background probes (`tools/usage_probe.py`); at most 80 % of each 5-hour window, stop for good at 80 % of the week. **Changed 18 December 2026, 23:35 (the team, in the chat: "90 is ok"): a 5-hour window may go to 90 %.** The week's 80 % stands: nothing was said to change it |
 | D6 | Agents | At the same time at most 3 Opus, 5 Sonnet, 20 Haiku |
 | D7 | Permissions | Granted for the whole job, section 8 |
+| D8 | The bar for the look (19 December 2026, 00:25, after the team saw the first pictures) | "These details should be like real life": the feet in the footstraps, a real stance taken from the videos ("the stance of this character is laughable"), a helmet that does not read as an army helmet (Michiel), a sail that is not ugly (the profile, the loose leech, the flip), and the brand sails in the pictures. **A visual task is done when the game's picture next to a real frame from the same angle holds up. Passing tests is not the bar** |
+| D9 | An independent look at every milestone (19 December 2026, 00:35) | "Let an independent reviewer review every milestone to catch these things." A reviewer that built none of it takes its own pictures and judges them against real frames ([briefs/REVIEWER.md](briefs/REVIEWER.md)); a fail goes back to its track, at most two rounds; what still fails is reported as failing, not shown as progress |
 
 Earlier answers this builds on: Max's goal for the sailor (6 November 2026, backlog E08: "more
 realistic graphics and joints, with wetsuit, impact vest and lycra for the competition"); Q34
@@ -215,6 +217,22 @@ track's run ends early or fails, the other two still join; the failed part moves
 F2 needs B1's model: if B1 fell back to the script-built body, F2 uses that. A wave starts with
 each track merging the joined branch into its own. If a wave runs over budget these go first, in
 this order: R3.2, B3.1's variety, R2.3, the waterstart in F3.1.
+
+**Changed 19 December 2026 (D8, D9).** Milestones 1 and 2 were built and joined as above, and the
+team found the look not good enough. Milestone 3 is therefore first a rebuild to real frames, with
+the videos studied before anything is built (`research/stance_from_videos.md`,
+`research/sail_from_videos.md`):
+
+| Track | Run | Brief |
+|---|---|---|
+| F | The rig measured, the feet in the straps, the seated stance | `briefs/wave3_F_stance.md` |
+| R | The sail's shape: the wide sleeve, the profile, twist and leech as one curve, the flip | `briefs/wave3_R_shape.md` |
+| S (new: the sail's look; folder `WindsurfingMMZB-graphics-sail`, branch `graphics/sail-look`) | Film and cloth, the brand liveries, battens and seams; the pictures use the brand sails | `briefs/wave3_S_look.md` |
+| B | The helmet, shoes, number and hook made right; the wetsuit's detail; variety; the far sailor | `briefs/wave3_B.md` |
+
+Each run is followed by the independent look (D9) before it is joined. Rule 11 is loosened for
+track R: the sail's mesh may change if the change is made in the shared builder and every brand
+sail is rebuilt from it. What milestone 3 was before (R3.1, R3.2, R2.3, F3.1, F3.2) follows after.
 
 ## 6. Who does what
 
