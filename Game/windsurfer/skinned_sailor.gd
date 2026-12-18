@@ -19,12 +19,17 @@ extends Node3D
 ## - The spine's bones lie on FigureSkeleton.spine_point(t), turned by spine_basis(); the clavicles
 ##   ride on the chest (their ends are the shoulder joints); the neck runs from the chest to the head;
 ##   the head turns by head_basis.
-## - The hands: the wrist on the skeleton's wrist, the row of knuckles along what the hand holds, an
-##   overhand grip with the thumbs toward each other (research/hands_grip.md), the hand turned a little
-##   at the wrist so that the boom lies against the palm; the fingers go from the grip pose to the open
-##   pose by FigureSkeleton.hand_open.
-## - The feet: the ankle on the skeleton's ankle, turned by foot_basis(); the toes bent at the ball by
-##   toe_bend_rad.
+## - The hands: the wrist on the skeleton's wrist, turned so the boom runs through the grip's tube
+##   (sailor_bones.json `hand_poses.<side>.tube_centre` and `tube_axis`: where the fingers close, in the
+##   hand bone's frame): the tube's centre on the line from the wrist to where the skeleton holds the
+##   boom, its axis along what the hand holds, an overhand grip with the thumbs toward each other
+##   (research/hands_grip.md). The skeleton's hand is as long as the wrist-to-tube distance (SailorFigure
+##   sets FigureSkeleton.hand_m from grip_length_m()). The fingers go from the open pose to the grip pose
+##   (track B's, `hand_poses`) by FigureSkeleton.hand_open.
+## - The feet: the ankle on the skeleton's ankle, turned by foot_basis(); the toes from flat toward
+##   lifted (or pressed) by toe_bend_rad (track B's `foot_poses`).
+## A model without these lists still works: a stand-in grip of our own (each finger bent toward the
+## palm), the tube against the palm at the fist point, the toes turned about their own axis.
 ## Nothing is scaled: the body was built to the skeleton's lengths at 1.75 m; another height is one
 ## even scale of this whole node.
 ##
@@ -38,19 +43,19 @@ const SUIT_SHADER_PATH: String = "res://windsurfer/sailor_suit.gdshader"
 const MODEL_HEIGHT_M: float = 1.75
 ## A twist bone takes this share of the roll between its limb bone and the next (SKELETON.md section 6).
 const TWIST_SHARE: float = 0.5
-## The middle of the fist is this far from the wrist (FigureSkeleton.HAND_RATIO of 1.75 m), for a model
-## without the fist's place in its bone list.
-const FIST_FROM_WRIST_M: float = 0.06125
-## The boom lies against the palm: its centre this far from the hand's middle line toward the palm
-## (half the palm's thickness, about 1.2 cm, and the boom tube's radius, 1.45 cm: BOOM_TUBE_RADIUS in
-## tools/blender/build_rig_models.py; the palm's thickness is an estimate).
-const GRIP_PALM_DEPTH_M: float = 0.027
-## A stand-in for the grip pose until sailor_bones.json has one (track B, B2.2): each finger bent at its
-## three joints by these angles (degrees, from the knuckle out), the thumb less. A relaxed hook round a
-## 27 mm tube: 60 to 80 degrees at the knuckles, 70 to 90 at the middle joints, 30 to 50 at the tips
-## (research/hands_grip.md, "For the animator", item 5, an estimate); the middle of each range.
+## For a model without hand poses in its bone list (a stand-in, not track B's): the middle of the fist
+## this far from the wrist (FigureSkeleton.HAND_RATIO of 1.75 m), the boom's centre this far from the
+## hand's middle line toward the palm (half the palm's thickness, about 1.2 cm, an estimate, and the
+## boom tube's radius, 1.45 cm), each finger bent at its three joints by these angles (degrees, from the
+## knuckle out; a relaxed hook round a 27 mm tube: research/hands_grip.md, "For the animator", item 5,
+## an estimate, the middle of each range), the thumb less, and the toes' turn for a lifted or pressed
+## foot (track B's own angles).
+const STAND_IN_FIST_FROM_WRIST_M: float = 0.06125
+const STAND_IN_PALM_DEPTH_M: float = 0.027
 const STAND_IN_FINGER_CURL_DEG: Array[float] = [70.0, 80.0, 40.0]
 const STAND_IN_THUMB_CURL_DEG: Array[float] = [15.0, 25.0, 25.0]
+const STAND_IN_TOES_LIFTED_DEG: float = 30.0
+const STAND_IN_TOES_PRESSED_DEG: float = -18.0
 ## A hand turns to a new hold (a regrip, the rig's flip, the mast in a tack) at this rate (radians a
 ## second: about a fifth of a second), not in one tick.
 const HAND_TURN_OMEGA: float = 20.0
@@ -70,6 +75,9 @@ const SIDE_SUFFIX: Array[String] = ["_l", "_r"]
 static var _bone_list: Dictionary = {}
 ## The suit's material, shared by every sailor (the outfit's numbers are instance uniforms).
 static var _suit_material: ShaderMaterial = null
+## Off: the bones are set once a tick only, as they would be without the drawing between ticks (for
+## Game/dev/figure_interp_check.gd's --bones_once_a_tick, which must then fail).
+static var draw_between_ticks: bool = true
 
 ## The body's skeleton and skinned mesh, and the model's root.
 var skeleton: Skeleton3D
@@ -140,16 +148,24 @@ var _rest_knee_hinge: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vec
 var _forearm_rest_t: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
 var _shin_rest_t: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
 var _rest_neck_dir: Vector3 = Vector3.UP
-# The hands at rest: the knuckles' row (from the little finger to the index) and the boom's centre in
-# the grip (from the wrist).
+# The hands at rest (model space): the knuckles' row (from the little finger to the index), the grip's
+# tube centre from the wrist, and the tube's axis pointing to the thumb's side.
 var _rest_row: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 var _rest_grip_offset: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
-# The toes lift when the toe bone turns about its x axis this way (+1 or -1).
-var _toe_lift_sign: PackedFloat64Array = PackedFloat64Array([1.0, 1.0])
-# The fingers' grip and open poses: each bone's turn from its rest, in its own axes (identity for the
-# other bones).
-var _grip_turn: Array[Quaternion] = []
-var _open_turn: Array[Quaternion] = []
+var _rest_tube_axis: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+# The fingers' grip and open poses: each bone's whole rotation against its parent (as
+# Skeleton3D.set_bone_pose_rotation takes it; the rest's for the other bones).
+var _grip_local: Array[Quaternion] = []
+var _open_local: Array[Quaternion] = []
+# The toes' flat, lifted and pressed poses (each toe bone's rotation against the foot) and how far the
+# toes bend up (+) or down (-) in the lifted and the pressed pose (radians).
+var _toes_flat: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _toes_lifted: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _toes_pressed: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _toes_lifted_rad: float = deg_to_rad(STAND_IN_TOES_LIFTED_DEG)
+var _toes_pressed_rad: float = deg_to_rad(STAND_IN_TOES_PRESSED_DEG)
+## Where the poses came from: "sailor_bones.json" or "stand-in".
+var foot_poses_source: String = "stand-in"
 # Where the model's own hook is, in the pelvis's axes (FigureSkeleton.hook_offset); INF without one.
 var _hook_offset: Vector3 = Vector3.INF
 
@@ -212,7 +228,10 @@ func build(height_m: float) -> bool:
 	var model_height_m: float = float(list.get("height_m", MODEL_HEIGHT_M))
 	scale = Vector3.ONE * (height_m / model_height_m)
 	_to_model = model_height_m / height_m
-	body.set_surface_override_material(0, suit_material())
+	# The suit's shader comes with the model (its import settings: body_suit.tres); an older model
+	# without it gets it here.
+	if not body.get_active_material(0) is ShaderMaterial:
+		body.set_surface_override_material(0, suit_material())
 	# Kit parts on one bone (the helmet, the glasses, the hook) follow their bone through a
 	# BoneAttachment3D, which the bones' own drawing between ticks already moves smoothly.
 	for attachment: Node in model.find_children("*", "BoneAttachment3D", true, false):
@@ -245,6 +264,12 @@ static func suit_material() -> ShaderMaterial:
 ## model has none yet (FigureSkeleton keeps its own then).
 func hook_offset() -> Vector3:
 	return _hook_offset if _hook_offset == Vector3.INF else _hook_offset / _to_model
+
+
+## How far the boom's centre lies from the wrist in this body's gripping hand (m, for this sailor): the
+## skeleton's hand length (FigureSkeleton.hand_m), so the boom runs through the fingers.
+func grip_length_m() -> float:
+	return 0.5 * (_rest_grip_offset[LEFT].length() + _rest_grip_offset[RIGHT].length()) / _to_model
 
 
 ## Another physics tick went by without a new pose (a race poses far boards on some ticks only:
@@ -330,7 +355,7 @@ func _process(_delta: float) -> void:
 ## poses (2 or 8 for a far board). 1 without physics interpolation, and when this board has had no tick
 ## for more than one physics frame (stopped: it rests on the last pose instead of going back and forth).
 func share_now() -> float:
-	if not is_physics_interpolated_and_enabled():
+	if not is_physics_interpolated_and_enabled() or not draw_between_ticks:
 		return 1.0
 	if Engine.get_physics_frames() - _last_tick_frame > 1:
 		return 1.0
@@ -545,20 +570,23 @@ func _lay_leg(s: FigureSkeleton, side: int, pelvis_turn: Basis, snapped: bool) -
 	_set_global(_foot[side], foot_turn, ankle)
 	if not far_away or snapped:
 		var toes: int = _toes[side]
-		var bend: Basis = Basis(Vector3.RIGHT, _toe_lift_sign[side] * s.toe_bend_rad[side])
-		_global[toes] = _global[_foot[side]] * Transform3D(_rest_local[toes].basis * bend, _rest_local[toes].origin)
+		var bend: float = s.toe_bend_rad[side]
+		var turn: Quaternion = _toes_flat[side]
+		if bend > 0.0:
+			turn = turn.slerp(_toes_lifted[side], clampf(bend / _toes_lifted_rad, 0.0, 1.0))
+		elif bend < 0.0:
+			turn = turn.slerp(_toes_pressed[side], clampf(bend / _toes_pressed_rad, 0.0, 1.0))
+		_global[toes] = _global[_foot[side]] * Transform3D(Basis(turn), _rest_local[toes].origin)
 
 
-## The hand: on the wrist, along the wrist-to-fist line, its knuckles' row along what it holds; then
-## turned at the wrist so the boom's centre (on the palm's side) lies on that line; turned toward a new
-## hold over HAND_TURN_OMEGA. Returns the hand's turn from its rest.
+## The hand: on the wrist, turned so the grip's tube centre lies on the line from the wrist to where the
+## skeleton holds (the boom's windward arm, the mast), the tube's axis along what it holds with the thumb
+## toward the other hand; turned toward a new hold over HAND_TURN_OMEGA. Returns the hand's turn from its
+## rest.
 func _lay_hand(s: FigureSkeleton, side: int, wrist: Vector3, forearm_dir: Vector3, snapped: bool) -> Basis:
 	var along: Vector3 = _direction(wrist, s.hands[side] * _to_model, forearm_dir)
 	var row: Vector3 = _knuckle_row(s, side, along)
-	var turn: Basis = Basis(row, along, row.cross(along)) * _hand_rest_t[side]
-	var grip: Vector3 = turn * _rest_grip_offset[side]
-	if grip.length() > 1e-4:
-		turn = Basis(Quaternion(grip.normalized(), along)) * turn
+	var turn: Basis = _frame(along, row) * _hand_rest_t[side]
 	var wanted: Quaternion = turn.get_rotation_quaternion()
 	var dt: float = s.last_step_s
 	if snapped or dt < 0.0:
@@ -615,13 +643,13 @@ func _thumb_toward_clew(s: FigureSkeleton, side: int) -> bool:
 	return side == s.front_side()
 
 
-## The fingers between the grip pose (hand_open 0) and the open pose (1).
+## The fingers between the grip pose (hand_open 0) and the open pose (1), each bone's rotation against
+## its parent blended by a slerp (SKELETON.md section 9), at its rest place.
 func _lay_fingers(side: int, hand_open: float) -> void:
 	var open: float = 0.0 if hand_open < 0.001 else (1.0 if hand_open > 0.999 else hand_open)
 	for bone: int in _fingers[side]:
-		var bend: Quaternion = _grip_turn[bone].slerp(_open_turn[bone], open)
-		var rest: Transform3D = _rest_local[bone]
-		_global[bone] = _global[_parents[bone]] * Transform3D(rest.basis * Basis(bend), rest.origin)
+		var turn: Quaternion = _grip_local[bone].slerp(_open_local[bone], open)
+		_global[bone] = _global[_parents[bone]] * Transform3D(Basis(turn), _rest_local[bone].origin)
 
 
 ## The direction from `from` to `to`, or `fallback` when they are on top of each other.
@@ -783,14 +811,12 @@ func _read_rest(list: Dictionary) -> void:
 	for side: int in [LEFT, RIGHT]:
 		_clavicle_offset[side] = _head_of(_clavicle[side]) - neck
 		_read_limbs(side)
-		_read_hand(side, joints)
+		_read_hand(side, list)
 		var foot_forward: Vector3 = _head_of(_toes[side]) - _head_of(_foot[side])
 		foot_forward.y = 0.0
 		foot_forward = foot_forward.normalized()
 		_foot_rest_t[side] = Basis(foot_forward.cross(Vector3.UP).normalized(), Vector3.UP, -foot_forward).transposed()
-		# A turn about the toe bone's x axis by +a sends its tip toward its z axis: up if z points up.
-		var toe_z: Vector3 = _rest_global[_toes[side]].basis.z
-		_toe_lift_sign[side] = 1.0 if toe_z.y > 0.0 else -1.0
+	_read_foot_poses(list)
 
 
 ## Each spine bone's place along FigureSkeleton's spine (its t, from the bone list), its piece's frame at
@@ -857,25 +883,37 @@ func _rest_hinge(upper_dir: Vector3, lower_dir: Vector3, lower_bone: int) -> Vec
 	return axis if axis.dot(upper_dir.cross(lower_dir)) >= 0.0 else -axis
 
 
-## A hand at rest: its frame (the knuckles' row, along the hand, the third), the palm's facing and where
-## the boom's centre lies in the grip (the middle of the fist, GRIP_PALM_DEPTH_M toward the palm).
-func _read_hand(side: int, joints: Dictionary) -> void:
+## A hand at rest: the knuckles' row (little finger to index), where the boom's centre lies in the grip
+## (sailor_bones.json `hand_poses.<side>.tube_centre`, in the hand bone's frame, metres from the wrist)
+## and the tube's axis toward the thumb's side (`tube_axis`), and the hand's frame from these two (along
+## the wrist-to-tube line, the axis made square to it). A model without them: the tube against the palm
+## at the fist point, along the knuckles' row (a stand-in).
+func _read_hand(side: int, list: Dictionary) -> void:
 	var suffix: String = SIDE_SUFFIX[side]
 	var wrist: Vector3 = _head_of(_hand[side])
-	var middle_knuckle: Vector3 = _bone_head_or(skeleton.find_bone("middle_01" + suffix), wrist + _rest_global[_hand[side]].basis.y * 0.1)
-	var joint_name: String = "hand_left" if side == LEFT else "hand_right"
-	var fist: Vector3 = _joint_position(joints, joint_name, wrist + (middle_knuckle - wrist).normalized() * FIST_FROM_WRIST_M)
-	var along: Vector3 = (fist - wrist).normalized()
+	var hand_basis: Basis = _rest_global[_hand[side]].basis
+	var middle_knuckle: Vector3 = _bone_head_or(skeleton.find_bone("middle_01" + suffix), wrist + hand_basis.y * 0.1)
+	var along: Vector3 = (middle_knuckle - wrist).normalized()
 	var index_knuckle: Vector3 = _bone_head_or(skeleton.find_bone("index_01" + suffix), wrist)
 	var little_knuckle: Vector3 = _bone_head_or(skeleton.find_bone("pinky_01" + suffix), wrist)
 	var row: Vector3 = index_knuckle - little_knuckle
-	row = (row - along * row.dot(along)).normalized()
-	if row.length() < 0.5:
-		row = Vector3.RIGHT if side == LEFT else Vector3.LEFT
+	row = row - along * row.dot(along)
+	row = row.normalized() if row.length() > 1e-4 else (Vector3.RIGHT if side == LEFT else Vector3.LEFT)
 	_rest_row[side] = row
-	_hand_rest_t[side] = Basis(row, along, row.cross(along)).transposed()
-	var palm: Vector3 = palm_facing(side, along, row)
-	_rest_grip_offset[side] = fist - wrist + palm * GRIP_PALM_DEPTH_M
+	var hand: Dictionary = _hand_entry(list, side)
+	var centre: Variant = _vector_of(hand.get("tube_centre", null))
+	var axis: Variant = _vector_of(hand.get("tube_axis", null))
+	if centre != null and axis != null:
+		_rest_grip_offset[side] = hand_basis * (centre as Vector3)
+		_rest_tube_axis[side] = (hand_basis * (axis as Vector3)).normalized()
+	else:
+		var palm: Vector3 = palm_facing(side, along, row)
+		_rest_grip_offset[side] = along * STAND_IN_FIST_FROM_WRIST_M + palm * STAND_IN_PALM_DEPTH_M
+		_rest_tube_axis[side] = row
+	# The tube's axis pointing to the thumb's side, as the row does.
+	if _rest_tube_axis[side].dot(row) < 0.0:
+		_rest_tube_axis[side] = -_rest_tube_axis[side]
+	_hand_rest_t[side] = _frame(_rest_grip_offset[side], _rest_tube_axis[side]).transposed()
 
 
 ## The way a palm faces, from the hand's length (wrist to fingers) and its knuckles' row (little finger to
@@ -884,27 +922,37 @@ static func palm_facing(side: int, along: Vector3, row: Vector3) -> Vector3:
 	return (row.cross(along) if side == RIGHT else along.cross(row)).normalized()
 
 
-## The grip and the open hand poses: from the bone list when track B has put them there (B2.2), else
-## our stand-in grip (each finger bent at its joints toward the palm) and the rest hand as the open one.
+## A hand's entry in the bone list's `hand_poses` ("left" or "right"), empty without one.
+static func _hand_entry(list: Dictionary, side: int) -> Dictionary:
+	var poses: Variant = list.get("hand_poses", null)
+	if poses is Dictionary:
+		var entry: Variant = (poses as Dictionary).get("left" if side == LEFT else "right", null)
+		if entry is Dictionary:
+			return entry
+	return {}
+
+
+## The grip and the open hand poses: track B's (`hand_poses.<side>.grip` and `.open`: each finger bone's
+## whole rotation against its parent, SKELETON.md section 9) when the bone list has them, else a stand-in
+## of our own (each finger bent at its joints toward the palm, the rest hand as the open one).
 func _read_hand_poses(list: Dictionary) -> void:
-	_grip_turn.resize(_bone_count)
-	_open_turn.resize(_bone_count)
-	_grip_turn.fill(Quaternion.IDENTITY)
-	_open_turn.fill(Quaternion.IDENTITY)
-	var grip: Dictionary = read_hand_pose(list, "grip")
-	var open: Dictionary = read_hand_pose(list, "open")
-	if not grip.is_empty():
+	_grip_local.resize(_bone_count)
+	_open_local.resize(_bone_count)
+	for i: int in _bone_count:
+		var rest: Quaternion = _rest_local[i].basis.get_rotation_quaternion()
+		_grip_local[i] = rest
+		_open_local[i] = rest
+	var found: int = 0
+	for side: int in [LEFT, RIGHT]:
+		var hand: Dictionary = _hand_entry(list, side)
+		found += _fill_rotations(_grip_local, hand.get("grip", {}))
+		_fill_rotations(_open_local, hand.get("open", {}))
+	if found > 0:
 		hand_poses_source = "sailor_bones.json"
-		_fill_turns(_grip_turn, grip)
-		_fill_turns(_open_turn, open)
 		return
 	hand_poses_source = "stand-in"
 	for side: int in [LEFT, RIGHT]:
-		var suffix: String = SIDE_SUFFIX[side]
-		var hand_basis: Basis = _rest_global[_hand[side]].basis
-		var wrist: Vector3 = _head_of(_hand[side])
-		var along: Vector3 = (_bone_head_or(skeleton.find_bone("middle_01" + suffix), wrist + hand_basis.y) - wrist).normalized()
-		var palm: Vector3 = palm_facing(side, along, _rest_row[side])
+		var palm: Vector3 = palm_facing(side, (_rest_grip_offset[side] - _rest_tube_axis[side] * _rest_grip_offset[side].dot(_rest_tube_axis[side])).normalized(), _rest_row[side])
 		for bone: int in _fingers[side]:
 			var bone_name: String = skeleton.get_bone_name(bone)
 			var joint: int = clampi(bone_name.substr(bone_name.find("_0") + 2, 1).to_int() - 1, 0, 2)
@@ -912,89 +960,82 @@ func _read_hand_poses(list: Dictionary) -> void:
 			# A turn about the bone's own x axis by +a sends its tip toward its z axis: toward the palm if
 			# z faces the palm's way.
 			var toward_palm: float = 1.0 if _rest_global[bone].basis.z.dot(palm) > 0.0 else -1.0
-			_grip_turn[bone] = Quaternion(Vector3.RIGHT, toward_palm * deg_to_rad(angles[joint]))
+			_grip_local[bone] = _grip_local[bone] * Quaternion(Vector3.RIGHT, toward_palm * deg_to_rad(angles[joint]))
 
 
-## Puts each named bone's turn of a pose into `turns`.
-func _fill_turns(turns: Array[Quaternion], pose: Dictionary) -> void:
-	for bone_name: String in pose:
-		var bone: int = skeleton.find_bone(bone_name)
-		if bone >= 0:
-			turns[bone] = pose[bone_name] as Quaternion
+## The toes' poses: track B's (`foot_poses.<side>.flat`, `.lifted`, `.pressed`: the toe bone's rotation
+## against the foot, and `toe_angles_deg`) when the bone list has them, else the rest as flat and a turn of
+## our own about the toe bone's x axis (track B warns it bends the toes a little sideways too).
+func _read_foot_poses(list: Dictionary) -> void:
+	var poses: Dictionary = list.get("foot_poses", {})
+	var angles: Dictionary = poses.get("toe_angles_deg", {})
+	_toes_lifted_rad = deg_to_rad(float(angles.get("lifted", STAND_IN_TOES_LIFTED_DEG)))
+	_toes_pressed_rad = deg_to_rad(float(angles.get("pressed", STAND_IN_TOES_PRESSED_DEG)))
+	foot_poses_source = "sailor_bones.json"
+	for side: int in [LEFT, RIGHT]:
+		var toes: int = _toes[side]
+		var rest: Quaternion = _rest_local[toes].basis.get_rotation_quaternion()
+		var foot: Variant = poses.get("left" if side == LEFT else "right", null)
+		var bone_name: String = skeleton.get_bone_name(toes)
+		var flat: Variant = null
+		var lifted: Variant = null
+		var pressed: Variant = null
+		if foot is Dictionary:
+			flat = _rotation_of(((foot as Dictionary).get("flat", {}) as Dictionary).get(bone_name, null))
+			lifted = _rotation_of(((foot as Dictionary).get("lifted", {}) as Dictionary).get(bone_name, null))
+			pressed = _rotation_of(((foot as Dictionary).get("pressed", {}) as Dictionary).get(bone_name, null))
+		if flat != null and lifted != null and pressed != null:
+			_toes_flat[side] = flat
+			_toes_lifted[side] = lifted
+			_toes_pressed[side] = pressed
+			continue
+		foot_poses_source = "stand-in"
+		# A turn about the toe bone's x axis by +a sends its tip toward its z axis: up if z points up.
+		var up: float = 1.0 if _rest_global[toes].basis.z.y > 0.0 else -1.0
+		_toes_flat[side] = rest
+		_toes_lifted[side] = rest * Quaternion(Vector3.RIGHT, up * _toes_lifted_rad)
+		_toes_pressed[side] = rest * Quaternion(Vector3.RIGHT, up * _toes_pressed_rad)
 
 
-## A hand pose from the bone list, as {bone name: its turn from the rest, in its own axes}. Track B's
-## B2.2 puts the grip and the open pose there; the format is read loosely, since it was not fixed when
-## this was written: the poses under "hand_poses" (or "poses", or "hands"), each named with "grip" or
-## "open" in its name, the bones in it possibly grouped per hand one level deeper; a bone's turn as a
-## quaternion [x, y, z, w], as Euler angles in degrees [x, y, z], or as a dictionary with one of these
-## under "quaternion", "rotation" or "euler_deg". Empty when there is none.
-static func read_hand_pose(list: Dictionary, pose_name: String) -> Dictionary:
-	var found: Dictionary = {}
-	for key: String in ["hand_poses", "poses", "hands"]:
-		var poses: Variant = list.get(key, null)
-		if poses is Dictionary:
-			for name_in_list: String in (poses as Dictionary):
-				var entry: Variant = (poses as Dictionary)[name_in_list]
-				if pose_name in name_in_list.to_lower() and entry is Dictionary:
-					_collect_turns(entry as Dictionary, found)
-		if not found.is_empty():
-			break
-	return found
+## Puts each named bone's rotation of a pose ({bone: [x, y, z, w]}) into `rotations`; returns how many.
+func _fill_rotations(rotations: Array[Quaternion], pose: Variant) -> int:
+	if not pose is Dictionary:
+		return 0
+	var count: int = 0
+	for bone_name: Variant in (pose as Dictionary):
+		var bone: int = skeleton.find_bone(str(bone_name))
+		var turn: Variant = _rotation_of((pose as Dictionary)[bone_name])
+		if bone >= 0 and turn != null:
+			rotations[bone] = turn
+			count += 1
+	return count
 
 
-## The bones' turns in a pose's dictionary, one level of grouping (per hand) allowed.
-static func _collect_turns(entry: Dictionary, into: Dictionary) -> void:
-	for key: Variant in entry:
-		var value: Variant = entry[key]
-		var turn: Variant = _turn_of(value)
-		if turn != null:
-			into[str(key)] = turn
-		elif value is Dictionary:
-			for inner: Variant in (value as Dictionary):
-				var inner_turn: Variant = _turn_of((value as Dictionary)[inner])
-				if inner_turn != null:
-					into[str(inner)] = inner_turn
-
-
-## A turn written as [x, y, z, w], as [x, y, z] degrees, or as a dictionary holding one of these; null
-## for anything else.
-static func _turn_of(value: Variant) -> Variant:
-	if value is Dictionary:
-		for key: String in ["quaternion", "rotation", "euler_deg", "degrees"]:
-			if (value as Dictionary).has(key):
-				return _turn_of((value as Dictionary)[key])
-		return null
-	if value is Array:
+## A rotation written [x, y, z, w]; null for anything else.
+static func _rotation_of(value: Variant) -> Variant:
+	if value is Array and (value as Array).size() == 4:
 		var numbers: Array = value as Array
-		if numbers.size() == 4:
-			return Quaternion(float(numbers[0]), float(numbers[1]), float(numbers[2]), float(numbers[3])).normalized()
-		if numbers.size() == 3:
-			var euler: Vector3 = Vector3(float(numbers[0]), float(numbers[1]), float(numbers[2]))
-			return Quaternion.from_euler(euler * (PI / 180.0))
+		return Quaternion(float(numbers[0]), float(numbers[1]), float(numbers[2]), float(numbers[3])).normalized()
 	return null
 
 
-## The model's own hook (track B's Kit_Hook, B2.1), if the bone list has its place: "hook" (or the hook
-## part's entry) with a "position" in model space; kept in the pelvis's axes.
+## A point or direction written [x, y, z]; null for anything else.
+static func _vector_of(value: Variant) -> Variant:
+	if value is Array and (value as Array).size() == 3:
+		var numbers: Array = value as Array
+		return Vector3(float(numbers[0]), float(numbers[1]), float(numbers[2]))
+	return null
+
+
+## The model's own hook (track B's Kit_Hook): the bone list's `kit.hook.mouth` (model space; the hook
+## rides on the pelvis bone), kept in the pelvis's axes. Without it the skeleton keeps its own hook.
 func _read_hook(list: Dictionary) -> void:
-	var place: Variant = null
-	var hook: Variant = list.get("hook", null)
-	if hook is Dictionary:
-		place = (hook as Dictionary).get("position", (hook as Dictionary).get("mouth", null))
-	var joints: Dictionary = list.get("joints", {})
-	if place == null and joints.get("hook", null) is Dictionary:
-		place = (joints["hook"] as Dictionary).get("position", null)
-	var parts: Dictionary = list.get("kit_parts", {})
-	if place == null and parts.get("Kit_Hook", null) is Dictionary:
-		var part: Dictionary = parts["Kit_Hook"]
-		for key: String in ["hook_position", "mouth", "position"]:
-			if part.has(key):
-				place = part[key]
-				break
-	if place is Array and (place as Array).size() == 3:
-		var point: Vector3 = Vector3(float(place[0]), float(place[1]), float(place[2]))
-		_hook_offset = _pelvis_rest_t * (point - _head_of(_pelvis))
+	var kit: Variant = list.get("kit", null)
+	if not kit is Dictionary or not (kit as Dictionary).get("hook", null) is Dictionary:
+		return
+	var mouth: Variant = _vector_of(((kit as Dictionary)["hook"] as Dictionary).get("mouth", null))
+	if mouth != null:
+		_hook_offset = _pelvis_rest_t * ((mouth as Vector3) - _head_of(_pelvis))
 
 
 ## Every pose buffer holds the rest pose to start with (as the skeleton does).

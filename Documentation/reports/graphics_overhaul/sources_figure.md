@@ -21,3 +21,19 @@ variable of those parts). Ranges in real sailing: `notes_figure.md`, the range t
 | Tipped off the feet | `tipping_share` | `brace_tip`: sink 0.08 m, elbows out | Estimates |
 | The tuck in the air | `launch_coupling` | The time the coupling stays above 0.7; tuck `smoothstep(0.2, 0.5 s, time) x 0.15 m` toward the feet | Estimates; video 01's jump (2.35 s in the air) by eye; a chop skip is about 0.1 s |
 | The hands open or closed | `FigureHands` holds | 1 free or regripping, 0 holding, eased at 20 rad/s | For the detailed body |
+
+## Wave 2: the detailed sailor (F2.1) and its kit (F2.2)
+
+Code: `Game/windsurfer/skinned_sailor.gd` (the bones on the skeleton's joints), `sailor_kit.gd` (the
+outfit). Nothing new is read from the physics: the bones follow `FigureSkeleton`, whose fields are
+above; the outfit follows the spot.
+
+| Drawn | From | Formula | Numbers from |
+|---|---|---|---|
+| Every bone of track B's body | `FigureSkeleton` joints and bases | Limbs aimed joint to joint; upper arm and thigh carried by the chest's and the pelvis's turn and swung by the shortest turn; forearm and shin on the elbow's and the knee's hinge (axis = the lower bone's own x axis at rest, the way the limb bends); twist bones half the roll between their limb bone and the next; spine bones on `spine_point(t)` turned by `spine_basis` with their rest offset; clavicles on the chest; neck between chest and head; head on `head_basis` | `SKELETON.md` sections 3 and 6 (track B); the twist share 0.5 is theirs |
+| The hand round the boom | `FigureSkeleton.wrists`, `hands`, `grips` (holds, boom and mast direction, `along_m`), `front_side()` | The hand turned on the wrist so the grip's tube centre lies on the line from the wrist to the skeleton's hand point and the tube's axis along what it holds, the thumb toward the other hand (overhand, palms down); the mast: thumb up; free: thumb toward the other side; turned to a new hold at 20 rad/s | `sailor_bones.json` `hand_poses.<side>.tube_centre` / `tube_axis` (track B, B2.2); overhand both hands: `research/hands_grip.md`; 20 rad/s: estimate |
+| The skeleton's hand length | the model's grip | `FigureSkeleton.hand_m` = the wrist-to-tube distance (0.106 m at 1.75 m) when the detailed body draws it; 0.061 m (`HAND_RATIO`) for the capsules | Track B (SKELETON.md, wave 2 note 2) |
+| The fingers | `FigureSkeleton.hand_open` | Each finger bone's local rotation `grip.slerp(open, hand_open)` | `sailor_bones.json` `hand_poses` (track B) |
+| The toes | `FigureSkeleton.toe_bend_rad` | `flat.slerp(lifted, bend / 30 deg)` (up) or `flat.slerp(pressed, bend / -18 deg)` | `sailor_bones.json` `foot_poses` and `toe_angles_deg` (track B) |
+| The harness lines' end | the model's hook | `FigureSkeleton.hook_offset` = `kit.hook.mouth` in the pelvis's axes (3.9 cm in front of the capsule figure's hook, which lies inside this body's belly) | `sailor_bones.json` `kit.hook.mouth` (track B) |
+| The bones between ticks | the last two solved poses | Each bone's local rotation slerped and position lerped by `(ticks since the pose + Engine.get_physics_interpolation_fraction()) / ticks between the last two poses`; 1 without interpolation or when the board had no tick for over a physics frame | Godot's physics interpolation draws nodes the same way; bone poses are not nodes |

@@ -14,10 +14,10 @@ const ON_JOINT_M: float = 0.01
 const ON_BOOM_M: float = 0.02
 ## The soles on the deck: the sole's points (heel, under the ankle, the ball) within this of the deck.
 const ON_DECK_M: float = 0.015
-## A bone's head moves at most this much further in a tick than the skeleton's own joints moved in it
-## (the old figure's capsules lie on those joints), and a finger's this much (it rides on the turning hand).
-const JUMP_OVER_JOINTS_M: float = 0.01
-const FINGER_JUMP_OVER_JOINTS_M: float = 0.03
+## In a tick a bone's head moves at most this much further than the old figure's parts (the capsules
+## on the same joints) moved in their largest tick, and a finger this much (it rides on the turning hand).
+const JUMP_OVER_OLD_M: float = 0.01
+const FINGER_JUMP_OVER_OLD_M: float = 0.05
 
 
 func _sim(wind_kt: float, heading_deg: float) -> WindsurferSim:
@@ -281,28 +281,47 @@ func test_harness_lines_end_at_the_hook() -> void:
 
 
 ## A tack, a gybe, a fall and the waterstart after it, sailed by the game's own windsurfer node (its
-## controller, its drawn rig, its fall and rise): no error, no bone that is not a number, and no bone's
-## head moving further in a tick than the skeleton's joints moved (plus a centimetre; fingers three, as
-## they ride on the turning hand). The rise after the waterstart included.
+## controller, its drawn rig, its fall and rise), once with the capsule figure and once with the detailed
+## body (the physics is the same both times): no error, every bone a number, and no bone of the detailed
+## body moves further in a tick than the old figure's parts (their middles and ends) moved in their
+## largest tick of the same manoeuvre (plus a centimetre; a finger five, as it rides on the turning hand
+## up to 19 cm from the wrist). Tick by tick the two bodies differ a little: the detailed hand reaches
+## 4.5 cm further (the boom in the fingers), so an elbow that swings over (a regrip in a tack or a gybe:
+## FigureSkeleton) does so a tick or two apart in the two.
 func test_manoeuvres_run_without_a_bone_jumping() -> void:
 	for manoeuvre: String in ["tack", "gybe", "fall"]:
-		var worst: Dictionary = _sail_manoeuvre(manoeuvre)
-		gut.p("%s: worst bone step %.3f m (%s) against the joints' %.3f m; worst finger step over the joints %.3f m; worst turn %.1f deg (%s)" % [
-			manoeuvre, worst["bone_m"], worst["bone_name"], worst["joints_m"], worst["finger_over_m"], worst["turn_deg"], worst["turn_name"]])
-		assert_lt(worst["over_m"], JUMP_OVER_JOINTS_M, "%s: no bone jumps beyond the joints (%s)" % [manoeuvre, worst["over_name"]])
-		assert_lt(worst["finger_over_m"], FINGER_JUMP_OVER_JOINTS_M, "%s: no finger jumps beyond the joints" % manoeuvre)
-		assert_true(worst["finite"], "%s: every bone a number" % manoeuvre)
+		var old: Dictionary = _sail_manoeuvre(manoeuvre, false)
+		var new: Dictionary = _sail_manoeuvre(manoeuvre, true)
+		var old_largest_m: float = _largest(old["steps"])
+		var largest_m: float = _largest(new["steps"])
+		var finger_largest_m: float = _largest(new["finger_steps"])
+		gut.p("%s: the largest step in a tick of a bone %.3f m, of a finger or toe %.3f m, of an old part %.3f m; the largest turn of a bone in a tick %.1f deg (%s)" % [
+			manoeuvre, largest_m, finger_largest_m, old_largest_m, new["turn_deg"], new["turn_name"]])
+		assert_gt(old_largest_m, 0.0, "%s: the old figure moved" % manoeuvre)
+		assert_lt(largest_m, old_largest_m + JUMP_OVER_OLD_M, "%s: no bone jumps further than the old figure's parts" % manoeuvre)
+		assert_lt(finger_largest_m, old_largest_m + FINGER_JUMP_OVER_OLD_M, "%s: no finger jumps further than the old figure's parts" % manoeuvre)
+		assert_true(new["finite"], "%s: every bone a number" % manoeuvre)
 		if manoeuvre == "fall":
-			assert_true(worst["fell"], "it fell")
-			assert_true(worst["rose"], "and got up again after the waterstart")
+			assert_true(new["fell"], "it fell")
+			assert_true(new["rose"], "and got up again after the waterstart")
 
 
-## Sails one manoeuvre with the windsurfer node and returns the worst steps seen.
-func _sail_manoeuvre(manoeuvre: String) -> Dictionary:
+static func _largest(values: PackedFloat64Array) -> float:
+	var largest: float = 0.0
+	for value: float in values:
+		largest = maxf(largest, value)
+	return largest
+
+
+## Sails one manoeuvre with the windsurfer node, the detailed body or the capsules, and returns per tick
+## the largest step of a bone's head (the fingers and toes apart) or of a capsule part, in the board's
+## axes, and the largest turn of a bone in a tick.
+func _sail_manoeuvre(manoeuvre: String, detailed: bool) -> Dictionary:
 	for action: String in ["steer_left", "steer_right", "tack"]:
 		Input.action_release(action)
 	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	node.effects_wanted = false
+	node.detailed_sailor = detailed
 	node.start_heading_deg = 180.0
 	add_child_autofree(node)
 	node.set_physics_process(false)
@@ -311,77 +330,85 @@ func _sail_manoeuvre(manoeuvre: String) -> Dictionary:
 	node.sim.wind = WindField.new(node.sim.wind_config)
 	node.reset()
 	var figure: SailorFigure = node.find_child("SailorFigure", true, false) as SailorFigure
-	var body: SkinnedSailor = figure.skinned
 	var start_s: float = 20.0
 	var end_s: float = start_s + (30.0 if manoeuvre == "fall" else 12.0)
-	var worst: Dictionary = {"bone_m": 0.0, "bone_name": "", "joints_m": 0.0, "over_m": -1.0, "over_name": "", "finger_over_m": -1.0,
-		"turn_deg": 0.0, "turn_name": "", "finite": true, "fell": false, "rose": false}
-	var last_heads: PackedVector3Array = PackedVector3Array()
-	var last_bases: Array[Basis] = []
-	var last_joints: PackedVector3Array = PackedVector3Array()
+	var result: Dictionary = {"turn_deg": 0.0, "turn_name": "", "finite": true, "fell": false, "rose": false}
+	# Packed arrays are values: filled here and put into the result at the end.
+	var steps: PackedFloat64Array = PackedFloat64Array()
+	var finger_steps: PackedFloat64Array = PackedFloat64Array()
+	var last: Array[Transform3D] = []
 	var was_fallen: bool = false
 	while node.sim.time_s < end_s:
 		var now: float = node.sim.time_s
 		_press_keys(manoeuvre, now, start_s)
-		if manoeuvre == "fall" and now >= start_s and not worst["fell"]:
+		if manoeuvre == "fall" and now >= start_s and not result["fell"]:
 			node.sim.force_fall("catapult")
 		node.sail(DT)
 		node.step_physics(DT)
 		node.after_step()
 		if node.is_fallen():
-			worst["fell"] = true
+			result["fell"] = true
 			was_fallen = true
 		elif was_fallen:
-			worst["rose"] = true
+			result["rose"] = true
 		if now < start_s - 2.0:
 			continue
-		var root: Transform3D = figure.root_transform()
-		var heads: PackedVector3Array = PackedVector3Array()
-		var bases: Array[Basis] = []
-		for bone: int in body.bone_count():
-			var place: Transform3D = body.target_global(bone)
-			heads.append(root * place.origin)
-			bases.append(root.basis * place.basis)
-			if not place.is_finite():
-				worst["finite"] = false
-		var joints: PackedVector3Array = _joints(figure.skeleton, root)
-		if not last_heads.is_empty():
-			var joints_m: float = 0.0
-			for j: int in joints.size():
-				joints_m = maxf(joints_m, joints[j].distance_to(last_joints[j]))
-			for bone: int in body.bone_count():
-				var step_m: float = heads[bone].distance_to(last_heads[bone])
-				var over_m: float = step_m - joints_m
-				var bone_name: String = body.skeleton.get_bone_name(bone)
-				if body.is_detail_bone(bone):
-					worst["finger_over_m"] = maxf(worst["finger_over_m"], over_m)
-				elif over_m > worst["over_m"]:
-					worst["over_m"] = over_m
-					worst["over_name"] = "%s at %.2f s" % [bone_name, now - start_s]
-				if step_m > worst["bone_m"]:
-					worst["bone_m"] = step_m
-					worst["bone_name"] = "%s at %.2f s" % [bone_name, now - start_s]
-					worst["joints_m"] = joints_m
-				var turn_deg: float = rad_to_deg(Quaternion(last_bases[bone].orthonormalized()).angle_to(Quaternion(bases[bone].orthonormalized())))
-				if turn_deg > worst["turn_deg"]:
-					worst["turn_deg"] = turn_deg
-					worst["turn_name"] = "%s at %.2f s" % [bone_name, now - start_s]
-		last_heads = heads
-		last_bases = bases
-		last_joints = joints
+		var places: Array[Transform3D] = _drawn_parts(figure)
+		if not last.is_empty():
+			var step_m: float = 0.0
+			var finger_step_m: float = 0.0
+			for i: int in places.size():
+				var moved_m: float = places[i].origin.distance_to(last[i].origin)
+				if detailed and figure.skinned.is_detail_bone(i):
+					finger_step_m = maxf(finger_step_m, moved_m)
+				else:
+					step_m = maxf(step_m, moved_m)
+				if detailed:
+					var turn_deg: float = rad_to_deg(Quaternion(last[i].basis.orthonormalized()).angle_to(Quaternion(places[i].basis.orthonormalized())))
+					if turn_deg > result["turn_deg"]:
+						result["turn_deg"] = turn_deg
+						result["turn_name"] = "%s at %.2f s" % [figure.skinned.skeleton.get_bone_name(i), now - start_s]
+					if not places[i].is_finite():
+						result["finite"] = false
+			steps.append(step_m)
+			finger_steps.append(finger_step_m)
+		last = places
 	for action: String in ["steer_left", "steer_right", "tack"]:
 		Input.action_release(action)
-	return worst
+	result["steps"] = steps
+	result["finger_steps"] = finger_steps
+	return result
 
 
-## The skeleton's joints in the board's axes (through the figure's root, which the fall and the rise move).
-func _joints(s: FigureSkeleton, root: Transform3D) -> PackedVector3Array:
-	var points: PackedVector3Array = PackedVector3Array([s.pelvis, s.spine, s.neck, s.head])
-	for list: PackedVector3Array in [s.hips, s.knees, s.ankles, s.shoulders, s.elbows, s.wrists, s.hands]:
-		points.append_array(list)
-	for i: int in points.size():
-		points[i] = root * points[i]
-	return points
+## Where every bone (the detailed body: read back from the skeleton, as drawn at the tick) or every
+## capsule part is, in the board's axes (through the figure's root, which the fall and the rise move).
+func _drawn_parts(figure: SailorFigure) -> Array[Transform3D]:
+	var root: Transform3D = figure.root_transform()
+	var places: Array[Transform3D] = []
+	if figure.skinned != null:
+		figure.skinned.apply_pose(1.0)
+		figure.skinned.skeleton.force_update_all_bone_transforms()
+		for bone: int in figure.skinned.bone_count():
+			places.append(root * figure.skinned.drawn_global(bone))
+		return places
+	# The capsules: each part's middle and, for a capsule or a tube, both its ends (where the joints are:
+	# a capsule's end moves with its joint, its middle only half as far).
+	var parts_root: Node3D = figure.get_child(0) as Node3D
+	for part: Node in parts_root.get_children():
+		if not part is Node3D or (part as Node3D).name.begins_with("HarnessLine"):
+			continue
+		var place: Transform3D = root * (part as Node3D).transform
+		places.append(place)
+		var half_m: float = 0.0
+		if part is MeshInstance3D and (part as MeshInstance3D).mesh is CapsuleMesh:
+			var capsule: CapsuleMesh = (part as MeshInstance3D).mesh as CapsuleMesh
+			half_m = 0.5 * capsule.height - capsule.radius
+		elif part is MeshInstance3D and (part as MeshInstance3D).mesh is CylinderMesh:
+			half_m = 0.5 * ((part as MeshInstance3D).mesh as CylinderMesh).height
+		if half_m > 0.0:
+			places.append(Transform3D(place.basis, place * Vector3(0.0, half_m, 0.0)))
+			places.append(Transform3D(place.basis, place * Vector3(0.0, -half_m, 0.0)))
+	return places
 
 
 ## The keys a player presses (as figure_view.gd and tools/matrix.sh): Space for a tack; a short bear-away
@@ -399,3 +426,87 @@ func _press_keys(manoeuvre: String, now: float, start_s: float) -> void:
 		Input.action_press("tack")
 	else:
 		Input.action_release("tack")
+
+
+# --- The kit (F2.2) -------------------------------------------------------------------------------------
+
+
+## A node standing in for a spot's sailing scene (SpotSailing holds its Spot in `spot`).
+func _spot_scene(spot_id: String) -> Node3D:
+	var script: GDScript = GDScript.new()
+	script.source_code = "extends Node3D\nvar spot: Spot = null\n"
+	script.reload()
+	var scene: Node3D = Node3D.new()
+	scene.set_script(script)
+	var spot: Spot = Spot.new()
+	spot.id = spot_id
+	scene.set("spot", spot)
+	add_child_autofree(scene)
+	return scene
+
+
+## The outfit by the place: Sotavento warm, everything else cold; the figure finds its place by itself
+## (walking up to the sailing scene), as the player's board, an AI board beside it or a LAN puppet would.
+func test_the_outfit_by_the_spot() -> void:
+	assert_eq(SailorKit.outfit_for("sotavento"), SailorKit.WARM, "Sotavento: warm")
+	assert_eq(SailorKit.outfit_for(SailorKit.LAKE), SailorKit.COLD, "the lake: cold")
+	assert_eq(SailorKit.outfit_for(SailorKit.OPEN_WATER), SailorKit.COLD, "the open water: cold")
+	assert_eq(SailorKit.outfit_for("somewhere_new"), SailorKit.COLD, "a spot not in the table: cold")
+	var sim: WindsurferSim = _sim(12.0, 180.0)
+	for spot_id: String in ["sotavento", "elsewhere"]:
+		var scene: Node3D = _spot_scene(spot_id)
+		var board: Node3D = Node3D.new()
+		scene.add_child(board)
+		var figure: SailorFigure = SailorFigure.new()
+		board.add_child(figure)
+		figure.build(sim.sailor_config)
+		assert_eq(figure.place, spot_id, "the figure found its spot")
+		assert_eq(figure.outfit, SailorKit.WARM if spot_id == "sotavento" else SailorKit.COLD, "and dressed for it")
+	var open: SailorFigure = _figure(sim)
+	assert_eq(open.place, SailorKit.OPEN_WATER, "no spot above it: the open water")
+	assert_eq(open.outfit, SailorKit.COLD)
+
+
+## Each outfit sets the wetsuit's reach on the body's shader and shows its kit parts: the warm one the
+## short suit and bare feet, the cold one the full suit and the shoes; helmet, glasses, vest, lycra,
+## harness and hook in both. A part the model lacks is skipped.
+func test_the_outfits_dress_the_body() -> void:
+	var sim: WindsurferSim = _sim(12.0, 180.0)
+	var figure: SailorFigure = _figure(sim)
+	var body: SkinnedSailor = figure.skinned
+	var outfits: Dictionary = SkinnedSailor.bone_list().get("outfits", {})
+	var parts: Dictionary = SkinnedSailor.bone_list().get("kit_parts", {})
+	for outfit: String in [SailorKit.WARM, SailorKit.COLD]:
+		SailorKit.dress(body, outfit)
+		var numbers: Dictionary = outfits[outfit]
+		assert_almost_eq(float(body.body.get_instance_shader_parameter("sleeve_to")), float(numbers["sleeve_to"]), 1e-4, "the sleeves, " + outfit)
+		assert_almost_eq(float(body.body.get_instance_shader_parameter("leg_to")), float(numbers["leg_to"]), 1e-4, "the legs, " + outfit)
+		for part_name: String in parts:
+			if not part_name.begins_with("Kit_") or body.model.find_child(part_name, true, false) == null:
+				continue
+			var worn: bool = outfit in ((parts[part_name] as Dictionary).get("outfits", []) as Array)
+			assert_eq(SailorKit.is_worn(body, part_name), worn, "%s in the %s outfit" % [part_name, outfit])
+	SailorKit.dress(body, SailorKit.WARM)
+	if body.model.find_child("Kit_Shoe_L", true, false) != null:
+		assert_false(SailorKit.is_worn(body, "Kit_Shoe_L"), "bare feet in the warm water")
+	if body.model.find_child("Kit_Helmet", true, false) != null:
+		assert_true(SailorKit.is_worn(body, "Kit_Helmet"), "the helmet always")
+
+
+## The lycra takes the race's colour where the sail does (WindsurferNode.set_sail_colour), also after the
+## figure is built again (a change of gear).
+func test_the_lycra_takes_the_race_colour() -> void:
+	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
+	node.effects_wanted = false
+	node.detailed_sailor = true
+	add_child_autofree(node)
+	var colour: Color = Color(0.1, 0.6, 0.9)
+	node.set_sail_colour(colour)
+	var lycra: GeometryInstance3D = node.find_child("Kit_Lycra", true, false) as GeometryInstance3D
+	if lycra == null:
+		pass_test("no lycra in the model yet")
+		return
+	assert_eq(lycra.get_instance_shader_parameter(SailorKit.LYCRA_COLOUR_UNIFORM), colour, "the lycra in the race's colour")
+	node.change_gear(null)
+	lycra = node.find_child("Kit_Lycra", true, false) as GeometryInstance3D
+	assert_eq(lycra.get_instance_shader_parameter(SailorKit.LYCRA_COLOUR_UNIFORM), colour, "kept after a change of gear")

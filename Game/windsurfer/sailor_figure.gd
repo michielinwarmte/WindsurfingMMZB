@@ -78,6 +78,10 @@ var skeleton: FigureSkeleton
 var detailed: bool = true
 ## The detailed body, when the figure has it (null with the capsules).
 var skinned: SkinnedSailor = null
+## Where the board sails (SailorKit.place_of: a spot's id, "silvaplana" or "open") and the outfit the
+## detailed body wears there (SailorKit.WARM or COLD), found at build().
+var place: String = ""
+var outfit: String = ""
 
 ## The figure's root, which the fall animates, and its parts.
 var _root: Node3D
@@ -128,10 +132,17 @@ func build(sailor_config: SailorConfig) -> void:
 		skinned.name = "SkinnedSailor"
 		if skinned.build(sailor_config.height_m):
 			_root.add_child(skinned)
-			# The harness lines end at the model's own hook once it has one (sailor_bones.json).
+			# The harness lines end at the model's own hook (sailor_bones.json kit.hook.mouth, 3.9 cm in
+			# front of the skeleton's: track B, SKELETON.md), and the hand reaches the boom with the
+			# tube in its fingers (the wrist to the grip's tube, 0.106 m, not HAND_RATIO's 0.061 m).
 			var hook: Vector3 = skinned.hook_offset()
 			if hook != Vector3.INF:
 				skeleton.hook_offset = hook
+			skeleton.hand_m = skinned.grip_length_m()
+			# The outfit by where the board sails (SailorKit, F2.2).
+			place = SailorKit.place_of(self)
+			outfit = SailorKit.outfit_for(place)
+			SailorKit.dress(skinned, outfit)
 		else:
 			push_warning("SailorFigure: the detailed sailor could not be loaded (%s); drawing the capsules." % SkinnedSailor.MODEL_PATH)
 			skinned.free()
@@ -234,6 +245,12 @@ func tick_without_pose() -> void:
 func set_far_away(far: bool) -> void:
 	if skinned != null:
 		skinned.far_away = far
+
+
+## The race's colour on the race lycra (the detailed body's; the capsule figure keeps its own colours).
+func set_lycra_colour(colour: Color) -> void:
+	if skinned != null:
+		SailorKit.set_lycra_colour(skinned, colour)
 
 
 ## The capsules on the skeleton's joints.

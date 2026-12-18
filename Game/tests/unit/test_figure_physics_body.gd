@@ -11,6 +11,17 @@ const DT: float = 1.0 / 60.0
 const HEADINGS: Array[float] = [180.0, 0.0]
 
 
+## The skeleton's mappings are measured on the capsule figure, the tests' reference (graphics overhaul
+## plan, rule 5). The detailed body (SkinnedSailor, test_skinned_sailor.gd) lays its bones on the same
+## joints with a hand 4.5 cm longer (the boom lies in its fingers, not at Winter's fist point): fully
+## hiked at 18 kt its knees then hardly change with the drop (0.05 degrees less bent), the stretched pose
+## of notes_figure.md.
+func _capsule_figure() -> SailorFigure:
+	var figure: SailorFigure = autofree(SailorFigure.new())
+	figure.detailed = false
+	return figure
+
+
 func _sail(wind_kt: float, heading_deg: float, seconds: float) -> WindsurferSim:
 	var sim: WindsurferSim = WindsurferSim.create_default()
 	sim.wind_config = sim.wind_config.duplicate()
@@ -49,7 +60,7 @@ func _pose(sim: WindsurferSim, figure: SailorFigure) -> void:
 ## A new figure posed on the simulation as it stands and held there for `seconds` of the
 ## simulation's clock (the simulation is not stepped), so every spring has settled.
 func _settled(sim: WindsurferSim, seconds: float = 1.0) -> FigureSkeleton:
-	var figure: SailorFigure = autofree(SailorFigure.new())
+	var figure: SailorFigure = _capsule_figure()
 	figure.build(sim.sailor_config)
 	_pose(sim, figure)
 	for i: int in int(seconds / DT):
@@ -260,7 +271,7 @@ func test_harness_lines_taut_hanging_and_twitching() -> void:
 			assert_lt(_off_straight_m(taut.harness_lines[end]), 0.001, "a taut line is straight, " + where)
 			assert_almost_eq(taut.harness_lines[end][FigureSkeleton.LINE_POINTS - 1].distance_to(taut.hook), 0.0, 1e-4, "on the hook, " + where)
 		# A jolt: the line twitches, then settles within a few tenths of a second.
-		var figure: SailorFigure = autofree(SailorFigure.new())
+		var figure: SailorFigure = _capsule_figure()
 		figure.build(sim.sailor_config)
 		for i: int in 30:
 			sim.time_s += DT
@@ -368,7 +379,7 @@ func test_tipping_sinks_the_body_and_braces_the_arms() -> void:
 func test_the_brace_comes_back_smoothly() -> void:
 	var sim: WindsurferSim = _sail(18.0, 180.0, 8.0)
 	sim.lee_fall_share = 0.95
-	var figure: SailorFigure = autofree(SailorFigure.new())
+	var figure: SailorFigure = _capsule_figure()
 	figure.build(sim.sailor_config)
 	for i: int in 60:
 		sim.time_s += DT
@@ -410,7 +421,7 @@ func test_gaps_of_one_two_and_eight_ticks_stay_sane() -> void:
 	sim.feet_roll_press = 0.6
 	var finals: Array[Vector3] = []
 	for gap: int in [1, 2, 8]:
-		var figure: SailorFigure = autofree(SailorFigure.new())
+		var figure: SailorFigure = _capsule_figure()
 		figure.build(sim.sailor_config)
 		var start_s: float = sim.time_s
 		for i: int in int(120.0 / float(gap)):
@@ -424,7 +435,7 @@ func test_gaps_of_one_two_and_eight_ticks_stay_sane() -> void:
 	assert_almost_eq(finals[1].distance_to(finals[0]), 0.0, 0.02, "every second tick ends where every tick does")
 	assert_almost_eq(finals[2].distance_to(finals[0]), 0.0, 0.03, "every eighth tick ends near it too")
 	# After a long gap (a fall, a reset) everything is put straight in place.
-	var figure: SailorFigure = autofree(SailorFigure.new())
+	var figure: SailorFigure = _capsule_figure()
 	figure.build(sim.sailor_config)
 	_pose(sim, figure)
 	sim.time_s += 2.0
