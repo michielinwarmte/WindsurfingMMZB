@@ -1,0 +1,156 @@
+# The sailor's detailed body (graphics overhaul, track B)
+
+The model that replaces the figure of capsules and boxes: a man with an athletic racer's build, with
+fingers and toes, from MakeHuman's free base mesh, made to the game's own bone lengths. Built by one
+script; this page says how, where it comes from, what it may be used for, and what is next. The
+bones and how the game poses them: [SKELETON.md](SKELETON.md).
+
+## 1. Rebuilding it
+
+From the repository root, in Git Bash (`BLENDER` set to Blender 4.5's `blender.exe` on Windows):
+
+```
+tools/blender.sh tools/blender/build_sailor.py
+```
+
+About 3 seconds. It writes `Game/assets/models/sailor/sailor.glb` (about 1 MB) and
+`sailor_bones.json`, prints MakeHuman's lengths, the fitted ones and the game's, and exits 1 if any is
+more than 1 cm from the game's. Then `tools/check.sh` (Godot imports the new file) and
+`tools/test.sh unit -gselect=test_sailor_model`. The pictures:
+`tools/screenshot.sh res://dev/sailor_model_view.tscn .screenshots/sailor/view.png 3000 --settings=defaults`
+(options in `Game/dev/sailor_model_view.gd`).
+
+The parts of the builder, in `tools/blender/`: `build_sailor.py` (the steps, the export, the bone
+list), `sailor_mpfb.py` (MakeHuman: the add-on, the body's macros, the rig), `sailor_fit.py` (the
+game's lengths), `sailor_rig.py` (the mesh, the bones, the weights, the twist bones),
+`sailor_zones.py` (the suit shader's zones and limb coordinates).
+
+`tools/blender.sh` starts Blender with `--factory-startup`, which leaves a user's add-ons off. The
+builder switches MPFB on itself (`addon_utils.enable(..., default_set=True)`; with `default_set=False`
+MPFB's register() fails because it reads its preferences before they exist). Nothing is saved to the
+user's Blender preferences. So no separate start script is needed.
+
+## 2. MPFB, the MakeHuman add-on for Blender
+
+| | |
+|---|---|
+| Version | 2.0.18 (build 20261010) |
+| From | the Blender extensions site, id `mpfb` |
+| URL | https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip |
+| Size | 45 956 992 bytes |
+| SHA-256 | `c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad` |
+| Install (once per PC) | `"$BLENDER" --command extension install-file -r user_default --enable <the zip>` |
+
+If MPFB is missing the builder prints these lines (download with curl, check the SHA-256, install)
+and stops. On Max's PC it was installed on 18 December 2026 (baseline.md, step 6).
+
+## 3. What the builder does
+
+1. **The body**: `HumanService.create_human()` with MakeHuman's macro sliders set for a male
+   racer: gender 1, age 0.5 (25 years), muscle 0.75, weight 0.4, proportions 0.8, height 0.5
+   (`sailor_mpfb.BODY_MACROS`; a look chosen by eye, an estimate, not a measurement). The macro
+   shape is baked into the mesh (no shape keys in the game).
+2. **The helper geometry removed for good**: MakeHuman's mesh carries helpers for clothes and hair
+   (tights, skirt, hair cap), teeth, tongue, eyelashes and the joint cubes (5 600 vertices). Only
+   the body (13 380 vertices) and the two simple eyeballs (144 vertices; without them the eye
+   openings would show the sky through the head) stay. Its UV map is kept.
+3. **The rig**: MPFB's `game_engine` rig, 53 bones (three per finger, one toe bone per foot) with
+   MakeHuman's own skin weights; six twist bones added (SKELETON.md, section 6); at most four bones
+   per vertex.
+4. **Fitted to the game's lengths** (`sailor_fit.py`). MakeHuman's joints are placed differently from
+   the game's (Winter 2009, after Drillis and Contini): its upper arm is 7.2 cm shorter, its shoulder
+   joints are 3 cm lower and 3.2 cm further apart, its hip joints 4.4 cm further apart, its trunk 4.4
+   cm shorter. Fitted in two ways:
+   - Joints moved inside the flesh: the shoulder joints 3.3 cm up and 1.6 cm in (the game's shoulder
+     line is Winter's 0.818 of the height, MakeHuman's is at 0.801), the hip joints 2.2 cm in each.
+   - The flesh stretched along a limb, as posing a bone with a scale along its length and making that
+     the rest shape does: every vertex moves by its weighted bones. The trunk above the hip joints
+     +2.4 % (so the middle of the head lands 0.201 m from the shoulder line without squashing the
+     neck), the upper arm +12.7 %, the forearm -2.5 %, the thigh -1.3 %, the shin -2.7 %, the foot
+     +1.6 % long and -5.6 % high. A limb keeps its girth; the hands, the neck and the head their size.
+   The result: all ten lengths of FigureSkeleton equal to 0.1 mm (SKELETON.md, section 4).
+5. **Turned to face the bow and stood on the ground**: Godot's axes, +Y up, facing -Z, the right hand
+   on +X, the soles at y = 0.
+6. **The suit's coordinates**: the zone and the limb coordinate of every vertex in a second UV map
+   (SKELETON.md, section 7). Blender's v runs up, glTF's and Godot's down: the builder stores
+   1 - v so the number arrives in Godot as meant (the test checks the zones in Godot).
+7. **Exported**: one glb with the skinned `Body` (material `body_suit`) on the skeleton `Sailor`, no
+   animation, no textures.
+
+## 4. The counts
+
+| | |
+|---|---|
+| Vertices (in Blender / in Godot after the UV seams split them) | 13 524 / 14 677 |
+| Triangles | 27 036 (limit 30 000) |
+| Bones | 59 (53 of MPFB's game rig + 6 twist bones) |
+| Bones per vertex | at most 4 |
+| Materials, textures | 1 material (`body_suit`), no texture inside the file |
+| File | `sailor.glb`, about 1.06 MB |
+
+## 5. Licences (checked at the makers' own pages and files, 18 December 2026)
+
+- **MPFB's code is GPL** and is **not** in this repository: it is installed into Blender on each PC.
+  The add-on's manifest (`blender_manifest.toml` in the installed add-on) says
+  `license = ["SPDX:GPL-3.0-or-later"]`. MakeHuman's licence page
+  (https://static.makehumancommunity.org/about/license.html): "The source code of MPFB is shared
+  under GPL and the source code of MakeHuman is shared under AGPL."
+- **The base mesh, the targets and the weights are CC0**, so the built body may be committed and
+  shared in this public repository with no conditions. The same licence page: "All core assets are
+  shared under Creative Commons, CC0. The effective consequence of this is that you are free to do as
+  you see fit with the asset or derivates of the assets. You do not need to pay anything, include any
+  copyright notices nor give attribution." MPFB's FAQ
+  (https://static.makehumancommunity.org/mpfb/faq/can_i_sell_models.html): "All core assets (the
+  base mesh, targets, skins…) are shared under CC0." The base mesh's own file
+  (`data/3dobjs/base.obj` in the add-on) says: "This asset was explicitly released as CC0 in
+  september 2020." The rig's weights file (`data/rigs/standard/weights.game_engine.json`) says
+  `"license": "CC0"`.
+- No third-party asset pack is used (no skins, clothes, hair or eyes packs): only what comes with
+  MPFB itself. No real maker's or person's name is in the model or the bone list.
+
+## 6. The first materials: skin and wetsuit (`Game/windsurfer/sailor_suit.gdshader`)
+
+One mesh, two outfits: the shader decides per pixel from the zone and the limb coordinate in UV2
+(SKELETON.md, section 7) whether a point is neoprene or skin. Per sailor (instance uniforms, so one
+material serves the whole fleet; `MeshInstance3D.set_instance_shader_parameter` on `Body`):
+
+| Number | What | Short suit (warm) | Full suit (cold) |
+|---|---|---|---|
+| `sleeve_to` | neoprene from the shoulder joint up to this share of the way to the wrist | 0.457 (6 cm above the elbow) | 0.974 (1.5 cm above the wrist joint) |
+| `leg_to` | the same from the hip joint to the ankle | 0.406 (8 cm above the knee) | 0.977 (2 cm above the ankle joint) |
+| `accent_colour` | the contrast bands at the sleeves' and legs' ends | red by default | |
+| `skin_colour` | a sailor's tan by default | | |
+
+The torso is always neoprene; the neck up to `collar_to` (0.2 of the way from the neck's base to the
+middle of the head, about 3 cm at the front, its plane sloping up to the back), with a lighter smooth
+band at the collar's top; hands and feet are skin (the shoes, the helmet, the glasses, the vest and
+the harness are wave 2: the bare head is expected now). The neoprene is near black with a wet
+shine (smoother when wet and a thin clear coat of water, at most 35 % strength: a soft sheen, not a
+latex gloss), the skin a little smoother when wet; a thin flatlock seam rings the top of each sleeve;
+eyes and nails have their own colour. All numbers are named uniforms at the top of the shader, with
+their sources (research/wetsuit_look.md; the centimetres are estimates). The outfits' numbers are
+also in `sailor_bones.json` ("outfits"), which the view reads.
+
+## 7. The pictures
+
+Made with `Game/dev/sailor_model_view.tscn` in Godot (orthographic cameras on a plain sky, rest pose;
+the sheets: front, front right, right, back right, back, back left, left, front left; the close-ups:
+the left hand from outside and from the front, the left foot from outside and from the front above,
+the head from the front and from the left).
+
+- The bare shape: [sides](pictures/body/sailor_clay_sides.jpg), [close](pictures/body/sailor_clay_close.jpg)
+- The short wetsuit, bare feet (warm, Sotavento): [sides](pictures/body/sailor_warm_sides.jpg), [close](pictures/body/sailor_warm_close.jpg)
+- The full wetsuit (cold, Silvaplana and open water; the shoes come in wave 2): [sides](pictures/body/sailor_cold_sides.jpg), [close](pictures/body/sailor_cold_close.jpg)
+
+## 8. What is next
+
+- Wave 2 (B2.1, B2.2): the kit (helmet, glasses, impact vest, lycra, harness and hook, shoes) by the
+  names in SKELETON.md section 8; the hands' grip and open poses; toes that press.
+- Track F (F2.1) lays these bones on FigureSkeleton's joints; things to watch there: the shoulder
+  joint sits about 3 cm below the skin of the shoulder's top (moved up to the game's shoulder line),
+  so the shoulder's top may fold when the arms are raised above level; the upper arm was stretched
+  13 %.
+- Wave 2 for the suit: panels (chest and back in a mesh grey, side panels), knee pads, a zip line and
+  a small made-up logo, probably from the body's own UV map; the eyes are plain dark (the glasses
+  cover them).
+- Wave 3 (B3.1): kit colours per racer, two or three builds by scale, levels of detail.

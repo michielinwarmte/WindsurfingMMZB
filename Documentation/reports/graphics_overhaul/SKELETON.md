@@ -1,0 +1,186 @@
+# The sailor's skeleton: what the game lays on FigureSkeleton's joints
+
+The detailed sailor (`Game/assets/models/sailor/sailor.glb`, built by
+`tools/blender.sh tools/blender/build_sailor.py`; how it is made and its licences:
+[sailor_model.md](sailor_model.md)). This page is for the code that poses it in the game (track F,
+`skinned_sailor.gd`, `sailor_kit.gd`). Every number here is also in
+`Game/assets/models/sailor/sailor_bones.json`, which the code should read rather than copy;
+`Game/tests/unit/test_sailor_model.gd` checks that the two and the model agree.
+
+## 1. Axes, units, the rest pose
+
+- **Model space** (the `Skeleton3D`'s space; the glb's nodes all sit at the origin, unturned): +Y up,
+  the sailor **faces -Z** (the board's bow once the game turns him), **his right hand on +X**, his
+  left on -X. Metres. The soles at y = 0, the body centred on x = 0. Transforms applied (no scale
+  anywhere in the file).
+- **Height**: built for `SailorConfig.height_m` = 1.75 m (`Game/config/sailor_default.tres`); the top
+  of the head is at 1.739 m in the rest pose (the body is that tall standing with the legs apart).
+- **The rest pose** is MakeHuman's: standing, the legs a little apart (the ankles 0.39 m apart), the
+  arms hanging out to the sides about 50 degrees below level, the elbows bent with the forearms
+  forward and down, the palms facing in and back, the fingers loosely open and spread, the head
+  level, looking along -Z.
+- **The bones' own axes**: each bone's **y axis runs along it**, from its head to its tail (Blender's
+  convention, kept by the glTF file; the test checks it for every bone). The x and z axes of each
+  bone are in `sailor_bones.json` (`x_axis`, `y_axis`, `z_axis`, in model space). A bone turns about
+  its head.
+- `Skeleton3D.get_bone_global_rest(i)` gives each bone's rest in model space; its origin is the
+  bone's head in the list.
+
+## 2. The scene in Godot
+
+```
+sailor (Node3D)                the glb's root
+  Sailor (Node3D)              the armature
+    Skeleton3D (Skeleton3D)    59 bones
+      Body (MeshInstance3D)    skinned, one surface "body_suit" (material "body_suit")
+```
+
+`Body` has 13 524 vertices and 27 036 triangles (the limit is 30 000), at most four bones a vertex.
+Godot's import makes its levels of detail itself (`meshes/generate_lods=true`).
+
+## 3. The game's joints and the bone at each
+
+FigureSkeleton's joints (`figure_skeleton.gd`, its fields after `solve()`), and where each is in the
+model. "head of X" means the joint is bone X's head: lay that bone's head on the joint.
+
+| FigureSkeleton | Bone | Where in the model (rest, model space) |
+|---|---|---|
+| `pelvis` (between the hip joints) | `pelvis` | head of `pelvis`: (0, 0.919, 0.003) |
+| `spine` (the middle of the back) | `spine_01`, `spine_02`, `spine_03` | the spine bones' heads lie at t = 0.186, 0.314, 0.437 of the way from the pelvis to the neck point (by height; `spine_bones_t` in the list). Lay each along `spine_point(t)`, turned by `spine_basis` |
+| `neck` (between the shoulder joints) | none | the middle of the two shoulder joints: (0, 1.423, -0.022). `neck_01`'s head is higher, at t = 1.145 (the base of the neck, at the back) |
+| `head` (the middle of the head) | `head` | (0, 1.619, -0.066): the centre of the box round the flesh the head bone carries most; 0.201 m from the neck point, 4.4 cm in front of it in the rest pose. The `head` bone's own head is at (0, 1.592, -0.047), where the skull sits on the neck |
+| `shoulders[LEFT / RIGHT]` | `upperarm_l` / `upperarm_r` | head: (-0.188 / +0.188, 1.423, -0.022). The clavicle's tail is the same point |
+| `elbows[...]` | `lowerarm_l` / `_r` | head: (∓0.394, 1.170, -0.019) |
+| `wrists[...]` | `hand_l` / `_r` | head: (∓0.523, 1.047, -0.202) |
+| `hands[...]` (the middle of the fist) | `hand_l` / `_r` | not a bone's head: HAND_RATIO x H = 0.061 m from the wrist toward the middle knuckle, (∓0.550, 1.018, -0.249) in the open rest hand; the grip pose (wave 2) decides the real fist |
+| `hips[...]` | `thigh_l` / `_r` | head: (∓0.0875, 0.919, 0.003) |
+| `knees[...]` | `calf_l` / `_r` | head: (∓0.148, 0.496, -0.030) |
+| `ankles[...]` | `foot_l` / `_r` | head: (∓0.194, 0.068, -0.019) |
+| the toes' bend (`foot_dirs` gives the way) | `ball_l` / `_r` | head: (∓0.197, 0.008, -0.148), the ball of the foot; the tail is the tip of the toes |
+
+(∓: minus for the left side, plus for the right.)
+
+## 4. The lengths: equal to FigureSkeleton's
+
+The game lays bones of fixed length on its joints, so the model's joint-to-joint lengths are the
+game's at H = 1.75 m. Measured on the built model (the builder prints this table and stops if any is
+more than 1 cm off; the test measures them again in Godot):
+
+| Length (FigureSkeleton) | Game (m) | Model (m) | MakeHuman's own (m) |
+|---|---|---|---|
+| thigh, hip to knee (`thigh_m`) | 0.4288 | 0.4288 | 0.4320 |
+| shin, knee to ankle (`shin_m`) | 0.4305 | 0.4305 | 0.4423 |
+| upper arm, shoulder to elbow (`upper_arm_m`) | 0.3255 | 0.3255 | 0.2531 |
+| forearm, elbow to wrist (`forearm_m`) | 0.2555 | 0.2555 | 0.2621 |
+| hips to shoulders, middle to middle (`torso_m`) | 0.5040 | 0.5040 | 0.4595 |
+| between the shoulder joints (2 `shoulder_half_m`) | 0.3763 | 0.3763 | 0.4081 |
+| between the hip joints (2 `hip_half_m`) | 0.1750 | 0.1750 | 0.2188 |
+| shoulder line to the middle of the head (`neck_m`) | 0.2013 | 0.2013 | 0.2315 |
+| heel to toes (`foot_length_m`) | 0.2660 | 0.2660 | 0.2617 |
+| ankle joint above the sole (`ankle_height_m`) | 0.0683 | 0.0683 | 0.0723 |
+
+All are equal to 0.1 mm on both sides. How MakeHuman's body was changed to get there:
+[sailor_model.md](sailor_model.md), section 3.
+
+## 5. All the bones
+
+59 bones: MPFB's game rig (53) and six twist bones. Model space, rest pose, metres. The right side's
+bones mirror the left's (x the other sign); the fingers below are the first bone of each chain.
+
+| Bone | Parent | Head (x, y, z) | Tail (x, y, z) | Length |
+|---|---|---|---|---|
+| `Root` | none | 0, 0, 0 | 0, 0, 0.027 | 0.027 |
+| `pelvis` | `Root` | 0, 0.919, 0.003 | 0, 1.013, 0.025 | 0.096 |
+| `spine_01` | `pelvis` | 0, 1.013, 0.025 | 0, 1.077, 0.015 | 0.065 |
+| `spine_02` | `spine_01` | 0, 1.077, 0.015 | 0, 1.139, 0.024 | 0.062 |
+| `spine_03` | `spine_02` | 0, 1.139, 0.024 | 0, 1.281, 0.045 | 0.143 |
+| `neck_01` | `spine_03` | 0, 1.496, -0.015 | 0, 1.592, -0.047 | 0.102 |
+| `head` | `neck_01` | 0, 1.592, -0.047 | 0, 1.746, -0.046 | 0.154 |
+| `clavicle_l` | `spine_03` | -0.023, 1.419, -0.027 | -0.188, 1.423, -0.022 | 0.165 |
+| `upperarm_l` | `clavicle_l` | -0.188, 1.423, -0.022 | -0.394, 1.170, -0.019 | 0.326 |
+| `upperarm_twist_l` | `upperarm_l` | -0.291, 1.296, -0.020 | -0.394, 1.170, -0.019 | 0.163 |
+| `lowerarm_l` | `upperarm_l` | -0.394, 1.170, -0.019 | -0.523, 1.047, -0.202 | 0.256 |
+| `lowerarm_twist_l` | `lowerarm_l` | -0.458, 1.109, -0.110 | -0.523, 1.047, -0.202 | 0.128 |
+| `hand_l` | `lowerarm_l` | -0.523, 1.047, -0.202 | -0.536, 1.031, -0.232 | 0.036 |
+| `thumb_01_l` | `hand_l` | -0.525, 1.041, -0.251 | -0.502, 1.032, -0.274 | 0.034 |
+| `index_01_l` | `hand_l` | -0.554, 1.007, -0.308 | -0.557, 0.991, -0.331 | 0.029 |
+| `middle_01_l` | `hand_l` | -0.572, 0.994, -0.289 | -0.580, 0.966, -0.312 | 0.038 |
+| `ring_01_l` | `hand_l` | -0.581, 0.985, -0.270 | -0.590, 0.958, -0.286 | 0.033 |
+| `pinky_01_l` | `hand_l` | -0.582, 0.974, -0.249 | -0.588, 0.954, -0.258 | 0.023 |
+| `thigh_l` | `pelvis` | -0.0875, 0.919, 0.003 | -0.148, 0.496, -0.030 | 0.429 |
+| `thigh_twist_l` | `thigh_l` | -0.117, 0.708, -0.014 | -0.148, 0.496, -0.030 | 0.214 |
+| `calf_l` | `thigh_l` | -0.148, 0.496, -0.030 | -0.194, 0.068, -0.019 | 0.430 |
+| `foot_l` | `calf_l` | -0.194, 0.068, -0.019 | -0.197, 0.008, -0.148 | 0.143 |
+| `ball_l` | `foot_l` | -0.197, 0.008, -0.148 | -0.193, 0.013, -0.222 | 0.074 |
+
+Notes:
+- `spine_03`'s tail (1.281) is below its children's heads (the clavicles at 1.419, the neck at 1.496):
+  MPFB's game rig is built that way; the children are not connected to it.
+- **Fingers**: five chains a hand, three bones each, from the knuckle out:
+  `thumb_01_l, thumb_02_l, thumb_03_l`, then `index_`, `middle_`, `ring_`, `pinky_` the same
+  (`_r` on the right). Each chain's first bone is a child of `hand_l`; the others of the bone before.
+  The list's `fingers` gives the ten chains. There are no metacarpal bones (the palm is `hand_l`).
+- **Toes**: one bone a foot, `ball_l` / `ball_r`, from the ball of the foot to the toes' tips; bending
+  it about its x axis curls or lifts the toes together.
+
+## 6. The twist bones: turning a wrist without wringing the arm
+
+`upperarm_twist_l`, `lowerarm_twist_l` and `thigh_twist_l` (and `_r`) each lie along their limb bone
+(`upperarm_l`, `lowerarm_l`, `thigh_l`), from its middle to its end, children of it, turned the same
+way at rest. They carry a share of the limb's flesh that rises in a straight line along the limb: none
+at the root joint, all of it at the far joint (the limb bone keeps the rest).
+
+How the game uses them: pose the limb bone with the roll its root end wants (the upper arm with the
+chest's, the forearm with the elbow's hinge, the thigh with the pelvis's), then turn the twist bone
+**about its own y axis by half the roll between the limb bone and the next bone** (the forearm for
+the upper arm, the hand for the forearm, the shin for the thigh). The roll then spreads along the
+limb instead of wringing the flesh at the joint. Left at rest (no turn) they change nothing, so code
+that ignores them still draws a correct body, only with the old wringing at large rolls.
+
+## 7. The suit's coordinates in the mesh (for `sailor_suit.gdshader`)
+
+The body is ONE mesh for the short and the full wetsuit: the shader decides neoprene or skin per
+pixel from a second UV map (Godot's `UV2`, the glTF file's `TEXCOORD_1`):
+
+- `UV2.x`, the limb coordinate: along an arm 0 at the shoulder joint to 1 at the wrist joint, along
+  a leg 0 at the hip joint to 1 at the ankle joint, up the neck 0 at its base (`neck_01`'s head) to
+  1 at the middle of the head; 0 elsewhere. Measured square to the bone, so a sleeve's end is a
+  clean ring.
+- `UV2.y`, the zone: `floor(UV2.y * 8)` = 0 torso, 1 neck and head, 2 arm, 3 leg, 4 hand (beyond the
+  plane through the wrist square to the forearm), 5 foot (beyond the ankle's plane), 6 eyeballs,
+  7 finger and toe nails.
+
+Two numbers per sailor make the outfit: `sleeve_to` and `leg_to` (neoprene from the shoulder or the
+hip up to that limb coordinate), instance uniforms of the shader so one material serves the whole
+fleet. The short suit: 0.457 and 0.406 (sleeves 6 cm above the elbow, legs 8 cm above the knee);
+the full suit: 0.974 and 0.977 (to just above the wrist and the ankle bones). Both are in the list's
+`outfits`. The shader's other numbers are in its own header.
+
+## 8. Kit parts: the names the game finds them by
+
+Every part of the kit is a node of the glb found by its name (search the whole model:
+`find_child(name, true, false)`). A part that is not there is skipped, so parts added later show
+without new code. The list's `kit_parts` holds this table.
+
+| Name | How it moves | Outfits | In wave 1 |
+|---|---|---|---|
+| `Body` | skinned to the skeleton (a child of `Skeleton3D`) | warm and cold (the shader's numbers make the short or the full suit) | yes |
+| `Kit_Helmet` | rigid on `head` | warm and cold | wave 2 |
+| `Kit_Glasses` | rigid on `head` | warm and cold | wave 2 |
+| `Kit_Vest` (impact vest) | skinned | warm and cold | wave 2 |
+| `Kit_Lycra` (race lycra over the vest, the number and the race's colour) | skinned | warm and cold | wave 2 |
+| `Kit_Harness` (waist harness) | skinned | warm and cold | wave 2 |
+| `Kit_Hook` (spreader bar and hook) | rigid on `pelvis` | warm and cold | wave 2 |
+| `Kit_Shoe_L`, `Kit_Shoe_R` (neoprene shoes) | skinned | cold only (warm is bare feet) | wave 2 |
+
+- **Skinned** parts are `MeshInstance3D` children of the `Skeleton3D` with their own skin to the same
+  bones: they bend with the body and need nothing from the game.
+- **Rigid** parts are built parented to one bone; Godot's glTF import puts such a node under a
+  `BoneAttachment3D` of that bone, so it follows the bone (not yet checked with a real part: wave 2
+  builds the first one and checks it).
+- **The outfits** (plan decision D1): **warm** = Sotavento (water about 21 °C): the short wetsuit,
+  bare feet; **cold** = Lake Silvaplana and open water (about 15 °C): the full wetsuit and the shoes.
+  Helmet, glasses, vest, lycra, harness and hook are worn in both. The game picks the outfit by the
+  spot (track F's `sailor_kit.gd`): sets each part's `visible`, and the shader's `sleeve_to` and
+  `leg_to` on `Body`.
+- Until the helmet and the glasses come the head is bare (expected in wave 1).
