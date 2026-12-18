@@ -87,8 +87,10 @@ tests were green before any F2.2 code (commit 4851943 was the first F2.1 step).
 
 ### Pictures (`.screenshots/` in this folder; git ignores it)
 
-- Capture set: `.screenshots/overhaul/f2_before/` (the capsule figure) and `f2_after/` (`figure/` sheets
-  at 12, 18, 24 kt, tack, gybe, fall; `motion/` sequences, `gybe_close.png`).
+- Capture set: `.screenshots/overhaul/f2_before/` (the capsule figure) and `f2_final/` (`figure/` sheets
+  at 12, 18, 24 kt, tack, gybe, fall; `motion/` sequences, `gybe_close.png`; `sheets/`), side by side in
+  `.screenshots/overhaul/compare_f2_before_f2_final/` (`figure_01..09`, `motion_01..06`). `f2_after/` is
+  an earlier set taken while F2.2 was being written.
 - Close-ups: `.screenshots/f2/try2_close_t014.0.png` (hands on the boom, front hand, feet, front foot,
   shoulders, close), made with `figure_view.gd --views=hands,front_hand,feet,front_foot,shoulders,close`.
 - Spots: `.screenshots/f2/spots/sotavento_windward.png` (short suit, bare feet), `lake.png` (full suit,
