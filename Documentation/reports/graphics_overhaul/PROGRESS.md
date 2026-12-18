@@ -10,11 +10,20 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 - **Wave 1's commits to join:** body `8de216e` (branch `graphics/sailor-model`), rig `89832ed`
   (`graphics/rig`), figure `dfd02ef` (`graphics/sailor-figure`). The branches have moved on since,
   so the join merges these commits, not the branch tips.
-- **Runs out (18 Dec about 22:45):** the joiner of milestone 1 (Sonnet, in the lead's folder: the
-  lead does not commit there until it reports); B2 (Opus, since 22:05: the body posed, hand and
-  foot poses, the kit); R2 (Opus, since 22:35: the mast's shape again, belly and luff, the flip,
-  the load view, small parts); F2 (Opus, since 22:45: the skinned sailor in the game, the kit's
-  switches, the setting). The usage watch runs in the background (stops at 5-hour 76 %, week 78 %).
+- **Wave 2's commits to join:** body `1c6681d` (B2: ten poses checked and the weights mended, hand
+  and foot poses in `sailor_bones.json`, all eight kit parts, 9 079 triangles), rig `90c0ea5` (R2:
+  the mast as a beam on a joint at the foot, the belly's measured shape, the luff, stall by height,
+  the flip from the bottom up, the load view on F3; R2.3 dropped for time, moved to wave 3), and
+  the figure's last commit when F2 reports.
+- **Runs out (18 Dec 23:30):** F2 only (Opus, since 22:50: the skinned sailor in the game, the
+  kit's switches, the setting; the lead sent it track B's commit `1c6681d` to merge, with the
+  hand's tube centre and the hook's mouth). The usage watch runs in the background (stops at
+  5-hour 76 %, week 78 %). The team confirmed on 18 Dec 23:30 that stopping at 76 % is right.
+- **Briefs ready for wave 3:** `briefs/wave3_B.md` (the helmet, shoes, digits and hook made right,
+  the wetsuit's detail, variety, the far sailor) and `briefs/wave3_R.md` (the board's and fin's
+  cues, the small parts, the surfaces). `wave3_F.md` is to be written from F2's report: the gybe's
+  foot change, the mast hand in the tack, falls that go limp, the fleet's cost (F3.1, F3.2), the
+  variety set per racer, `_shape_harness_lines`' arrays.
 - **Joined:** milestone 1, at `9ad7a9a` (18 Dec 23:05): three clean merges, nothing under the
   physics changed, check 615 files, 1450 unit tests with the one known red, the rig view's GPU
   time within noise of before; the report is [join_m1.md](join_m1.md), the sheets in
@@ -58,6 +67,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 18 Dec 21:38-21:51 | L1: the capture set | Sonnet | 0.11 M | 16 to 19 with L2 and the lead's briefs | `tools/graphics/`; the "before" set |
 | 18 Dec 21:51-22:47 | Wave 1: B1 (31 min), R1 (41 min), F1 (55 min); B2 and R2 started in it | Opus xhigh x3 | 0.35 M + 0.43 M + 0.52 M | 25 (19 to 44) for the hour: about 7 per Opus run with the lead's turns | The body `8de216e`, the rig `89832ed`, the figure `dfd02ef` |
 | 18 Dec 22:50-23:05 | The join of milestone 1 | Sonnet | 0.16 M | in wave 2's row | `9ad7a9a`, join_m1.md |
+| 18 Dec 22:23-23:22 | Wave 2 so far: B2 (50 min), R2 (49 min); F2 still out | Opus xhigh x3 | 0.51 M + 0.44 M | 14 (44 to 58) with the join and the lead's turns | The kit `1c6681d`, the rig `90c0ea5` |
 
 ## Log
 
