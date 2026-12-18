@@ -142,6 +142,26 @@ the head from the front and from the left).
 - The short wetsuit, bare feet (warm, Sotavento): [sides](pictures/body/sailor_warm_sides.jpg), [close](pictures/body/sailor_warm_close.jpg)
 - The full wetsuit (cold, Silvaplana and open water; the shoes come in wave 2): [sides](pictures/body/sailor_cold_sides.jpg), [close](pictures/body/sailor_cold_close.jpg)
 
+## 7b. Wave 2: poses, hands and feet, the kit
+
+- **The body bent** (B2.0): ten test poses in the view (`--poses=all`), measured by
+  `SailorModelPoses.skin_stats`; the ankles' and wrists' weights smoothed along the limb. What is
+  still not good: `notes_body.md`. Sheets: `pictures/body/poses/`.
+- **Hands and feet** (B2.2): the grip and open poses, the toes' poses, written into
+  `sailor_bones.json` by `tools/blender/sailor_hands.py` (SKELETON.md section 9). Sheets:
+  `pictures/body/hands_feet/` (`--hands=1`, `--feet=1`).
+- **The kit** (B2.1): `tools/blender/sailor_kit.py`, called by the builder. The vest, the lycra, the
+  harness and the shoes are the body's own faces cut cleanly by planes, pushed out by the layers
+  under them and given their thickness, so they carry the body's weights; the helmet, the glasses
+  and the spreader bar with its hook are shapes of their own on the `head` and `pelvis` bones. The
+  lycra's number is drawn by `Game/windsurfer/sailor_lycra.gdshader` from seven bars a digit (our
+  own lettering, no font). The import settings give `Body` and `Kit_Lycra` their shader materials
+  (`body_suit.tres`, `kit_lycra.tres`). Counts: body 27 036 triangles, kit 9 079 (limit 10 000),
+  `sailor.glb` 1.33 MB (limit 6 MB), no pictures inside it. Sheets: `pictures/body/kit/`
+  (`sailor_<warm|cold>_sides`, `_close`, and `sailor_pose_<rest|boom_straight|hiked>_<outfit>`).
+- **Licences**: nothing new was downloaded; every kit shape is made by the script, the digits are
+  drawn by the shader, no maker's name or logo is anywhere in the model or its materials.
+
 ## 8. What is next
 
 - Wave 2 (B2.1, B2.2): the kit (helmet, glasses, impact vest, lycra, harness and hook, shoes) by the

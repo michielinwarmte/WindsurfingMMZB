@@ -12,6 +12,17 @@ extends Node3D
 ## from the left).
 ## Options: --looks=<look>,<look>,... from "clay" (plain grey: the shape), "warm" (the short wetsuit:
 ## Sotavento) and "cold" (the full wetsuit: Silvaplana and open water); all three by default.
+##
+## The test poses (task B2.0, Game/dev/sailor_model_view_poses.gd): --poses=all (or a list of
+## SailorModelPoses.POSE_NAMES) makes, instead of the sheets above, one sheet per pose and look,
+## sailor_pose_<pose>_<look>.png: four views of the whole body (front, left, back, front right from
+## above) and four close-ups at that pose's weak spots (POSE_CLOSE_UPS), and prints how the skin
+## deformed (collapsed and folded triangles per bone, and the rolls the twist bones took half of).
+## The looks default to clay there. With --kit_close=1 the close-ups are the kit's: the head, the
+## left hand, the left foot and the harness (task B2.1).
+## --hands=1 and --feet=1 (task B2.2): the hands' grip (on bars of the boom's grip) and open pose, and
+## the toes' poses on a deck under a strap-sized band: sailor_hands_<look>.png, sailor_feet_<look>.png.
+## The warm and cold looks show their outfit's kit parts (sailor_bones.json, kit_parts); clay hides them.
 
 const MODEL: PackedScene = preload("res://assets/models/sailor/sailor.glb")
 const BONES_PATH: String = "res://assets/models/sailor/sailor_bones.json"
@@ -28,14 +39,58 @@ const SIDE_STRIP_WIDTH: int = 480
 const HAND_VIEW_HEIGHT_M: float = 0.32
 const FOOT_VIEW_HEIGHT_M: float = 0.36
 const HEAD_VIEW_HEIGHT_M: float = 0.42
+const HARNESS_VIEW_HEIGHT_M: float = 0.5
 const CLOSE_TILE: int = 640
 ## The foot from above, in front and outside (straight down the leg would hide it).
 const FOOT_FROM_ABOVE: Vector3 = Vector3(0.35, -0.6, 0.72)
+## The pose sheets: four views of the whole body, each [the camera's place round the body in degrees
+## from the front toward his right, its height above level in degrees], in tiles this size.
+const POSE_VIEWS: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(270.0, 0.0), Vector2(180.0, 0.0), Vector2(45.0, 30.0)]
+const POSE_TILE: Vector2i = Vector2i(480, 640)
+## A close-up shows only what lies within this many metres in front of its target point, so a leg or
+## an arm in front does not hide the joint.
+const CLOSE_CLEAR_M: float = 0.45
+## Each pose's close-ups: [bone, share of the way from its head to its child's head, the way the camera
+## looks (a direction), metres of the scene in the picture's height]. The left side of the body, which
+## the sheets see from outside.
+const POSE_CLOSE_UPS: Dictionary = {
+	"rest": [["upperarm_l", 0.0, Vector3(0.4, -0.6, 0.7), 0.4], ["lowerarm_l", 0.0, Vector3.RIGHT, 0.32],
+		["calf_l", 0.0, Vector3.RIGHT, 0.36], ["foot_l", 0.4, Vector3.RIGHT, 0.32]],
+	"boom_straight": [["upperarm_l", 0.0, Vector3(0.4, -0.7, 0.6), 0.4], ["upperarm_l", 0.15, Vector3(0.6, 0.8, 0.1), 0.4],
+		["lowerarm_l", 0.0, Vector3.RIGHT, 0.32], ["hand_l", 0.0, Vector3(0.2, -0.8, 0.5), 0.3]],
+	"boom_bent": [["upperarm_l", 0.0, Vector3(0.4, -0.7, 0.6), 0.4], ["upperarm_l", 0.15, Vector3(0.6, 0.8, 0.1), 0.4],
+		["lowerarm_l", 0.0, Vector3.RIGHT, 0.32], ["lowerarm_l", 0.0, Vector3(0.3, -0.3, 1.0), 0.32]],
+	"hiked": [["thigh_l", 0.0, Vector3.RIGHT, 0.45], ["pelvis", 0.0, Vector3(0.5, 0.3, -1.0), 0.5],
+		["calf_l", 0.0, Vector3.RIGHT, 0.32], ["foot_l", 0.0, Vector3.RIGHT, 0.32]],
+	"crouched": [["calf_l", 0.0, Vector3.RIGHT, 0.36], ["calf_l", 0.0, Vector3(0.6, 0.0, -1.0), 0.36],
+		["foot_l", 0.0, Vector3(0.6, -0.3, 0.8), 0.32], ["pelvis", 0.0, Vector3(0.4, 0.2, -1.0), 0.55]],
+	"twisted": [["neck_01", 0.3, Vector3.BACK, 0.4], ["neck_01", 0.3, Vector3.RIGHT, 0.4],
+		["spine_01", 0.0, Vector3.BACK, 0.55], ["upperarm_r", 0.0, Vector3(0.0, -0.5, -1.0), 0.4]],
+	"wrist_in": [["lowerarm_l", 0.5, Vector3.RIGHT, 0.36], ["lowerarm_l", 0.5, Vector3.DOWN, 0.36],
+		["lowerarm_l", 0.5, Vector3.UP, 0.36], ["hand_l", 0.0, Vector3.BACK, 0.3]],
+	"wrist_out": [["lowerarm_l", 0.5, Vector3.RIGHT, 0.36], ["lowerarm_l", 0.5, Vector3.DOWN, 0.36],
+		["lowerarm_l", 0.5, Vector3.UP, 0.36], ["hand_l", 0.0, Vector3.BACK, 0.3]],
+	"toes": [["foot_l", 0.5, Vector3.RIGHT, 0.32], ["foot_l", 0.5, Vector3.BACK, 0.32],
+		["foot_l", 0.5, Vector3.FORWARD, 0.32], ["foot_l", 0.5, Vector3(0.3, -0.6, 0.7), 0.32]],
+	"heels": [["foot_l", 0.5, Vector3.RIGHT, 0.32], ["foot_l", 0.5, Vector3.BACK, 0.32],
+		["foot_l", 0.5, Vector3.FORWARD, 0.32], ["foot_l", 0.5, Vector3(0.3, -0.6, 0.7), 0.32]],
+}
+## The view's racer: the lycra's colour and number (any; the game sets its own).
+const LYCRA_COLOUR: Color = Color(0.95, 0.75, 0.05)
+const RACE_NUMBER: int = 27
+## The kit's close-ups in the pose sheets (--kit_close=1): the head from the front, the left hand and
+## the left foot from outside, the harness from the front.
+const KIT_CLOSE_UPS: Array = [["head", 0.0, Vector3.BACK, 0.42], ["hand_l", 0.4, Vector3.RIGHT, 0.32],
+	["foot_l", 0.4, Vector3.RIGHT, 0.32], ["pelvis", 0.6, Vector3(0.25, 0.0, 1.0), 0.5]]
 var _camera: Camera3D
+## The model as loaded, and its body.
+var _sailor: Node3D
 var _body: MeshInstance3D
 var _joints: Dictionary = {}
 ## The outfits' shader numbers (sleeve_to, leg_to), from the bone list's "outfits".
 var _outfits: Dictionary = {}
+## The whole bone list (sailor_bones.json), for the hands'' and the feet'' poses.
+var _bone_list: Dictionary = {}
 
 
 func _ready() -> void:
@@ -43,12 +98,26 @@ func _ready() -> void:
 	_add_world()
 	var sailor: Node3D = MODEL.instantiate() as Node3D
 	add_child(sailor)
+	_sailor = sailor
 	_body = sailor.find_child("Body", true, false) as MeshInstance3D
 	var bone_list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BONES_PATH)) as Dictionary
 	_joints = bone_list["joints"]
 	_outfits = bone_list["outfits"]
+	_bone_list = bone_list
 	var screenshot: String = options.get("screenshot", "")
 	var out_dir: String = screenshot.get_base_dir() if screenshot != "" else "user://"
+	if options.has("poses"):
+		await _capture_poses(options, out_dir, screenshot)
+		get_tree().quit(0)
+		return
+	if options.has("hands") or options.has("feet"):
+		if options.has("hands"):
+			await _capture_hands(options, out_dir)
+		if options.has("feet"):
+			await _capture_feet(options, out_dir)
+		print("sailor_model_view: done")
+		get_tree().quit(0)
+		return
 	var looks: PackedStringArray = options.get("looks", "clay,warm,cold").split(",")
 	var first: Image = null
 	for look: String in looks:
@@ -66,8 +135,19 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
-## Puts the look's material on the body: plain grey, or the suit's shader with the outfit's numbers.
+## Puts the look's material on the body (plain grey, or the suit's shader with the outfit's numbers)
+## and shows the outfit's kit parts (none in clay), by the bone list's kit_parts.
 func _dress(look: String) -> void:
+	var kit_parts: Dictionary = _bone_list.get("kit_parts", {})
+	for part_name: String in kit_parts:
+		var part: Node3D = _sailor.find_child(part_name, true, false) as Node3D
+		if part == null or part == _body:
+			continue
+		part.visible = look != "clay" and ((kit_parts[part_name] as Dictionary)["outfits"] as Array).has(look)
+		if part_name == "Kit_Lycra" and part is MeshInstance3D:
+			var lycra: MeshInstance3D = part as MeshInstance3D
+			lycra.set_instance_shader_parameter("lycra_colour", LYCRA_COLOUR)
+			lycra.set_instance_shader_parameter("race_number", RACE_NUMBER)
 	if look == "clay" or not _outfits.has(look):
 		var clay: StandardMaterial3D = StandardMaterial3D.new()
 		clay.albedo_color = Color(0.72, 0.72, 0.74)
@@ -96,12 +176,13 @@ func _capture_sides() -> Image:
 	return sheet
 
 
-## The close-ups in two rows of three: hand outside, hand front, foot outside; foot above, head
-## front, head left.
+## The close-ups in two rows of four: hand outside, hand front, foot outside, foot above; head
+## front, head left, the harness from the front, the harness from the left.
 func _capture_close_ups() -> Image:
 	var hand: Vector3 = _joint("wrist_left").lerp(_bone_head("middle_01_l"), 1.4)
 	var foot: Vector3 = _joint("ankle_left").lerp(_joint("toes_left"), 0.45) + Vector3.UP * 0.03
 	var head: Vector3 = _joint("head")
+	var harness: Vector3 = _joint("pelvis") + Vector3(0.0, 0.06, 0.0)
 	var shots: Array[Array] = [
 		[Vector3.RIGHT, Vector3.UP, hand, HAND_VIEW_HEIGHT_M],
 		[Vector3.BACK, Vector3.UP, hand, HAND_VIEW_HEIGHT_M],
@@ -109,23 +190,259 @@ func _capture_close_ups() -> Image:
 		[FOOT_FROM_ABOVE, Vector3.UP, foot, FOOT_VIEW_HEIGHT_M],
 		[Vector3.BACK, Vector3.UP, head, HEAD_VIEW_HEIGHT_M],
 		[Vector3.RIGHT, Vector3.UP, head, HEAD_VIEW_HEIGHT_M],
+		[Vector3.BACK, Vector3.UP, harness, HARNESS_VIEW_HEIGHT_M],
+		[Vector3.RIGHT, Vector3.UP, harness, HARNESS_VIEW_HEIGHT_M],
 	]
-	var sheet: Image = Image.create(CLOSE_TILE * 3, CLOSE_TILE * 2, false, Image.FORMAT_RGBA8)
+	var sheet: Image = Image.create(CLOSE_TILE * 4, CLOSE_TILE * 2, false, Image.FORMAT_RGBA8)
 	var square: Rect2i = Rect2i((PICTURE_SIZE.x - PICTURE_SIZE.y) / 2, 0, PICTURE_SIZE.y, PICTURE_SIZE.y)
 	for index: int in shots.size():
 		var shot: Array = shots[index]
 		var picture: Image = await _picture(shot[0] as Vector3, shot[1] as Vector3, shot[2] as Vector3, shot[3] as float)
 		var tile: Image = picture.get_region(square)
 		tile.resize(CLOSE_TILE, CLOSE_TILE, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i((index % 3) * CLOSE_TILE, (index / 3) * CLOSE_TILE))
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i((index % 4) * CLOSE_TILE, (index / 4) * CLOSE_TILE))
 	return sheet
 
 
+## The pose sheets (--poses=...): for each pose and look, four views of the whole body and four
+## close-ups, and the skin's numbers printed.
+func _capture_poses(options: Dictionary[String, String], out_dir: String, screenshot: String) -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_body.get_parent() as Skeleton3D)
+	var wanted: String = options.get("poses", "all")
+	var poses: PackedStringArray = SailorModelPoses.POSE_NAMES if wanted == "all" else wanted.split(",")
+	var looks: PackedStringArray = options.get("looks", "clay").split(",")
+	var first: Image = null
+	for pose: String in poses:
+		poser.set_pose(pose)
+		_print_skin_numbers(pose, poser)
+		for look: String in looks:
+			_dress(look)
+			var sheet: Image = await _capture_pose_sheet(pose, poser)
+			sheet.save_png(out_dir.path_join("sailor_pose_%s_%s.png" % [pose, look]))
+			if first == null:
+				first = sheet
+	if screenshot != "" and first != null:
+		first.save_png(screenshot)
+	print("sailor_model_view: done")
+
+
+## Four views of the whole posed body in a row, and the pose's four close-ups below them.
+func _capture_pose_sheet(pose: String, poser: SailorModelPoses) -> Image:
+	var points: PackedVector3Array = poser.skinned_vertices(_body)
+	var bounds: AABB = AABB(points[0], Vector3.ZERO)
+	for point: Vector3 in points:
+		bounds = bounds.expand(point)
+	var middle: Vector3 = bounds.get_center()
+	var reach_m: float = bounds.size.length()
+	var sheet: Image = Image.create(POSE_TILE.x * 4, POSE_TILE.y * 2, false, Image.FORMAT_RGBA8)
+	var strip: Rect2i = Rect2i((PICTURE_SIZE.x - PICTURE_SIZE.y * POSE_TILE.x / POSE_TILE.y) / 2, 0,
+		PICTURE_SIZE.y * POSE_TILE.x / POSE_TILE.y, PICTURE_SIZE.y)
+	for index: int in POSE_VIEWS.size():
+		var around_rad: float = deg_to_rad(POSE_VIEWS[index].x)
+		var above_rad: float = deg_to_rad(POSE_VIEWS[index].y)
+		var place: Vector3 = Vector3(sin(around_rad) * cos(above_rad), sin(above_rad), -cos(around_rad) * cos(above_rad))
+		var picture: Image = await _picture(-place, Vector3.UP, middle, reach_m * 0.82)
+		var tile: Image = picture.get_region(strip)
+		tile.resize(POSE_TILE.x, POSE_TILE.y, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, POSE_TILE), Vector2i(index * POSE_TILE.x, 0))
+	var close_ups: Array = POSE_CLOSE_UPS.get(pose, POSE_CLOSE_UPS["rest"])
+	if _read_user_args().has("kit_close"):
+		close_ups = KIT_CLOSE_UPS
+	var skeleton: Skeleton3D = poser.skeleton
+	for index: int in close_ups.size():
+		var shot: Array = close_ups[index]
+		var bone_index: int = skeleton.find_bone(str(shot[0]))
+		var head: Vector3 = skeleton.get_bone_global_pose(bone_index).origin
+		var children: PackedInt32Array = skeleton.get_bone_children(bone_index)
+		var target: Vector3 = head
+		if children.size() > 0 and float(shot[1]) > 0.0:
+			target = head.lerp(skeleton.get_bone_global_pose(_main_child(skeleton, bone_index)).origin, float(shot[1]))
+		var direction: Vector3 = (shot[2] as Vector3).normalized()
+		var up: Vector3 = Vector3.UP if absf(direction.y) < 0.9 else Vector3.BACK
+		var picture: Image = await _picture(direction, up, target, float(shot[3]), CLOSE_CLEAR_M)
+		var tile: Image = picture.get_region(strip)
+		tile.resize(POSE_TILE.x, POSE_TILE.y, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, POSE_TILE), Vector2i(index * POSE_TILE.x, POSE_TILE.y))
+	return sheet
+
+
+## The hands' sheet (--hands=1, task B2.2), per look: the arms as on the boom with both hands in the
+## bone list's grip, a bar of the boom's grip at each hand's tube place (hand_poses.<side>.tube_centre,
+## tube_axis); the left hand from outside, above, below, in front and inside, the right hand from
+## outside; then the open hands from outside and above. Saved as sailor_hands_<look>.png.
+func _capture_hands(options: Dictionary[String, String], out_dir: String) -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_body.get_parent() as Skeleton3D)
+	var hand_poses: Dictionary = _bone_list["hand_poses"]
+	for look: String in options.get("looks", "clay").split(","):
+		_dress(look)
+		var sheet: Image = Image.create(POSE_TILE.x * 4, POSE_TILE.y * 2, false, Image.FORMAT_RGBA8)
+		var tile_index: int = 0
+		for hand_pose: String in ["grip", "open"]:
+			poser.set_pose("boom_straight")
+			for side: String in ["left", "right"]:
+				poser.set_local_rotations((hand_poses[side] as Dictionary)[hand_pose])
+			poser.apply()
+			var bars: Array[Node3D] = []
+			if hand_pose == "grip":
+				bars = _add_grip_bars(poser, hand_poses)
+			var globals: Array[Transform3D] = poser.posed_globals()
+			var left_hand: Transform3D = globals[poser.bone("hand_l")]
+			var right_hand: Transform3D = globals[poser.bone("hand_r")]
+			var left_middle: Vector3 = left_hand * _vector((hand_poses["left"] as Dictionary)["tube_centre"])
+			var right_middle: Vector3 = right_hand * _vector((hand_poses["right"] as Dictionary)["tube_centre"])
+			var shots: Array[Array] = [[Vector3.RIGHT, left_middle], [Vector3.DOWN, left_middle], [Vector3.UP, left_middle],
+				[Vector3.BACK, left_middle], [Vector3.LEFT, left_middle], [Vector3.LEFT, right_middle]]
+			if hand_pose == "open":
+				shots = [[Vector3.RIGHT, left_middle], [Vector3.DOWN, left_middle]]
+			for shot: Array in shots:
+				var direction: Vector3 = shot[0] as Vector3
+				var up: Vector3 = Vector3.UP if absf(direction.y) < 0.9 else Vector3.FORWARD
+				var picture: Image = await _picture(direction, up, shot[1] as Vector3, HAND_VIEW_HEIGHT_M * 0.8, 0.12)
+				_blit_tile(sheet, picture, tile_index)
+				tile_index += 1
+			for bar: Node3D in bars:
+				bar.queue_free()
+		sheet.save_png(out_dir.path_join("sailor_hands_%s.png" % look))
+	poser.set_pose("rest")
+
+
+## A bar of the boom's grip (its radius from the bone list) through each gripping hand's tube place.
+func _add_grip_bars(poser: SailorModelPoses, hand_poses: Dictionary) -> Array[Node3D]:
+	var bars: Array[Node3D] = []
+	var globals: Array[Transform3D] = poser.posed_globals()
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = Color(0.16, 0.17, 0.19)
+	material.roughness = 0.5
+	for side: String in ["left", "right"]:
+		var hand: Transform3D = globals[poser.bone("hand_l" if side == "left" else "hand_r")]
+		var entry: Dictionary = hand_poses[side]
+		var cylinder: CylinderMesh = CylinderMesh.new()
+		cylinder.top_radius = float(hand_poses["tube_radius_m"])
+		cylinder.bottom_radius = cylinder.top_radius
+		cylinder.height = 0.24
+		var bar: MeshInstance3D = MeshInstance3D.new()
+		bar.mesh = cylinder
+		bar.material_override = material
+		var axis: Vector3 = (hand.basis * _vector(entry["tube_axis"])).normalized()
+		var across: Vector3 = axis.cross(Vector3.UP).normalized()
+		bar.transform = Transform3D(Basis(across, axis, across.cross(axis)), hand * _vector(entry["tube_centre"]))
+		add_child(bar)
+		bars.append(bar)
+	return bars
+
+
+## The feet's sheet (--feet=1, task B2.2), per look: standing, the toes flat, pressed and lifted (the
+## bone list's foot_poses) on a flat deck under a band the size of a footstrap over the forefoot; the
+## left foot from outside and from in front and above for each. Saved as sailor_feet_<look>.png.
+func _capture_feet(options: Dictionary[String, String], out_dir: String) -> void:
+	var poser: SailorModelPoses = SailorModelPoses.new(_body.get_parent() as Skeleton3D)
+	var foot_poses: Dictionary = _bone_list["foot_poses"]
+	var deck: MeshInstance3D = _box(Vector3(0.9, 0.03, 0.7), Vector3(0.0, -0.015, -0.05), Color(0.85, 0.85, 0.8))
+	for look: String in options.get("looks", "clay").split(","):
+		_dress(look)
+		var sheet: Image = Image.create(POSE_TILE.x * 4, POSE_TILE.y * 2, false, Image.FORMAT_RGBA8)
+		var tile_index: int = 0
+		for toe_pose: String in ["flat", "pressed", "lifted", "flat"]:
+			poser.set_pose("rest")
+			for side: String in ["left", "right"]:
+				poser.set_local_rotations(((foot_poses[side] as Dictionary)[toe_pose]) as Dictionary)
+			poser.apply()
+			var straps: Array[Node3D] = [_strap_over(poser, "l"), _strap_over(poser, "r")]
+			var foot: Vector3 = poser.posed_head("foot_l").lerp(poser.posed_head("ball_l"), 0.6)
+			var views: Array[Vector3] = [Vector3.RIGHT, Vector3(0.3, -0.6, 0.7)]
+			if tile_index == 6:
+				views = [Vector3(0.0, -0.45, 1.0), Vector3(-0.7, -0.3, 0.6)]
+			for direction: Vector3 in views:
+				var up: Vector3 = Vector3.UP if absf(direction.normalized().y) < 0.9 else Vector3.FORWARD
+				var picture: Image = await _picture(direction.normalized(), up, foot, FOOT_VIEW_HEIGHT_M, 0.3)
+				_blit_tile(sheet, picture, tile_index)
+				tile_index += 1
+			for strap: Node3D in straps:
+				strap.queue_free()
+		sheet.save_png(out_dir.path_join("sailor_feet_%s.png" % look))
+	deck.queue_free()
+	poser.set_pose("rest")
+
+
+## A band the size of a footstrap (4.5 cm wide, 1.2 cm thick; research/feet_straps.md: the slalom foot
+## shows only its toes past the strap; the sizes an estimate) across one foot, just behind the toes'
+## base, on top of the foot. The band is flat and the instep rises under it toward the ankle.
+func _strap_over(poser: SailorModelPoses, side: String) -> MeshInstance3D:
+	var ball: Vector3 = poser.posed_head("ball_" + side)
+	# Centred 1.2 cm behind the ball of the foot (the toes' base): the toes show past it.
+	var middle_z: float = ball.z + 0.012
+	var top_y: float = 0.0
+	for point: Vector3 in poser.skinned_vertices(_body):
+		# The foot's height under the band's centre line: a padded strap presses in at its back edge.
+		if absf(point.z - middle_z) < 0.006 and absf(point.x - ball.x) < 0.065 and point.y < 0.15:
+			top_y = maxf(top_y, point.y)
+	return _box(Vector3(0.13, 0.012, 0.045), Vector3(ball.x, top_y + 0.008, middle_z), Color(0.1, 0.12, 0.2))
+
+
+func _box(size: Vector3, centre: Vector3, colour: Color) -> MeshInstance3D:
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.roughness = 0.8
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = box
+	node.material_override = material
+	node.position = centre
+	add_child(node)
+	return node
+
+
+## Puts a picture's middle strip into the sheet's tile `index` (four tiles a row).
+func _blit_tile(sheet: Image, picture: Image, index: int) -> void:
+	var width: int = PICTURE_SIZE.y * POSE_TILE.x / POSE_TILE.y
+	var tile: Image = picture.get_region(Rect2i((PICTURE_SIZE.x - width) / 2, 0, width, PICTURE_SIZE.y))
+	tile.resize(POSE_TILE.x, POSE_TILE.y, Image.INTERPOLATE_LANCZOS)
+	sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, POSE_TILE), Vector2i((index % 4) * POSE_TILE.x, (index / 4) * POSE_TILE.y))
+
+
+## The child that continues a bone's chain (the first child that is not a twist bone).
+func _main_child(skeleton: Skeleton3D, bone_index: int) -> int:
+	for child: int in skeleton.get_bone_children(bone_index):
+		if not skeleton.get_bone_name(child).contains("twist"):
+			return child
+	return skeleton.get_bone_children(bone_index)[0]
+
+
+## The pose's skin numbers: the bones with collapsed or folded triangles, and the twist bones' rolls.
+func _print_skin_numbers(pose: String, poser: SailorModelPoses) -> void:
+	var stats: Dictionary = poser.skin_stats(_body)
+	var lines: PackedStringArray = PackedStringArray()
+	var total_collapsed: int = 0
+	var total_folded: int = 0
+	for bone_name: String in stats:
+		var entry: Dictionary = stats[bone_name]
+		total_collapsed += int(entry["collapsed"])
+		total_folded += int(entry["folded"])
+		if int(entry["collapsed"]) > 0 or int(entry["folded"]) > 0 or float(entry["smallest_share"]) < 0.4:
+			lines.append("%s %d/%d collapsed, %d folded, smallest %.2f" % [bone_name, entry["collapsed"],
+				entry["triangles"], entry["folded"], entry["smallest_share"]])
+	print("pose %s: %d collapsed, %d folded triangles in all" % [pose, total_collapsed, total_folded])
+	for line: String in lines:
+		print("  ", line)
+	# --folds_of=<bone>: where that bone's folded triangles lie in the rest pose (the weights to mend).
+	var folds_of: String = _read_user_args().get("folds_of", "")
+	if stats.has(folds_of):
+		print("  folded at (rest): ", (stats[folds_of] as Dictionary).get("folded_at", PackedVector3Array()))
+	var rolls: PackedStringArray = PackedStringArray()
+	for twist: String in poser.rolls_deg:
+		rolls.append("%s %.0f" % [twist, poser.rolls_deg[twist]])
+	print("  rolls (deg): ", ", ".join(rolls))
+
+
 ## Points the straight-on camera along `direction` at `middle`, `height` metres of the scene in the
-## picture's height, and returns the picture.
-func _picture(direction: Vector3, up: Vector3, middle: Vector3, height: float) -> Image:
+## picture's height, and returns the picture. With `clear_m` above zero only what lies within that
+## many metres in front of `middle` is drawn.
+func _picture(direction: Vector3, up: Vector3, middle: Vector3, height: float, clear_m: float = 0.0) -> Image:
 	_camera.size = height
-	_camera.global_transform = Transform3D(Basis.looking_at(direction, up), middle - direction * 20.0)
+	var distance_m: float = 20.0
+	_camera.near = 0.1 if clear_m <= 0.0 else distance_m - clear_m
+	_camera.global_transform = Transform3D(Basis.looking_at(direction, up), middle - direction * distance_m)
 	for frame: int in 3:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

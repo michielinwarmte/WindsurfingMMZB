@@ -165,6 +165,45 @@ def add_twist_bones(rig) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+# The ankle and the wrist pass their flesh from the limb bone to the foot or the hand as a smooth
+# function of the distance past the joint along the limb, the same all round the limb. MakeHuman's own
+# weights there change unevenly round the ring (at one height the foot's share ran from 0.35 to 0.67),
+# and a heel raised 35 degrees then pushed a fin of skin out at the back of the ankle (task B2.0, the
+# "toes" pose). (bone above, bone below, the distance (m) where the lower bone's share starts to rise
+# from 0, where it reaches 1, the radius (m) round the joint that is changed.) The distances follow
+# MakeHuman's average shares (0.26 at 4 cm above the ankle, 0.87 at the joint, 1 at 2 cm below; the
+# wrist 0.2 at 2 cm before the joint, 0.7 at it, 1 at 3 cm beyond); measured by
+# .sim_output/b20_ankle_weights.py, an estimate of a smooth curve through them.
+SMOOTHED_JOINTS = (
+    ("calf_l", "foot_l", -0.075, 0.02, 0.10),
+    ("calf_r", "foot_r", -0.075, 0.02, 0.10),
+    ("lowerarm_l", "hand_l", -0.04, 0.025, 0.07),
+    ("lowerarm_r", "hand_r", -0.04, 0.025, 0.07),
+)
+
+
+def smooth_joint_weights(coords: np.ndarray, weights: np.ndarray, bones: list, joints: dict) -> np.ndarray:
+    """The ankles' and wrists' weights made smooth along the limb (SMOOTHED_JOINTS): for every vertex
+    near the joint that the two bones carry most of, the pair's weight is shared out again, the lower
+    bone's part rising smoothly with the distance past the joint along the upper bone. Other bones'
+    weights (a thumb's, a toe's) stay as they are. Returns the new weights."""
+    smoothed = weights.copy()
+    for upper, lower, start_m, end_m, radius_m in SMOOTHED_JOINTS:
+        head, joint = joints[upper]
+        axis = (joint - head) / np.linalg.norm(joint - head)
+        past = (coords - joint) @ axis
+        radial = np.linalg.norm((coords - joint) - np.outer(past, axis), axis=1)
+        upper_column = bones.index(upper)
+        lower_column = bones.index(lower)
+        pair = weights[:, upper_column] + weights[:, lower_column]
+        changed = (radial < radius_m) & (past > start_m - 0.01) & (past < end_m + 0.01) & (pair > 0.5)
+        t = np.clip((past - start_m) / (end_m - start_m), 0.0, 1.0)
+        lower_share = t * t * (3.0 - 2.0 * t)
+        smoothed[changed, lower_column] = pair[changed] * lower_share[changed]
+        smoothed[changed, upper_column] = pair[changed] * (1.0 - lower_share[changed])
+    return smoothed
+
+
 def split_twist_weights(coords: np.ndarray, weights: np.ndarray, bones: list, joints: dict) -> tuple:
     """Gives each twist bone its share of its limb bone's flesh: a vertex weighted w to the limb bone,
     a share t of the way from the limb's root joint to its far joint, keeps w (1 - t) on the limb
