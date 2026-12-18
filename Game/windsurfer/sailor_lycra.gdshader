@@ -61,12 +61,14 @@ void vertex() {
 
 
 // 1 inside digit `digit` of the atlas at point p (in the digit's own box: x 0..DIGIT_CELL_ASPECT, y 0
-// at the bottom to 1 at the top), else 0.
-float atlas_mask(int digit, vec2 p) {
-	vec2 uv = vec2((float(clamp(digit, 0, 9)) + p.x / DIGIT_CELL_ASPECT) / 10.0, 1.0 - p.y);
-	float value = texture(digit_atlas, uv).r;
-	float soft = max(fwidth(value), 0.02);
-	return smoothstep(0.5 - soft, 0.5 + soft, value);
+// at the bottom to 1 at the top), else 0. `p_dx`, `p_dy`: p's change to the next pixel, taken where p
+// is smooth (outside any branch), so the mip level is right at the number's and the digits' edges.
+float atlas_mask(int digit, vec2 p, vec2 p_dx, vec2 p_dy) {
+	vec2 to_uv = vec2(1.0 / (10.0 * DIGIT_CELL_ASPECT), -1.0);
+	vec2 cell = clamp(p, vec2(0.0), vec2(DIGIT_CELL_ASPECT, 1.0));
+	vec2 uv = vec2(float(clamp(digit, 0, 9)) / 10.0, 1.0) + cell * to_uv;
+	float value = textureGrad(digit_atlas, uv, p_dx * to_uv, p_dy * to_uv).r;
+	return smoothstep(0.38, 0.62, value);
 }
 
 
@@ -100,46 +102,40 @@ float digit_mask(int digit, vec2 p, float edge) {
 // 1 where the number is drawn at the body point (across_m to the reader's right, height_m above the
 // soles), for a number of digit height `digit_m` centred at `centre_m`.
 float number_mask(float across_m, float height_m, float centre_m, float digit_m) {
-	if (race_number < 0) {
-		return 0.0;
-	}
 	int count = race_number < 10 ? 1 : 2;
 	bool atlas = textureSize(digit_atlas, 0).x > 16;
 	float width = atlas ? DIGIT_CELL_ASPECT : digit_width;
 	float gap = atlas ? atlas_digit_gap : digit_gap;
 	float total = float(count) * width + float(count - 1) * gap;
 	vec2 p = vec2(across_m / digit_m + 0.5 * total, (height_m - centre_m) / digit_m + 0.5);
-	if (p.y < 0.0 || p.y > 1.0 || p.x < 0.0 || p.x > total) {
-		return 0.0;
-	}
+	vec2 p_dx = dFdx(p);
+	vec2 p_dy = dFdy(p);
+	float inside = step(0.0, p.y) * step(p.y, 1.0) * step(0.0, p.x) * step(p.x, total) * step(0.0, float(race_number));
 	float edge = max(fwidth(p.y), 0.002);
 	if (atlas) {
 		if (count == 1) {
-			return atlas_mask(race_number, p);
+			return inside * atlas_mask(race_number, p, p_dx, p_dy);
 		}
-		bool second = p.x > width + 0.5 * gap;
-		return second ? atlas_mask(race_number % 10, p - vec2(width + gap, 0.0)) : atlas_mask(race_number / 10, p);
+		float tens = atlas_mask(race_number / 10, p, p_dx, p_dy) * step(p.x, width + 0.5 * gap);
+		float ones = atlas_mask(race_number % 10, p - vec2(width + gap, 0.0), p_dx, p_dy) * step(width + 0.5 * gap, p.x);
+		return inside * max(tens, ones);
 	}
 	if (count == 1) {
-		return digit_mask(race_number, p, edge);
+		return inside * digit_mask(race_number, p, edge);
 	}
 	float tens = digit_mask(race_number / 10, p, edge);
-	float ones = digit_mask(race_number % 10, p - vec2(digit_width + digit_gap, 0.0), edge);
-	return max(tens, ones);
+	float ones = digit_mask(race_number % 10, p - vec2(width + gap, 0.0), edge);
+	return inside * max(tens, ones);
 }
 
 
 void fragment() {
 	float across_m = body_uv.x - 0.5;
 	float height_m = 2.0 * body_uv.y;
-	float mask;
-	if (back_side > 0.5) {
-		// Seen from behind, the sailor's right is the reader's right.
-		mask = number_mask(across_m, height_m, back_number_height_m, back_digit_m);
-	} else {
-		// Seen from the front, the sailor's right is the reader's left.
-		mask = number_mask(-across_m, height_m, front_number_height_m, front_digit_m);
-	}
+	// Seen from behind, the sailor's right is the reader's right; from the front, his left.
+	float back = number_mask(across_m, height_m, back_number_height_m, back_digit_m);
+	float front = number_mask(-across_m, height_m, front_number_height_m, front_digit_m);
+	float mask = back_side > 0.5 ? back : front;
 	vec3 ink = number_colour.rgb;
 	if (number_colour.a < 0.5) {
 		float luminance = dot(lycra_colour.rgb, vec3(0.2126, 0.7152, 0.0722));

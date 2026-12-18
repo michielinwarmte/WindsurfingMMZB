@@ -181,10 +181,26 @@ real life") put the helmet first and asked for every part to be built from refer
   (track F's); running Godot directly with the same arguments took 6 seconds. The commands are in
   the next section.
 
-## Next
+- **B3.1, done** (commit after this note): the per-sailor colour numbers on every part
+  (SKELETON.md section 10), four skin tones and colour tables (`variety`) and three builds (`builds`:
+  height by scale, `girth_m` by shader) in the list; the view's `--variety=1` sheet of 12 and
+  `--lod=1` table (61 / 25 / 15 / 12 % of the triangles at 5 / 15 / 40 / 100 m; Godot's own levels
+  are used on the skinned meshes, so no lighter model was built); the helmet keeps its full mesh
+  (its generated levels lost the shell at 40 m). Body and kit 38 987 triangles, glb 1.9 MB. 22 tests.
+- Fixed on the way: the shoe's cuff band sat above the shoe (a sign); the toes poked through the
+  thinner shoe (now a 2 mm clearance along the skin's normal after the smoothing); a faint box round
+  the race digits (texture derivatives inside a branch: textureGrad with p's own derivatives); the
+  view's pictures were narrower than asked on this screen (the sheet now takes the picture's size).
 
-- B3.1: colours per sailor (the numbers exist: section 10 of SKELETON.md), the skin tones and builds
-  in the list, the sheet of 12, the triangles by distance (LOD), a lighter model if needed, tests.
+## Next (for a later wave)
+
+- The second forearm twist bone (design above), once track F can drive it.
+- The toe box keeps a faint shape of the toes and one toe tip shows a speck of skin with the toes
+  pressed down (`--feet=1`): smooth the toe box once more after the clearance pass, or weight its
+  front to the toe bone alone.
+- The hook and bar do not take the girth: at +0.010 the harness's front ends meet the bar's ends.
+- The glasses are still wave 2's straight band (not in this brief): a shaped frame and two lenses.
+- How it all looks in motion in the game (track F lays the bones): not seen by this track.
 
 ## Choices made (and why)
 

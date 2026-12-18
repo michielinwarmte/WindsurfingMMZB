@@ -136,6 +136,17 @@ _subresources={
 "use_external/fallback_path": "res://assets/models/sailor/kit_vest.tres",
 "use_external/path": "res://assets/models/sailor/kit_vest.tres"
 }
+},
+"meshes": {
+"sailor_Kit_Helmet": {
+"generate/lightmap_uv": 0,
+"generate/lods": 2,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 20.0,
+"save_to_file/enabled": false,
+"save_to_file/fallback_path": "",
+"save_to_file/path": ""
+}
 }
 }
 gltf/naming_version=2

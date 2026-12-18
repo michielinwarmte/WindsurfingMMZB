@@ -31,7 +31,12 @@
 >    panels, seams, knee pads, zip and mark; nothing for the game to do.
 > 7. Builds by numbers (section 11): height is the even scale of the whole model that
 >    `skinned_sailor.gd` already sets; girth is `girth_m` on Body, Kit_Lycra, Kit_Vest and
->    Kit_Harness (the same number on all four).
+>    Kit_Harness (the same number on all four). New list keys `variety` (skin tones and colour
+>    tables) and `builds` (lean 1.70 m / -0.005, medium 1.75 m / 0, big 1.85 m / +0.010).
+> 8. **The far sailor**: Godot's import makes levels of detail for the body and every kit part but
+>    the helmet, and uses them on the skinned meshes: 61 % of the 38 987 triangles at 5 m, 25 % at
+>    15 m, 15 % at 40 m, 12 % at 100 m (section 11). No lighter model is needed and none was built;
+>    the switch to the capsule figure far away stays track F's.
 
 > **New in wave 2, for track F** (the bones, their names and lengths did not change):
 >
@@ -331,4 +336,43 @@ is not shown ignores its numbers. Defaults in brackets; the ranges are what look
 | `Kit_Shoe_L`, `Kit_Shoe_R` | `shoe_colour` | Color | near black (0.022, 0.023, 0.026) | blacks and dark greys, a dark blue |
 | `Kit_Vest` | `vest_colour` | Color | dark grey (0.10, 0.11, 0.12) | dark greys and black (shows at the collar and shoulders) |
 | `Kit_Harness` | `harness_colour` | Color | near-black blue (0.03, 0.035, 0.05) | blacks, dark greys, dark blues |
+
+## 11. Builds and the far sailor (wave 3, B3.1)
+
+**Builds by numbers** (`sailor_bones.json` `builds`; the game picks one per racer or any numbers in
+the ranges):
+
+| Build | `height_m` | `girth_m` |
+|---|---|---|
+| lean | 1.70 | -0.005 |
+| medium (the model as built) | 1.75 | 0.0 |
+| big | 1.85 | +0.010 |
+
+What the game does: (1) scale the whole model evenly by `height_m / 1.75` (`skinned_sailor.gd`
+already sets `scale = height_m / model height`; FigureSkeleton's joints scale with the height the
+same way, so nothing stretches); (2) set `girth_m` on `Body`, `Kit_Lycra`, `Kit_Vest` and
+`Kit_Harness`. The girth pushes the flesh out along its normals in the shaders: all of it on the
+trunk, the upper arms and the thighs, less down the forearms and shins, none on the hands, feet and
+head; the joints do not move, so the hands still close on the boom and the feet stand on the deck.
+The spreader bar and hook are rigid and do not take the girth: at +0.010 the harness's front ends
+come 1 cm further out and meet the bar's ends (the bar stands about 1 cm in front of them at 0).
+
+**The far sailor**, measured with `sailor_model_view.tscn --lod=1` (one sailor in the cold outfit,
+a perspective camera of 60 degrees at 1280 x 720, the viewport's default threshold of 1 pixel; the
+game's own threshold is the draw-distance setting's 2, 1, 0.5 or 0.25 pixels, `Game/world/draw_distance.gd`):
+
+| Distance | Triangles drawn | Share of full detail | Sailor's height on screen |
+|---|---|---|---|
+| 5 m | 23 885 | 61 % | 272 px |
+| 15 m | 9 889 | 25 % | 91 px |
+| 40 m | 5 771 | 15 % | 34 px |
+| 100 m | 4 545 | 12 % | 14 px |
+
+(LOD off: 38 987 at every distance, the model's own count.) The levels switch by size on screen, so
+at Max's 1263-pixel-high window each happens about 1.75 times further away. The helmet keeps its
+full mesh (2 724 triangles; the import option `generate/lods` = off for `sailor_Kit_Helmet`): its
+generated levels collapsed the thin shell and the head read as bare from 40 m. The check sheet is
+`pictures/body/wave3/sailor_lod.jpg` (top: levels on, bottom: off). No lighter body was built:
+Godot's levels give the quarter by 15 m that a second model would have. The capsule figure for
+boards far away, and its distance, stay track F's (F3.2).
 

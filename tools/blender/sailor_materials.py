@@ -42,6 +42,10 @@ KIT_MATERIALS = {
 }
 # The two materials with shaders of their own (waves 1 and 2).
 OWN_SHADER_MATERIALS = {"body_suit": "body_suit.tres", "kit_lycra": "kit_lycra.tres"}
+# Meshes whose automatic levels of detail are switched off (B3.1): the helmet's thin shell collapsed in
+# its lower levels and the head read as bare from 40 m (sailor_model_view --lod=1). Godot's per-mesh
+# import option "generate/lods": 2 = off; the import names a mesh "sailor_" + its node's name.
+MESHES_WITHOUT_LODS = ("sailor_Kit_Helmet",)
 
 
 def material_text(name: str, values: dict) -> str:
@@ -65,7 +69,9 @@ def subresources_block(files: dict) -> str:
         path = f"res://assets/models/sailor/{file_name}"
         entries.append(f'"{name}": {{\n"use_external/enabled": true,\n"use_external/fallback_path": "{path}",\n'
                        f'"use_external/path": "{path}"\n}}')
-    return '_subresources={\n"materials": {\n' + ",\n".join(entries) + "\n}\n}"
+    meshes = [f'"{name}": {{\n"generate/lods": 2\n}}' for name in MESHES_WITHOUT_LODS]
+    return ('_subresources={\n"materials": {\n' + ",\n".join(entries) + "\n},\n"
+            '"meshes": {\n' + ",\n".join(meshes) + "\n}\n}")
 
 
 def main() -> None:

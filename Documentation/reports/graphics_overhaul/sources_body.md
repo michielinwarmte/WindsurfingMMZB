@@ -59,4 +59,9 @@ draws no physics field: the body is posed by track F from FigureSkeleton's joint
 | The knee pads: an oval 13 x 10 cm, darker, rougher, hexagon cells 8 mm | | `knee_pad_*` | research/wetsuit_look.md ("darker oval patch"; Mystic's "hex-tech knee pads"); sizes estimates |
 | The back zip: 12 mm wide from the collar down to 0.98 m | | `zip_*` | research/wetsuit_look.md ("back-zip line on the back"); estimate |
 | The mark: two stacked waves 5 cm wide on the outer upper arm (0.2 of the arm) and the outer lower leg | | `mark_*`, `mark_mask` | research/wetsuit_look.md ("abstract mark about 5 cm on upper arm and lower leg, no real brands"); our own shape |
+| Four skin tones: light (0.87, 0.70, 0.58), tan (0.72, 0.50, 0.37), brown (0.53, 0.35, 0.23), dark (0.32, 0.20, 0.13) | | `build_sailor.VARIETY` | estimates by eye across the usual range of skin colours, kept warm as sun-tanned skin is |
+| The colour tables for the helmet, the lens, the shoes, the panels, the harness | | `build_sailor.VARIETY` | estimates (research/helmet_glasses.md: helmet colours "virtually no limits"; the rest neutral or strong as race kit is) |
+| Builds: lean 1.70 m / girth -0.005 m, medium 1.75 / 0, big 1.85 / +0.010; girth range -0.006 to +0.012 | | `build_sailor.BUILDS`, `VARIETY.girth_m_range` | estimates (slalom racers mostly 1.70 to 1.90 m, lean to heavy-set); the girth's shares down the limbs (all on the trunk, upper arm and thigh, about 0.4 at the forearm and shin, none on hands, feet, head) an estimate |
+| The triangles drawn by distance (5, 15, 40, 100 m) | 61, 25, 15, 12 % | `sailor_model_view.tscn --lod=1`, `pictures/body/wave3/sailor_lod.txt` | measured in Godot (RenderingServer's primitives in the frame, LOD on and off) |
+| The shoe never nearer the skin than 2 mm along the skin's normal | 0.002 m | `SHOE_MIN_CLEAR_M` | the toes' tips poked through after the smoothing without it (picture); estimate |
 

@@ -117,6 +117,9 @@ SHOE_FLAT_UNDER_M = 0.018
 SHOE_CUFF_M = 0.015
 SHOE_SEAM_M = 0.003
 SHOE_SEAM_BEHIND_BALL_M = 0.01
+# After the remesh and the smoothing (which shrinks round the toes), no point of the shoe lies nearer
+# the skin than this, measured along the skin's normal (the toes' tips poked through without it).
+SHOE_MIN_CLEAR_M = 0.002
 # Where a footstrap lies (B3.0, for track F): 4.5 cm wide across the forefoot, its middle 2 cm behind
 # the ball of the foot, so its front edge is just behind the toes' base (research/feet_straps.md: in
 # slalom "only their toes peeking through"); the room under it 5 to 6 cm (the lead's figure). Estimates.
@@ -140,8 +143,8 @@ HELMET_SHELL_M = 0.010
 HELMET_PEAK_M = 0.0
 HELMET_PEAK_HALF_DEG = 35.0
 HELMET_PEAK_THICK_M = 0.004
-HELMET_AROUND = 48
-HELMET_ROWS = 12
+HELMET_AROUND = 40
+HELMET_ROWS = 11
 HELMET_SMOOTH_STEPS = 10
 EAR_PAD_OFF_SKIN_M = 0.010
 EAR_PAD_THICK_M = 0.007
@@ -177,7 +180,7 @@ GLASSES_THICK_M = 0.0025
 KIT_TRIANGLE_BUDGET = 12900
 # Each skinned part's single surface is decimated to about this many triangles before it gets its
 # thickness (which about doubles it).
-TARGET_TRIANGLES = {"Kit_Vest": 1150, "Kit_Lycra": 2000, "Kit_Harness": 450, "Kit_Shoe_L": 1000, "Kit_Shoe_R": 1000}
+TARGET_TRIANGLES = {"Kit_Vest": 1150, "Kit_Lycra": 2000, "Kit_Harness": 450, "Kit_Shoe_L": 850, "Kit_Shoe_R": 850}
 
 # The kit's materials: (base colour, roughness, metallic). The game's per-sailor colours (the helmet,
 # the lens, the shoes, the vest, the harness) come from the kit's shader (sailor_kit_part.gdshader)
@@ -279,6 +282,7 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
 
     bone_names = [bone.name for bone in bones]
     body_weights = _read_weights(body, bone_names)
+    body_normals = np.array([vertex.normal[:] for vertex in body.data.vertices])
     straps = {}
     for side, name in (("l", "Kit_Shoe_L"), ("r", "Kit_Shoe_R")):
         sign = -1.0 if side == "l" else 1.0
@@ -292,7 +296,7 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
         down_the_shin = (ankle - knee) / np.linalg.norm(ankle - knee)
         top = (ankle - down_the_shin * SHOE_UP_THE_LEG_M, down_the_shin)
         part = _cut_part(body, name, region, [top], shoe_offset, "kit_shoe")
-        triangles[name] = _make_shoe(part, top, ankle, ball, coords[region], body_weights[region], bone_names)
+        triangles[name] = _make_shoe(part, top, ankle, ball, coords[region], body_normals[region], body_weights[region], bone_names)
         bare = coords[on_side & ((zones == ZONE_FOOT) | toenails)]
         straps["left" if side == "l" else "right"] = _strap_room(bare, _vertex_array(part), ankle, ball, f"foot_{side}")
 
@@ -546,8 +550,8 @@ def _weights_from_nearest(points: np.ndarray, skin: np.ndarray, skin_weights: np
     return weights / weights.sum(axis=1)[:, None]
 
 
-def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.ndarray, skin_weights: np.ndarray,
-               bones: list) -> int:
+def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.ndarray, skin_normals: np.ndarray,
+               skin_weights: np.ndarray, bones: list) -> int:
     """Turns the foot's pushed-out skin into a neoprene shoe: closed, remeshed in SHOE_VOXEL_M cells (the
     toes become one round toe box), smoothed, the sole flattened, opened again at the top, decimated,
     the sole, the cuff and the seams cut in as bands of their own materials, and weighted from the
@@ -578,6 +582,17 @@ def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.n
     for vertex in work.verts:
         if vertex.co.z < lowest + SHOE_FLAT_UNDER_M and vertex.normal.z < -0.5:
             vertex.co.z = lowest
+    # Never nearer the skin than SHOE_MIN_CLEAR_M: each point checked against its nearest skin vertex.
+    work.verts.ensure_lookup_table()
+    places = np.array([vertex.co[:] for vertex in work.verts])
+    for start in range(0, len(places), 256):
+        chunk = places[start:start + 256]
+        nearest = np.argmin(np.linalg.norm(chunk[:, None, :] - skin[None, :, :], axis=2), axis=1)
+        out = np.einsum("pk,pk->p", chunk - skin[nearest], skin_normals[nearest])
+        short = np.maximum(SHOE_MIN_CLEAR_M - out, 0.0)
+        places[start:start + 256] = chunk + skin_normals[nearest] * short[:, None]
+    for vertex, place in zip(work.verts, places):
+        vertex.co = Vector(place)
     # Open again at the top: everything above the cuff's plane goes.
     point, down = top
     bmesh.ops.bisect_plane(work, geom=work.verts[:] + work.edges[:] + work.faces[:], dist=1e-6,
@@ -595,7 +610,7 @@ def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.n
     across = np.array([along[1], -along[0], 0.0])
     seam_at = ball - along * SHOE_SEAM_BEHIND_BALL_M
     sole_top = lowest + SHOE_SOLE_M
-    cuff_bottom = np.array(point) - np.array(down) * SHOE_CUFF_M
+    cuff_bottom = np.array(point) + np.array(down) * SHOE_CUFF_M
     everything = lambda: work.verts[:] + work.edges[:] + work.faces[:]  # noqa: E731
     cuts = [(np.array([0.0, 0.0, sole_top]), np.array([0.0, 0.0, 1.0])), (cuff_bottom, np.array(down))]
     for offset in (-0.5 * SHOE_SEAM_M, 0.5 * SHOE_SEAM_M):

@@ -208,6 +208,21 @@ thing looks like. What changed and what each was built from (sizes in `sources_b
 Counts after B3.0: body 27 036 triangles, kit 12 819 (body and kit 39 855, limit 40 000);
 `sailor.glb` about 1.9 MB (limit 6 MB).
 
+## 7d. Wave 3 (B3.1): variety and cost
+
+- **Colours per sailor as shader numbers** (no new meshes): the lycra (wave 2), the helmet, the
+  lens's mirror tint, the shoes, the vest, the harness, the suit's accents and panels, four skin
+  tones; names, types and ranges in SKELETON.md section 10, suggested tables in the list's `variety`.
+- **Three builds by numbers**: height by the model's even scale, girth by `girth_m` (SKELETON.md
+  section 11); no second model.
+- **The far sailor**: Godot's own levels of detail are made and used on the skinned body and kit:
+  61 % of the triangles at 5 m, 25 % at 15 m, 15 % at 40 m, 12 % at 100 m (the helmet kept whole).
+- **The sheet of 12** (`sailor_model_view.tscn --variety=1`): `pictures/body/wave3/sailor_variety_front.jpg`
+  and `_back.jpg`: twelve sailors with their own colours, skin tones, builds and outfits.
+- Counts: body 27 036 triangles, kit 11 951, together 38 987 (limit 40 000); `sailor.glb` 1.9 MB
+  (limit 6 MB). `tools/blender/sailor_materials.py` writes the kit's materials and the import's
+  material and mesh options.
+
 ## 8. What is next
 
 - Wave 2 (B2.1, B2.2): the kit (helmet, glasses, impact vest, lycra, harness and hook, shoes) by the

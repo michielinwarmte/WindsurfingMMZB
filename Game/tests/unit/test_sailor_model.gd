@@ -540,6 +540,51 @@ func test_the_foot_fits_under_a_footstrap_where_the_list_says() -> void:
 		assert_lte(float(strap["shoe_top_m"]), 0.07, "the shoe fits under a strap one notch higher (%.1f cm)" % (100.0 * float(strap["shoe_top_m"])))
 
 
+## B3.1: variety by numbers. The list names four skin tones, colour tables for the parts and three
+## builds (a height the whole model is scaled to, a girth that pushes the flesh out without moving a
+## joint); the trunk's kit takes the girth with the body, the rest does not.
+const IMPORT_PATH: String = "res://assets/models/sailor/sailor.glb.import"
+
+
+func test_the_list_gives_skin_tones_colours_and_builds() -> void:
+	var variety: Dictionary = _list["variety"]
+	assert_eq((variety["skin_tones"] as Dictionary).size(), 4, "four skin tones")
+	for table: String in ["helmet_colours", "lens_colours", "shoe_colours", "panel_colours", "harness_colours"]:
+		assert_gte((variety[table] as Dictionary).size(), 3, "at least three %s" % table)
+	var girth_range: Array = variety["girth_m_range"]
+	var builds: Dictionary = _list["builds"]
+	assert_eq(builds.size(), 3, "three builds")
+	for build_name: String in builds:
+		var build: Dictionary = builds[build_name]
+		var height_m: float = float(build["height_m"])
+		var girth_m: float = float(build["girth_m"])
+		assert_true(height_m >= 1.65 and height_m <= 1.95, "%s: a racer's height (%.2f m)" % [build_name, height_m])
+		assert_true(girth_m >= float(girth_range[0]) and girth_m <= float(girth_range[1]), "%s: girth within the range" % build_name)
+	assert_almost_eq(float((builds["medium"] as Dictionary)["height_m"]), float(_list["height_m"]), 0.001, "the medium build is the model as built")
+	for part_name: String in ["Kit_Vest", "Kit_Harness", "Kit_Helmet", "Kit_Shoe_L", "Kit_Hook"]:
+		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
+		var material: ShaderMaterial = node.mesh.surface_get_material(0) as ShaderMaterial
+		# A material that leaves a uniform at its default does not store it (null): the shader's 0.
+		var value: Variant = material.get_shader_parameter("girth_share")
+		var share: float = 0.0 if value == null else float(value)
+		var wanted: float = 1.0 if part_name in ["Kit_Vest", "Kit_Harness"] else 0.0
+		assert_almost_eq(share, wanted, 0.001, "%s takes %.0f of the girth" % [part_name, wanted])
+	var lycra: Shader = load(LYCRA_SHADER_PATH) as Shader
+	assert_true(lycra.code.contains("instance uniform float girth_m"), "the lycra takes the girth too")
+
+
+## B3.1: the far sailor. Godot's import makes the levels of detail of the body and the kit (measured
+## with sailor_model_view --lod=1: 60 % of the triangles at 5 m, 25 % at 15 m); the helmet keeps its
+## full mesh (its lower levels collapsed the thin shell and the head read as bare from 40 m).
+func test_the_levels_of_detail_are_made_but_not_for_the_helmet() -> void:
+	var text: String = FileAccess.get_file_as_string(IMPORT_PATH)
+	assert_true(text.contains("meshes/generate_lods=true"), "the import makes levels of detail")
+	var helmet_at: int = text.find("\"sailor_Kit_Helmet\": {")
+	assert_gt(helmet_at, 0, "the import has the helmet's own mesh options")
+	if helmet_at > 0:
+		assert_true(text.substr(helmet_at, 240).contains("\"generate/lods\": 2"), "the helmet's levels of detail are off")
+
+
 static func _quaternion(values: Variant) -> Quaternion:
 	var list: Array = values as Array
 	return Quaternion(float(list[0]), float(list[1]), float(list[2]), float(list[3]))
