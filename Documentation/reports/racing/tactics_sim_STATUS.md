@@ -1,13 +1,14 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 04:36**
+Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 09:10**
 
-**Now:** Night run: measure the board on today's physics (the board card) and how well the current AI starts, so the training world matches the game.
+**Now:** Build the slalom start world in the training simulator (the board card is in, provisional), then the Godot side, parity and the first training of the start. Deadline: 18:00 on 18 December.
 
 **Waiting for you:**
 
 - Max: confirm the defaults taken in the night (progress file, session 1)
 - Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?
+- Max: the 2 % repeat limit was not met for chop and lake timing numbers; the card is used as measured (default taken on the user's order)
 
 ## Tasks
 
@@ -17,32 +18,32 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 | ✅ | Write down the defaults taken in the night, to confirm | Sonnet |
 | ✅ | Backlog story, links and checks | Haiku |
 | ✅ | Write the board measuring tool (tools/board_card.sh) | Sonnet |
-| 🔵 | Measure every number twice | PC |
+| ✅ | Measure every number twice (flat: good; chop and lake: rough, accepted) | PC |
 | ✅ | The current AI's slalom starts, 100 races (about 2 hours) | PC |
 | ✅ | Check what each measured number means | Opus |
-| ⚪ | The start world in the training simulator (session 5) | Opus |
+| 🔵 | The start world in the training simulator (session 5) | Opus |
 | ⚪ | The game's side: inputs, choices, loading a brain (session 6) | Sonnet |
 | ⚪ | Check that both worlds agree (session 7) | Sonnet |
 | ⚪ | First training of the start and its test in the game (session 8) | PC |
 
 ## Usage
 
-Plan limits: **5-hour window 6% (resets Dec 18, 9:20am), Week 40% (resets Dec 18, 11pm)**
+Plan limits: **5-hour window 22% (resets Dec 18, 9:20am), Week 42% (resets Dec 18, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 237 | 341k | 1.3M | 53.5M |
-| Sonnet 5.5 | 86 | 78k | 332k | 11.6M |
+| Opus 5.5 | 283 | 426k | 1.6M | 61.4M |
+| Sonnet 5.5 | 118 | 94k | 435k | 15.1M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 **Since 17 December 2026**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 237 | 341k | 1.3M | 53.5M |
-| Sonnet 5.5 | 86 | 78k | 332k | 11.6M |
+| Opus 5.5 | 283 | 426k | 1.6M | 61.4M |
+| Sonnet 5.5 | 118 | 94k | 435k | 15.1M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
@@ -54,8 +55,8 @@ Tokens, from the chats on the PC that made the commit.
 | ✅ | 1. Spec | Opus xhigh |
 | ⚪ | 2. Persona fixed per person | Sonnet |
 | ✅ | 3. Fork set-up | Sonnet |
-| 🔵 | 4. Board card, part 1 | Sonnet |
-| ⚪ | 5. The start world | Opus xhigh |
+| ✅ | 4. Board card, part 1 | Sonnet |
+| 🔵 | 5. The start world | Opus xhigh |
 | ⚪ | 6. Godot side | Sonnet |
 | ⚪ | 7. Parity for the start | Sonnet |
 | ⚪ | 8. Training 1: the slalom start | Sonnet |

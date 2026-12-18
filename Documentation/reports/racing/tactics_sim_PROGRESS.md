@@ -28,13 +28,18 @@ Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under
   (commit "the card tool samples over more wave moments"): 9 repeats 2.3 s apart, turn rate the median of 5, longer
   speed runs, differences kept per family, cases missing in one pass listed apart. The first card is kept in
   `.sim_output/board_card_run1/`.
-- **04:36: the second full measurement was started:** `tools/board_card.sh --jobs=4` (log `.logs/s4_board_card_run2.log`,
-  about 6 to 7 hours, *estimate from Opus*). Do not edit `Game/` while it runs.
-- Open for Max after it: in chop and on the lake, some timing numbers (planing onset, re-planing time) and turn rates
-  depend on which wave the board meets, so 2 % may be out of reach for them; may they be judged by the two passes'
-  95 % intervals instead (as the plan does for gybe shares)? **Also: on flat water at 22, 26 and 30 kt every gybe
-  falls** (check one gybe before the gybe numbers are used).
-- Then: check the card and `repeat` per family, commit, push; session 5 (Opus xhigh).
+- **04:36 to 08:46: the second measurement ran on the 5 flat blocks, then was stopped on the user's order ("we need to
+  move forward").** Those 5 flat blocks agree much better (turn rates within 8 % except 14 kt at 22 %, speeds within
+  ~5 %, gybe radius up to 30 %).
+- **The card in use (`Game/config/board_card.json`, 18 December 2026) is PROVISIONAL:** the 5 flat blocks from the second
+  measurement and the 10 chop and lake blocks from the first (kept in `.sim_output/board_card_run1/`). Its largest
+  difference between two passes is still 173.7 % (chop and lake timing numbers; the 2 % of the plan is not met).
+  **Default taken on the user's order, to confirm by Max:** the wave-driven numbers (planing onset, re-planing time,
+  turn rates in chop and on the lake) are used as measured, rough. Session 7's parity test will show if it matters.
+- Not done: gybe on flat water at 22, 26 and 30 kt falls every time (check one gybe, session 11).
+- **Checks (18 December 09:20):** `tools/check.sh` 607 files, 0 failed; unit tests 1406 of 1407 (the red one is the known `test_feet_press`, red for several sessions on the physics branch). Not checked: the card against real windsurf data; usage (see below).
+- The user's deadline: everything done by 18:00 on 18 December. The final report is due then (timer 17:47).
+- Then: session 5 (Opus xhigh is writing the start world), 6, 7, 8.
 
 ## 17 December 2026, 23:10: the rule skipper's slalom start, measured again (session 4)
 

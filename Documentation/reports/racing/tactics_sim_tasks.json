@@ -1,13 +1,15 @@
 {
- "session": 4,
- "goal": "Night run: measure the board on today's physics (the board card) and how well the current AI starts, so the training world matches the game.",
+ "session": 5,
+ "goal": "Build the slalom start world in the training simulator (the board card is in, provisional), then the Godot side, parity and the first training of the start. Deadline: 18:00 on 18 December.",
  "sessions_done": [
   1,
-  3
+  3,
+  4
  ],
  "waiting_for": [
   "Max: confirm the defaults taken in the night (progress file, session 1)",
-  "Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?"
+  "Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?",
+  "Max: the 2 % repeat limit was not met for chop and lake timing numbers; the card is used as measured (default taken on the user's order)"
  ],
  "tasks": [
   {
@@ -31,9 +33,9 @@
    "state": "done"
   },
   {
-   "text": "Measure every number twice",
+   "text": "Measure every number twice (flat: good; chop and lake: rough, accepted)",
    "who": "PC",
-   "state": "doing"
+   "state": "done"
   },
   {
    "text": "The current AI's slalom starts, 100 races (about 2 hours)",
@@ -48,7 +50,7 @@
   {
    "text": "The start world in the training simulator (session 5)",
    "who": "Opus",
-   "state": "open"
+   "state": "doing"
   },
   {
    "text": "The game's side: inputs, choices, loading a brain (session 6)",
