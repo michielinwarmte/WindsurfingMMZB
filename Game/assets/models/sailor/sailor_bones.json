@@ -884,6 +884,36 @@
    ]
   }
  },
+ "kit": {
+  "triangles": {
+   "Kit_Vest": 2556,
+   "Kit_Lycra": 1999,
+   "Kit_Harness": 1076,
+   "Kit_Shoe_L": 749,
+   "Kit_Shoe_R": 749,
+   "Kit_Helmet": 1464,
+   "Kit_Glasses": 172,
+   "Kit_Hook": 314
+  },
+  "triangles_in_all": 9079,
+  "hook": {
+   "bone": "pelvis",
+   "mouth": [
+    0.0,
+    0.96922,
+    -0.16532
+   ],
+   "figure_skeleton_hook": [
+    0.0,
+    0.96922,
+    -0.12671
+   ],
+   "mouth_ahead_of_figure_skeleton_m": 0.0386,
+   "about": "mouth: the inside bottom of the hook, where a harness line rests, in model space (Godot axes). figure_skeleton_hook: FigureSkeleton's hook point (HOOK_FORWARD_M in front of the middle of the hip joints, HOOK_UP_M above it), which lies inside the belly of this body, so the hook's mouth is built as near it as the harness and the spreader bar allow: at its height, mouth_ahead_of_figure_skeleton_m further forward. The hook opens upward; its tip is tip_above_mouth_m higher.",
+   "tip_above_mouth_m": 0.04
+  },
+  "lycra": "Kit_Lycra's material kit_lycra is Game/assets/models/sailor/kit_lycra.tres (Game/windsurfer/sailor_lycra.gdshader): instance uniforms lycra_colour, number_colour, race_number (0 to 99; below 0 no number)"
+ },
  "outfits": {
   "warm": {
    "sleeve_to": 0.457,

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://windsurfer/sailor_suit.gdshader" id="1_suit"]
+
+[resource]
+resource_name = "body_suit"
+render_priority = 0
+shader = ExtResource("1_suit")

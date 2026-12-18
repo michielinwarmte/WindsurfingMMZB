@@ -34,6 +34,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sailor_fit  # noqa: E402
 import sailor_hands  # noqa: E402
+import sailor_kit  # noqa: E402
 import sailor_mpfb  # noqa: E402
 import sailor_rig  # noqa: E402
 import sailor_zones  # noqa: E402
@@ -48,7 +49,7 @@ MATERIAL_NAME = "body_suit"
 # The kit parts the game finds by name (SKELETON.md, section "Kit parts"): skinned to the body's bones
 # or rigid on one bone, and the outfits each belongs to. "warm" is the short wetsuit with bare feet
 # (Sotavento, about 21 degrees C), "cold" the full wetsuit with neoprene shoes (Silvaplana and open
-# water, about 15 degrees C): plan decision D1. Only Body exists in wave 1; the others come in wave 2.
+# water, about 15 degrees C): plan decision D1. Body came in wave 1, the kit in wave 2 (sailor_kit.py).
 KIT_PARTS = {
     "Body": {"skinned": True, "bone": "", "outfits": ["warm", "cold"]},
     "Kit_Helmet": {"skinned": False, "bone": "head", "outfits": ["warm", "cold"]},
@@ -102,11 +103,13 @@ def main() -> None:
     zones, values = sailor_zones.zones_and_coordinates(coords, skin, all_bones, joints, head_middle, remembered)
     sailor_zones.write_limb_uv(body, zones, values)
     finish_objects(body, rig)
+    # The race kit (B2.1): skinned parts from the body's faces, rigid parts on a bone.
+    kit = sailor_kit.build_kit(REPO, body, rig, coords, zones, values, head_middle)
 
     failures = report_lengths(target, before, after)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     export_glb(body, rig)
-    write_bone_list(rig, target, after, head_middle, zones, body)
+    write_bone_list(rig, target, after, head_middle, zones, body, kit)
     print(f"Wrote {GLB_PATH.relative_to(REPO)} ({GLB_PATH.stat().st_size} bytes) and {BONES_PATH.relative_to(REPO)}")
     if failures:
         print("FAILED: these lengths are more than 1 cm from the game's:", ", ".join(failures))
@@ -145,7 +148,7 @@ def export_glb(body, rig) -> None:
     """The skinned body and its skeleton as one .glb: at most four bones per vertex, both UV maps,
     no animation, no shape keys, the armature in its rest pose."""
     for obj in bpy.context.view_layer.objects:
-        obj.select_set(obj in (body, rig))
+        obj.select_set(obj in (body, rig) or obj.name in KIT_PARTS)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.gltf(
         filepath=str(GLB_PATH),
@@ -174,7 +177,7 @@ def to_godot(point) -> list:
     return [round(float(point[0]), 5), round(float(point[2]), 5), round(float(-point[1]), 5)]
 
 
-def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body) -> None:
+def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body, kit: dict) -> None:
     """sailor_bones.json: what the game (track F) needs to lay these bones on FigureSkeleton's joints."""
     axes = sailor_rig.bone_axes(rig)
     bones = []
@@ -251,6 +254,10 @@ def write_bone_list(rig, target: dict, after: dict, head_middle, zones, body) ->
         "hand_poses": hand_poses,
         "foot_poses": foot_poses,
         "kit_parts": KIT_PARTS,
+        "kit": {"triangles": kit["parts"], "triangles_in_all": sum(kit["parts"].values()), "hook": kit["hook"],
+                "lycra": "Kit_Lycra's material kit_lycra is Game/assets/models/sailor/kit_lycra.tres "
+                         "(Game/windsurfer/sailor_lycra.gdshader): instance uniforms lycra_colour, number_colour, "
+                         "race_number (0 to 99; below 0 no number)"},
         "outfits": OUTFITS,
         "bones": bones,
     }

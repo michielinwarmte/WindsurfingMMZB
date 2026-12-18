@@ -18,7 +18,11 @@ extends Node3D
 ## sailor_pose_<pose>_<look>.png: four views of the whole body (front, left, back, front right from
 ## above) and four close-ups at that pose's weak spots (POSE_CLOSE_UPS), and prints how the skin
 ## deformed (collapsed and folded triangles per bone, and the rolls the twist bones took half of).
-## The looks default to clay there.
+## The looks default to clay there. With --kit_close=1 the close-ups are the kit's: the head, the
+## left hand, the left foot and the harness (task B2.1).
+## --hands=1 and --feet=1 (task B2.2): the hands' grip (on bars of the boom's grip) and open pose, and
+## the toes' poses on a deck under a strap-sized band: sailor_hands_<look>.png, sailor_feet_<look>.png.
+## The warm and cold looks show their outfit's kit parts (sailor_bones.json, kit_parts); clay hides them.
 
 const MODEL: PackedScene = preload("res://assets/models/sailor/sailor.glb")
 const BONES_PATH: String = "res://assets/models/sailor/sailor_bones.json"
@@ -35,6 +39,7 @@ const SIDE_STRIP_WIDTH: int = 480
 const HAND_VIEW_HEIGHT_M: float = 0.32
 const FOOT_VIEW_HEIGHT_M: float = 0.36
 const HEAD_VIEW_HEIGHT_M: float = 0.42
+const HARNESS_VIEW_HEIGHT_M: float = 0.5
 const CLOSE_TILE: int = 640
 ## The foot from above, in front and outside (straight down the leg would hide it).
 const FOOT_FROM_ABOVE: Vector3 = Vector3(0.35, -0.6, 0.72)
@@ -70,7 +75,16 @@ const POSE_CLOSE_UPS: Dictionary = {
 	"heels": [["foot_l", 0.5, Vector3.RIGHT, 0.32], ["foot_l", 0.5, Vector3.BACK, 0.32],
 		["foot_l", 0.5, Vector3.FORWARD, 0.32], ["foot_l", 0.5, Vector3(0.3, -0.6, 0.7), 0.32]],
 }
+## The view's racer: the lycra's colour and number (any; the game sets its own).
+const LYCRA_COLOUR: Color = Color(0.95, 0.75, 0.05)
+const RACE_NUMBER: int = 27
+## The kit's close-ups in the pose sheets (--kit_close=1): the head from the front, the left hand and
+## the left foot from outside, the harness from the front.
+const KIT_CLOSE_UPS: Array = [["head", 0.0, Vector3.BACK, 0.42], ["hand_l", 0.4, Vector3.RIGHT, 0.32],
+	["foot_l", 0.4, Vector3.RIGHT, 0.32], ["pelvis", 0.6, Vector3(0.25, 0.0, 1.0), 0.5]]
 var _camera: Camera3D
+## The model as loaded, and its body.
+var _sailor: Node3D
 var _body: MeshInstance3D
 var _joints: Dictionary = {}
 ## The outfits' shader numbers (sleeve_to, leg_to), from the bone list's "outfits".
@@ -84,10 +98,12 @@ func _ready() -> void:
 	_add_world()
 	var sailor: Node3D = MODEL.instantiate() as Node3D
 	add_child(sailor)
+	_sailor = sailor
 	_body = sailor.find_child("Body", true, false) as MeshInstance3D
 	var bone_list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BONES_PATH)) as Dictionary
 	_joints = bone_list["joints"]
 	_outfits = bone_list["outfits"]
+	_bone_list = bone_list
 	var screenshot: String = options.get("screenshot", "")
 	var out_dir: String = screenshot.get_base_dir() if screenshot != "" else "user://"
 	if options.has("poses"):
@@ -95,7 +111,6 @@ func _ready() -> void:
 		get_tree().quit(0)
 		return
 	if options.has("hands") or options.has("feet"):
-		_bone_list = bone_list
 		if options.has("hands"):
 			await _capture_hands(options, out_dir)
 		if options.has("feet"):
@@ -120,8 +135,19 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
-## Puts the look's material on the body: plain grey, or the suit's shader with the outfit's numbers.
+## Puts the look's material on the body (plain grey, or the suit's shader with the outfit's numbers)
+## and shows the outfit's kit parts (none in clay), by the bone list's kit_parts.
 func _dress(look: String) -> void:
+	var kit_parts: Dictionary = _bone_list.get("kit_parts", {})
+	for part_name: String in kit_parts:
+		var part: Node3D = _sailor.find_child(part_name, true, false) as Node3D
+		if part == null or part == _body:
+			continue
+		part.visible = look != "clay" and ((kit_parts[part_name] as Dictionary)["outfits"] as Array).has(look)
+		if part_name == "Kit_Lycra" and part is MeshInstance3D:
+			var lycra: MeshInstance3D = part as MeshInstance3D
+			lycra.set_instance_shader_parameter("lycra_colour", LYCRA_COLOUR)
+			lycra.set_instance_shader_parameter("race_number", RACE_NUMBER)
 	if look == "clay" or not _outfits.has(look):
 		var clay: StandardMaterial3D = StandardMaterial3D.new()
 		clay.albedo_color = Color(0.72, 0.72, 0.74)
@@ -150,12 +176,13 @@ func _capture_sides() -> Image:
 	return sheet
 
 
-## The close-ups in two rows of three: hand outside, hand front, foot outside; foot above, head
-## front, head left.
+## The close-ups in two rows of four: hand outside, hand front, foot outside, foot above; head
+## front, head left, the harness from the front, the harness from the left.
 func _capture_close_ups() -> Image:
 	var hand: Vector3 = _joint("wrist_left").lerp(_bone_head("middle_01_l"), 1.4)
 	var foot: Vector3 = _joint("ankle_left").lerp(_joint("toes_left"), 0.45) + Vector3.UP * 0.03
 	var head: Vector3 = _joint("head")
+	var harness: Vector3 = _joint("pelvis") + Vector3(0.0, 0.06, 0.0)
 	var shots: Array[Array] = [
 		[Vector3.RIGHT, Vector3.UP, hand, HAND_VIEW_HEIGHT_M],
 		[Vector3.BACK, Vector3.UP, hand, HAND_VIEW_HEIGHT_M],
@@ -163,15 +190,17 @@ func _capture_close_ups() -> Image:
 		[FOOT_FROM_ABOVE, Vector3.UP, foot, FOOT_VIEW_HEIGHT_M],
 		[Vector3.BACK, Vector3.UP, head, HEAD_VIEW_HEIGHT_M],
 		[Vector3.RIGHT, Vector3.UP, head, HEAD_VIEW_HEIGHT_M],
+		[Vector3.BACK, Vector3.UP, harness, HARNESS_VIEW_HEIGHT_M],
+		[Vector3.RIGHT, Vector3.UP, harness, HARNESS_VIEW_HEIGHT_M],
 	]
-	var sheet: Image = Image.create(CLOSE_TILE * 3, CLOSE_TILE * 2, false, Image.FORMAT_RGBA8)
+	var sheet: Image = Image.create(CLOSE_TILE * 4, CLOSE_TILE * 2, false, Image.FORMAT_RGBA8)
 	var square: Rect2i = Rect2i((PICTURE_SIZE.x - PICTURE_SIZE.y) / 2, 0, PICTURE_SIZE.y, PICTURE_SIZE.y)
 	for index: int in shots.size():
 		var shot: Array = shots[index]
 		var picture: Image = await _picture(shot[0] as Vector3, shot[1] as Vector3, shot[2] as Vector3, shot[3] as float)
 		var tile: Image = picture.get_region(square)
 		tile.resize(CLOSE_TILE, CLOSE_TILE, Image.INTERPOLATE_LANCZOS)
-		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i((index % 3) * CLOSE_TILE, (index / 3) * CLOSE_TILE))
+		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, tile.get_size()), Vector2i((index % 4) * CLOSE_TILE, (index / 4) * CLOSE_TILE))
 	return sheet
 
 
@@ -217,6 +246,8 @@ func _capture_pose_sheet(pose: String, poser: SailorModelPoses) -> Image:
 		tile.resize(POSE_TILE.x, POSE_TILE.y, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(tile, Rect2i(Vector2i.ZERO, POSE_TILE), Vector2i(index * POSE_TILE.x, 0))
 	var close_ups: Array = POSE_CLOSE_UPS.get(pose, POSE_CLOSE_UPS["rest"])
+	if _read_user_args().has("kit_close"):
+		close_ups = KIT_CLOSE_UPS
 	var skeleton: Skeleton3D = poser.skeleton
 	for index: int in close_ups.size():
 		var shot: Array = close_ups[index]

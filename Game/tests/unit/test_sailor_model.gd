@@ -349,6 +349,84 @@ func test_the_grip_closes_round_the_boom_s_tube() -> void:
 	poser.set_pose("rest")
 
 
+## B2.1: the race kit. Every part of the list's kit_parts is in the model by its name, of its kind
+## (skinned on the skeleton, or rigid under a BoneAttachment3D of its bone), within the budget.
+const KIT_MAX_TRIANGLES: int = 10000
+const MAX_FILE_BYTES: int = 6 * 1024 * 1024
+const LYCRA_SHADER_PATH: String = "res://windsurfer/sailor_lycra.gdshader"
+
+
+func test_every_kit_part_is_there_of_its_kind_on_its_bone() -> void:
+	var kit_parts: Dictionary = _list["kit_parts"]
+	var triangles: int = 0
+	for part_name: String in kit_parts:
+		var entry: Dictionary = kit_parts[part_name]
+		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
+		assert_not_null(node, "the kit part %s is in the model" % part_name)
+		if node == null:
+			continue
+		if bool(entry["skinned"]):
+			assert_eq(node.get_parent(), _skeleton, "%s sits on the skeleton (skinned)" % part_name)
+			assert_not_null(node.skin, "%s has a skin" % part_name)
+		else:
+			var attachment: BoneAttachment3D = node.get_parent() as BoneAttachment3D
+			assert_not_null(attachment, "%s (rigid) sits under a BoneAttachment3D" % part_name)
+			if attachment != null:
+				assert_eq(attachment.bone_name, str(entry["bone"]), "%s follows the bone %s" % [part_name, entry["bone"]])
+		if part_name != BODY_MESH:
+			for surface: int in node.mesh.get_surface_count():
+				triangles += (node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	assert_lte(triangles, KIT_MAX_TRIANGLES, "the kit has at most 10 000 triangles (%d)" % triangles)
+	assert_gt(triangles, 3000, "the kit is all there (%d triangles)" % triangles)
+	var outfits_of_shoes: Array = (kit_parts["Kit_Shoe_L"] as Dictionary)["outfits"]
+	assert_false(outfits_of_shoes.has("warm"), "bare feet in the warm outfit")
+	var file: FileAccess = FileAccess.open(MODEL_PATH, FileAccess.READ)
+	assert_lt(file.get_length(), MAX_FILE_BYTES, "sailor.glb stays under 6 MB (%d bytes)" % file.get_length())
+
+
+func test_the_lycra_gets_its_shader_with_the_number_by_itself() -> void:
+	var lycra: MeshInstance3D = _model.find_child("Kit_Lycra", true, false) as MeshInstance3D
+	var material: ShaderMaterial = lycra.mesh.surface_get_material(0) as ShaderMaterial
+	assert_not_null(material, "Kit_Lycra's material is a ShaderMaterial (the import's external material)")
+	if material != null:
+		assert_eq(material.shader.resource_path, LYCRA_SHADER_PATH, "it is the lycra's shader")
+		var names: PackedStringArray = PackedStringArray()
+		for uniform: Dictionary in material.shader.get_shader_uniform_list():
+			names.append(str(uniform["name"]))
+		for wanted: String in ["lycra_colour", "number_colour", "race_number"]:
+			assert_true(material.shader.code.contains("instance uniform") and material.shader.code.contains(" " + wanted + " "),
+				"the lycra has the per-sailor number " + wanted)
+	var body_material: ShaderMaterial = _body.mesh.surface_get_material(0) as ShaderMaterial
+	assert_true(body_material != null and body_material.shader.resource_path == SUIT_SHADER_PATH, "the body gets the suit's shader by itself")
+
+
+func test_the_hook_s_mouth_is_where_figure_skeleton_puts_the_hook() -> void:
+	var hook: Dictionary = (_list["kit"] as Dictionary)["hook"]
+	var pelvis: Vector3 = 0.5 * (_bone_head("thigh_l") + _bone_head("thigh_r"))
+	# FigureSkeleton: hook = pelvis - pelvis_basis.z * HOOK_FORWARD_M + pelvis_basis.y * HOOK_UP_M, the
+	# pelvis's z axis to the back (+Z in the model, which faces -Z).
+	var wanted: Vector3 = pelvis + Vector3(0.0, FigureSkeleton.HOOK_UP_M, -FigureSkeleton.HOOK_FORWARD_M)
+	assert_lt(_vector(hook["figure_skeleton_hook"]).distance_to(wanted), 0.001, "the list names FigureSkeleton's hook point")
+	# That point lies inside this body's belly, so the hook's mouth is built at its height, straight in
+	# front of it, as near as the harness and the bar allow (a few centimetres).
+	var mouth: Vector3 = _vector(hook["mouth"])
+	assert_almost_eq(mouth.y, wanted.y, 0.001, "the hook's mouth is at the game's hook height")
+	assert_almost_eq(mouth.x, 0.0, 0.001, "the hook's mouth is in the middle")
+	var ahead_m: float = wanted.z - mouth.z
+	assert_true(ahead_m >= 0.0 and ahead_m < 0.08, "the mouth is in front of FigureSkeleton's hook, by %.1f cm" % (100.0 * ahead_m))
+	assert_almost_eq(ahead_m, float(hook["mouth_ahead_of_figure_skeleton_m"]), 0.001, "the list says how far")
+	wanted = mouth
+	# The hook's own geometry reaches the mouth: its round bar's top surface lies there.
+	var node: MeshInstance3D = _model.find_child("Kit_Hook", true, false) as MeshInstance3D
+	var bone_rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("pelvis"))
+	var place: Transform3D = bone_rest * node.transform
+	var nearest_m: float = INF
+	for surface: int in node.mesh.get_surface_count():
+		for vertex: Vector3 in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			nearest_m = minf(nearest_m, (place * vertex).distance_to(wanted))
+	assert_lt(nearest_m, 0.012, "the hook's bar passes at the mouth (%.1f mm)" % (1000.0 * nearest_m))
+
+
 static func _quaternion(values: Variant) -> Quaternion:
 	var list: Array = values as Array
 	return Quaternion(float(list[0]), float(list[1]), float(list[2]), float(list[3]))

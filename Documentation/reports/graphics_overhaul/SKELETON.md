@@ -16,6 +16,21 @@
 >    creases badly: 20 up, 30 down, 15 roll).
 > 4. The twist rule of section 6 was tried on ten poses (B2.0, `notes_body.md`): it holds; nothing
 >    to change.
+> 5. **The hook**: FigureSkeleton's hook point (`HOOK_FORWARD_M` 0.13 m in front of the middle of
+>    the hip joints, `HOOK_UP_M` 0.05 m above it) lies about 6 mm **inside this body's belly**, so no
+>    hook can have its mouth there. `Kit_Hook`'s mouth is built at that height, **0.039 m further
+>    forward** (in front of the harness and the spreader bar): `kit.hook.mouth` in
+>    `sailor_bones.json` (model space), next to `kit.hook.figure_skeleton_hook`. Draw the harness
+>    lines to the list's `mouth` (laid on the pelvis bone), or set `HOOK_FORWARD_M` to about 0.169;
+>    otherwise the lines end inside the harness.
+> 6. **The kit is in the model** with the names and kinds of section 8 (`Kit_Helmet`, `Kit_Glasses`,
+>    `Kit_Vest`, `Kit_Lycra`, `Kit_Harness`, `Kit_Hook`, `Kit_Shoe_L`, `Kit_Shoe_R`). Checked in
+>    Godot (the test): skinned parts are `MeshInstance3D` children of the `Skeleton3D`; each rigid
+>    part arrives as a child of a `BoneAttachment3D` whose `bone_name` is its bone. The materials
+>    come by themselves: `Body` gets `body_suit.tres` (the suit's shader) and `Kit_Lycra` gets
+>    `kit_lycra.tres` (`Game/windsurfer/sailor_lycra.gdshader`) from the glb's import settings. Per
+>    sailor on `Kit_Lycra`: instance uniforms `lycra_colour`, `number_colour`, `race_number` (0 to
+>    99, below 0 none). The other parts carry plain materials of their own.
 
 The detailed sailor (`Game/assets/models/sailor/sailor.glb`, built by
 `tools/blender.sh tools/blender/build_sailor.py`; how it is made and its licences:
@@ -182,25 +197,34 @@ without new code. The list's `kit_parts` holds this table.
 | Name | How it moves | Outfits | In wave 1 |
 |---|---|---|---|
 | `Body` | skinned to the skeleton (a child of `Skeleton3D`) | warm and cold (the shader's numbers make the short or the full suit) | yes |
-| `Kit_Helmet` | rigid on `head` | warm and cold | wave 2 |
-| `Kit_Glasses` | rigid on `head` | warm and cold | wave 2 |
-| `Kit_Vest` (impact vest) | skinned | warm and cold | wave 2 |
-| `Kit_Lycra` (race lycra over the vest, the number and the race's colour) | skinned | warm and cold | wave 2 |
-| `Kit_Harness` (waist harness) | skinned | warm and cold | wave 2 |
-| `Kit_Hook` (spreader bar and hook) | rigid on `pelvis` | warm and cold | wave 2 |
-| `Kit_Shoe_L`, `Kit_Shoe_R` (neoprene shoes) | skinned | cold only (warm is bare feet) | wave 2 |
+| `Kit_Helmet` | rigid on `head` | warm and cold | yes (wave 2) |
+| `Kit_Glasses` | rigid on `head` | warm and cold | yes (wave 2) |
+| `Kit_Vest` (impact vest) | skinned | warm and cold | yes (wave 2) |
+| `Kit_Lycra` (race lycra over the vest, the number and the race's colour) | skinned | warm and cold | yes (wave 2) |
+| `Kit_Harness` (waist harness) | skinned | warm and cold | yes (wave 2) |
+| `Kit_Hook` (spreader bar and hook) | rigid on `pelvis` | warm and cold | yes (wave 2) |
+| `Kit_Shoe_L`, `Kit_Shoe_R` (neoprene shoes) | skinned | cold only (warm is bare feet) | yes (wave 2) |
 
 - **Skinned** parts are `MeshInstance3D` children of the `Skeleton3D` with their own skin to the same
   bones: they bend with the body and need nothing from the game.
 - **Rigid** parts are built parented to one bone; Godot's glTF import puts such a node under a
-  `BoneAttachment3D` of that bone, so it follows the bone (not yet checked with a real part: wave 2
-  builds the first one and checks it).
+  `BoneAttachment3D` of that bone, so it follows the bone (checked in wave 2 with the helmet, the
+  glasses and the hook: `test_every_kit_part_is_there_of_its_kind_on_its_bone`).
+- **What each part is** (wave 2, `tools/blender/sailor_kit.py`; sizes and sources in
+  `sources_body.md`): the vest, 12 mm foam in blocks with a high neck and padded shoulders, its hem
+  just above the harness; the lycra over it (sleeveless, the number on the chest and the back), its
+  hem tucked under the harness; the waist harness, 10 mm thick, its back plate higher than its
+  front; the spreader bar (25 cm) and a hook that opens upward; the helmet, a closed shell lower at
+  the back with a short peak; wraparound glasses; 5 mm neoprene shoes up to 6 cm above the ankle.
+  Layers from the skin: wetsuit, vest, lycra, harness. 9 079 triangles in all.
 - **The outfits** (plan decision D1): **warm** = Sotavento (water about 21 °C): the short wetsuit,
   bare feet; **cold** = Lake Silvaplana and open water (about 15 °C): the full wetsuit and the shoes.
   Helmet, glasses, vest, lycra, harness and hook are worn in both. The game picks the outfit by the
   spot (track F's `sailor_kit.gd`): sets each part's `visible`, and the shader's `sleeve_to` and
   `leg_to` on `Body`.
-- Until the helmet and the glasses come the head is bare (expected in wave 1).
+- The scene now: `Skeleton3D` holds `Body`, `Kit_Vest`, `Kit_Lycra`, `Kit_Harness`, `Kit_Shoe_L`,
+  `Kit_Shoe_R` (skinned) and three `BoneAttachment3D` nodes holding `Kit_Helmet`, `Kit_Glasses`
+  (bone `head`) and `Kit_Hook` (bone `pelvis`).
 
 ## 9. The hands' and the toes' poses (wave 2, B2.2)
 

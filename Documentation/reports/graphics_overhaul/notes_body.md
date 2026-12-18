@@ -116,9 +116,42 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
 - Not good yet: the strap band in the feet pictures is a flat box: it rests on the instep's height
   under its middle and stands a few millimetres clear of the foot's outer edge.
 
+- **B2.1 (the kit), done.** `tools/blender/sailor_kit.py` (called by the builder): Kit_Vest,
+  Kit_Lycra, Kit_Harness, Kit_Shoe_L/R skinned (the body's faces in a generous region, cut cleanly
+  by planes with Blender's bisect, which blends the weights at the cut; pushed out along the normals
+  by the layers under them; decimated; given thickness by Solidify); Kit_Helmet, Kit_Glasses on
+  `head`, Kit_Hook on `pelvis` (rigid). 9 079 triangles, `sailor.glb` 1.33 MB. The lycra's shader
+  `Game/windsurfer/sailor_lycra.gdshader` (colour, number 0 to 99 from seven-bar digits of our own);
+  the glb's import gives `Body` and `Kit_Lycra` their shader materials. The view shows the outfit's
+  parts (`--looks=warm,cold`; clay hides them), the close-ups now include the harness, and
+  `--kit_close=1` gives the pose sheets close-ups of the head, a hand, a foot and the harness.
+  Pictures in `pictures/body/kit/`. Three tests (16 in the file): every kit part by its name, kind
+  and bone, within 10 000 triangles and 6 MB, bare feet in the warm outfit; the lycra's and the
+  body's shaders arrive by themselves; the hook.
+- **Choices**: layers from the skin wetsuit, vest, lycra, harness (research/impact_vest_lycra.md
+  supports vest over wetsuit and harness over vest; the lycra's place was not found; the harness
+  outermost keeps the hook free, the lycra's hem is tucked under it). The helmet gets a short peak
+  because the plan asks for a brim (the research's example has none). Upright armhole cuts applied
+  only above 1.2 m (planes square to the hanging arm sliced the whole torso). Solidify without "even
+  thickness" (it pushed a 10 cm spike out of the harness's back). The lycra 6 mm off the vest (2 mm
+  let the vest poke through when the arms rose).
+- **Found for track F (SKELETON.md, top, point 5)**: FigureSkeleton's hook point is about 6 mm
+  inside this body's belly. The hook's mouth is built at its height 3.9 cm further forward; the list
+  has both (`kit.hook.mouth`, `kit.hook.figure_skeleton_hook`).
+- **Not good yet (B2.1)**: the helmet reads as a round bowl (an ellipsoid fitted to the skull, no
+  ear pieces or chin strap); the glasses are one wraparound band; the digits look like a digital
+  clock's; one small grey patch of the vest shows through the lycra at the left armhole with the
+  arms raised; the hiked pose's harness close-up is cut by the close-up camera's clipping (a picture
+  fault); the vest's foam blocks are hidden under the lycra except at the collar and shoulders; the
+  shoes are the foot's shape 4 mm out (no sole edge, no split toe of their own). Not done (time):
+  the wetsuit's panels, seams, knee pads, zip and made-up mark. The body under the kit is not
+  hidden: nothing showed through in the rest, boom and hiked poses.
+
 ## Next
 
-- B2.1 the kit.
+- Wave 3 (B3.1): kit colours per racer (the lycra's are shader numbers already), builds by scale,
+  levels of detail. The wetsuit's panels, knee pads, zip and mark (left from B2.1). A helmet with ear
+  pieces and a chin strap. Two twist bones per forearm if the game's wrist rolls show the thinning.
 - Suit panels, knee pads, zip, logo (from the body's UV map); a hair or stubble look is not needed
   under the helmet.
 
