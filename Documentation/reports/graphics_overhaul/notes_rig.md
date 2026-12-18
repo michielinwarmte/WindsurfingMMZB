@@ -72,6 +72,37 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
 - Pictures: `.screenshots/rig/r1_2/` (the set at 12, 18, 24 kt); `.screenshots/rig/compare/r1_2_bow_crop.png`
   (the mast's top curves to leeward at 24 kt).
 
+### R1.3 The loose leech (18 December 2026)
+
+- `RigFlex`: a slack measure (0 to 1) from how far the head has twisted off (head twist less the angle
+  of attack: from 0 to 8 degrees) or how far the sail is eased from loaded toward luffing (load
+  coefficient 0.75 down to 0.45), none in no wind, none where the whole cloth flaps (the flutter
+  draws that); its tremble's phase by the Strouhal rule (0.25 x aws / 0.35 m, at most 8 Hz).
+  The head falling away in a gust and coming back is R1.1's lag.
+- `sail_cloth.gdshaderinc`: instance uniforms 7 and 8 (`leech_slack`, `leech_phase_rad`; the limit is
+  16, 9 used); a tremble of up to 3 cm across the cloth at the free edge, fading 0.35 m in, from v
+  0.6 (batten #3) to full at 0.82, zero on the battens' lines and at the short leech battens half way
+  (`between_battens()`, the lines from `RigVisuals.BATTEN_V`), a wave running out to the edge; its
+  slope in the normal. Nothing when the slack is 0 (the branch is skipped).
+- Tests (42 of 42): still on a loaded sail whose head meets the wind (both tacks); slack when the head
+  has twisted off (both tacks, equal to the formula); slack when eased, none when flapping all over or
+  in no wind; in a gust not at once (the lag), slack after a second, still again after; the Strouhal
+  rate and its cap; `BATTEN_V` are rows of the default cloth and reach the shader.
+- Rule 12's run, leech slack least / middle / most: reach 12 kt 0 / 0 / 0, **18 kt 0.09 / 0.46 / 0.82**
+  (with the gusts), **24 kt 0.76 / 0.96 / 1.00** (the sail is eased near luffing there and the head is
+  5 to 6 degrees twisted off), chop 0 / 0.26 / 0.77, strips on 0 / 0.13 / 0.36, tack 0 / 0.29 / 1,
+  gybe 0 / 0.01 / 1. Never at rest everywhere: passes rule 12.
+- Pictures: steady sequences at 12, 18, 24 kt from behind the upper leech (`rig_view` view `leech`,
+  worked out from the rig's pose; 0.04 s apart): `.screenshots/rig/r1_3_steady/`;
+  `.screenshots/rig/compare/r1_3_leech_crop.png` (24 kt: the leech's edge scalloped between the
+  battens, changing frame to frame, the batten ends still), `r1_3_leech_seq.png` (12 kt straight and
+  still). Gust (18 kt + 8 kt): `.screenshots/rig/r1_3_gust/`, `.screenshots/rig/compare/r1_3_gust_leech.png`:
+  slack 0.01 at the gust's start, 0.34 at 0.6 s, 0.52 at 0.9 s, 0.92 at 1.5 s (the sail eased by then),
+  the edge straight at the start and wavy after. The standard set after all three: `.screenshots/rig/r1_3/`.
+- Cost: the rig view's GPU time per frame stays within its own noise (4.4 to 5.8 ms before and after,
+  `numbers.txt` in each picture folder); the CPU per board is a table lookup and a spring of 2 to 8
+  small steps per tick. Not measured with 21 boards on the release build (the joiner's and F3.2's).
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
@@ -85,13 +116,20 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
   (112 degrees at 90 degrees and 30 m/s): the drawn head twist is capped at 40 degrees, a guard.
 - The 12 kt rig-view state (6 s settle) is not planing (5.3 kt); kept for before/after comparability.
 - The mast's spring numbers (2 Hz, 0.4) are estimates from a beam formula; no measurement exists.
+- The loose leech's driver is the head's twist less the angle of attack (a picture proxy for "the head
+  spills the wind"), not the strip sail's per-strip load: the strips' arrays do not travel to a puppet
+  and the table holds only the twist. A table of the top strips' load from the same steady answers
+  would be the next step if the picture needs it.
+- The battens' lines are one constant set (the default sail's), not per brand: the sail mesh carries no
+  batten data and rule 11 asks nothing new of it.
 - A landing shows through the load's change only; the rig's own inertia (its acceleration across the
   sail) is not drawn: the physics has no rig acceleration field, and differencing velocities in the
   picture would be noisy.
 
 ## Next
 
-R1.3 (the loose leech).
+Wave 1 of track R is done. For wave 2 (R2.1 to R2.4): the belly and the luff bubble by angle of
+attack could share `RigFlex` (its state is per board and eased in the simulation's time).
 
 ## Failed or left open
 

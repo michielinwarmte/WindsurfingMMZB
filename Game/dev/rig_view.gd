@@ -45,6 +45,10 @@ const VIEWS: Dictionary[String, Array] = {
 	"boom": [Vector3(-1.7, 2.1, -1.2), Vector3(0.3, 1.3, 0.2), 45.0],
 	"mast_foot": [Vector3(-0.9, 0.75, -1.0), Vector3(0.0, 0.15, -0.1), 40.0],
 	"fin": [Vector3(-1.3, -0.9, 1.6), Vector3(0.0, -0.25, 0.8), 45.0],
+	# Close on the upper leech from behind, a little to leeward and above, looking along the leech:
+	# the loose leech's tremble between the top battens (R1.3). Worked out from the rig's pose (see
+	# _leech_spot).
+	"leech": [],
 	# Looking down the mast from above the masthead: the batten lines show the belly's curve.
 	# The spot is worked out from the rig's pose (see _masthead_spot).
 	"masthead": [],
@@ -135,7 +139,7 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 			push_warning("rig_view: no view called '%s'." % view)
 			continue
 		_ocean.visible = not UNDERWATER_VIEWS.has(view)
-		_place_camera(_masthead_spot() if view == "masthead" else VIEWS[view])
+		_place_camera(_spot(view))
 		for i: int in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
@@ -167,7 +171,7 @@ func _capture_gust(settle_s: float, extra_kt: float, times: PackedFloat64Array, 
 			if not VIEWS.has(view):
 				continue
 			_ocean.visible = not UNDERWATER_VIEWS.has(view)
-			_place_camera(_masthead_spot() if view == "masthead" else VIEWS[view])
+			_place_camera(_spot(view))
 			for i: int in 3:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
@@ -196,6 +200,25 @@ func _place_camera(spot: Array) -> void:
 	_camera.fov = spot[2] as float
 	_camera.global_transform = Transform3D(Basis.looking_at(target - eye, Vector3.UP), eye)
 	_camera.reset_physics_interpolation()
+
+
+## A view's camera spot: the fixed ones, or the ones worked out from the rig's pose.
+func _spot(view: String) -> Array:
+	if view == "masthead":
+		return _masthead_spot()
+	if view == "leech":
+		return _leech_spot()
+	return VIEWS[view]
+
+
+## Behind the upper leech, to leeward and above, looking along it toward the luff, in the board's
+## axes: from the sail's own frame (x along the boom, y up the mast, z across, the belly's side).
+func _leech_spot() -> Array:
+	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
+	var sail: Node3D = rig.get_node("Sail") as Node3D
+	var lee: float = signf(rig.cloth_value("belly_side"))
+	var to_board: Transform3D = rig.transform * sail.transform
+	return [to_board * Vector3(3.6, 5.6, 1.4 * lee), to_board * Vector3(1.0, 4.3, 0.0), 26.0]
 
 
 ## Above the masthead, looking down the mast to the boom, in the board's axes.

@@ -81,6 +81,12 @@ const TWIST_LIGHT_DEG: float = 8.0
 const SAIL_TACK_IN_MODEL_M: float = 0.19
 ## The air's density when the rig has no simulation to ask (tests, dev views), kg/m3.
 const STANDARD_AIR_KG_M3: float = 1.225
+## The full battens' lines on the cloth, as v (the share of the luff from the tack), the top batten
+## (#1) first: the loose leech trembles between them (sail_cloth.gdshaderinc). The default sail's
+## seven (build_rig_models.py FULL_BATTENS; the grid's rows run along them); the brands' seven-batten
+## sails have these within 0.005 (build_gear_models.py SEVEN_BATTENS, SEVEN_RAKED); the one six-batten
+## sail (a free race sail) has its battens up to 0.05 off these lines.
+const BATTEN_V: Array[float] = [0.919, 0.814, 0.686, 0.551, 0.401, 0.241, 0.114]
 ## How far the masthead is bent back (the luff curve the downhaul pulls in), m, from the boom
 ## up. A race sail's mast bends a lot: the Severne HGO 8.0 rigged in the wind tunnel (Zhang et
 ## al. 2025, figure 1) has its masthead about 0.9 m behind the line of the mast under the boom.
@@ -359,8 +365,9 @@ func pose_fallen(eased: float, side: float, swim: float = 0.0, windward: float =
 	var mast_dir: Vector3 = _last_mast_dir.slerp(flat, eased).normalized()
 	_pose_rig(mast_dir, _last_boom_dir)
 	var camber: float = _sail_config.camber * lerpf(1.0, 0.3, eased)
-	# The load is gone: the mast relaxes to its rigged set.
+	# The load is gone: the mast relaxes to its rigged set, and the leech lies still in the water.
 	var mast_lee_m: float = lerpf(_flex.mast_lee_m, RigFlex.MAST_SET_M, eased)
+	_flex.leech_slack = 0.0
 	_set_cloth(_belly_side, camber, _flex.head_twist_rad * (1.0 - eased), 0.0, mast_lee_m)
 	_flutter = 0.0
 	_last_cloth_time_s = NAN
@@ -429,8 +436,8 @@ func sail_cloth() -> MeshInstance3D:
 
 
 ## A value last given to the cloth's shader ("belly_side", "camber", "twist_head_rad",
-## "flutter", "flutter_phase_rad", "mast_bend_aft_m", "mast_bend_across_m"), for tests and
-## dev views.
+## "flutter", "flutter_phase_rad", "mast_bend_aft_m", "mast_bend_across_m", "leech_slack",
+## "leech_phase_rad"), for tests and dev views.
 func cloth_value(parameter: String) -> float:
 	return _cloth_values.get(parameter, NAN)
 
@@ -557,6 +564,7 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 	material.set_shader_parameter("head_height_m", _sail_height(sail_config.mast_m - SAIL_HEAD_BELOW_MAST_TOP_M))
 	material.set_shader_parameter("tack_height_m", SAIL_TACK_IN_MODEL_M)
 	material.set_shader_parameter("twist_start_v", sail_config.strip_twist_start)
+	material.set_shader_parameter("batten_v", PackedFloat32Array(BATTEN_V))
 	return material
 
 
@@ -570,6 +578,7 @@ func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter
 		"belly_side": belly_side, "camber": camber, "twist_head_rad": twist_head_rad,
 		"flutter": flutter, "flutter_phase_rad": _flutter_phase_rad,
 		"mast_bend_aft_m": MAST_BEND_AFT_M / _sail_stretch.x, "mast_bend_across_m": bend_across_m / _sail_stretch.x,
+		"leech_slack": _flex.leech_slack, "leech_phase_rad": _flex.leech_phase_rad,
 	}
 	for parameter: String in _cloth_values:
 		_cloth.set_instance_shader_parameter(parameter, _cloth_values[parameter])

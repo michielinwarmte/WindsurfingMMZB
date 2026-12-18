@@ -8,7 +8,7 @@
 // foot) along a batten line; UV.y = 1 - v, where v runs from the tack (0) to the head (1);
 // UV2.x = the length of that batten line (the chord), m.
 //
-// Three things bend the flat cloth:
+// Four things bend the flat cloth:
 // - the belly: a sail is cut with a curved profile. Its depth is `camber` times the chord
 //   (about a tenth), deepest a bit more than a third of the way back from the mast, and it
 //   bulges to the leeward side (`belly_side`), away from the wind;
@@ -19,7 +19,10 @@
 //   sail's twist or its steady answer). As the strip sail has it, each batten section turns about
 //   the mast as one piece: none below `twist_start_v` of the luff (above the boom, so the boom's
 //   chord and the foot stay where the sheet holds them), then growing on a straight line up the
-//   luff to `twist_head_rad` at the head.
+//   luff to `twist_head_rad` at the head;
+// - the loose leech (`leech_slack`, 0 to 1, RigFlex): the upper leech's cloth between the battens
+//   trembles by centimetres when the head has twisted off or the sail is eased, most at the free
+//   edge, none on a batten line (where the battens hold it) and none on a loaded sail.
 // Then the whole cloth moves with the mast's bend (mast_bend.gdshaderinc).
 
 #include "res://windsurfer/mast_bend.gdshaderinc"
@@ -35,6 +38,11 @@ instance uniform float twist_head_rad : instance_index(2) = 0.2;
 instance uniform float flutter : instance_index(3) = 0.0;
 // The ripples' phase, rad: RigVisuals advances it with the simulation clock.
 instance uniform float flutter_phase_rad : instance_index(4) = 0.0;
+// (Indices 5 and 6 are the mast's bend, mast_bend.gdshaderinc.)
+// How slack the upper leech is: 0 a tight membrane, 1 fully slack (RigFlex.leech_slack).
+instance uniform float leech_slack : instance_index(7) = 0.0;
+// The leech's tremble's phase, rad (RigFlex.leech_phase_rad, advanced with the simulation clock).
+instance uniform float leech_phase_rad : instance_index(8) = 0.0;
 
 // The sail's colours, for sail_cloth.gdshader and sail_window.gdshader: the panel picture
 // (sail_panels.png) and a race's sail colour. The picture's alpha says what each part is:
@@ -67,6 +75,18 @@ uniform float luff_ripple_amplitude_m = 0.03;
 uniform float luff_ripple_reach = 0.35;
 uniform float flap_amplitude_m = 0.06;
 uniform float flutter_wavelength_m = 0.9;
+// The loose leech: its tremble at full slack at the free edge, m; how far in from the leech it
+// reaches, m (about the short leech battens' length); where up the luff it starts and is full (v:
+// from batten #3, the leech goes loose between the battens 2 and 3 and above, research/
+// sail_flex_look.md); the length of its ripples along the cloth, m. Look numbers.
+uniform float leech_tremble_m = 0.03;
+uniform float leech_reach_m = 0.35;
+uniform float leech_from_v = 0.6;
+uniform float leech_full_v = 0.82;
+uniform float leech_wavelength_m = 0.4;
+// The full battens' lines, as v from the top batten down (RigVisuals.BATTEN_V): the cloth is held
+// there and, at the leech, by the short batten half way between two of the upper six.
+uniform float batten_v[7];
 
 
 // The belly's profile along a batten line: 0 at the luff and at the leech, 1 at the draft.
@@ -87,6 +107,26 @@ float belly_profile_slope(float u) {
 	}
 	float span = 1.0 - draft_position;
 	return -2.0 * (u - draft_position) / (span * span);
+}
+
+
+// How free the leech's cloth is at the height v: 0 on a batten line, 1 half way between two
+// battens (a full one and the short leech batten half way to the next); above the top batten, free
+// between it and the head.
+float between_battens(float v) {
+	if (v > batten_v[0]) {
+		return sin(PI * clamp((v - batten_v[0]) / max(1.0 - batten_v[0], 0.01), 0.0, 1.0));
+	}
+	for (int i = 0; i < 5; i++) {
+		float upper = batten_v[i];
+		float lower = batten_v[i + 1];
+		if (v <= upper && v > lower) {
+			float half_gap = max(0.5 * (upper - lower), 0.005);
+			float from = v > lower + half_gap ? lower + half_gap : lower;
+			return sin(PI * clamp((v - from) / half_gap, 0.0, 1.0));
+		}
+	}
+	return 0.0;
 }
 
 
@@ -120,6 +160,20 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	}
 	offset += size * sin(phase);
 	slope += size_slope / max(chord, 0.05) * sin(phase) + size * k * cos(phase);
+
+	// The loose leech: a tremble running out to the free edge, most there, none leech_reach_m in.
+	// `edge_slope` is how fast the edge's share grows per metre along the batten line.
+	if (leech_slack > 0.0) {
+		float from_leech_m = (1.0 - u) * chord;
+		float t = clamp(from_leech_m / leech_reach_m, 0.0, 1.0);
+		float edge = 1.0 - t * t * (3.0 - 2.0 * t);
+		float edge_slope = 6.0 * t * (1.0 - t) / leech_reach_m;
+		float leech_size = leech_tremble_m * leech_slack * smoothstep(leech_from_v, leech_full_v, v) * between_battens(v);
+		float leech_k = TAU / leech_wavelength_m;
+		float leech_phase = leech_phase_rad + leech_k * (u * chord) + 11.0 * v;
+		offset += leech_size * edge * sin(leech_phase);
+		slope += leech_size * (edge_slope * sin(leech_phase) + edge * leech_k * cos(leech_phase));
+	}
 
 	// Twist about the mast (the y axis): each batten line (a row of constant v) turns as one piece,
 	// none below twist_start_v, then in a straight line up the luff to the full twist at the head.

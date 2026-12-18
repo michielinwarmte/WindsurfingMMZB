@@ -581,6 +581,111 @@ func test_mast_bend_has_a_cantilevers_shape() -> void:
 	assert_almost_eq(share, 0.33, 0.01, "A third of the masthead's bend there")
 
 
+# --- The loose leech (R1.3) -------------------------------------------------------------
+
+func test_leech_is_still_on_a_loaded_sail() -> void:
+	# A powered sail whose head still meets the wind (its twist less than the angle of attack): the
+	# leech is a taut membrane, on both tacks.
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = sail_side
+		_set_alpha(sail, 16.0)
+		sail.aws_ms = 9.0
+		rig.shape_sail(sail, 0.0, 1.225)
+		assert_lt(rad_to_deg(rig.cloth_value("twist_head_rad")), 16.0, "The head still meets the wind")
+		assert_eq(rig.cloth_value("leech_slack"), 0.0, "Still (sail side %d)" % sail_side)
+
+
+func test_leech_goes_slack_when_the_head_twists_off() -> void:
+	# Strong wind at a smaller angle (24 kt on the plane, eased: rig_ranges.gd): the head twists
+	# further than the sail meets the wind and spills it; the upper leech goes slack, on both tacks.
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = sail_side
+		_set_alpha(sail, 12.0)
+		sail.aws_ms = 16.0
+		rig.shape_sail(sail, 0.0, 1.225)
+		var off_deg: float = rad_to_deg(rig.cloth_value("twist_head_rad")) - 12.0
+		assert_gt(off_deg, 2.0, "Twisted off by %.1f degrees" % off_deg)
+		var slack: float = rig.cloth_value("leech_slack")
+		assert_almost_eq(slack, RigFlex.leech_slack_for(off_deg, RigVisuals.sail_load(sail.cl, sail.cd), 16.0, 0.0), 1e-6)
+		assert_between(slack, 0.3, 0.95, "Slack (sail side %d): %.2f" % [sail_side, slack])
+	assert_eq(RigFlex.leech_slack_for(RigFlex.LEECH_SLACK_FULL_DEG, 1.0, 12.0, 0.0), 1.0, "Fully slack")
+	assert_eq(RigFlex.leech_slack_for(-3.0, 1.0, 12.0, 0.0), 0.0, "Head loaded: tight")
+
+
+func test_leech_goes_slack_when_eased_and_the_flutter_takes_over() -> void:
+	var sail: SailModel = SailModel.new(sail_config)
+	_set_alpha(sail, 4.5)
+	var load_eased: float = RigVisuals.sail_load(sail.cl, sail.cd)
+	assert_between(load_eased, RigVisuals.FLUTTER_NONE_LOAD, RigFlex.LEECH_TAUT_LOAD, "Between luffing and loaded")
+	assert_gt(RigFlex.leech_slack_for(-10.0, load_eased, 10.0, 0.0), 0.1, "Eased: the leech loses its pressure first")
+	assert_eq(RigFlex.leech_slack_for(-10.0, load_eased, 10.0, 1.0), 0.0, "Flapping all over: drawn by the flutter, not the leech")
+	assert_eq(RigFlex.leech_slack_for(6.0, 0.2, 0.0, 0.0), 0.0, "No wind, nothing trembles")
+
+
+func test_leech_slack_follows_a_gust_and_settles() -> void:
+	# In a gust the head falls away with the twist's lag and the leech goes slack; when the gust has
+	# passed it comes back and the leech is still again.
+	var rig: RigVisuals = _rig()
+	var sail: SailModel = SailModel.new(sail_config)
+	sail.sail_side = -1
+	_set_alpha(sail, 13.0)
+	sail.aws_ms = 10.0
+	rig.shape_sail(sail, 0.0, 1.225)
+	assert_eq(rig.cloth_value("leech_slack"), 0.0, "Before the gust")
+	sail.aws_ms = 17.0
+	var time_s: float = 0.0
+	var slack_at: Array[float] = []
+	for i: int in 60:
+		time_s += 1.0 / 60.0
+		rig.shape_sail(sail, time_s, 1.225)
+		slack_at.append(rig.cloth_value("leech_slack"))
+	assert_eq(slack_at[0], 0.0, "Not at once: the head lags")
+	assert_gt(slack_at[59], 0.2, "Slack a second into the gust: %.2f" % slack_at[59])
+	sail.aws_ms = 10.0
+	for i: int in 120:
+		time_s += 1.0 / 60.0
+		rig.shape_sail(sail, time_s, 1.225)
+	assert_eq(rig.cloth_value("leech_slack"), 0.0, "Still again after the gust")
+
+
+func test_leech_trembles_by_the_strouhal_rule() -> void:
+	assert_almost_eq(RigFlex.leech_tremble_hz(7.0), 0.25 * 7.0 / 0.35, 1e-6, "St x wind / panel")
+	assert_eq(RigFlex.leech_tremble_hz(30.0), RigFlex.LEECH_TREMBLE_MAX_HZ, "Capped for the 60 Hz tick")
+	var rig: RigVisuals = _rig()
+	var sail: SailModel = SailModel.new(sail_config)
+	sail.aws_ms = 7.0
+	rig.shape_sail(sail, 10.0, 1.225)
+	var before: float = rig.cloth_value("leech_phase_rad")
+	rig.shape_sail(sail, 10.05, 1.225)
+	assert_almost_eq(fposmod(rig.cloth_value("leech_phase_rad") - before, TAU), TAU * 5.0 * 0.05, 1e-4, "5 Hz at 7 m/s")
+
+
+func test_the_battens_the_leech_trembles_between_are_the_sails() -> void:
+	# The grid's rows run along the full battens (build_rig_models.py): each of BATTEN_V is a row
+	# of the default sail's cloth, the top batten first.
+	var mesh: Mesh = _mesh(SAIL_PATH, "SailCloth")
+	var vs: Array[float] = []
+	for surface: int in mesh.get_surface_count():
+		if mesh.surface_get_material(surface).resource_name != "sail_cloth":
+			continue
+		for uv: Vector2 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV] as PackedVector2Array:
+			vs.append(1.0 - uv.y)
+	for i: int in RigVisuals.BATTEN_V.size():
+		var batten: float = RigVisuals.BATTEN_V[i]
+		var nearest: float = 1.0
+		for v: float in vs:
+			nearest = minf(nearest, absf(v - batten))
+		assert_lt(nearest, 0.002, "Batten #%d's line at v %.3f is a row of the cloth" % [i + 1, batten])
+		if i > 0:
+			assert_lt(batten, RigVisuals.BATTEN_V[i - 1], "Top first")
+	var material: ShaderMaterial = _rig().sail_cloth().get_surface_override_material(0) as ShaderMaterial
+	assert_eq((material.get_shader_parameter("batten_v") as PackedFloat32Array).size(), 7, "Given to the shader")
+
+
 func _strip_config() -> SailConfig:
 	var config: SailConfig = sail_config.duplicate() as SailConfig
 	config.strip_sail = true
