@@ -21,7 +21,8 @@ extends Node3D
 ## sets. How far the top twists open under load comes from the physics (RigFlex, rig_flex.gd:
 ## the strip sail's twist, or its steady answer in the same wind). The mast (mast.gdshader) and
 ## the sail bend together: the top back by the rigged luff curve and to leeward by the sail's load
-## (RigFlex: the wind tunnel's law, with a short spring). The fin bends in fin_bend.gdshader by the simulation's beam (U2): its tip
+## (RigFlex: the wind tunnel's law at the masthead, with a short spring, and the shape of a beam
+## on the foot's joint and the boom, RigFlex.mast_bend_share()). The fin bends in fin_bend.gdshader by the simulation's beam (U2): its tip
 ## toward the side the fin's lift points, by FinModel.bend_tip_m, set every frame (_process).
 ##
 ## The gear page's gear (GearChoice, build()'s last argument): an item's own model and pictures
@@ -342,6 +343,12 @@ func flex() -> RigFlex:
 	return _flex
 
 
+## How far the mast is drawn to leeward at `height_m` above the mast foot (m, along the mast; to
+## leeward positive, a little negative below the boom), for tests, dev views and rule 12's run.
+func mast_lee_at_m(height_m: float) -> float:
+	return _flex.mast_lee_m * RigFlex.mast_bend_share(height_m, _sail_config.boom_height_m, _sail_config.mast_m)
+
+
 ## The air's density of the windsurfer that holds this rig (WindsurferNode's `sim`), or the
 ## standard air when there is none.
 func _air_density() -> float:
@@ -560,6 +567,7 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 	material.set_shader_parameter("panel_texture", panels)
 	material.set_shader_parameter("mast_length_m", _sail_height(sail_config.mast_m))
 	material.set_shader_parameter("mast_bend_start_m", _sail_height(sail_config.boom_height_m))
+	material.set_shader_parameter("mast_foot_height_m", _sail_height(0.0))
 	material.set_shader_parameter("boom_height_m", _sail_height(sail_config.boom_height_m))
 	material.set_shader_parameter("head_height_m", _sail_height(sail_config.mast_m - SAIL_HEAD_BELOW_MAST_TOP_M))
 	material.set_shader_parameter("tack_height_m", SAIL_TACK_IN_MODEL_M)

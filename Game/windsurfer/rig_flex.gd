@@ -17,7 +17,8 @@ extends RefCounted
 ##   stands about 0.11 m to leeward with no load (the rigged mast's set) and moves out 2.2 to
 ##   2.6 mm more per pascal of load (the apparent wind's pressure times the lift coefficient, which
 ##   is the lift over the area). A short, damped spring follows that, so a gust or a landing shows.
-##   Up the mast it has a cantilever's shape, held at the boom (cantilever_shape()).
+##   Up the mast it has the shape of a beam on two supports, the foot's joint and the boom
+##   (mast_bend_share(), R2.0): the part above the boom leans and curves.
 ## - the loose leech (R1.3): the upper leech between the battens goes slack when the head has
 ##   twisted off (turned further than the sail's angle of attack, so the head spills the wind: strong
 ##   wind, a gust) or when the sail is eased toward luffing, and trembles there by centimetres; a
@@ -203,15 +204,30 @@ static func mast_lee_target_m(lift_n: float, area_m2: float) -> float:
 	return minf(MAST_SET_M + MAST_LEE_M_PER_PA * load_pa, MAST_LEE_MAX_M)
 
 
-## The mast's sideways bend up from the boom as a share of the masthead's, at a share `s` of the
-## way from the boom (0) to the masthead (1): a cantilever held at the boom (the boom and the
-## sailor's hands hold the mast there) under an even load along it, y = s^2 (6 - 4 s + s^2) / 3
-## (Roark, a cantilever with a uniform load). A load that falls toward the head with the chord (a
-## triangle) differs from it by under 3 % of the masthead's bend at every height. The same formula
-## is in mast_bend.gdshaderinc (the tube and the cloth bend together).
-static func cantilever_shape(s: float) -> float:
-	var x: float = clampf(s, 0.0, 1.0)
-	return x * x * (6.0 - 4.0 * x + x * x) / 3.0
+## The mast's sideways bend at `height_m` above the mast foot as a share of the masthead's (R2.0).
+## A mast is not clamped at the boom: it stands on a joint at its foot, free to turn, and is held
+## sideways at the boom (by the boom, the sailor's arms and the harness), and the sail loads the
+## part above the boom. That is a beam on two supports with its top overhanging, under an even
+## load on the overhang (stiffness even along the mast; Roark's simple beam with an overhang). With
+## r = (foot to boom) / (boom to masthead):
+## - above the boom, at a share s of the way to the masthead: (4 r s + s^2 (6 - 4 s + s^2)) / (4 r + 3).
+##   The 4 r s is the lean (the beam turns at the boom), the rest the curve of a beam clamped there
+##   (wave 1's shape, which this becomes when r goes to 0);
+## - below it, at a share t of the way up from the foot: -2 r^2 t (1 - t^2) / (4 r + 3), a small bow
+##   the other way (2.7 % of the masthead's at most on the 8.0), with no kink at the boom.
+## A load that falls toward the head with the chord, or a share of the sail's load on the luff
+## below the boom, changes it by under 0.01 of the masthead's at every height (a test solves the
+## beam by numbers). The same formula is in mast_bend.gdshaderinc (the tube and the cloth bend
+## together).
+static func mast_bend_share(height_m: float, boom_height_m: float, mast_m: float) -> float:
+	var span_m: float = maxf(boom_height_m, 0.01)
+	var overhang_m: float = maxf(mast_m - boom_height_m, 0.01)
+	var r: float = span_m / overhang_m
+	if height_m <= boom_height_m:
+		var t: float = clampf(height_m / span_m, 0.0, 1.0)
+		return -2.0 * r * r * t * (1.0 - t * t) / (4.0 * r + 3.0)
+	var s: float = clampf((height_m - boom_height_m) / overhang_m, 0.0, 1.0)
+	return (4.0 * r * s + s * s * (6.0 - 4.0 * s + s * s)) / (4.0 * r + 3.0)
 
 
 ## How slack the upper leech is (0 to 1): the further the head has twisted off (`twisted_off_deg`,

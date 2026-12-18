@@ -103,6 +103,39 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
   `numbers.txt` in each picture folder); the CPU per board is a table lookup and a spring of 2 to 8
   small steps per tick. Not measured with 21 boards on the release build (the joiner's and F3.2's).
 
+## Wave 2 (from 18 December 2026, evening)
+
+Started by merging `origin/graphics/overhaul-18dec` (cbc5161); check 610 files passed; "before"
+pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
+(`.screenshots/overhaul/r2_before/`, 52 pictures; rig view GPU 4.6 to 5.0 ms in `frame_numbers.txt`).
+
+### R2.0 The mast's shape again (done)
+
+- `RigFlex.mast_bend_share(height, boom height, mast)` replaces `cantilever_shape`: a beam pinned at
+  the foot's joint, held sideways at the boom, the sail's load on the part above the boom. Above the
+  boom it leans (turns at the boom) as well as curves: (4 r s + s^2 (6 - 4 s + s^2)) / (4 r + 3) with
+  r = boom height / overhang (0.399 on the 8.0); between the foot and the boom it bows the other way
+  by at most 2.7 % of the masthead's (8 mm at 0.29 m), with no kink at the boom. The masthead keeps
+  the tunnel's law. `mast_bend.gdshaderinc` has the same formula for the tube and the cloth; the
+  cloth's material gets the foot's height in the sail model's axes (`mast_foot_height_m`, 0 for the
+  8.0). `RigVisuals.mast_lee_at_m(height)` for tests and rule 12.
+- Tests (42 of 42): 0 at the foot and the boom, 1 at the masthead, the same slope on both sides of
+  the boom, a lean at the boom, the bow below the boom between -0.03 and -0.02, rising above; the
+  closed form against the beam solved by numbers for three loads (even, falling with the chord, with
+  the lower sail on the luff below the boom) within 0.01 at every height; 0.381 at 1.8 m above the
+  boom; the rig draws it on both tacks.
+- Rule 12 (`rig_ranges.gd`, new column "mast 1.8 m lee"): reach 18 kt 0.106 / 0.110 / 0.113 m, 24 kt
+  0.109 / 0.111 / 0.113, chop 0.098 / 0.107 / 0.118, strips on 0.092 / 0.099 / 0.102.
+- **Video 07: the gap does not close by the beam.** 0.096 -> 0.110 m at 1.8 m above the boom, where
+  the video reads about 0.2 m (+-0.15). Left as it is: a front camera also sees the rigged luff curve
+  turned by the sheet angle (about 0.05 m more, an estimate), the video is one camera, and the
+  tunnel held its wishbone in place with two ball joints. Written in `sources_rig.md`.
+- Pictures: `.screenshots/rig/r2_0/` (bow, stern, drone_front at 24 kt),
+  `.screenshots/rig/compare/r2_0_bow_24kt.png` (the change is 1 to 2 cm at mid-mast: not visible at
+  this size; the masthead is where it was).
+- Choice: the extension below the carbon tube is not bent by the shader (its own surface); the bow
+  there is under 4 mm.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
@@ -128,10 +161,10 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
 
 ## Next
 
-Wave 1 of track R is done. For wave 2 (R2.1 to R2.4): the belly and the luff bubble by angle of
-attack could share `RigFlex` (its state is per board and eased in the simulation's time).
+Wave 2, in this order: R2.1 (belly and luff by the angle of attack), R2.2 (the flip), R2.4 (the
+load view), R2.3 (the rig's small parts; the first to drop).
 
 ## Failed or left open
 
-- `tools/graphics/capture.sh` is not in this folder (not committed by the lead yet): pictures made with
-  the rig view directly (`.sim_output/rig/capture_rig.sh`, git-ignored).
+- Wave 1: `tools/graphics/capture.sh` was not in this folder yet: pictures made with the rig view
+  directly (`.sim_output/rig/capture_rig.sh`, git-ignored). Wave 2 has it (merged).

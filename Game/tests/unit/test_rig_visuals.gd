@@ -561,24 +561,95 @@ func test_mast_swings_after_a_gust_and_settles() -> void:
 	assert_eq(rig.flex().mast_lee_m, after, "Snapped after a long gap")
 
 
-func test_mast_bend_has_a_cantilevers_shape() -> void:
-	# Held at the boom, an even load along it: y = s^2 (6 - 4 s + s^2) / 3 (Roark). A load that falls
-	# toward the head with the chord (a triangle, ((1 - s)^5 + 5 s - 1) / 4) is within 3 % of the
-	# masthead's bend at every height.
-	assert_eq(RigFlex.cantilever_shape(0.0), 0.0, "Straight at the boom")
-	assert_almost_eq(RigFlex.cantilever_shape(1.0), 1.0, 1e-9, "All of it at the masthead")
-	assert_almost_eq(RigFlex.cantilever_shape(0.01) / 0.01, 0.0, 0.03, "Leaves the boom's clamp without a kink")
+func test_mast_bend_has_the_shape_of_a_beam_on_two_supports() -> void:
+	# R2.0: pinned at the foot, held at the boom, the sail's load on the overhang above. The closed
+	# form against the beam solved by numbers: an even load, a load falling with the chord to 0.4 at
+	# the head, and that with a share of the lower sail's load on the luff below the boom.
+	var boom: float = sail_config.boom_height_m
+	var mast: float = sail_config.mast_m
+	assert_eq(RigFlex.mast_bend_share(0.0, boom, mast), 0.0, "No sideways move at the foot's joint")
+	assert_almost_eq(RigFlex.mast_bend_share(boom, boom, mast), 0.0, 1e-9, "Nor at the boom")
+	assert_almost_eq(RigFlex.mast_bend_share(mast, boom, mast), 1.0, 1e-9, "All of it at the masthead")
+	# No kink at the boom: the slope just below equals the slope just above.
+	var h: float = 1e-4
+	var below: float = (RigFlex.mast_bend_share(boom, boom, mast) - RigFlex.mast_bend_share(boom - h, boom, mast)) / h
+	var above: float = (RigFlex.mast_bend_share(boom + h, boom, mast) - RigFlex.mast_bend_share(boom, boom, mast)) / h
+	assert_almost_eq(below, above, 0.002, "The same slope on both sides of the boom")
+	assert_gt(above, 0.05, "It leans at the boom (a clamp would not)")
+	var least_below: float = 0.0
+	for i: int in range(1, 30):
+		least_below = minf(least_below, RigFlex.mast_bend_share(boom * i / 30.0, boom, mast))
+	assert_between(least_below, -0.03, -0.02, "The part under the boom bows the other way, a little")
 	var previous: float = 0.0
 	for i: int in range(1, 21):
-		var s: float = i / 20.0
-		var y: float = RigFlex.cantilever_shape(s)
+		var y: float = RigFlex.mast_bend_share(boom + (mast - boom) * i / 20.0, boom, mast)
 		assert_gt(y, previous, "Further up, further over")
 		previous = y
-		var triangle: float = (pow(1.0 - s, 5.0) + 5.0 * s - 1.0) / 4.0
-		assert_almost_eq(y, triangle, 0.03, "Near the falling load's shape at %.2f" % s)
-	# Video 07's check height, 1.8 m above the boom on the default 5.26 m mast with the boom at 1.5 m.
-	var share: float = RigFlex.cantilever_shape(1.8 / (sail_config.mast_m - sail_config.boom_height_m))
-	assert_almost_eq(share, 0.33, 0.01, "A third of the masthead's bend there")
+	var chord_falling: Callable = func(x: float) -> float: return 1.0 - 0.6 * (x - boom) / (mast - boom) if x > boom else 0.0
+	var with_lower_sail: Callable = func(x: float) -> float:
+		return chord_falling.call(x) if x > boom else 0.3 * maxf(0.0, (x - 0.19) / (boom - 0.19))
+	for load: Callable in [func(x: float) -> float: return 1.0 if x > boom else 0.0, chord_falling, with_lower_sail]:
+		var solved: PackedFloat64Array = _beam_on_two_supports(load, boom, mast, 2000)
+		for j: int in range(0, 2001, 50):
+			var x: float = mast * j / 2000.0
+			assert_almost_eq(RigFlex.mast_bend_share(x, boom, mast), solved[j], 0.01, "The solved beam at %.2f m" % x)
+	# Video 07's check height, 1.8 m above the boom: 0.38 of the masthead's (wave 1's clamp: 0.33).
+	assert_almost_eq(RigFlex.mast_bend_share(boom + 1.8, boom, mast), 0.381, 0.002, "Over a third of the masthead's there")
+	# The rig draws it: the masthead as the wind tunnel's law, the rest by the shape, both tacks.
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = sail_side
+		_set_alpha(sail, 15.0)
+		sail.aws_ms = 13.0
+		sail.lift_n = 75.0 * sail_config.area_m2
+		rig.shape_sail(sail, 0.0, 1.225)
+		assert_almost_eq(rig.mast_lee_at_m(mast), rig.flex().mast_lee_m, 1e-9, "The masthead's (side %d)" % sail_side)
+		assert_almost_eq(rig.mast_lee_at_m(boom + 1.8), 0.381 * 0.29, 0.002, "0.11 m at 1.8 m above the boom")
+		var material: ShaderMaterial = rig.sail_cloth().get_surface_override_material(0) as ShaderMaterial
+		assert_eq(float(material.get_shader_parameter("mast_foot_height_m")), 0.0, "The 8.0's foot at its model's origin")
+
+
+## A beam on two supports by numbers: pinned at 0 and at `boom_m`, free to `mast_m`, under the
+## load `load` (per metre, its shape only), stiffness even. The bending moment from the forces
+## beyond each point (the load, and the boom's reaction from the moments about the foot), the
+## curvature that moment over the stiffness, added up twice, the slope chosen so the boom stays put.
+## Returns the sideways move at n + 1 even points from the foot as a share of the masthead's.
+func _beam_on_two_supports(load: Callable, boom_m: float, mast_m: float, n: int) -> PackedFloat64Array:
+	var dx: float = mast_m / n
+	var w: PackedFloat64Array = PackedFloat64Array()
+	var moment_about_foot: float = 0.0
+	for i: int in n + 1:
+		w.append(float(load.call(i * dx)))
+		moment_about_foot += w[i] * i * dx * dx
+	var boom_reaction: float = moment_about_foot / boom_m
+	# The moment of the load beyond x about x: (the load's moment about the foot) - x (the load),
+	# both summed from the masthead down.
+	var bending: PackedFloat64Array = PackedFloat64Array()
+	bending.resize(n + 1)
+	var load_beyond: float = 0.0
+	var moment_beyond: float = 0.0
+	for i: int in range(n, -1, -1):
+		var x: float = i * dx
+		load_beyond += w[i] * dx
+		moment_beyond += w[i] * x * dx
+		var m: float = moment_beyond - x * load_beyond
+		if x < boom_m:
+			m -= boom_reaction * (boom_m - x)
+		bending[i] = m
+	var slope: float = 0.0
+	var y: PackedFloat64Array = PackedFloat64Array([0.0])
+	for i: int in range(1, n + 1):
+		slope += 0.5 * (bending[i] + bending[i - 1]) * dx
+		y.append(y[i - 1] + slope * dx)
+	var boom_index: int = roundi(boom_m / dx)
+	var tilt: float = y[boom_index] / (boom_index * dx)
+	for i: int in n + 1:
+		y[i] -= tilt * i * dx
+	var top: float = y[n]
+	for i: int in n + 1:
+		y[i] /= top
+	return y
 
 
 # --- The loose leech (R1.3) -------------------------------------------------------------

@@ -11,10 +11,15 @@ extends SceneTree
 ## reach over the default waves (chop), the 18 kt reach with the strip sail on (the picture then
 ## draws the strips' own twist; the table's twist for the same state is printed beside it), and a
 ## tack and a gybe at 18 kt (the whole run). The columns: the head's twist (degrees), the masthead
-## to leeward (m), the upper leech's slack (0 to 1), the flutter (0 to 1); then the apparent wind
-## (m/s), its pressure (Pa), the angle of attack (degrees) and the load, lift over area (Pa).
+## to leeward (m), the mast to leeward 1.8 m above the boom (m, video 07's check height, R2.0), the
+## upper leech's slack (0 to 1), the flutter (0 to 1); then the apparent wind (m/s), its pressure
+## (Pa), the angle of attack (degrees) and the load, lift over area (Pa).
 
 const DT: float = 1.0 / 60.0
+## How many columns are printed, and the first of them that is the physics' own (aws, q, alpha,
+## load: printed with one decimal).
+const COLUMNS: int = 9
+const FIRST_PHYSICS_COLUMN: int = 5
 
 var _only: String = ""
 
@@ -67,8 +72,8 @@ func _initialize() -> void:
 		if arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=")
 	print("Rig ranges: least / middle / most over each case (gusts on; reaches from 10 s, manoeuvres the whole run)")
-	print("%-16s | %-17s | %-17s | %-14s | %-14s | %-14s | %-14s | %-14s | %-14s | falls" % [
-		"case", "head twist deg", "mast lee m", "leech slack", "flutter", "aws m/s", "q Pa", "alpha deg", "load Pa"])
+	print("%-16s | %-17s | %-17s | %-17s | %-14s | %-14s | %-14s | %-14s | %-14s | %-14s | falls" % [
+		"case", "head twist deg", "mast lee m", "mast 1.8 m lee m", "leech slack", "flutter", "aws m/s", "q Pa", "alpha deg", "load Pa"])
 	for c: Case in _cases():
 		if _only != "" and not _wanted(c.name):
 			continue
@@ -101,7 +106,7 @@ func _run(c: Case) -> void:
 	rig.build(sim.board_config, sim.sail_config, sim.fin_config)
 
 	var columns: Array[PackedFloat64Array] = []
-	for i: int in 8:
+	for i: int in COLUMNS:
 		columns.append(PackedFloat64Array())
 	var gaps: PackedFloat64Array = PackedFloat64Array()
 	var falls: int = 0
@@ -136,6 +141,7 @@ func _run(c: Case) -> void:
 		var q_pa: float = 0.5 * sim.air_density_kg_m3 * sail.aws_ms * sail.aws_ms
 		var values: Array[float] = [
 			rad_to_deg(rig.cloth_value("twist_head_rad")), rig.flex().mast_lee_m,
+			rig.mast_lee_at_m(sim.sail_config.boom_height_m + 1.8),
 			rig.cloth_value("leech_slack"), rig.cloth_value("flutter"), sail.aws_ms, q_pa, rad_to_deg(sail.alpha_rad),
 			absf(sail.lift_n) / sim.sail_config.area_m2]
 		for k: int in values.size():
@@ -146,13 +152,13 @@ func _run(c: Case) -> void:
 	rig.queue_free()
 	var line: String = "%-16s" % c.name
 	for k: int in columns.size():
-		line += " | " + _spread(columns[k], 1 if k < 1 or k >= 4 else 3)
+		line += " | " + _spread(columns[k], 1 if k < 1 or k >= FIRST_PHYSICS_COLUMN else 3)
 	print(line + " | %d" % falls)
 	if c.strips and not gaps.is_empty():
 		var middle: Array[float] = _least_middle_most(gaps)
 		print("%-16s   the table's head twist minus the strips' on the same state, degrees: least %.2f, middle %.2f, most %.2f" % [
 			"", middle[0], middle[1], middle[2]])
-	_print_near(c.name, columns[0], columns[5], 110.0, 150.0)
+	_print_near(c.name, columns[0], columns[FIRST_PHYSICS_COLUMN + 1], 110.0, 150.0)
 
 
 ## The head twist's mean where the pressure lies in a band (the done-when's "near 130 Pa").
