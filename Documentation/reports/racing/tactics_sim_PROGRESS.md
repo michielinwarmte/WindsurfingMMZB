@@ -21,7 +21,20 @@ Branch `tactics/4-card`. Session 1 is committed and pushed. **Session 4 is under
   section 15). The worst fault: the lake cases sailed where the lake's waves are zero, as on land.
 - **The full measurement was started at 23:30:** `tools/board_card.sh --jobs=4` (about 4 hours, *estimate*; finished
   blocks land in `.sim_output/board_card/blocks/`, the same command goes on). Do not edit `Game/` while it runs.
-- Then: check the card and `repeat` per block, commit, push; session 5 (Opus xhigh).
+- **04:22: the first card finished, but the two passes disagreed (largest 173.7 %; the plan wants 2 %).** The speeds
+  (polars) mostly agreed (13 of 540 values over 2 %, worst 9 %); the turn rates, planing timings, gybe shares did not.
+  Opus looked: the tool sampled too narrowly (repeats 0.7 s apart, all inside one wave cycle; onset runs all from 0 s;
+  one sample per turn rate; speed runs too short for deep angles) and the comparison divided by tiny numbers. Fixed
+  (commit "the card tool samples over more wave moments"): 9 repeats 2.3 s apart, turn rate the median of 5, longer
+  speed runs, differences kept per family, cases missing in one pass listed apart. The first card is kept in
+  `.sim_output/board_card_run1/`.
+- **04:36: the second full measurement was started:** `tools/board_card.sh --jobs=4` (log `.logs/s4_board_card_run2.log`,
+  about 6 to 7 hours, *estimate from Opus*). Do not edit `Game/` while it runs.
+- Open for Max after it: in chop and on the lake, some timing numbers (planing onset, re-planing time) and turn rates
+  depend on which wave the board meets, so 2 % may be out of reach for them; may they be judged by the two passes'
+  95 % intervals instead (as the plan does for gybe shares)? **Also: on flat water at 22, 26 and 30 kt every gybe
+  falls** (check one gybe before the gybe numbers are used).
+- Then: check the card and `repeat` per family, commit, push; session 5 (Opus xhigh).
 
 ## 17 December 2026, 23:10: the rule skipper's slalom start, measured again (session 4)
 
