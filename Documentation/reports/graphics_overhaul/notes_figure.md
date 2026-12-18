@@ -1,8 +1,100 @@
 # Track F notes: the sailor figure shows the physics' body
 
-Graphics overhaul, wave 1, 18 December 2026. Branch `graphics/sailor-figure`, folder
-`WindsurfingMMZB-graphics-figure`. The brief: `briefs/wave1_F.md` in the lead's folder. Updated at
-every commit, so a stopped run can be picked up.
+Graphics overhaul, wave 1 and wave 2, 18 December 2026. Branch `graphics/sailor-figure`, folder
+`WindsurfingMMZB-graphics-figure`. The briefs: `briefs/wave1_F.md` and `briefs/wave2_F.md` in the
+lead's folder. Updated at every commit, so a stopped run can be picked up.
+
+## Wave 2 state (F2.1 the skinned sailor, F2.2 the kit)
+
+Merged at the start: `origin/graphics/overhaul-18dec` and track B's wave 1 (8de216e); during the work, on
+the lead's word, track B's wave 2 (1c6681d: the hand and toe poses, the tube's place in the hand, the
+hook's mouth, the eight kit parts).
+
+| Task | State |
+|---|---|
+| F2.1 the skinned sailor | done. `Game/windsurfer/skinned_sailor.gd` lays track B's body on `FigureSkeleton`'s joints once a tick and sets the bones every drawn frame between the last two solved poses; `SailorFigure.detailed` (default on) chooses it or the capsules; the fall carries the whole body, the rise unfolds the bones from how they lay. `test_skinned_sailor.gd` 12 tests green (9 for F2.1); `test_sailor_figure.gd` 9 green with both bodies; `figure_interp_check.gd` passes on the bones and fails as it should with `--bones_once_a_tick` |
+| F2.2 the kit | done. `Game/windsurfer/sailor_kit.gd`: warm at Sotavento, cold elsewhere, found by walking up to the sailing scene; the wetsuit's numbers and the Kit_* parts per outfit; the lycra in the race's colour; Settings > Graphics > Detailed sailor (on by default, switches the figure live). 3 kit tests in `test_skinned_sailor.gd`, 1 in `test_game_settings.gd` |
+
+F2.1 and F2.2 went into one commit: the kit's lines sit in the same functions of `sailor_figure.gd` and
+`windsurfer.gd` as the body's, and F2.2 was written while F2.1's pictures were being taken. F2.1's own
+tests were green before any F2.2 code (commit 4851943 was the first F2.1 step).
+
+### F2.1: the done-when, with the numbers
+
+- Each mapped bone's origin on its joint within 1 cm (pelvis, shoulders, elbows, wrists, hips, knees,
+  ankles; the spine bones on `spine_point(t)` with their rest offset), on both tacks, at 12 and 18 kt and
+  for a 1.9 m sailor (one even scale): green, read back from the `Skeleton3D`.
+- No bone scaled or sheared (axes unit long and square within 1e-3, determinant 1, pose scale 1): green.
+- The hands: the boom's centre (track B's `tube_centre`) within 2 cm of the boom's windward arm; the
+  soles: heel, middle and ball on the foot's plane and on the deck within 1.5 cm; both tacks, planing and
+  standing: green.
+- A tack, a gybe, a fall and its waterstart (the game's own windsurfer node, 12 to 30 s each): no error,
+  every bone a number, no bone moving further in a tick than the old figure's parts (middles and ends of
+  the capsules) in their largest tick + 1 cm, no finger + 5 cm. Largest steps: tack bone 0.143 m against
+  the old parts' 0.147; gybe 0.166 against 0.163; fall 0.390 against 0.390 (the fall's first tick,
+  both). Green.
+- `test_sailor_figure.gd` with the detailed body on and off: green (9 tests, each run for both).
+- `figure_interp_check.gd` reads the bones (hand, forearm, foot, head, pelvis, a finger, the toes): at 145
+  frames a second no bone took one place for a whole tick and at most 2 of 56 ticks had one frame carrying
+  over 75 % of the tick's movement; exit 0. With `--bones_once_a_tick` every bone holds one place in
+  98 to 100 % of the ticks: exit 1.
+- The cost, one board (`figure_interp_check.gd`, headless, the board's own clock): the board's visuals
+  0.252 ms a tick with the capsules, 0.277 ms with the detailed body (the bones' laying 0.092 ms of it);
+  the bones' drawing 0.019 ms a frame. The sailing scene (`main.tscn --measure=12`, 100 fps cap, the
+  defaults, the orbit camera): visuals 0.33 -> 0.34 ms a tick, the frame's scripts 0.34 -> 0.33 ms, the
+  graphics card 0.71 -> 1.14 ms a frame (the skinned body with its kit, 27 000 + 9 000 triangles, against
+  the capsules). The rig view's own GPU print comes before the scene has settled (5 draw calls) and says
+  nothing about the figure, so the main scene's number is the one to read. The fleet's cost is wave 3.
+
+### Choices made (where I would have asked)
+
+1. **The skeleton's hand is as long as the model's grip** for the detailed body: `FigureSkeleton.hand_m`
+   = 0.106 m (the wrist to track B's `tube_centre`), not `HAND_RATIO`'s 0.061 m, so the boom runs through
+   the fingers and the wrist stays on the skeleton's wrist. The capsule figure keeps 0.061. The arms
+   reach 4.5 cm further, so the two bodies' poses differ a little; `test_figure_physics_body.gd` (the
+   skeleton's mappings, wave 1) now runs on the capsule figure, the tests' reference: with the longer
+   hand, the fully hiked 18 kt drop leaves the knees 0.05 degrees less bent instead of more.
+2. **The harness lines end at the model's hook** (`kit.hook.mouth`, through `FigureSkeleton.hook_offset`
+   in the pelvis's axes), 3.9 cm in front of the capsule figure's hook, which lies inside this body's
+   belly. `HOOK_FORWARD_M` stays 0.13 for the capsules.
+3. **The hand's turn**: the tube's centre on the line from the wrist to the skeleton's hand point, the
+   tube's axis along what the hand holds; the thumbs toward each other on the boom (both hands overhand,
+   palms down: `research/hands_grip.md`), up on the mast, toward the other hand when free; eased to a new
+   hold at 20 rad/s (a hand that let go swung round in one tick otherwise).
+4. **The knee's and the elbow's hinge** at rest is the lower bone's own x axis (the rig's bending axis),
+   not the plane of the rest bend: the knee is bent only 7 degrees at rest and its plane is 16 degrees off.
+5. **Where the figure sails**: up the node tree to the sailing scene: a `spot` property holding a `Spot`
+   (SpotSailing: its `id`), a script named `SilvaplanaSailing` (the lake), else the open water. AI boards
+   are added beside the player's board, LAN puppets to the scene, so all find it.
+6. **The setting switches live**: a change of Settings > Graphics > Detailed sailor builds every board's
+   figure again (`WindsurferNode._on_settings_changed`).
+7. **The manoeuvre test compares with the old figure's largest tick**, not tick by tick: with the longer
+   hand an elbow that swings over in a regrip does so a tick or two apart in the two bodies.
+8. **The race number** stays track B's default (7 on every lycra): nothing in the figure knows a board's
+   number without reading `Game/race/`.
+
+### Found and left (for the lead, track B or wave 3)
+
+- `VisualMath.lay_segment` scales in the parent's axes (`Basis.scaled`), so a tilted piece is skewed: the
+  harness lines fanned out from the boom (in the wave 1 pictures too). Fixed for the lines with a new
+  `lay_rod`; `lay_segment` itself is left (visual_math.gd is "adding only"), nothing else uses it.
+- The skeleton's elbow swings over in a gybe and a tack when a hand lets go or regrips: up to 11 to 17 cm
+  in a tick (`FigureHands`/`_place_arms`, both bodies; the forearm turns up to 142 degrees in that tick).
+  The bones follow their joints, so the detailed body shows it too. For F3.1 (manoeuvres).
+- Kit parts are shown or hidden per outfit; the shoes and the bare feet come out right in the pictures.
+  A small patch of vest through the lycra with the arms up is track B's known point.
+- Not verified: how it looks in motion on a person's screen (the interpolation check is headless).
+
+### Pictures (`.screenshots/` in this folder; git ignores it)
+
+- Capture set: `.screenshots/overhaul/f2_before/` (the capsule figure) and `f2_final/` (`figure/` sheets
+  at 12, 18, 24 kt, tack, gybe, fall; `motion/` sequences, `gybe_close.png`; `sheets/`), side by side in
+  `.screenshots/overhaul/compare_f2_before_f2_final/` (`figure_01..09`, `motion_01..06`). `f2_after/` is
+  an earlier set taken while F2.2 was being written.
+- Close-ups: `.screenshots/f2/try2_close_t014.0.png` (hands on the boom, front hand, feet, front foot,
+  shoulders, close), made with `figure_view.gd --views=hands,front_hand,feet,front_foot,shoulders,close`.
+- Spots: `.screenshots/f2/spots/sotavento_windward.png` (short suit, bare feet), `lake.png` (full suit,
+  shoes).
 
 ## State
 

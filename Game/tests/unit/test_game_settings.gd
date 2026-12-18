@@ -382,3 +382,25 @@ func test_a_maximized_window_is_left_alone() -> void:
 func _assert_wave(waves: WaveSetConfig, index: int, amplitude_m: float, steepness: float, text: String) -> void:
 	assert_almost_eq(waves.waves[index].amplitude_m, amplitude_m, TOL, text + " (amplitude)")
 	assert_almost_eq(waves.waves[index].steepness, steepness, TOL, text + " (steepness)")
+
+
+## Settings > Graphics > Detailed sailor (graphics overhaul F2.2): on by default, saved and read back (in
+## the test's own file, never the player's), and the sailor it builds: the detailed body when on, the
+## capsule figure when off.
+func test_the_detailed_sailor_switch() -> void:
+	var values: SettingsValues = SettingsValues.new()
+	assert_true(values.detailed_sailor, "on by default")
+	values.detailed_sailor = false
+	assert_eq(values.save_file(TEMP_PATH), OK)
+	var loaded: SettingsValues = SettingsValues.new()
+	assert_eq(loaded.load_file(TEMP_PATH), OK)
+	assert_false(loaded.detailed_sailor, "off is saved")
+	loaded.reset_to_defaults()
+	assert_true(loaded.detailed_sailor, "and back on with the defaults")
+	for on: bool in [true, false]:
+		var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
+		node.effects_wanted = false
+		node.detailed_sailor = on
+		add_child_autofree(node)
+		var figure: SailorFigure = node.find_child("SailorFigure", true, false) as SailorFigure
+		assert_eq(figure.skinned != null, on, "the detailed body when on, the capsules when off")

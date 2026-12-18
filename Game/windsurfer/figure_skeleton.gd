@@ -295,6 +295,14 @@ var head_basis: Basis = Basis.IDENTITY
 var hooked: bool = false
 var hook: Vector3 = Vector3.ZERO
 var harness_line_ends: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+## Where the hook sits in the pelvis's axes (x the sailor's right, y up the body, z out of the back),
+## m: HOOK_FORWARD_M in front and HOOK_UP_M above the hips, or where the detailed body's own hook is
+## (SkinnedSailor.hook_offset(), from sailor_bones.json once track B's harness is in the model).
+var hook_offset: Vector3 = Vector3(0.0, HOOK_UP_M, -HOOK_FORWARD_M)
+## The time step of the last solve() by the simulation's clock (s); -1 when it put everything
+## straight in place (the first pose, after a reset, a fall or a gap over half a second). The detailed
+## body (SkinnedSailor) snaps its bones then too.
+var last_step_s: float = -1.0
 ## How far the hip joints are from where the simulation's centre of mass puts them
 ## (metres): the price of fixed limbs (see _place_pelvis), and the crouch in a manoeuvre.
 var pelvis_offset_m: float = 0.0
@@ -496,6 +504,7 @@ var grip_offset_body: Vector3 = Vector3.ZERO
 ## simulation's own); `rig_flipping` whether the drawn boom is swinging across (DrawnRig).
 func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZERO, rig_flipping: bool = false) -> void:
 	var dt: float = _time_step(sim)
+	last_step_s = dt
 	if mast_dir == Vector3.ZERO:
 		mast_dir = (sim.body.basis.transposed() * sim.rig.basis * sim.sail.mast_direction()).normalized()
 	_update_facing(sim, boom_dir, dt)
@@ -1190,7 +1199,7 @@ func _place_harness(sim: WindsurferSim, tack: float, rig_flipping: bool, dt: flo
 		hooked = sim.harness_tension_n > HOOK_IN_TENSION_N
 	# A sailor hooks in to hang out against the pull, not while standing up by the mast.
 	hooked = hooked and absf(sim.lean) > HOOKED_MIN_LEAN and tack < 0.01 and absf(facing_side) > 0.99 and not rig_flipping
-	hook = pelvis - pelvis_basis.z * HOOK_FORWARD_M + pelvis_basis.y * HOOK_UP_M
+	hook = pelvis + pelvis_basis * hook_offset
 	var grip_m: float = sim.sailor_config.hand_grip_m
 	for end: int in 2:
 		var along: float = grip_m + (HARNESS_LINE_SPREAD_M if end == 1 else -HARNESS_LINE_SPREAD_M)

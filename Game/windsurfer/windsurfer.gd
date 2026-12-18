@@ -54,6 +54,10 @@ var wind_flag_wanted: bool = true
 ## Whether this board gets spray, wake, splashes and the rest of the effects (an opponent in a race
 ## may do without them, for the frame time). Set before the node is added.
 var effects_wanted: bool = true
+## The detailed sailor (SkinnedSailor) or the capsule figure (SailorFigure.detailed): Settings >
+## Graphics > Detailed sailor (on by default), read when the node is made; may be set before the node is
+## added. A change of the setting while sailing builds the figure again (_on_settings_changed).
+var detailed_sailor: bool = WindsurferNode.detailed_sailor_setting()
 ## In a race the runner steps this board (RaceRunner, on a worker thread with the others): the
 ## node's own _physics_process does nothing then. Set before the node is added.
 var stepped_by_runner: bool = false
@@ -120,6 +124,34 @@ func _ready() -> void:
 	autopilot.air_density_kg_m3 = sim.air_density_kg_m3
 	_build_visuals()
 	reset()
+	var settings: Node = _game_settings()
+	if settings != null:
+		settings.connect("changed", _on_settings_changed)
+
+
+## The player's "Detailed sailor" setting (SettingsValues.detailed_sailor; on without the settings).
+static func detailed_sailor_setting() -> bool:
+	var settings: Node = _game_settings()
+	return settings == null or (settings.get("values") as SettingsValues).detailed_sailor
+
+
+## The settings autoload (GameSettings), or null where there is none.
+static func _game_settings() -> Node:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("GameSettings") if tree != null else null
+
+
+## Settings > Graphics > Detailed sailor switched while sailing: the figure is built again.
+func _on_settings_changed() -> void:
+	var wanted: bool = detailed_sailor_setting()
+	if wanted == detailed_sailor:
+		return
+	detailed_sailor = wanted
+	remove_child(_figure)
+	_figure.queue_free()
+	_build_figure()
+	_copy_state_to_visuals()
+	reset_physics_interpolation()
 
 
 ## Package B's level (the body on the mouse, MouseBody.feel_time_s()): the sailor's feet correct the
@@ -303,6 +335,8 @@ func after_step(pose: bool = true) -> void:
 		_copy_state_to_visuals()
 	else:
 		_copy_place_to_visuals()
+		# The detailed sailor's bones carry on toward their last pose over the longer gap.
+		_figure.tick_without_pose()
 	_us_visuals += Time.get_ticks_usec() - t3
 	_ticks_counted += 1
 
@@ -315,13 +349,15 @@ func show_state(state: BoardSnapshot, age_s: float) -> void:
 
 
 ## A race's opponent far from the camera (RaceRunner.FAR_DETAIL_M): its fin's bend is not
-## updated every frame (the fin is under water, and a few pixels long that far away).
+## updated every frame (the fin is under water, and a few pixels long that far away), and the detailed
+## sailor's fingers and toes are not posed.
 func set_far_away(far: bool) -> void:
 	_keep_label_range()
 	if far == _far_away:
 		return
 	_far_away = far
 	_rig.set_process(not far)
+	_figure.set_far_away(far)
 
 
 func is_far_away() -> bool:
@@ -406,10 +442,7 @@ func _build_visuals() -> void:
 	_rig.name = "Rig"
 	add_child(_rig)
 	_rig.build(sim.board_config, sim.sail_config, sim.fin_config, gear)
-	_figure = SailorFigure.new()
-	_figure.name = "SailorFigure"
-	add_child(_figure)
-	_figure.build(sim.sailor_config)
+	_build_figure()
 	# Spray, wake, splashes, the streamer, the wind flag and the force view (F3).
 	if effects_wanted:
 		_effects = WindsurferEffects.new()
@@ -418,10 +451,24 @@ func _build_visuals() -> void:
 		_effects.setup(sim)
 
 
-## The sail's colour, so the boards of a race tell apart (RaceRunner).
+## The sailor: the detailed body or the capsules (detailed_sailor), dressed for where the board sails
+## (SailorKit), far or near, the lycra in the race's colour.
+func _build_figure() -> void:
+	_figure = SailorFigure.new()
+	_figure.name = "SailorFigure"
+	_figure.detailed = detailed_sailor
+	add_child(_figure)
+	_figure.build(sim.sailor_config)
+	_figure.set_far_away(_far_away)
+	if _sail_colour != Color.TRANSPARENT:
+		_figure.set_lycra_colour(_sail_colour)
+
+
+## The sail's colour, so the boards of a race tell apart (RaceRunner); the race lycra takes it too.
 func set_sail_colour(colour: Color) -> void:
 	_sail_colour = colour
 	_rig.tint_sail(colour)
+	_figure.set_lycra_colour(colour)
 
 
 ## A name above the mast head, seen from up to 300 m at the Normal draw distance (an opponent in a race).

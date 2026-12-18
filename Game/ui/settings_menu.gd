@@ -462,6 +462,8 @@ func _build_graphics_rows(s: SettingsValues) -> void:
 	_add_slider(grid, "UI scale", SettingsValues.UI_SCALE_MIN, SettingsValues.UI_SCALE_MAX, 0.05, s.ui_scale,
 		func(v: float) -> String: return "%.0f %%  (the in-game screen; as much as fits the window)" % (v * 100.0),
 		func(v: float) -> void: s.ui_scale = v)
+	_add_switch(grid, "Detailed sailor", s.detailed_sailor, "A real body with hands, feet and the race kit; off: the simple figure",
+		func(on: bool) -> void: s.detailed_sailor = on)
 
 
 func _build_audio_rows(s: SettingsValues) -> void:

@@ -235,6 +235,9 @@ var draw_distance: int
 ## The in-game screen's size on top of the window's own scaling (Hud.ui_scale: the race screen, the
 ## gauges, the mini-map and the keys), UI_SCALE_MIN to UI_SCALE_MAX; 1 = as laid out.
 var ui_scale: float
+## The sailor with a real body, hands, feet and the race kit (SkinnedSailor, graphics overhaul F2.2); off:
+## the simple figure of capsules (WindsurferNode.detailed_sailor).
+var detailed_sailor: bool
 
 # --- Audio (section "audio") ---
 ## Master volume, 0 (silent) to 1 (full).
@@ -341,6 +344,7 @@ func reset_to_defaults() -> void:
 	max_fps = 0
 	draw_distance = DrawDistance.Level.NORMAL
 	ui_scale = 1.0
+	detailed_sailor = true
 
 	master_volume = 1.0
 	wind_volume = 1.0
@@ -548,6 +552,7 @@ func write_to(config: ConfigFile) -> void:
 	config.set_value("graphics", "max_fps", max_fps)
 	config.set_value("graphics", "draw_distance", draw_distance)
 	config.set_value("graphics", "ui_scale", ui_scale)
+	config.set_value("graphics", "detailed_sailor", detailed_sailor)
 
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("audio", "wind_volume", wind_volume)
@@ -633,6 +638,7 @@ func read_from(config: ConfigFile) -> void:
 	max_fps = maxi(_int(config, "graphics", "max_fps", max_fps), 0)
 	draw_distance = DrawDistance.clamp_level(_int(config, "graphics", "draw_distance", draw_distance))
 	ui_scale = clampf(_float(config, "graphics", "ui_scale", ui_scale), UI_SCALE_MIN, UI_SCALE_MAX)
+	detailed_sailor = _bool(config, "graphics", "detailed_sailor", detailed_sailor)
 
 	master_volume = clampf(_float(config, "audio", "master_volume", master_volume), 0.0, 1.0)
 	wind_volume = clampf(_float(config, "audio", "wind_volume", wind_volume), 0.0, 1.0)

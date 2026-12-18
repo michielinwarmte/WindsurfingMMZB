@@ -1,7 +1,9 @@
 extends GutTest
 ## The sailor figure on screen (sailor_figure.gd, figure_skeleton.gd): the bones keep their
 ## length, the knees bend like hinges over the toes, the hands hold the boom, and nothing
-## turns into NaN, sailing, in a tack and in a fall. The simulation is only read.
+## turns into NaN, sailing, in a tack and in a fall. The simulation is only read. Every test that
+## builds a figure runs twice: with the capsule figure and with the detailed body (SkinnedSailor,
+## graphics overhaul F2.1), which lays its bones on the same skeleton.
 
 const DT: float = 1.0 / 60.0
 const LENGTH_TOLERANCE_M: float = 0.002
@@ -29,10 +31,21 @@ func _sail(wind_kt: float, heading_deg: float, seconds: float) -> WindsurferSim:
 	return sim
 
 
-func _figure(sim: WindsurferSim) -> SailorFigure:
-	var figure: SailorFigure = autofree(SailorFigure.new())
+## The two bodies: the capsules and the detailed one.
+const BODIES: Array[bool] = [false, true]
+
+
+func _figure(sim: WindsurferSim, detailed: bool) -> SailorFigure:
+	var figure: SailorFigure = SailorFigure.new()
+	figure.detailed = detailed
+	add_child_autofree(figure)
 	figure.build(sim.sailor_config)
+	assert_eq(figure.skinned != null, detailed, "the body asked for")
 	return figure
+
+
+func _body_name(figure: SailorFigure) -> String:
+	return "detailed" if figure.skinned != null else "capsules"
 
 
 ## The boom's direction in the board's axes, as windsurfer.gd works it out (the simulation's boom,
@@ -113,6 +126,9 @@ func _assert_torso_is_one_body(s: FigureSkeleton, figure: SailorFigure, where: S
 	assert_almost_eq(s.spine_point(0.0).distance_to(s.pelvis), 0.0, 1e-4, "spine starts at the pelvis, " + where)
 	assert_almost_eq(s.spine_point(0.5).distance_to(s.spine), 0.0, 1e-4, "spine through the back, " + where)
 	assert_almost_eq(s.spine_point(1.0).distance_to(s.neck), 0.0, 1e-4, "spine ends at the neck, " + where)
+	if figure.skinned != null:
+		_assert_spine_bones_are_one_body(s, figure, where, check_turn)
+		return
 	var ends_t: Array[float] = SailorFigure.TORSO_STATIONS_T
 	var last_right: Vector3 = Vector3.ZERO
 	var twist_deg: float = rad_to_deg(s.pelvis_basis.x.angle_to(s.chest_basis.x))
@@ -129,6 +145,25 @@ func _assert_torso_is_one_body(s: FigureSkeleton, figure: SailorFigure, where: S
 		last_right = right
 	var belt: Node3D = figure.find_child("Harness", true, false) as Node3D
 	assert_lt(belt.position.distance_to(s.pelvis), 0.1, "the harness belt on the pelvis, " + where)
+
+
+## The detailed body's back: its spine bones on the spine's curve (with their rest offset from it), the
+## pelvis bone on the pelvis, each spine bone turned gradually from the spine bone below (as the capsule
+## torso's pieces are checked from the second up).
+func _assert_spine_bones_are_one_body(s: FigureSkeleton, figure: SailorFigure, where: String, check_turn: bool) -> void:
+	var body: SkinnedSailor = figure.skinned
+	body.apply_pose(1.0)
+	body.skeleton.force_update_all_bone_transforms()
+	var twist_deg: float = rad_to_deg(s.pelvis_basis.x.angle_to(s.chest_basis.x))
+	var spine: PackedInt32Array = body.spine_bones()
+	var last_right: Vector3 = Vector3.ZERO
+	assert_lt(body.drawn_global(body.joint_bone("pelvis", 0)).origin.distance_to(s.pelvis), 0.01, "the pelvis bone on the pelvis, " + where)
+	for index: int in spine.size():
+		var place: Transform3D = body.drawn_global(spine[index])
+		assert_lt(place.origin.distance_to(body.spine_bone_joint(s, index)), 0.01, "spine bone %d on the spine, %s" % [index, where])
+		if check_turn and index > 0:
+			assert_lt(rad_to_deg(place.basis.x.angle_to(last_right)), 0.5 * twist_deg + 10.0, "spine bone %d turned gradually, %s" % [index, where])
+		last_right = place.basis.x
 
 
 func _assert_figure_finite(figure: SailorFigure, where: String) -> void:
@@ -154,128 +189,133 @@ func test_two_bone_limb_keeps_its_bones_and_bends_toward_the_pole() -> void:
 
 
 func test_planing_hooked_in_on_both_tacks() -> void:
-	for heading: float in [180.0, 0.0]:
-		var where: String = "18 kt, heading %d" % int(heading)
-		var sim: WindsurferSim = _sail(18.0, heading, 8.0)
-		# Planing: at 18 kt the board runs at over 12 m/s, where it skips on the flat water
-		# and the planing ratio swings from 0.2 to 1 within a second (Session 39), so the
-		# check is on the speed, which only a planing board reaches.
-		assert_gt(sim.telemetry.speed_ms, 8.0, "planing, " + where)
-		var figure: SailorFigure = _figure(sim)
-		var s: FigureSkeleton = _pose(sim, figure)
-		_assert_bones_keep_length(s, where)
-		_assert_knees_over_toes(s, where)
-		_assert_hands_on_boom(sim, s, where)
-		_assert_finite(s, where)
-		_assert_figure_finite(figure, where)
-		_assert_torso_is_one_body(s, figure, where)
-		# Hanging out to windward: the hips beyond the windward rail, toward the side the
-		# simulation leans to, the body facing the sail, hooked in.
-		var windward: float = signf(sim.lean)
-		assert_gt(s.pelvis.x * windward, 0.5 * sim.board_config.width_m, "hips out over the water, " + where)
-		assert_lt(s.facing_side * windward, 0.0, "facing the sail, " + where)
-		assert_true(s.hooked, "hooked in, " + where)
-		# The simulation's hiked centre of mass is lower and further from the boom than a
-		# body of fixed size can be: the hips go about 0.3 m up and 0.25 m in (see
-		# FigureSkeleton._place_pelvis), not more.
-		assert_lt(s.pelvis_offset_m, 0.55, "hips near the centre of mass, " + where)
-		# The front leg (toward the bow) nearly straight, the back leg bent more.
-		var front: int = FigureSkeleton.RIGHT if s.facing_side < 0.0 else FigureSkeleton.LEFT
-		var back: int = 1 - front
-		assert_lt(s.ankles[front].z, s.ankles[back].z, "the front foot is forward, " + where)
-		var front_reach: float = s.hips[front].distance_to(s.ankles[front])
-		var back_reach: float = s.hips[back].distance_to(s.ankles[back])
-		assert_gt(front_reach, 0.95 * s.leg_length_m(), "front leg nearly straight, " + where)
-		assert_gt(front_reach, back_reach, "back leg bent more, " + where)
+	for detailed: bool in BODIES:
+		for heading: float in [180.0, 0.0]:
+			var where: String = "18 kt, heading %d" % int(heading)
+			var sim: WindsurferSim = _sail(18.0, heading, 8.0)
+			# Planing: at 18 kt the board runs at over 12 m/s, where it skips on the flat water
+			# and the planing ratio swings from 0.2 to 1 within a second (Session 39), so the
+			# check is on the speed, which only a planing board reaches.
+			assert_gt(sim.telemetry.speed_ms, 8.0, "planing, " + where)
+			var figure: SailorFigure = _figure(sim, detailed)
+			var s: FigureSkeleton = _pose(sim, figure)
+			_assert_bones_keep_length(s, where)
+			_assert_knees_over_toes(s, where)
+			_assert_hands_on_boom(sim, s, where)
+			_assert_finite(s, where)
+			_assert_figure_finite(figure, where)
+			_assert_torso_is_one_body(s, figure, where)
+			# Hanging out to windward: the hips beyond the windward rail, toward the side the
+			# simulation leans to, the body facing the sail, hooked in.
+			var windward: float = signf(sim.lean)
+			assert_gt(s.pelvis.x * windward, 0.5 * sim.board_config.width_m, "hips out over the water, " + where)
+			assert_lt(s.facing_side * windward, 0.0, "facing the sail, " + where)
+			assert_true(s.hooked, "hooked in, " + where)
+			# The simulation's hiked centre of mass is lower and further from the boom than a
+			# body of fixed size can be: the hips go about 0.3 m up and 0.25 m in (see
+			# FigureSkeleton._place_pelvis), not more.
+			assert_lt(s.pelvis_offset_m, 0.55, "hips near the centre of mass, " + where)
+			# The front leg (toward the bow) nearly straight, the back leg bent more.
+			var front: int = FigureSkeleton.RIGHT if s.facing_side < 0.0 else FigureSkeleton.LEFT
+			var back: int = 1 - front
+			assert_lt(s.ankles[front].z, s.ankles[back].z, "the front foot is forward, " + where)
+			var front_reach: float = s.hips[front].distance_to(s.ankles[front])
+			var back_reach: float = s.hips[back].distance_to(s.ankles[back])
+			assert_gt(front_reach, 0.95 * s.leg_length_m(), "front leg nearly straight, " + where)
+			assert_gt(front_reach, back_reach, "back leg bent more, " + where)
 
 
 func test_standing_at_low_speed() -> void:
-	var sim: WindsurferSim = _sail(6.0, 180.0, 6.0)
-	assert_false(sim.telemetry.is_planing)
-	var figure: SailorFigure = _figure(sim)
-	var s: FigureSkeleton = _pose(sim, figure)
-	_assert_bones_keep_length(s, "standing")
-	_assert_knees_over_toes(s, "standing")
-	_assert_hands_on_boom(sim, s, "standing")
-	_assert_finite(s, "standing")
-	_assert_torso_is_one_body(s, figure, "standing")
-	# Upright over the board, knees soft, elbows bent, the shoulders below the boom's height.
-	assert_lt(absf(s.pelvis.x), 0.5 * sim.board_config.width_m, "hips over the board")
-	assert_gt(s.neck.y - s.pelvis.y, 0.85 * s.torso_m, "upright")
-	for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
-		var knee_angle: float = rad_to_deg((s.hips[side] - s.knees[side]).angle_to(s.ankles[side] - s.knees[side]))
-		assert_between(knee_angle, 120.0, 172.0, "soft knee")
-		var elbow_angle: float = rad_to_deg((s.shoulders[side] - s.elbows[side]).angle_to(s.hands[side] - s.elbows[side]))
-		assert_between(elbow_angle, 70.0, 130.0, "elbow bent about a right angle")
-	assert_false(s.hooked, "not hooked in standing")
+	for detailed: bool in BODIES:
+		var sim: WindsurferSim = _sail(6.0, 180.0, 6.0)
+		assert_false(sim.telemetry.is_planing)
+		var figure: SailorFigure = _figure(sim, detailed)
+		var s: FigureSkeleton = _pose(sim, figure)
+		_assert_bones_keep_length(s, "standing")
+		_assert_knees_over_toes(s, "standing")
+		_assert_hands_on_boom(sim, s, "standing")
+		_assert_finite(s, "standing")
+		_assert_torso_is_one_body(s, figure, "standing")
+		# Upright over the board, knees soft, elbows bent, the shoulders below the boom's height.
+		assert_lt(absf(s.pelvis.x), 0.5 * sim.board_config.width_m, "hips over the board")
+		assert_gt(s.neck.y - s.pelvis.y, 0.85 * s.torso_m, "upright")
+		for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
+			var knee_angle: float = rad_to_deg((s.hips[side] - s.knees[side]).angle_to(s.ankles[side] - s.knees[side]))
+			assert_between(knee_angle, 120.0, 172.0, "soft knee")
+			var elbow_angle: float = rad_to_deg((s.shoulders[side] - s.elbows[side]).angle_to(s.hands[side] - s.elbows[side]))
+			assert_between(elbow_angle, 70.0, 130.0, "elbow bent about a right angle")
+		assert_false(s.hooked, "not hooked in standing")
 
 
 func test_tack_turns_the_body_round_without_breaking_it() -> void:
-	for action: String in ["steer_left", "steer_right", "tack"]:
-		Input.action_release(action)
-	var sim: WindsurferSim = _sim(18.0, 180.0)
-	var controller: PlayerController = PlayerController.new()
-	controller.set_sail(sim.sail, sim.sailor_config)
-	var controls: SimControls = SimControls.new()
-	controls.sheet = 0.0
-	var figure: SailorFigure = _figure(sim)
-	var facing_at_start: float = 0.0
-	var saw_facing_bow: bool = false
-	for i: int in int(40.0 / DT):
-		if sim.time_s >= 25.0 and sim.time_s < 25.1:
-			Input.action_press("tack")
-		else:
-			Input.action_release("tack")
-		controller.update(sim.telemetry, controls, DT)
-		sim.step(DT, controls)
-		if sim.sailor_state != WindsurferSim.SailorState.SAILING:
-			continue
-		var s: FigureSkeleton = _pose(sim, figure)
-		if i == int(20.0 / DT):
-			facing_at_start = s.facing_side
-		if absf(s.facing_side) < 0.2:
-			saw_facing_bow = true
-		# Checked twice a second (every tick would be thousands of asserts).
-		if i % 30 == 0:
-			var where: String = "t %.1f s" % sim.time_s
-			_assert_bones_keep_length(s, where)
-			_assert_knees_over_toes(s, where)
-			_assert_finite(s, where)
-			_assert_torso_is_one_body(s, figure, where)
-	Input.action_release("tack")
-	assert_eq(facing_at_start, -1.0, "faces port on starboard tack")
-	assert_true(saw_facing_bow, "turns round through facing the bow")
-	assert_eq(figure.skeleton.facing_side, 1.0, "faces starboard on port tack")
+	for detailed: bool in BODIES:
+		for action: String in ["steer_left", "steer_right", "tack"]:
+			Input.action_release(action)
+		var sim: WindsurferSim = _sim(18.0, 180.0)
+		var controller: PlayerController = PlayerController.new()
+		controller.set_sail(sim.sail, sim.sailor_config)
+		var controls: SimControls = SimControls.new()
+		controls.sheet = 0.0
+		var figure: SailorFigure = _figure(sim, detailed)
+		var facing_at_start: float = 0.0
+		var saw_facing_bow: bool = false
+		for i: int in int(40.0 / DT):
+			if sim.time_s >= 25.0 and sim.time_s < 25.1:
+				Input.action_press("tack")
+			else:
+				Input.action_release("tack")
+			controller.update(sim.telemetry, controls, DT)
+			sim.step(DT, controls)
+			if sim.sailor_state != WindsurferSim.SailorState.SAILING:
+				continue
+			var s: FigureSkeleton = _pose(sim, figure)
+			if i == int(20.0 / DT):
+				facing_at_start = s.facing_side
+			if absf(s.facing_side) < 0.2:
+				saw_facing_bow = true
+			# Checked twice a second (every tick would be thousands of asserts).
+			if i % 30 == 0:
+				var where: String = "t %.1f s" % sim.time_s
+				_assert_bones_keep_length(s, where)
+				_assert_knees_over_toes(s, where)
+				_assert_finite(s, where)
+				_assert_torso_is_one_body(s, figure, where)
+		Input.action_release("tack")
+		assert_eq(facing_at_start, -1.0, "faces port on starboard tack")
+		assert_true(saw_facing_bow, "turns round through facing the bow")
+		assert_eq(figure.skeleton.facing_side, 1.0, "faces starboard on port tack")
 
 
 func test_odd_inputs_never_stretch_or_break_the_body() -> void:
-	var sim: WindsurferSim = _sail(12.0, 180.0, 3.0)
-	var figure: SailorFigure = _figure(sim)
-	# The grip far out of reach, then right at the feet.
-	sim.hand_grip_body = Vector3(-2.5, 3.0, 2.0)
-	var s: FigureSkeleton = _pose(sim, figure)
-	_assert_bones_keep_length(s, "grip out of reach")
-	_assert_finite(s, "grip out of reach")
-	sim.hand_grip_body = sim.feet_body
-	s = _pose(sim, figure)
-	_assert_bones_keep_length(s, "grip at the feet")
-	_assert_finite(s, "grip at the feet")
-	_assert_figure_finite(figure, "grip at the feet")
-	_assert_torso_is_one_body(s, figure, "grip at the feet", false)
+	for detailed: bool in BODIES:
+		var sim: WindsurferSim = _sail(12.0, 180.0, 3.0)
+		var figure: SailorFigure = _figure(sim, detailed)
+		# The grip far out of reach, then right at the feet.
+		sim.hand_grip_body = Vector3(-2.5, 3.0, 2.0)
+		var s: FigureSkeleton = _pose(sim, figure)
+		_assert_bones_keep_length(s, "grip out of reach")
+		_assert_finite(s, "grip out of reach")
+		sim.hand_grip_body = sim.feet_body
+		s = _pose(sim, figure)
+		_assert_bones_keep_length(s, "grip at the feet")
+		_assert_finite(s, "grip at the feet")
+		_assert_figure_finite(figure, "grip at the feet")
+		_assert_torso_is_one_body(s, figure, "grip at the feet", false)
 
 
 func test_fall_poses_without_error() -> void:
-	var sim: WindsurferSim = _sail(18.0, 180.0, 6.0)
-	var figure: SailorFigure = _figure(sim)
-	_pose(sim, figure)
-	sim.force_fall("catapult")
-	var controls: SimControls = SimControls.new()
-	for eased: float in [0.0, 0.25, 0.5, 1.0]:
-		sim.step(DT, controls)
-		figure.pose_fallen(sim, eased)
-		_assert_figure_finite(figure, "fall at %.2f" % eased)
-	assert_eq(sim.sailor_state, WindsurferSim.SailorState.FALLEN)
-	assert_false(figure.find_child("HarnessLineLeft", true, false).visible, "no harness line in the water")
+	for detailed: bool in BODIES:
+		var sim: WindsurferSim = _sail(18.0, 180.0, 6.0)
+		var figure: SailorFigure = _figure(sim, detailed)
+		_pose(sim, figure)
+		sim.force_fall("catapult")
+		var controls: SimControls = SimControls.new()
+		for eased: float in [0.0, 0.25, 0.5, 1.0]:
+			sim.step(DT, controls)
+			figure.pose_fallen(sim, eased)
+			_assert_figure_finite(figure, "fall at %.2f" % eased)
+		assert_eq(sim.sailor_state, WindsurferSim.SailorState.FALLEN)
+		assert_false(figure.find_child("HarnessLineLeft", true, false).visible, "no harness line in the water")
 
 
 ## Sailor polish (6 November 2026): planing, the feet stand in the windward footstraps and stay
@@ -283,28 +323,29 @@ func test_fall_poses_without_error() -> void:
 ## knees move it, not the feet. Before, the feet followed the feet's pressure point and slid up to
 ## half a metre out of the straps (the back foot off the tail with the back foot pressed).
 func test_planing_feet_stay_in_the_straps_while_the_weight_moves() -> void:
-	var sim: WindsurferSim = _sail(18.0, 180.0, 8.0)
-	assert_gt(sim.stance, 0.95, "planing in the straps")
-	var figure: SailorFigure = _figure(sim)
-	var s: FigureSkeleton = _pose(sim, figure)
-	var board: BoardConfig = sim.board_config
-	var front_z: float = 0.5 * board.length_m - board.front_strap_from_tail_m
-	var back_z: float = 0.5 * board.length_m - board.back_strap_from_tail_m
-	var front: int = s.front_side()
-	assert_true(s.in_straps, "the figure is in the straps")
-	assert_almost_eq(s.ankles[front].z, front_z, 0.02, "the front foot in the front strap")
-	assert_almost_eq(s.ankles[1 - front].z, back_z, 0.02, "the back foot in the back strap")
-	var before: PackedVector3Array = s.ankles.duplicate()
-	# All the weight onto the back strap, then onto the front strap, a few ticks each.
-	for press: float in [0.4, -0.4]:
-		sim.trim_press_m = press
-		sim.feet_body.z += press
-		for i: int in 10:
-			sim.time_s += DT
-			s = _pose(sim, figure)
-			for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
-				assert_almost_eq(s.ankles[side].distance_to(before[side]), 0.0, 0.01, "the feet stay put, press %.1f" % press)
-		sim.feet_body.z -= press
+	for detailed: bool in BODIES:
+		var sim: WindsurferSim = _sail(18.0, 180.0, 8.0)
+		assert_gt(sim.stance, 0.95, "planing in the straps")
+		var figure: SailorFigure = _figure(sim, detailed)
+		var s: FigureSkeleton = _pose(sim, figure)
+		var board: BoardConfig = sim.board_config
+		var front_z: float = 0.5 * board.length_m - board.front_strap_from_tail_m
+		var back_z: float = 0.5 * board.length_m - board.back_strap_from_tail_m
+		var front: int = s.front_side()
+		assert_true(s.in_straps, "the figure is in the straps")
+		assert_almost_eq(s.ankles[front].z, front_z, 0.02, "the front foot in the front strap")
+		assert_almost_eq(s.ankles[1 - front].z, back_z, 0.02, "the back foot in the back strap")
+		var before: PackedVector3Array = s.ankles.duplicate()
+		# All the weight onto the back strap, then onto the front strap, a few ticks each.
+		for press: float in [0.4, -0.4]:
+			sim.trim_press_m = press
+			sim.feet_body.z += press
+			for i: int in 10:
+				sim.time_s += DT
+				s = _pose(sim, figure)
+				for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
+					assert_almost_eq(s.ankles[side].distance_to(before[side]), 0.0, 0.01, "the feet stay put, press %.1f" % press)
+			sim.feet_body.z -= press
 
 
 ## The rig as drawn: the physics turns the boom over to the other side in one tick when the sail

@@ -21,6 +21,16 @@ static func lay_segment(node: MeshInstance3D, from: Vector3, to: Vector3) -> voi
 	node.transform = Transform3D(basis.scaled(Vector3(1.0, length, 1.0)), 0.5 * (from + to))
 
 
+## Lays a unit-height cylinder between two points by stretching it along its own length (its local y
+## axis). lay_segment() above stretches along the parent's y axis instead (Basis.scaled is a scale in
+## the parent's axes), which tilts any piece that is not upright: the harness lines fanned out from the
+## boom (graphics overhaul F2.1). Use this one.
+static func lay_rod(node: MeshInstance3D, from: Vector3, to: Vector3) -> void:
+	var length: float = maxf((to - from).length(), 0.001)
+	var basis: Basis = basis_with_up(to - from) if length > 0.001 else Basis.IDENTITY
+	node.transform = Transform3D(basis.scaled_local(Vector3(1.0, length, 1.0)), 0.5 * (from + to))
+
+
 ## A box mesh of the given size, at a local position, under `parent`.
 static func add_box(parent: Node3D, node_name: String, size: Vector3, position_local: Vector3, color: Color) -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
