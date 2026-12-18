@@ -80,6 +80,28 @@ static func provisional() -> EventRoster:
 	return roster
 
 
+## The last of the ranking's level: LAST_LEVEL, or --event_last_level=<x> (the Sotavento training, 28 November
+## 2026, Max: "the spread of the field is also important. it needs to be close": a narrower field on trial).
+static func last_level() -> float:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--event_last_level="):
+			return clampf(arg.get_slice("=", 1).to_float(), 0.05, BEST_LEVEL)
+	return LAST_LEVEL
+
+
+## --event_risk_share=<x> (a trial of the Sotavento training, 28 November 2026, for a closer field): each sailor's
+## risk (how hard he pushes, his rig a size up, his margins: Persona.to_skipper_config()) pulled toward PRO_RISK,
+## keeping this share of his character's own distance from it (1: the character's own risk, as before).
+const PRO_RISK: float = 0.6
+
+
+static func risk_share_kept() -> float:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--event_risk_share="):
+			return clampf(arg.get_slice("=", 1).to_float(), 0.0, 1.0)
+	return 1.0
+
+
 ## A character's sheet moved to a ranking place: his own name and sail colour, the character's
 ## style, wind skills and gear, and the sailing skills at the place's level with half of the
 ## character's own shape on top.
@@ -89,13 +111,16 @@ static func _persona_for(base: Persona, sailor: Sailor, count: int) -> Persona:
 	persona.profile = "%s, %s" % [sailor.sail_number, sailor.country]
 	# A colour per sailor, spread round the wheel, so eight in a heat are told apart.
 	persona.sail_colour = Color.from_hsv(fmod(sailor.id * 0.381966, 1.0), 0.75, 0.95)
-	var level: float = lerpf(BEST_LEVEL, LAST_LEVEL, float(sailor.ranking - 1) / maxf(count - 1, 1.0))
+	var level: float = lerpf(BEST_LEVEL, last_level(), float(sailor.ranking - 1) / maxf(count - 1, 1.0))
 	var mean: float = 0.0
 	for skill: String in SKILLS:
 		mean += float(base.get(skill))
 	mean /= SKILLS.size()
 	for skill: String in SKILLS:
 		persona.set(skill, clampf(level + SHAPE_SHARE * (float(base.get(skill)) - mean), 0.05, 1.0))
+	var risk_share: float = risk_share_kept()
+	if risk_share < 1.0:
+		persona.risk = clampf(PRO_RISK + risk_share * (base.risk - PRO_RISK), 0.0, 1.0)
 	for skill: String in WIND_SKILLS:
 		# The character's liking for that wind (against a middling 0.5) on top of the place's level.
 		persona.set(skill, clampf(level + SHAPE_SHARE * (float(base.get(skill)) - 0.5), 0.05, 1.0))
