@@ -117,9 +117,14 @@ def main() -> int:
     parser.add_argument("--every", type=int, default=600, help="seconds between probes while watching")
     parser.add_argument("--stop-5h", type=float, default=76.0)
     parser.add_argument("--stop-week", type=float, default=78.0)
+    parser.add_argument("--stop-top", type=float, default=78.0,
+                        help="the top model's own weekly counter, when the reply names one")
     parser.add_argument("--until-reset", action="store_true",
-                        help="end with exit code 4 as soon as the 5-hour window has started anew")
+                        help="keep probing and end with exit code 4 as soon as the 5-hour window has started anew")
     args = parser.parse_args()
+    # Waiting for the reset is a watch too.
+    if args.until_reset:
+        args.watch = True
 
     failures = 0
     first_reset = None
@@ -143,8 +148,10 @@ def main() -> int:
         if args.until_reset and usage["resets_5h"] != first_reset:
             print("RESET: the 5-hour window started anew.", flush=True)
             return 4
-        if not args.until_reset and (usage["five_hour"] >= args.stop_5h or usage["seven_day"] >= args.stop_week):
-            print("STOP: a limit is reached (5-hour >= %.0f %% or week >= %.0f %%)." % (args.stop_5h, args.stop_week), flush=True)
+        top_reached = usage["scope"] is not None and usage["scope"] >= args.stop_top
+        if not args.until_reset and (usage["five_hour"] >= args.stop_5h or usage["seven_day"] >= args.stop_week or top_reached):
+            print("STOP: a limit is reached (5-hour >= %.0f %%, week >= %.0f %% or the top model's week >= %.0f %%)."
+                  % (args.stop_5h, args.stop_week, args.stop_top), flush=True)
             return 3
         time.sleep(args.every)
 

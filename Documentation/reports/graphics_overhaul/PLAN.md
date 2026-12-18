@@ -39,8 +39,9 @@ the whole game is fin slalom (27 November 2026).
 
 ## 2. What is there today (read on main `c573829`)
 
-**The picture.** `Game/windsurfer/`: `windsurfer.gd` (`_copy_state_to_visuals`, the one place where
-physics state goes to the picture), `rig_visuals.gd` + `sail_cloth.gdshaderinc`, `mast_bend.gdshaderinc`,
+**The picture.** `Game/windsurfer/`: `windsurfer.gd` (`_copy_state_to_visuals`, the main place where
+physics state goes to the picture; `rig_visuals.gd:247`, `effects.gd:225` and `FigureSkeleton.solve`
+also read the simulation), `rig_visuals.gd` + `sail_cloth.gdshaderinc`, `mast_bend.gdshaderinc`,
 `fin_bend.gdshader` (the models bend in vertex shaders, set by instance uniforms every tick),
 `drawn_rig.gd` (the drawn mast and boom follow the physics with a spring), `figure_skeleton.gd`
 (the sailor's joints solved every tick from the physics' body), `figure_feet.gd`, `figure_hands.gd`,
@@ -53,17 +54,19 @@ physics state goes to the picture), `rig_visuals.gd` + `sail_cloth.gdshaderinc`,
 |---|---|---|
 | Head twist | 8 to 16 degrees with `lift_n / 1200 N` (`rig_visuals.gd:75-78`) | Video 07: about 20 degrees (16 to 26) at about 130 Pa; tunnel law: twist = 0.097 x angle x wind speed - 2 (degrees, m/s) (`reports/sail_strips/PLAN.md`); the strip sail's own `top_twist_rad` |
 | Twist's shape up the sail | power 1.3 from the boom | Straight line from 0.31 of the height (the strip model, video 07 at six heights) |
-| Mast to leeward | 0.12 m at the head at full pull | Video 07: about 0.2 m at 1.8 m above the boom; tunnel: masthead 2.2 to 2.6 mm per pascal |
+| Mast to leeward | 0.12 m at the head at full pull | Tunnel: the masthead moves 2.2 to 2.6 mm per pascal of pressure x lift coefficient, on top of about 0.11 m of unloaded set (`reports/sail_strips/RESEARCH.md`); video 07: about 0.2 m at 1.8 m above the boom |
 | Mast back (luff curve) | fixed 0.85 m | fixed is right for the rigged shape; it does not breathe with the load |
 | Belly | fixed `camber`, less when fluttering | the centre of effort moves with the angle of attack (`ce_height_table_*`); the sail looks the same at every angle |
 | Luffing | from the load `cl, cd` | `is_luffing`, `alpha_rad` exist and are not read |
 
-**Computed by the physics and not drawn at all** (fields of `WindsurferSim` unless noted):
+**Computed by the physics and not read by the picture** (fields of `WindsurferSim` unless noted;
+`knee_bend_m`, `hang_back_m`, `one_body_drop_m` and `pulled_in_m` do show a little already, through
+the centre of mass the hips follow, but no joint reads them):
 `knee_bend_m`, `leg_sway_m`, `hang_back_m`, `one_body_drop_m`, `pulled_in_m`, `rail_press`,
 `trim_press_m`, `feet_roll_press`, `feet_pitch_press`, `harness_tension_n` (only hooked or not),
 `harness_jolt_n`, `hand_force_world`, `leg_force_world`, `mast_foot_force_world`, the near-fall
 shares `lee_fall_share`, `windward_fall_share`, `tipping_share`, the airtime's `launch_coupling`,
-`rider_pitch_rate_rads`, `rider_roll_rate_rads`; the hull's `trim_deg`, `felt_bounce_dps`,
+`rider_pitch_rate_rads`, `rider_roll_rate_rads`, `felt_bounce_dps`; the hull's `trim_deg`,
 `rail_grip_n`, `bow_drag_n`; the buoyancy's `bow_immersion_m`; the fin's `ventilated_share`,
 `immersed_fraction`; the sail's `twist_share`, `strip_top_twist_rad`, the strips' `attached` (stall
 per height). The full inventory with file and line is in [research/sim_inventory.md](research/sim_inventory.md).
@@ -89,8 +92,9 @@ ones every 2nd; the picture must take its time step from `sim.time_s`, and snap 
 3. **The same for every board.** Read only `sim.*` and `sim.telemetry` scalars, vectors and bases.
    Array data (the strips) may add detail on the board that has it, with a fallback that looks the
    same from the scalars. Never read `controls`, `controller` or `skipper`.
-4. **Time.** Ease with `sim.time_s`, not the frame's delta; snap when the gap is over 0.5 s (as
-   `figure_skeleton.gd:358`, `drawn_rig.gd:87`, `rig_visuals.gd:557` do). Costly detail is skipped
+4. **Time.** Ease with `sim.time_s`, not the frame's delta, and stay sane after a gap of 1, 2 or 8
+   ticks or a reset: snap or cap the step as `figure_skeleton.gd:358` and `drawn_rig.gd:87` (snap
+   over 0.5 s) and `rig_visuals.gd:557` (the step capped at 0.1 s) do. Costly detail is skipped
    on far boards (`set_far_away`).
 5. **The old figure stays** as the fallback, the far figure and the tests' reference (E08.S02).
    A setting chooses; the detailed sailor is the default.
@@ -99,13 +103,27 @@ ones every 2nd; the picture must take its time step from `sim.time_s`, and snap 
    `test_rig_visuals.gd`, `test_gear_models.gd`) stay green or are rewritten keeping what they
    guard. No new red against the baseline (main has nine known reds; the baseline list is made
    first, section 5).
-8. **Frame budget.** Measured before and after: the rig view's GPU time and draw calls, and the
-   fleet of 16, 24 and 32 on the release build. Target: 32 detailed sailors on screen at 60 fps on
-   this PC, or a level-of-detail rule that gets there.
+8. **Frame budget.** How many boards run at 60 fps is set by the physics (today 20 AI boards and
+   the player on the release build; more is RA4), so the picture is judged by its own cost: the
+   boards' picture time (`take_cost_ms().z`) and the GPU time, before and after, in the rig view
+   and with 21 boards on the release build. Target: at most 1 ms more of each with 21 boards at the
+   default settings; otherwise a level-of-detail rule that gets there.
 9. **Look it up first** (CLAUDE.md): the video reports (`Documentation/reports/video/`), video 07
    on this PC, then the web with sources. No real maker's name or logo in `Game/`.
 10. **Plain language and simple code**, static types, Godot 4.7 API (look it up with
     `tools/api_docs.sh`), numbers that tune the look as named constants with their source.
+11. **The sail changes by shader only.** The 36 brand sails come from the same builder, and a new
+    mesh attribute would not reach them: nothing new is asked of `sail.glb`'s mesh, UVs or surfaces.
+12. **Checked by numbers, and reached in real sailing.** Every mapping has a getter (as
+    `RigVisuals.cloth_value()`) and a test on its number, on both tacks. And one headless run of
+    real sailing (a reach in gusts at 12, 18 and 24 kt, a tack, a gybe, chop) logs the range of
+    every drawn quantity: one that never leaves its rest value is a failure to explain. A state
+    forced in a dev view proves the mapping, not that the game gets there.
+13. **Pictures do not use the player's settings.** Captures pass their own settings file
+    (`--settings=`), and nothing writes the shared `user://settings.cfg`.
+14. **One file per track** for sources and physics wishes (`sources_<track>.md`,
+    `physics_requests_<track>.md`) and a notes file `notes_<track>.md` (what is done, what is next,
+    what failed), so the joins do not conflict and a stopped run can be picked up.
 
 ## 4. The work
 
@@ -116,50 +134,58 @@ Each track is one Opus run per milestone, in its own work folder and branch.
 
 Owns: `Game/windsurfer/rig_visuals.gd`, `drawn_rig.gd`, the `.gdshader` and `.gdshaderinc` files,
 `tools/blender/build_rig_models.py` and `Game/assets/models/{sail,mast,boom,board,fin}.*`,
-`Game/tests/unit/test_rig_visuals.gd`, `Game/dev/rig_view.gd`, `Game/world/effects/` for R3.
+`Game/tests/unit/test_rig_visuals.gd`, `Game/dev/rig_view.gd`, `Game/windsurfer/effects.gd` and
+`Game/world/effects/` (the effects exist only on boards with `effects_wanted`). It reads the
+simulation through its parent's `sim`, as `rig_visuals.gd:248` does, and does not edit
+`windsurfer.gd` or `visual_math.gd` (its helpers go in its own files).
 Branch `graphics/rig`, folder `WindsurfingMMZB-graphics-rig`.
 
 | ID | Task | From the physics | Done when |
 |---|---|---|---|
-| R1.1 | **Twist from the physics.** Strip sail on: the drawn head twist is `sail.strip_top_twist_rad`. Off: the twist the same load gives by the tunnel law and the strip model's steady answers (a small table made by a dev script from `SailStrips`, so both look alike), eased with the strip model's 0.2 s lag. Shape: straight from 0.31 of the height | `strip_top_twist_rad`, `aws_ms`, `alpha_rad`, `twist_share`, `config.strip_sail` | At 18 kt on a reach the drawn head twist is 16 to 26 degrees near 130 Pa; with strips on it equals the strip's within 0.5 degree; a puppet draws the same; the boom-level chord stays at the sheet angle (Max, 26 November: more twist must not look less sheeted in; compare the `drone_front` picture before and after) |
-| R1.2 | **The mast bends with the load.** To leeward by the tunnel's 2.2 to 2.6 mm per pascal at the masthead with a cantilever's shape above the boom, checked against video 07's 0.2 m at 1.8 m above the boom; the luff curve breathes a little with the same load; a short spring so a gust and a landing show | `aws_ms` (pressure), `lift_n`, `force_world`, `sail_side` | The numbers above in a test; a picture sequence through a gust |
+| R1.1 | **Twist from the physics.** Strip sail on: the drawn head twist is `sail.strip_top_twist_rad`. Off: the twist the same load gives by the tunnel law and the strip model's steady answers (a small table made by a dev script from `SailStrips`, so both look alike), eased with the strip model's 0.2 s lag. Shape: straight from 0.31 of the height | `strip_top_twist_rad`, `aws_ms`, `alpha_rad`, `twist_share`; whether the strips are on from the state that travels to a puppet (`SailModel._strip_on`; the config is each PC's own copy) | At 18 kt on a reach the drawn head twist is 16 to 26 degrees near 130 Pa; with strips on it equals the strip's within 0.5 degree; a puppet draws the same; the boom-level chord stays at the sheet angle (Max, 26 November: more twist must not look less sheeted in; compare the `drone_front` picture before and after) |
+| R1.2 | **The mast bends with the load.** To leeward by the tunnel's law (the mapping): 0.11 m of set plus 2.2 to 2.6 mm at the masthead per pascal of pressure x lift coefficient, with a cantilever's shape above the boom; video 07's 0.2 m at 1.8 m above the boom is the check, with its doubt (one camera), and a gap between the two is written down, not tuned away; the luff curve breathes a little with the same load; a short spring so a gust and a landing show | `aws_ms` (pressure), `lift_n`, `force_world`, `sail_side` | The numbers above in a test; a picture sequence through a gust |
 | R1.3 | **The loose leech.** The upper leech between the battens goes slack and trembles when the top is twisted off or unloaded, and the head falls away in a gust and comes back (the twist's lag); still as a membrane when loaded | twist level, `cl`, `cd`, `aws_ms`, `is_luffing` | Sequence pictures at 12, 18, 24 kt and in a gust; nothing moves on a loaded steady sail except what the load moves |
 | R2.1 | **Belly and luffing by angle of attack**: the draft's depth and place follow the angle of attack and the load; the luff bubble comes from `alpha_rad` and `is_luffing`; strip sail on (the player's own board): flutter per height from the strips' `attached` | `alpha_rad`, `is_luffing`, `cl`, `ce_local`, strips | Pictures across sheeted in, eased, luffing, stalled |
 | R2.2 | **The flip**: at a tack or gybe the battens go over from the bottom up with a snap, not all at once | `sail_side`, `is_backwinded`, `aws_ms` | Sequence pictures; the hands' test (`windward_arm_offset`) stays green |
-| R2.3 | **The rig's small moving parts**: the mast foot's rubber joint bends where the mast leaves the deck; harness lines taut under load and swinging when unhooked; the uphaul rope hangs and swings | `sim.rig.basis`, `harness_tension_n`, board motion | Close-up pictures (`mast_foot`, `boom` views) |
+| R2.3 | **The rig's small moving parts**: the mast foot's rubber joint bends where the mast leaves the deck; the uphaul rope hangs and swings (the harness lines are track F's) | `sim.rig.basis`, board motion | Close-up pictures (`mast_foot`, `boom` views) |
+| R2.4 | **The load view** (the F3 arrows grown up, for the physics' builders): arrows for the hands', the harness's, the legs' and the mast foot's forces beside the sail's, fin's and hull's, and a small read-out of trim and bounce | `hand_force_world`, `harness_tension_n`, `leg_force_world`, `mast_foot_force_world`, `trim_deg`, `felt_bounce_dps` | A picture with every arrow named; each arrow's length and direction tested against its field |
 | R3.1 | **Board and fin cues**: air drawn down the fin when it ventilates, the nose's spray when it spears, water off the tail in the air, the rail's bite | `fin.ventilated_share`, `immersed_fraction`, `bow_immersion_m`, `bow_drag_n`, `launch_coupling`, `rail_grip_n` | Pictures of each case made to happen in a dev view |
 | R3.2 | **Surface detail on all gear by shader** (not per model, so the 63 gear items gain it): film gloss and see-through, batten pockets and seams in relief, the deck's grip, carbon on mast and boom; the default board's flat tail rebuilt (GR5) | none | Close-ups; `test_gear_models.gd` green |
 
 ### Track B: the sailor's body and kit (Blender)
 
 Owns: `tools/blender/build_sailor.py` and `tools/blender/sailor_*.py`, `Game/assets/models/sailor/`,
+`Game/windsurfer/sailor_suit.gdshader` (the kit's look; track F uses it and does not edit it), a
+view of its own `Game/dev/sailor_model_view.*` for its pictures,
 `Documentation/reports/graphics_overhaul/sailor_model.md`. Branch `graphics/sailor-model`, folder
 `WindsurfingMMZB-graphics-body`.
 
 | ID | Task | Done when |
 |---|---|---|
-| B1.1 | **Spike, first hour**: install MPFB into Blender 4.5 from the command line, make a human, add a rig, export glTF, all without a window (`tools/blender.sh`). Download pinned by its SHA-256. If it fails after an honest try: the script-built body (lofted limbs and torso on the game's joints, simple hands and feet), and say so in the report | One command rebuilds `sailor.glb` from nothing |
-| B1.2 | **The body**: an athletic male racer (top slalom sailors are about 1.85 m and 90 to 95 kg; the game's default sailor's height comes from `SailorConfig`), helper geometry removed, a rig with fingers and at least one toe bone per foot, bones named and listed for the game (`sailor_bones.json`: each game joint and its bone, parents, rest directions) | At most 25 000 triangles; skeleton imports in Godot as `Skeleton3D`; `SKELETON.md` written |
+| B1.1 | **Spike, first hour**: install MPFB into Blender 4.5 from the command line, make a human, add a rig, export glTF, all without a window (the preflight did this by hand: `baseline.md`). `tools/blender.sh` starts Blender with `--factory-startup`, which leaves a user's add-ons off: the script enables MPFB itself (`addon_utils.enable("bl_ext.user_default.mpfb")`) or the builder gets its own start script. Download pinned by its SHA-256. If it fails after an honest try: the script-built body (lofted limbs and torso on the game's joints, simple hands and feet), and say so in the report | One command rebuilds `sailor.glb` from nothing |
+| B1.2 | **The body**: an athletic male racer's build, made to the game's own bone lengths: the joint-to-joint lengths of `FigureSkeleton` (its ratios in `figure_skeleton.gd`, at `SailorConfig`'s 1.75 m) within 1 cm, so nothing stretches when the bones are laid on the joints; helper geometry removed; a rig with fingers, at least one toe bone per foot and twist bones in the upper arm, forearm and thigh (or weights that spread the roll), so a turned wrist does not wring the arm; bones named and listed for the game (`sailor_bones.json`: each game joint and its bone, parents, rest directions), and the names by which kit parts are found and switched (`Kit_*`), so parts added later show without new code | At most 30 000 triangles at full detail; the skeleton imports in Godot as `Skeleton3D`; `SKELETON.md` written |
 | B1.3 | **First materials**: skin, neoprene, with the limbs' own coordinate stored in the mesh (shoulder 0 to wrist 1, hip 0 to ankle 1) so one mesh serves the short and the full wetsuit by a shader number | A picture of the bare model in Godot in both outfits |
 | B2.1 | **The kit**: helmet (close water-sports shape, brim) and sunglasses, impact vest with the race lycra over it (number, colour), waist harness with spreader bar and hook, neoprene shoes; seams, panels, a wet shine. Parts that bend with the body are skinned to the same bones; rigid parts sit on a bone | Contact sheet of both outfits from eight sides and close-ups of hand, foot, head, harness |
 | B2.2 | **Hands and feet**: a grip pose and an open pose for each hand (finger bones), toes that spread and press | Pictures on a boom-sized tube and on a strap |
-| B3.1 | **Variety and cost**: kit colours per racer by shader numbers (lycra, helmet, wetsuit accents), two or three body builds by scale, levels of detail (full, about a quarter, and the old figure far away) | 32 different-looking sailors within the frame budget |
+| B3.1 | **Variety and cost**: kit colours per racer by shader numbers (lycra, helmet, wetsuit accents), two or three body builds by scale, levels of detail (full, about a quarter, and the old figure far away) | A sheet of 12 different-looking sailors; the level-of-detail meshes exist (their cost is measured in F3.2) |
 
 ### Track F: the figure in the game (Godot)
 
 Owns: `Game/windsurfer/figure_skeleton.gd`, `figure_feet.gd`, `figure_hands.gd`, `sailor_figure.gd`,
-new `skinned_sailor.gd` and `sailor_suit.gdshader`, `windsurfer.gd` (the only track that edits it),
-`Game/dev/figure_view.gd`, `figure_motion.gd`, `Game/tests/unit/test_sailor_figure.gd`, new
-`test_skinned_sailor.gd`. Branch `graphics/sailor-figure`, folder `WindsurfingMMZB-graphics-figure`.
+new `skinned_sailor.gd` and `sailor_kit.gd`, `visual_math.gd` (adding only), `windsurfer.gd` (the
+only track that edits it), `Game/dev/figure_view.gd`, `figure_motion.gd`, `figure_interp_check.gd`,
+`Game/tests/unit/test_sailor_figure.gd`, new `test_skinned_sailor.gd`; for the setting in F2.2
+only: `Game/ui/game_settings.gd`, `settings_values.gd`, `settings_menu.*` and
+`Game/tests/unit/test_game_settings.gd`. The harness lines are drawn here. Branch `graphics/sailor-figure`, folder `WindsurfingMMZB-graphics-figure`.
 
 | ID | Task | From the physics | Done when |
 |---|---|---|---|
-| F1.1 | **The body shows the physics' body.** The joints follow the fields that are not read today: knees by `knee_bend_m` and `leg_sway_m`, the hips' drop and hang-back, the pull toward the sail, the ankles and toes by the feet's press and the rail's, the arms long and locked under load and bent when pulled in, the harness lines' sag by the tension, a jolt on `harness_jolt_n` | the fields in section 2 | A test per field: it moves the drawn joint the right way on both tacks; `figure_motion` shows no more shake than the baseline; contact sheets at 12, 18, 24 kt |
+| F1.1 | **The body shows the physics' body.** The hips already sit at the physics' centre of mass, which these fields move, so nothing is added on top: the fields say how the body gets there, and the joints share that out. The joints read the fields that are not read today: knees by `knee_bend_m` and `leg_sway_m`, the hips' drop and hang-back, the pull toward the sail, the ankles and toes by the feet's press and the rail's, the arms long and locked under load and bent when pulled in, the harness lines' sag by the tension, a jolt on `harness_jolt_n` | the fields in section 2 | A test per field: it moves the drawn joint the right way on both tacks; `figure_motion` shows no more shake than the baseline; contact sheets at 12, 18, 24 kt |
 | F1.2 | **Near-falls and air**: the body reacts before a fall (arms, trunk and head counter as the fall shares rise) and tucks in the air | `lee_fall_share`, `windward_fall_share`, `tipping_share`, `launch_coupling`, the rider's rates | Sequences of a near-catapult and of a jump |
-| F2.1 | **The skinned sailor**: `skinned_sailor.gd` lays the body's bones on `FigureSkeleton`'s joints every tick (limbs aimed joint to joint with the roll from the pelvis and chest, the spine along `spine_point`, head, feet with the toe bend, hands turned round the boom with the grip pose), smooth between physics ticks; `SailorFigure` chooses detailed or simple; player, AI boards and LAN puppets alike | the skeleton | The old figure's tests pass on both; hands within 2 cm of the boom, feet on the deck, no bone stretched; `figure_interp_check` passes; pictures from six sides |
-| F2.2 | **The kit in the game**: the outfit by the spot's water (a field on `Spot`, default the full suit), the lycra in the race's colour, settings switch "Detailed sailor" | spot, race colour | Pictures at Sotavento, the lake and open water |
+| F2.1 | **The skinned sailor**: `skinned_sailor.gd` lays the body's bones on `FigureSkeleton`'s joints every tick (limbs aimed joint to joint with the roll from the pelvis and chest, the spine along `spine_point`, head, feet with the toe bend, hands turned round the boom with the grip pose), the bones posed every drawn frame between the last two solved poses (physics interpolation does not smooth bone poses set per tick; look it up with `tools/api_docs.sh`); `SailorFigure` chooses detailed or simple; player, AI boards and LAN puppets alike | the skeleton | The old figure's tests pass on both; hands within 2 cm of the boom, feet on the deck, no bone stretched; `figure_interp_check` reads the bones themselves and fails on a step over its limit; pictures from six sides |
+| F2.2 | **The kit in the game**: the outfit by the spot's water from a small table in `sailor_kit.gd` by the spot's name (Sotavento warm; the default is the full suit; nothing under `Game/maps/` changes), kit parts found by their `Kit_*` names so later parts show as they arrive, the lycra in the race's colour, settings switch "Detailed sailor" | spot, race colour | Pictures at Sotavento, the lake and open water |
 | F3.1 | **Manoeuvres and falls**: the gybe's foot change (back foot first at the end of the turn), the mast hand in the tack, a fall that goes limp by its kind (catapult over the front, fell back, tipped) instead of tipping as one piece, the waterstart's rise | `stance`, `fall_kind`, `fall_side`, boom side | Sequences of tack, gybe, each fall, the waterstart; no joint jumps more than the test's limit |
-| F3.2 | **The fleet**: the frame with 16, 24, 32 sailors (release build), level-of-detail distances, the pose rate far away | — | The table in PROGRESS.md; 32 at 60 fps or the rule that gets there |
+| F3.2 | **The fleet's cost**: the picture's time and the GPU's with 21 boards (release build) against the baseline, and the level-of-detail distances that keep it within rule 8 (inside the figure's own code; the pose rates in `Game/race/` are not touched) | — | The table in PROGRESS.md within rule 8 |
 
 ### Track L: the lead's joining work (Sonnet and Haiku agents, the lead decides)
 
@@ -171,7 +197,7 @@ new `skinned_sailor.gd` and `sailor_suit.gdshader`, `windsurfer.gd` (the only tr
 | L3 | After each wave: merge the three branches into `graphics/overhaul-18dec`, check, all tests, the capture set, a read of each diff by an agent that did not write it, fix what the joining broke, push | Sonnet (the joiner) |
 | L4 | The lead looks at the contact sheets against the done-whens and video 07, decides, writes PROGRESS.md and launches the next wave | Fable |
 | L5 | Documents at each milestone: `SOURCES.md`, `PHYSICS_REQUESTS.md`, the report with before and after pictures, ROADMAP (GR3, GR5, new GR items), backlog E08 and E16.S07, `Documentation/PROGRESS_LOG.md` | Sonnet, the lead reads |
-| L6 | The play folder at each milestone: `tools/release.sh build`, then `source/WindsurfingMMZB-play-<date>-graphics-m<n>` with launchers after the pattern of `WindsurfingMMZB-play-18dec2026-realism` (open water, lake, Sotavento, each also with the mouse body on; at milestone 2 one with the strip sail on) | Sonnet |
+| L6 | The play folder at each milestone: `tools/release.sh build`, then `source/WindsurfingMMZB-play-<date>-graphics-m<n>` with launchers after the pattern of `WindsurfingMMZB-play-18dec2026-realism` (open water, lake, Sotavento, each also with the mouse body on; no launcher flips a physics switch). Made when C: has 6 GB or more free; otherwise the report gives the `tools/play.sh` lines instead | Sonnet |
 
 ## 5. Milestones
 
@@ -186,7 +212,9 @@ Each milestone is one wave: R, B and F run side by side, then L3 joins, then L4 
 
 Order inside the budget: milestone 1 first and whole; a milestone is never left half joined. If a
 track's run ends early or fails, the other two still join; the failed part moves to the next wave.
-F2 needs B1's model: if B1 fell back to the script-built body, F2 uses that.
+F2 needs B1's model: if B1 fell back to the script-built body, F2 uses that. A wave starts with
+each track merging the joined branch into its own. If a wave runs over budget these go first, in
+this order: R3.2, B3.1's variety, R2.3, the waterstart in F3.1.
 
 ## 6. Who does what
 
@@ -212,18 +240,24 @@ about 8 points of the 5-hour window.
   report; the rows are in `.logs/usage/usage.csv` and the ledger in PROGRESS.md gets each run's
   points (the 5-hour % after minus before, shared over the runs that overlapped).
 - **The watch**: one background command `python -I tools/usage_probe.py --watch --every=600
-  --stop-5h=76 --stop-week=78` runs for the whole job; it ends, and so wakes the lead, when a limit
-  is reached.
+  --stop-5h=76 --stop-week=78 --stop-top=78` runs while agents are out; it ends, and so wakes the
+  lead, when the 5-hour window, the week or the top model's own week reaches its limit. After that
+  wake the lead starts it again with `--stop-5h=79` as the last line. The probe at every launch and
+  report is the first line of defence; the watch is the second.
 - **Launch gate**: a run is launched only if 5-hour % now + what the running agents are still
-  expected to use + the new run's expected use is at most 76. First guesses until measured: an
+  expected to use + the new run's expected use + 6 points kept for the lead's own turns is at most
+  76. Only the lead launches agents; agents do not start agents of their own. First guesses until measured: an
   Opus run 6 points, Sonnet 2, Haiku 0.3. After wave 1 the ledger's own averages replace them.
   Week: no launch above 76 %.
 - **At the 5-hour stop (76 %)**: the lead tells the running agents to commit what works and report
   within five minutes; at 79 % it stops them. It writes the state block in PROGRESS.md, commits,
-  pushes, sets a one-time wake-up (CronCreate) three minutes after the reset and starts the probe
-  with `--until-reset` as a second wake-up. On waking it reads PROGRESS.md and goes on.
-- **At the week's stop (78 %)**: the same hand-over, **no wake-up**: the new week is the team's
-  (Max, 13 December 2026). The job continues when the team says so.
+  pushes, sets a one-time wake-up (CronCreate) three minutes after the reset and starts
+  `python -I tools/usage_probe.py --until-reset --every=600` as a second wake-up. A stopped run is
+  picked up by a message to the same agent, or by a new one from its track's notes file. On waking it reads PROGRESS.md and goes on.
+- **At the week's stop (78 %, also for the top model's own week)**: the same hand-over, **no
+  wake-up**. And **no wake-up is set for after Monday 21 December 15:30**, whatever the numbers:
+  the week resets at 16:00 and the new week is the team's (Max, 13 December 2026). The job
+  continues when the team says so.
 - **Unknown is not safe**: if the probe fails three times, nothing new is launched and the running
   agents finish; the lead reports.
 - If VS Code is closed, the wake-ups are gone: a new chat continues with "continue the graphics
@@ -238,6 +272,11 @@ on C: (11 GB free at the start) for four work folders and the play folders; the 
 and its CC0 assets into Blender; reference pictures and the listed videos into folders git ignores;
 a small Python package if a check needs one; waking after a 5-hour reset.
 
+For agents, three lines of CLAUDE.md are answered by these decisions and do not stop the work:
+"stop at the end of each phase" and "suggest a commit" (the team asked for unattended work: commit,
+push and go on), commits "when the team agrees" (agreed here, for this job's branches), and "then
+ask Max what is left" (what is left goes in the report and the track's notes file).
+
 Never, by anyone in this job:
 - `main`: no merge into it, no push to it. No force-push, no rebase of pushed commits.
 - No change under `Game/sim/`, no physics switch flipped, no AI training.
@@ -247,6 +286,9 @@ Never, by anyone in this job:
 - No work in any other folder of `source` (other sessions may be at work there; the main folder
   `WindsurfingMMZB` has loose work of Max's). Only the four `WindsurfingMMZB-graphics*` folders,
   the play folders this job makes, and `.screenshots/`, `.logs/`, `.sim_output/` inside them.
+  Two folders may be read, never written: `WindsurfingMMZB-videos` (video 07; a tool that writes
+  next to the video gets a copy of what it needs under `.sim_output/`) and
+  `WindsurfingMMZB-play-18dec2026-realism` (the launchers' pattern).
 - Only processes this job started are stopped, by their own process id.
 - No real maker's or person's name or logo in `Game/`; the add-on's code is not committed; every
   downloaded asset has its licence written in `sailor_model.md` before it is committed.
@@ -255,8 +297,12 @@ Never, by anyone in this job:
 ## 9. Working unattended
 
 - **Where**: each track's agent works only in its own folder and branch, made by the lead with
-  `git worktree add`. Sonnet helpers of a track work in that track's folder when its Opus run is
-  not running, or on files no one else owns in the lead's folder.
+  `git worktree add`. **One git writer and one Godot at a time per folder**: in the lead's folder
+  only the lead commits, except while the joiner runs there (then the lead waits); Haiku helpers
+  write their one file and do not commit; a build or a suite there runs alone.
+- **An agent's shell starts in the lead's folder on every call**, whatever it did before. So every
+  Bash call of a track starts with `cd "<its own folder>" &&`, Edit and Write take absolute paths
+  inside its folder, and before every commit `git branch --show-current` must print its own branch.
 - **Shell**: every Bash call starts with
   `export GODOT="/c/Users/Max de Dikke/AppData/Local/Programs/Godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe" BLENDER="/c/Program Files/Blender Foundation/Blender 4.5/blender.exe"`
   (the shell does not keep them). Long scripts go in a file, not a heredoc; no `&` at the end of a
@@ -303,4 +349,38 @@ press, pumping, downhaul and outhaul, the manoeuvre's phase as state.
 Before the first build run this plan is read by a reviewer that did not write it, and a preflight
 runs the commands the plan leans on. Their findings and what changed are listed here.
 
-(to be filled in)
+**Done 18 December 2026, 21:35 to 22:00.** The preflight (Sonnet) is in [baseline.md](baseline.md):
+the check passes (606 files), the unit tests have one red, a known one
+(`test_feet_press.gd`, `test_left_in_the_middle_the_board_sails_exactly_as_before`), the "before"
+pictures are in `.screenshots/overhaul/before/`, the rig view runs at 4.9 ms of GPU time, and MPFB
+2.0.18 builds and exports a rigged human with no window (19 158 vertices with its helpers; a
+53-bone rig with fingers or a 163-bone one with toes). The reviewer (Opus) read the plan against
+the code and CLAUDE.md. What it found and what changed:
+
+| Finding | Change |
+|---|---|
+| Nothing stopped the job at the week's reset; the wake-ups would have run into the new week | Section 7: no wake-up after Monday 21 December 15:30 |
+| An agent's shell starts in the lead's folder on every call, so a track could test or commit the wrong branch without noticing | Section 9: `cd` first in every call, absolute paths, the branch checked before each commit; one agent proves it in a sibling folder before the wave starts |
+| CLAUDE.md tells agents to stop at a phase's end, to commit only when the team agrees and to ask Max | Section 8: the three lines answered by the team's decisions; every brief says so |
+| Too many writers in the lead's folder (the joiner, the lead's own commits, builds) | Section 9: one git writer and one Godot per folder |
+| The far pose rate lives in `Game/race/`, which the plan forbids; the strip-sail launcher flips a physics switch (and `--sail.*` is dropped with `--play=open`) | Both dropped (F3.2, L6) |
+| Files no track owned: `effects.gd`, the suit's shader, a view for the body, the settings files; harness lines drawn by two tracks; `visual_math.gd` shared; the spot's outfit would have needed Max's map files | Section 4: owners named; harness lines are F's; the outfit comes from a table in the figure's code, nothing under `Game/maps/` changes |
+| The two mast-bend sources were quoted wrongly (the tunnel's number is per pascal of pressure x lift coefficient, on top of 0.11 m of set) and disagree | R1.2: the tunnel's law is the mapping, video 07 the check, the gap written down |
+| The body's fields already move the centre of mass the hips follow: reading them again would count the motion twice | F1.1: they share the motion out over the joints, nothing is added |
+| Bone poses set per tick are not smoothed between ticks, and the check read the capsules | F2.1: bones posed every frame; the check reads the bones and can fail |
+| The body must be built to the game's bone lengths, with twist bones | B1.2 |
+| `tools/blender.sh` starts with `--factory-startup`: MPFB would be off | B1.1 |
+| 32 boards at 60 fps is a physics matter (20 and the player today) | Rule 8: the picture's own cost, at most 1 ms more with 21 boards |
+| A new mesh attribute on the sail would not reach the 36 brand sails | Rule 11: the sail changes by shader only |
+| Several done-whens were pictures only | Rule 12: a number and a test per mapping, and a real sailing run that logs every drawn quantity's range |
+| Captures read the settings file the player's own game uses | Rule 13 |
+| Three tracks writing one sources file would conflict at every join | Rule 14: one file per track, and a notes file |
+| The stop rules had holes: nothing watched 79 %, the lead's own use was not in the gate, the top model's week was not a stop, `--until-reset` did not loop | Section 7 and `tools/usage_probe.py` |
+| No task showed the forces themselves | R2.4, the load view |
+| Order: the kit shown in the wave it is built; the fleet check before the figure; what to cut first | The `Kit_*` names (B1.2, F2.2); F3.2 measures; the cut order in section 5 |
+| Wrong facts: `rig_visuals.gd:557` caps the step, `felt_bounce_dps` is the simulation's, `windsurfer.gd` is not the only reader, the config's strip switch does not travel | Sections 2, 3 and R1.1 |
+
+Left as risks, not checkable beforehand: Godot's pictures while the screen is locked (a capture
+that comes out black is retried once, then the numbers decide and the report says so); how long a
+background watch may run (the probe at every launch is the first line); the disk (about 5 to 6 GB
+of the 11 free will be used: the 4 GB floor and the 6 GB rule for play folders).
