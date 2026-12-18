@@ -103,6 +103,134 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
   `numbers.txt` in each picture folder); the CPU per board is a table lookup and a spring of 2 to 8
   small steps per tick. Not measured with 21 boards on the release build (the joiner's and F3.2's).
 
+## Wave 2 (from 18 December 2026, evening)
+
+Started by merging `origin/graphics/overhaul-18dec` (cbc5161); check 610 files passed; "before"
+pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
+(`.screenshots/overhaul/r2_before/`, 52 pictures; rig view GPU 4.6 to 5.0 ms in `frame_numbers.txt`).
+
+### R2.0 The mast's shape again (done)
+
+- `RigFlex.mast_bend_share(height, boom height, mast)` replaces `cantilever_shape`: a beam pinned at
+  the foot's joint, held sideways at the boom, the sail's load on the part above the boom. Above the
+  boom it leans (turns at the boom) as well as curves: (4 r s + s^2 (6 - 4 s + s^2)) / (4 r + 3) with
+  r = boom height / overhang (0.399 on the 8.0); between the foot and the boom it bows the other way
+  by at most 2.7 % of the masthead's (8 mm at 0.29 m), with no kink at the boom. The masthead keeps
+  the tunnel's law. `mast_bend.gdshaderinc` has the same formula for the tube and the cloth; the
+  cloth's material gets the foot's height in the sail model's axes (`mast_foot_height_m`, 0 for the
+  8.0). `RigVisuals.mast_lee_at_m(height)` for tests and rule 12.
+- Tests (42 of 42): 0 at the foot and the boom, 1 at the masthead, the same slope on both sides of
+  the boom, a lean at the boom, the bow below the boom between -0.03 and -0.02, rising above; the
+  closed form against the beam solved by numbers for three loads (even, falling with the chord, with
+  the lower sail on the luff below the boom) within 0.01 at every height; 0.381 at 1.8 m above the
+  boom; the rig draws it on both tacks.
+- Rule 12 (`rig_ranges.gd`, new column "mast 1.8 m lee"): reach 18 kt 0.106 / 0.110 / 0.113 m, 24 kt
+  0.109 / 0.111 / 0.113, chop 0.098 / 0.107 / 0.118, strips on 0.092 / 0.099 / 0.102.
+- **Video 07: the gap does not close by the beam.** 0.096 -> 0.110 m at 1.8 m above the boom, where
+  the video reads about 0.2 m (+-0.15). Left as it is: a front camera also sees the rigged luff curve
+  turned by the sheet angle (about 0.05 m more, an estimate), the video is one camera, and the
+  tunnel held its wishbone in place with two ball joints. Written in `sources_rig.md`.
+- Pictures: `.screenshots/rig/r2_0/` (bow, stern, drone_front at 24 kt),
+  `.screenshots/rig/compare/r2_0_bow_24kt.png` (the change is 1 to 2 cm at mid-mast: not visible at
+  this size; the masthead is where it was).
+- Choice: the extension below the carbon tube is not bent by the shader (its own surface); the bow
+  there is under 4 mm.
+
+### R2.1 The belly and the luff by the angle of attack (done)
+
+- **What is measured** (Zhang et al. 2025, `Documentation/Science/2501.13254v1.pdf`, Fig. 5, read
+  from the page with PyMuPDF, installed for that): the 3rd batten's flying profile at 16.5 degrees
+  in 4, 6 and 8 m/s is deepest at about 0.26 of the chord with a long, nearly straight run to the
+  leech; its deepest point moves by millimetres with the wind (Fig. 5a); its depth over the chord is
+  6.32 % at 1 degree and 6.58 % at 16.5 degrees in 8 m/s (Fig. 5d, outhaul on): the cams and battens
+  hold the profile, the load adds a few per cent. Nothing measured gives the luff's bubble by angle.
+- **Profile**: `RigVisuals.DRAFT_POSITION` 0.26, rise 1 - (1 - u/0.26)^1.45, fall 1 - ((u -
+  0.26)/0.74)^1.15 (within 0.06 of the figure at nine points; was 0.38 with two parabolas, a look
+  number); the same at every angle (the measurement). Shader and `RigVisuals.belly_profile()` alike.
+- **Depth**: `RigFlex.belly_depth_share` = 1 + 0.0009 per Pa of load (pressure x load coefficient),
+  capped at 150 Pa, eased with the twist's 0.2 s lag; extrapolated past the tunnel's 50 Pa.
+- **Luff**: `RigFlex.luff_ripple` (soft behind the mast) from 5 degrees of attack down to the
+  physics' `alpha_luff_deg` (2); `luff_hollow` (the front of the belly pushed in to windward, up to
+  0.3 of the chord) once `is_luffing`, full at 0 degrees; the size of the angle counts (a backwinded
+  sail luffs too). The whole sail flapping stays on the load (the flutter). New instance uniforms
+  9 and 10.
+- **Stall by height**: `RigFlex.stall_bands` (lower, middle, upper third; instance uniforms 11 to
+  13): the board with the strips' arrays reads `SailModel._strips.attached` (private, read only:
+  wish P6) averaged per third; every other board (strips off, LAN puppets) reads
+  `SailStallTable` (made by `Game/dev/make_sail_stall_table.gd` from the strips' steady answers,
+  14 speeds x 22 angles x 3 thirds, 8 s), eased with the strips' own stall lag (1.5 mean chords of
+  wind). Drawn from a stalled share of 0.2 to full at 0.7: a tremble at the leech, further in than
+  a loose leech. In the strip sail the lower sail stalls first (the twisted-off head stays attached).
+- Tests (47 of 47, 5 new): the profile against the figure; the depth's step and lag; soft then
+  hollow by the angle on both tacks, not from the load alone, the flog still from the load; the
+  strips' and the table's stalled thirds within 0.15 on three settled tunnel states; the stall table
+  is today's. check 612 files.
+- Rule 12 (`rig_ranges.gd`, new columns): belly depth 1.015 to 1.071 over the cases (18 kt reach
+  1.063 / 1.068 / 1.070); luff ripple and hollow 0 on every reach (sheeted), up to 1.00 / 0.85 in
+  the tack and 1.00 / 0.42 in the gybe; the most stall drawn 0 on the reaches and the tack, up to
+  1.00 in the gybe (angle of attack to 90 degrees on the run). Each leaves its rest value somewhere.
+- Pictures (sequences, as the capture set asked: `rig_view.gd --states=sheeted,eased,luffing,stalled
+  --state_frames=3 --state_every=0.05`): `.screenshots/rig/r2_1_states/` (36 pictures: masthead,
+  three_quarter, leech), sheets `.screenshots/rig/compare/r2_1_states_three_quarter.png` (still when
+  sheeted; ripple and flap changing frame to frame when eased and luffing; the lower leech wavy when
+  stalled), `r2_1_states_leech.png`, `r2_1_masthead_profile.png` (before / after the profile).
+- The rig view's `--flutter` also sets the old ripple (`luff_ripple`), so the capture set's `luff`
+  group still shows what it showed.
+
+### R2.2 The flip (done)
+
+- `RigVisuals._flip_battens()`: each of the seven battens and the head has its own belly side (-1
+  to +1, `batten_sides()`, the lowest first). When the side the belly should be on changes, the
+  lowest batten crosses in `BATTEN_SNAP_S` (0.12 s) and each next one starts when the one below is
+  half over (`BATTEN_CHAIN_SHARE`): 7 x 0.06 + 0.12 = 0.54 s from the first to the head, inside the
+  videos' 0.6 to 0.75 s on the plane. Both numbers are ESTIMATES (no source gives the order or the
+  timing). A flip that turns back runs back down the chain without a jump; a long step snaps.
+- The shader (`side_at(v)`): while the battens go over, each row takes the side of the battens
+  above and below it (belly and twist); the board's own materials get the array
+  (`battens_flipping`, `batten_side[8]`) only while it runs, so a steady sail costs nothing new and
+  the gear view (which does not set it) is unchanged.
+- `_belly_side` (its 0.8 s easing), `windward_arm_offset()` and the mast's sideways bend are
+  untouched: the hands' and the figure's regrip read the same as before; test_sailor_figure 9 of 9.
+- Tests (48 of 48): every batten snaps in 0.12 s within a tick and a half, each starts 0.06 s after
+  the one below, the head is over between 0.45 and 0.6 s, no batten moves more than a snap's step
+  per tick (also when the flip turns back half way), the materials hear the flip's start and end,
+  the arm's side changes over as before, on both tacks. check 612 files.
+- Rule 12 (new column "flip spread", the most less the least batten side): 0 on every reach, up to
+  2.00 in the tack and the gybe (the battens on both sides at once in real manoeuvres).
+- Pictures: `.screenshots/rig/r2_2_flip/` (`--states=flip --state_frames=8 --state_every=0.08`,
+  stern and bow), sheet `.screenshots/rig/compare/r2_2_flip_stern.png`: the lower sail over by
+  0.16 s, the head last at about 0.5 s. In this dev view the boom does not swing (the board is
+  frozen); in the game DrawnRig swings it across in 0.35 to 0.9 s at the same moment.
+
+### R2.4 The load view (done)
+
+- `ForceArrows` (F3, off by default, only where `effects_wanted`): four new arrows, named in the
+  legend: "hands" (`hand_force_world`, the rig's pull on the sailor through the hands and the
+  harness together, at the grip `body.point_world(hand_grip_body)`), "harness" (`harness_tension_n`
+  along the line from the hook, the sailor's centre of mass where the physics hangs it, to the grip),
+  "legs" (`leg_force_world`, the legs' push on the sailor, at `feet_body`), "mast foot"
+  (`mast_foot_force_world`, the rig's push on the board, at `rig.foot_world`); the same 1 m per
+  500 N as the others.
+- A read-out under the legend (`WindsurferEffects.load_readout()`): `hull.trim_deg`,
+  `felt_bounce_dps`, the four loads and the harness jolt, and what the rig draws (head twist,
+  masthead to leeward, leech slack, belly depth, luff soft and hollow, stall by third). The legend
+  is 430 px wide and wraps.
+- Tufts: with the strip sail on (the board that holds the arrays), one line per strip at the drawn
+  leech at the strip's height (`RigVisuals.leech_point(v)`, `leech_stream(v)`: the flat leech read
+  from the cloth mesh once, turned by the twist and moved with the mast's bend as the shader does),
+  green and along the flow while attached, red and swinging by up to 1 rad at 4 Hz as it lets go
+  (look numbers). None with the strips off.
+- Tests (`test_load_view.gd`, 4 of 4, both tacks): each sailor arrow equals its field x 1/500 and
+  starts where it acts; the harness arrow runs along the line to the grip; the hands are pulled to
+  the sail's side; the rig balances (sail less hands less mast foot has no level part); the legend
+  names all ten arrows; the read-out shows the trim, the bounce and the rig's numbers; a tuft
+  streams attached and swings let go; a tuft per strip, up the leech in order, out at the leech,
+  streaming away from the mast, and none without strips. test_effects 19 of 19; check 613 files.
+- `rig_view.gd --forces=1 --strips=1` (the dev view's own config copies; the game's switch is
+  not touched). Picture: `.screenshots/rig/r2_4/rig_starboard_port_strips_18kt.png` (every arrow
+  and the tufts; the read-out at 18 kt: hands 684 N, harness 682 N, legs 624 N, mast foot 477 N,
+  trim 4.2 deg, bounce 9 deg/s), legend crop `.screenshots/rig/compare/r2_4_legend_crop.png`.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
@@ -122,16 +250,51 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
   would be the next step if the picture needs it.
 - The battens' lines are one constant set (the default sail's), not per brand: the sail mesh carries no
   batten data and rule 11 asks nothing new of it.
+- Wave 2: the brand sails' battens. The game's sail data (`SailConfig`, `GearItem`) holds no batten
+  lines, so the flip (R2.2) and the stall's tremble use the default sail's `BATTEN_V` for every
+  sail, as the loose leech does; the one six-batten brand sail stays up to 0.05 off (kept as noted).
+- Wave 2: the flip starts the moment the belly's side changes (the physics' `sail_side` or
+  `is_backwinded`), the same moment `DrawnRig` starts the boom's swing.
 - A landing shows through the load's change only; the rig's own inertia (its acceleration across the
   sail) is not drawn: the physics has no rig acceleration field, and differencing velocities in the
   picture would be noisy.
 
+### The wave's after pictures and cost (rule 8)
+
+- `tools/graphics/capture.sh r2_after --only=rig,luff` (52 pictures, complete) and
+  `python tools/graphics/compare.py r2_before r2_after` -> `.screenshots/overhaul/compare_r2_before_r2_after/`
+  (rig_01 to rig_08, luff_01, luff_02). At sheet size before and after look alike; nothing broke.
+  The changes are small (the mast at mid-height 1 to 2 cm, the belly's front a little fuller and its
+  exit flatter) or show only in motion and in the manoeuvres.
+- The rig view's GPU time per frame (`frame_numbers.txt`, one number per run): before 1.04 to
+  5.30 ms (runs at 100 fps), after 1.43 to 5.98 ms (runs at 60 fps). The spread inside each set is
+  larger than any difference between them, and the frame cap changed between the two runs (other
+  tracks may have had Godot running), so **no cost change can be read from them**: within noise.
+  What the shader adds per vertex: the measured profile's two powers, the luff's hollow (a
+  smoothstep), the stall's blend between thirds (two smoothsteps) and, only during a flip, the
+  battens' side. The CPU per board: a table lookup and three eased numbers more per tick; the
+  battens' array goes to the materials only during a flip. Not measured with 21 boards on the
+  release build (the joiner's and F3.2's).
+
+### R2.3 The rig's small moving parts (not started: dropped for time)
+
+The brief names it the first to drop; the run was past its 60 to 90 minutes after R2.4. For the
+next wave, the plan I would follow: the mast foot's rubber joint as a short tube (a new surface in
+`build_rig_models.py`'s mast or a part of its own) bent in a vertex shader from the deck's normal at
+its bottom to the drawn mast's direction at its top (the angle between `sim.rig.basis.y` and the
+board's up, in the board's axes, the same as `_pose_rig`'s mast direction), with a test on both
+tacks and the `mast_foot` close-up; the uphaul as a few-segment rope from the boom's front to the
+mast foot, hanging in a catenary under gravity and swung as a damped pendulum by the board's
+acceleration (differenced from `sim.body` velocities in the simulation's time, snapped after a
+gap), skipped on far boards, with the `boom` close-up.
+
 ## Next
 
-Wave 1 of track R is done. For wave 2 (R2.1 to R2.4): the belly and the luff bubble by angle of
-attack could share `RigFlex` (its state is per board and eased in the simulation's time).
+Wave 2 done except R2.3 (above). Left open: the gap with video 07 at 1.8 m above the boom (R2.0);
+the belly's shape is one batten's measurement (P7); the luff's hollow and the stall's tremble are
+look numbers; the flip's timing is an estimate inside the videos' 0.6 to 0.75 s.
 
 ## Failed or left open
 
-- `tools/graphics/capture.sh` is not in this folder (not committed by the lead yet): pictures made with
-  the rig view directly (`.sim_output/rig/capture_rig.sh`, git-ignored).
+- Wave 1: `tools/graphics/capture.sh` was not in this folder yet: pictures made with the rig view
+  directly (`.sim_output/rig/capture_rig.sh`, git-ignored). Wave 2 has it (merged).
