@@ -12,14 +12,16 @@ extends SceneTree
 ## draws the strips' own twist; the table's twist for the same state is printed beside it), and a
 ## tack and a gybe at 18 kt (the whole run). The columns: the head's twist (degrees), the masthead
 ## to leeward (m), the mast to leeward 1.8 m above the boom (m, video 07's check height, R2.0), the
-## upper leech's slack (0 to 1), the flutter (0 to 1); then the apparent wind (m/s), its pressure
-## (Pa), the angle of attack (degrees) and the load, lift over area (Pa).
+## upper leech's slack (0 to 1), the flutter (0 to 1), the belly's depth over the rigged depth, the
+## luff's ripple and hollow (0 to 1) and the most stall drawn in any third (0 to 1; R2.1); then the
+## apparent wind (m/s), its pressure (Pa), the angle of attack (degrees) and the load, lift over
+## area (Pa).
 
 const DT: float = 1.0 / 60.0
 ## How many columns are printed, and the first of them that is the physics' own (aws, q, alpha,
 ## load: printed with one decimal).
-const COLUMNS: int = 9
-const FIRST_PHYSICS_COLUMN: int = 5
+const COLUMNS: int = 13
+const FIRST_PHYSICS_COLUMN: int = 9
 
 var _only: String = ""
 
@@ -72,8 +74,9 @@ func _initialize() -> void:
 		if arg.begins_with("--only="):
 			_only = arg.trim_prefix("--only=")
 	print("Rig ranges: least / middle / most over each case (gusts on; reaches from 10 s, manoeuvres the whole run)")
-	print("%-16s | %-17s | %-17s | %-17s | %-14s | %-14s | %-14s | %-14s | %-14s | %-14s | falls" % [
-		"case", "head twist deg", "mast lee m", "mast 1.8 m lee m", "leech slack", "flutter", "aws m/s", "q Pa", "alpha deg", "load Pa"])
+	print("%-16s | %-17s | %-17s | %-17s | %-17s | %-17s | %-17s | %-17s | %-17s | %-17s | %-14s | %-14s | %-14s | %-14s | falls" % [
+		"case", "head twist deg", "mast lee m", "mast 1.8 m lee m", "leech slack", "flutter", "belly depth", "luff ripple",
+		"luff hollow", "stall (most)", "aws m/s", "q Pa", "alpha deg", "load Pa"])
 	for c: Case in _cases():
 		if _only != "" and not _wanted(c.name):
 			continue
@@ -142,7 +145,10 @@ func _run(c: Case) -> void:
 		var values: Array[float] = [
 			rad_to_deg(rig.cloth_value("twist_head_rad")), rig.flex().mast_lee_m,
 			rig.mast_lee_at_m(sim.sail_config.boom_height_m + 1.8),
-			rig.cloth_value("leech_slack"), rig.cloth_value("flutter"), sail.aws_ms, q_pa, rad_to_deg(sail.alpha_rad),
+			rig.cloth_value("leech_slack"), rig.cloth_value("flutter"), rig.flex().belly_depth_share,
+			rig.cloth_value("luff_ripple"), rig.cloth_value("luff_hollow"),
+			maxf(rig.cloth_value("stall_low"), maxf(rig.cloth_value("stall_mid"), rig.cloth_value("stall_high"))),
+			sail.aws_ms, q_pa, rad_to_deg(sail.alpha_rad),
 			absf(sail.lift_n) / sim.sail_config.area_m2]
 		for k: int in values.size():
 			columns[k].append(values[k])

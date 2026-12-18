@@ -199,7 +199,8 @@ func test_shape_sail_follows_the_simulation() -> void:
 	rig.shape_sail(sail, 0.0)
 	assert_eq(rig.cloth_value("belly_side"), -1.0, "Starts on the leeward side at once")
 	assert_almost_eq(rig.cloth_value("flutter"), 0.0, 1e-6, "No flutter at 15 degrees")
-	assert_almost_eq(rig.cloth_value("camber"), sail_config.camber, 1e-6, "Full belly")
+	var load_pa: float = 0.5 * RigVisuals.STANDARD_AIR_KG_M3 * 81.0 * RigVisuals.sail_load(sail.cl, sail.cd)
+	assert_almost_eq(rig.cloth_value("camber"), sail_config.camber * RigFlex.belly_depth_for(load_pa), 1e-6, "Full belly, a little deeper with the load (R2.1)")
 	var steady_head: float = RigFlex.steady_top_twist_rad(sail_config, 9.0, deg_to_rad(15.0), RigVisuals.STANDARD_AIR_KG_M3) * RigFlex.head_share(sail_config)
 	assert_almost_eq(rig.cloth_value("twist_head_rad"), steady_head, 1e-6, "The strip sail's steady twist, at once on the first tick")
 	assert_lt(rig.cloth_value("mast_bend_across_m"), -0.1, "The mast bends to leeward with the belly, past its set")
@@ -755,6 +756,126 @@ func test_the_battens_the_leech_trembles_between_are_the_sails() -> void:
 			assert_lt(batten, RigVisuals.BATTEN_V[i - 1], "Top first")
 	var material: ShaderMaterial = _rig().sail_cloth().get_surface_override_material(0) as ShaderMaterial
 	assert_eq((material.get_shader_parameter("batten_v") as PackedFloat32Array).size(), 7, "Given to the shader")
+
+
+# --- The belly and the luff by the angle of attack (R2.1) -----------------------------------
+
+func test_the_belly_has_the_tunnels_profile() -> void:
+	# Zhang et al. 2025, Fig. 5c (the 3rd batten at 16.5 degrees, outhaul on), read at nine points
+	# as a share of its greatest depth.
+	var read: Array[Vector2] = [Vector2(0.1, 0.52), Vector2(0.2, 0.87), Vector2(0.26, 1.0), Vector2(0.4, 0.87),
+		Vector2(0.5, 0.73), Vector2(0.6, 0.59), Vector2(0.7, 0.45), Vector2(0.8, 0.31), Vector2(0.9, 0.14)]
+	for point: Vector2 in read:
+		assert_almost_eq(RigVisuals.belly_profile(point.x), point.y, 0.06, "The figure at %.2f of the chord" % point.x)
+	assert_eq(RigVisuals.belly_profile(0.0), 0.0, "Nothing at the luff")
+	assert_almost_eq(RigVisuals.belly_profile(1.0), 0.0, 1e-9, "Nor at the leech")
+	assert_almost_eq(RigVisuals.belly_profile(RigVisuals.DRAFT_POSITION), 1.0, 1e-9, "Deepest at the draft")
+	var material: ShaderMaterial = _rig().sail_cloth().get_surface_override_material(0) as ShaderMaterial
+	assert_almost_eq(float(material.get_shader_parameter("draft_position")), RigVisuals.DRAFT_POSITION, 1e-6, "Given to the shader")
+	assert_almost_eq(float(material.get_shader_parameter("exit_power")), RigVisuals.EXIT_POWER, 1e-6)
+
+
+func test_the_belly_deepens_a_little_with_the_load() -> void:
+	# Fig. 5d: 6.32 % at 1 degree, 6.58 % at 16.5 degrees in 8 m/s (about 47 Pa of load): 4 % deeper.
+	assert_eq(RigFlex.belly_depth_for(0.0), 1.0, "The rigged depth with no load")
+	assert_almost_eq(RigFlex.belly_depth_for(47.0), 6.58 / 6.32, 0.01, "The tunnel's step")
+	assert_eq(RigFlex.belly_depth_for(1e5), RigFlex.belly_depth_for(RigFlex.BELLY_LOAD_MAX_PA), "Capped")
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = sail_side
+		_set_alpha(sail, 15.0)
+		sail.aws_ms = 14.0
+		rig.shape_sail(sail, 0.0, 1.225)
+		var load_pa: float = 0.5 * 1.225 * 14.0 * 14.0 * RigVisuals.sail_load(sail.cl, sail.cd)
+		assert_almost_eq(rig.cloth_value("camber"), sail_config.camber * RigFlex.belly_depth_for(load_pa), 1e-6,
+			"%.0f Pa: %.1f %% deeper (sail side %d)" % [load_pa, 100.0 * (RigFlex.belly_depth_for(load_pa) - 1.0), sail_side])
+		assert_between(rig.cloth_value("camber") / sail_config.camber, 1.05, 1.12, "A few per cent on an 18 kt reach")
+		# Eased with the twist's lag: 63 % of a step after 0.2 s.
+		var before: float = rig.flex().belly_depth_share
+		sail.aws_ms = 7.0
+		var target: float = RigFlex.belly_depth_for(0.5 * 1.225 * 49.0 * RigVisuals.sail_load(sail.cl, sail.cd))
+		for i: int in 12:
+			rig.shape_sail(sail, (i + 1) / 60.0, 1.225)
+		assert_almost_eq((before - rig.flex().belly_depth_share) / (before - target), 1.0 - exp(-1.0), 0.02, "The lag")
+
+
+func test_the_luff_goes_soft_then_hollow_by_the_angle_of_attack() -> void:
+	# Sheeted in: still. Eased to 3.5 degrees: soft behind the mast. Luffing (under the physics'
+	# alpha_luff_deg, 2): soft and hollow. On both tacks, and a backwinded sail luffs as well.
+	var luff_deg: float = sail_config.alpha_luff_deg
+	for sail_side: int in [-1, 1]:
+		var cases: Array[Vector3] = [Vector3(15.0, 0.0, 0.0), Vector3(3.5, 0.5, 0.0), Vector3(1.0, 1.0, 0.5), Vector3(-1.0, 1.0, 0.5),
+			Vector3(0.0, 1.0, 1.0)]
+		for case: Vector3 in cases:
+			var rig: RigVisuals = _rig()
+			var sail: SailModel = SailModel.new(sail_config)
+			sail.sail_side = sail_side
+			_set_alpha(sail, case.x)
+			sail.is_luffing = absf(case.x) < luff_deg
+			sail.aws_ms = 10.0
+			rig.shape_sail(sail, 0.0, 1.225)
+			assert_almost_eq(rig.cloth_value("luff_ripple"), case.y, 0.16, "Soft at %.1f degrees (side %d)" % [case.x, sail_side])
+			assert_almost_eq(rig.cloth_value("luff_hollow"), case.z, 0.02, "Hollow at %.1f degrees (side %d)" % [case.x, sail_side])
+	# Not from the load alone: a sail at 15 degrees whose load is small (a lull) keeps its luff; the
+	# whole sail flaps only for no pressure at all (the flutter, from the load).
+	var rig: RigVisuals = _rig()
+	var sail: SailModel = SailModel.new(sail_config)
+	sail.alpha_rad = deg_to_rad(15.0)
+	sail.cl = 0.05
+	sail.cd = 0.05
+	sail.aws_ms = 10.0
+	rig.shape_sail(sail, 0.0, 1.225)
+	assert_eq(rig.cloth_value("luff_ripple"), 0.0, "The angle says the luff is full")
+	assert_gt(rig.cloth_value("flutter"), 0.9, "No pressure: the whole cloth flaps")
+	# No wind, nothing moves.
+	assert_eq(RigFlex.luff_hollow_for(0.5, luff_deg, false), 0.0, "Not luffing, not hollow")
+
+
+func test_the_stall_by_height_from_the_strips_and_from_the_table_agree() -> void:
+	# The board that holds the strips draws each third's stall from their attached flow; every other
+	# board from the table of the strips' steady answers. In the wind tunnel's stance, on the same
+	# settled state, the two are close.
+	var tunnel: SailConfig = _strip_config()
+	tunnel.max_rake_deg = 18.0
+	tunnel.sheet_angle_in_deg = 0.0
+	for case: Vector2 in [Vector2(13.0, 15.0), Vector2(13.0, 33.0), Vector2(17.0, 40.0)]:
+		var sail: SailModel = SailModel.new(tunnel)
+		_settle(sail, _constant_wind(case.x, case.y), 1.0, 1.0)
+		var rig: RigVisuals = _rig()
+		rig.shape_sail(sail, 0.0, 1.225)
+		assert_true(rig.flex().stall_from_strips, "From the strips' own arrays")
+		var strips_bands: Vector3 = rig.flex().stalled_shares()
+		var table_bands: Vector3 = RigFlex.steady_stalled_bands(tunnel, sail.aws_ms, sail.alpha_rad, 1.225)
+		for band: int in 3:
+			assert_almost_eq(table_bands[band], strips_bands[band], 0.15,
+				"%.0f m/s at %.1f degrees, third %d: table %.2f, strips %.2f" % [case.x, rad_to_deg(sail.alpha_rad), band, table_bands[band], strips_bands[band]])
+	# The same state on a board without the strips: the table, eased with the strips' lag.
+	var plain: SailModel = SailModel.new(sail_config)
+	plain.sail_side = 1
+	_set_alpha(plain, 35.0)
+	plain.aws_ms = 13.0
+	var rig: RigVisuals = _rig()
+	rig.shape_sail(plain, 0.0, 1.225)
+	assert_false(rig.flex().stall_from_strips)
+	var expected: Vector3 = RigFlex.steady_stalled_bands(sail_config, 13.0, deg_to_rad(35.0), 1.225)
+	assert_almost_eq(rig.cloth_value("stall_low"), RigFlex.stall_drawn(expected.x), 1e-6, "The lower third stalls first")
+	assert_gt(rig.cloth_value("stall_low"), rig.cloth_value("stall_high"), "The twisted-off head stays attached longest")
+	# A working sail draws no stall.
+	_set_alpha(plain, 15.0)
+	rig.shape_sail(plain, 10.0, 1.225)
+	assert_eq(Vector3(rig.cloth_value("stall_low"), rig.cloth_value("stall_mid"), rig.cloth_value("stall_high")), Vector3.ZERO, "Attached at 15 degrees")
+
+
+func test_the_stall_table_is_the_strip_sails_answer_today() -> void:
+	var maker: GDScript = load("res://dev/make_sail_stall_table.gd") as GDScript
+	var speeds: Array[float] = [14.0]
+	var row: PackedFloat64Array = maker.call("make_table", sail_config, speeds)
+	var index: int = SailTwistTable.SPEEDS_MS.find(14.0)
+	var cells: int = SailTwistTable.ANGLES_DEG.size() * SailStallTable.BANDS
+	for k: int in cells:
+		assert_almost_eq(row[k], SailStallTable.STALLED[index * cells + k], 0.01,
+			"14 m/s, cell %d: run make_sail_stall_table.gd again if this fails" % k)
 
 
 func _strip_config() -> SailConfig:

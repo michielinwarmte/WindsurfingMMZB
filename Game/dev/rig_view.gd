@@ -21,6 +21,14 @@ extends Node3D
 ## over GUST_RAMP_S, and holds it; --sequence=<s,s,...> captures the views at those times after the
 ## gust's start (0 is the moment it starts), each time freezing the board for its pictures; the
 ## pictures get "_g<time>". Each capture prints the rig's drawn flex (rig_flex: ...).
+## The cloth's states by the angle of attack, as sequences (R2.1: the luff and the stall show in
+## motion, not in a still): --states=sheeted,eased,luffing,stalled (any of them) with
+## --state_frames=<n, 4> and --state_every=<s, 0.05> (not --frames and --every: those are
+## screenshot.sh's): once the settling is over the board is frozen and the sail's cloth is shaped
+## from a copy of its sail with the angle of attack of each state (STATE_ALPHA_DEG; the lift
+## and drag from the sail's own curves, the apparent wind kept), stepped on the simulation's clock
+## for 0.6 s and then pictured `frames` times `every` seconds apart; the pictures get
+## "_<state>_f<n>". The boom stays where it was (the sheet is not changed): it shows the cloth.
 
 const WINDSURFER_SCENE: PackedScene = preload("res://windsurfer/windsurfer.tscn")
 const OCEAN_SCRIPT: Script = preload("res://world/ocean.gd")
@@ -53,6 +61,12 @@ const VIEWS: Dictionary[String, Array] = {
 	# The spot is worked out from the rig's pose (see _masthead_spot).
 	"masthead": [],
 }
+## The angle of attack of each cloth state (--states), degrees: sheeted in (a powered reach), eased
+## until the luff goes soft, luffing (under SailConfig.alpha_luff_deg) and stalled (past the strips'
+## stall in the lower sail).
+const STATE_ALPHA_DEG: Dictionary[String, float] = {"sheeted": 15.0, "eased": 3.5, "luffing": 0.8, "stalled": 34.0}
+## How long a state is stepped before its first picture, s.
+const STATE_SETTLE_S: float = 0.6
 ## Views from under the water: the water is hidden for them.
 const UNDERWATER_VIEWS: Array[String] = ["fin"]
 ## How long a gust (--gust) takes to rise to its full strength, s: a gust's front passing the rig.
@@ -110,6 +124,10 @@ func _ready() -> void:
 		var times: PackedFloat64Array = options.get("sequence", "0,0.25,0.5,1,2").split_floats(",")
 		_capture_gust(options.get("settle", "6").to_float(), options["gust"].to_float(), times, views, out_dir, tack, suffix)
 		return
+	if options.has("states"):
+		_capture_states(options.get("settle", "6").to_float(), options["states"].split(","), options.get("state_frames", "4").to_int(),
+			options.get("state_every", "0.05").to_float(), views, out_dir, tack, suffix)
+		return
 	_capture_views(options.get("settle", "6").to_float(), views, out_dir, tack, flutter, suffix)
 
 
@@ -133,6 +151,9 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 		# As RigVisuals.shape_sail does: a luffing sail loses most of its belly.
 		var cloth: MeshInstance3D = (_windsurfer.get_node("Rig") as RigVisuals).sail_cloth()
 		cloth.set_instance_shader_parameter("flutter", flutter)
+		# The ripple behind the mast that the small flutter values showed before R2.1 (now from the
+		# angle of attack, RigFlex.luff_ripple), so --flutter=0.3 still shows it.
+		cloth.set_instance_shader_parameter("luff_ripple", smoothstep(0.0, 0.35, flutter))
 		cloth.set_instance_shader_parameter("camber", _windsurfer.sim.sail_config.camber * (1.0 - 0.6 * flutter))
 	for view: String in views:
 		if not VIEWS.has(view):
@@ -180,6 +201,64 @@ func _capture_gust(settle_s: float, extra_kt: float, times: PackedFloat64Array, 
 			print("rig_view: saved ", path)
 		_windsurfer.process_mode = Node.PROCESS_MODE_INHERIT
 	print("rig_view: done")
+
+
+## The cloth's states (--states): the board frozen, its sail copied with each state's angle of
+## attack, the cloth shaped from the copy on the simulation's clock, `frames` pictures `every_s`
+## apart per view.
+func _capture_states(settle_s: float, states: PackedStringArray, frames: int, every_s: float, views: PackedStringArray,
+		out_dir: String, tack: String, suffix: String) -> void:
+	_place_camera(VIEWS["three_quarter"])
+	await get_tree().create_timer(settle_s, true, true).timeout
+	_windsurfer.process_mode = Node.PROCESS_MODE_DISABLED
+	var sim: WindsurferSim = _windsurfer.sim
+	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
+	var clock_s: float = sim.time_s
+	for state: String in states:
+		if not STATE_ALPHA_DEG.has(state):
+			push_warning("rig_view: no state called '%s'." % state)
+			continue
+		var sail: SailModel = _state_sail(sim, STATE_ALPHA_DEG[state])
+		clock_s += 2.0  # a jump: the cloth takes the state's shape at once, then moves on the clock
+		rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
+		for i: int in roundi(STATE_SETTLE_S * 60.0):
+			clock_s += 1.0 / 60.0
+			rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
+		print("rig_state: %s alpha %.1f deg, cl %.2f, cd %.2f | luff ripple %.2f, hollow %.2f, flutter %.2f, stall %.2f/%.2f/%.2f, belly %.4f" % [
+			state, STATE_ALPHA_DEG[state], sail.cl, sail.cd, rig.cloth_value("luff_ripple"), rig.cloth_value("luff_hollow"),
+			rig.cloth_value("flutter"), rig.cloth_value("stall_low"), rig.cloth_value("stall_mid"), rig.cloth_value("stall_high"),
+			rig.cloth_value("camber")])
+		for frame: int in frames:
+			for view: String in views:
+				if not VIEWS.has(view):
+					continue
+				_ocean.visible = not UNDERWATER_VIEWS.has(view)
+				_place_camera(_spot(view))
+				for k: int in 3:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var path: String = out_dir.path_join("rig_%s_%s%s_%s_f%d.png" % [tack, view, suffix, state, frame])
+				get_viewport().get_texture().get_image().save_png(path)
+				print("rig_view: saved ", path)
+			for i: int in maxi(1, roundi(every_s * 60.0)):
+				clock_s += 1.0 / 60.0
+				rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
+	print("rig_view: done")
+
+
+## A copy of the simulation's sail at another angle of attack: its side and apparent wind kept, the
+## lift and drag coefficients from the sail's own curves at that angle, the lift from them.
+func _state_sail(sim: WindsurferSim, alpha_deg: float) -> SailModel:
+	var sail: SailModel = SailModel.new(sim.sail_config)
+	sail.sail_side = sim.sail.sail_side
+	sail.aws_ms = sim.sail.aws_ms
+	sail.alpha_rad = deg_to_rad(alpha_deg)
+	var q_pa: float = 0.5 * sim.air_density_kg_m3 * sail.aws_ms * sail.aws_ms
+	sail.cl = sail.lift_coefficient(sail.alpha_rad, q_pa)
+	sail.cd = sail.drag_coefficient(sail.cl, sail.alpha_rad, q_pa)
+	sail.lift_n = q_pa * sim.sail_config.area_m2 * sail.cl
+	sail.is_luffing = absf(alpha_deg) < sim.sail_config.alpha_luff_deg
+	return sail
 
 
 ## The rig's drawn flex now (RigFlex), with the sail's load, for the record of a sequence.

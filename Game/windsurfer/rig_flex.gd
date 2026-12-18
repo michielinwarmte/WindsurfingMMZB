@@ -81,6 +81,34 @@ const LEECH_SLACK_RATE: float = 3.0
 ## while): everything takes its shape at once, s (as drawn_rig.gd's snap).
 const SNAP_FROM_S: float = 0.5
 
+# --- The belly by the load (R2.1) ----------------------------------------------------------
+## How much deeper the belly gets per pascal of load (the pressure across the cloth: the wind's
+## pressure times the load coefficient), as a share of the rigged depth: Zhang et al. 2025, Fig. 5d
+## (the 3rd batten's greatest depth over its chord, outhaul on): 6.32 % at 1 degree of attack, 6.45
+## at 16.5 degrees in 6 m/s and 6.58 % in 8 m/s, which is about 0.0009 of the depth per Pa between 10
+## and 50 Pa. The cams and the battens hold the profile: an eased sail keeps its belly (6.3 % at 1
+## degree), so the load adds only these few per cent. Measured up to about 50 Pa; the game's 60 to
+## 150 Pa take the same rate (an extrapolation), capped at BELLY_LOAD_MAX_PA.
+const BELLY_DEPTH_PER_PA: float = 0.0009
+const BELLY_LOAD_MAX_PA: float = 150.0
+
+# --- The luff by the angle of attack (R2.1) -------------------------------------------------
+## Below this angle of attack the cloth behind the mast goes soft (a ripple there), degrees, full at
+## the angle where the physics' sail starts to luff (SailConfig.alpha_luff_deg, 2 degrees). 5 degrees
+## is where the sail's load coefficient falls through RigVisuals.FLUTTER_NONE_LOAD (0.45: the luff
+## starts to collapse, on the tunnel's curve, PH28): the same place the old load rule put it, now
+## from the angle the physics has.
+const LUFF_SOFT_FROM_DEG: float = 5.0
+## How fast the luff's ripple and hollow come and go, per second (as RigVisuals.FLUTTER_RATE).
+const LUFF_RATE: float = 3.0
+
+# --- The stall by height (R2.1) --------------------------------------------------------------
+## A height's stalled share (1 - the strips' attached) is drawn from STALL_DRAW_FROM (nothing
+## below: a working sail's strips sit at 0.9 to 1 attached, the logistic's tail) to full at
+## STALL_DRAW_FULL. Look numbers.
+const STALL_DRAW_FROM: float = 0.2
+const STALL_DRAW_FULL: float = 0.7
+
 ## What update() worked out, for RigVisuals and the tests.
 ## The top batten's twist (rad): the strip sail's own, or the table's eased by the lag.
 var top_twist_rad: float = 0.0
@@ -96,6 +124,19 @@ var mast_lee_rate_ms: float = 0.0
 ## How slack the upper leech is, 0 (tight) to 1, and its tremble's phase (rad).
 var leech_slack: float = 0.0
 var leech_phase_rad: float = 0.0
+## The belly's depth over the rigged depth (1 with no load, a few per cent more loaded; R2.1).
+var belly_depth_share: float = 1.0
+## The cloth behind the mast (R2.1): how soft it is (0 to 1, a ripple there) and how hollow (0 to 1,
+## pushed in from the leeward side once the sail luffs).
+var luff_ripple: float = 0.0
+var luff_hollow: float = 0.0
+## How much of the flow has let go in the lower, the middle and the upper third of the sail (x, y,
+## z: 0 attached to 1 stalled, as drawn: STALL_DRAW_FROM to STALL_DRAW_FULL of the stalled share),
+## and whether it came from the strips' own arrays (the board that holds them) or from the table.
+var stall_bands: Vector3 = Vector3.ZERO
+var stall_from_strips: bool = false
+# The stalled shares before the drawing's thresholds, eased (the table's path).
+var _stalled_share: Vector3 = Vector3.ZERO
 
 
 ## One tick of the picture: `sail` the simulation's sail, `air_density_kg_m3` its air, `dt` the
@@ -107,6 +148,48 @@ func update(sail: SailModel, air_density_kg_m3: float, dt: float, flutter: float
 	_update_twist(sail, air_density_kg_m3, dt, snap)
 	_update_mast(sail, dt, snap)
 	_update_leech(sail, dt, snap, flutter)
+	_update_belly(sail, air_density_kg_m3, dt, snap)
+	_update_luff(sail, dt, snap)
+	_update_stall(sail, air_density_kg_m3, dt, snap)
+
+
+func _update_belly(sail: SailModel, air_density_kg_m3: float, dt: float, snap: bool) -> void:
+	var load_pa: float = 0.5 * air_density_kg_m3 * sail.aws_ms * sail.aws_ms * RigVisuals.sail_load(sail.cl, sail.cd)
+	var target: float = belly_depth_for(load_pa)
+	var lag_s: float = maxf(sail.config.strip_twist_lag_s, 1e-3)
+	var share: float = 1.0 if snap else 1.0 - exp(-dt / lag_s)
+	belly_depth_share += (target - belly_depth_share) * share
+
+
+func _update_luff(sail: SailModel, dt: float, snap: bool) -> void:
+	var air: float = clampf(sail.aws_ms / 3.0, 0.0, 1.0)
+	var alpha_deg: float = rad_to_deg(sail.alpha_rad)
+	var luff_deg: float = sail.config.alpha_luff_deg
+	var ripple_target: float = luff_ripple_for(alpha_deg, luff_deg) * air
+	var hollow_target: float = luff_hollow_for(alpha_deg, luff_deg, sail.is_luffing) * air
+	luff_ripple = ripple_target if snap else move_toward(luff_ripple, ripple_target, LUFF_RATE * dt)
+	luff_hollow = hollow_target if snap else move_toward(luff_hollow, hollow_target, LUFF_RATE * dt)
+
+
+func _update_stall(sail: SailModel, air_density_kg_m3: float, dt: float, snap: bool) -> void:
+	stall_from_strips = strips_on(sail) and sail._strips != null and sail._strips.attached.size() > 0
+	if stall_from_strips:
+		# The strips' own flow, which already lags (SailStrips.solve()): drawn as it is.
+		_stalled_share = stalled_by_band(sail._strips.attached, sail._strips.eta)
+	else:
+		var target: Vector3 = steady_stalled_bands(sail.config, sail.aws_ms, sail.alpha_rad, air_density_kg_m3)
+		# The strips' own lag (SailStrips.solve()): stall_lag_chords mean chords of the wind's travel.
+		var mean_chord_m: float = sail.config.area_m2 / maxf(sail.config.luff_m * sail.config.strip_axis_share, 0.1)
+		var lag_s: float = sail.config.strip_stall_lag_chords * mean_chord_m / maxf(sail.aws_ms, 1.0)
+		var share: float = 1.0 if snap else 1.0 - exp(-dt / maxf(lag_s, 1e-3))
+		_stalled_share += (target - _stalled_share) * share
+	for band: int in 3:
+		stall_bands[band] = stall_drawn(_stalled_share[band])
+
+
+## The stalled shares before the drawing's thresholds (x lower, y middle, z upper third), for tests.
+func stalled_shares() -> Vector3:
+	return _stalled_share
 
 
 func _update_twist(sail: SailModel, air_density_kg_m3: float, dt: float, snap: bool) -> void:
@@ -239,6 +322,80 @@ static func leech_slack_for(twisted_off_deg: float, load_coefficient: float, aws
 	var unloaded: float = 1.0 - smoothstep(RigVisuals.FLUTTER_NONE_LOAD, LEECH_TAUT_LOAD, load_coefficient)
 	var air: float = clampf(aws_ms / 3.0, 0.0, 1.0)
 	return maxf(twisted_off, unloaded) * air * (1.0 - clampf(flutter, 0.0, 1.0))
+
+
+## The belly's depth over the rigged depth at a load (the pressure across the cloth, Pa): the
+## tunnel's few per cent per 100 Pa (BELLY_DEPTH_PER_PA), the load capped at BELLY_LOAD_MAX_PA.
+static func belly_depth_for(load_pa: float) -> float:
+	return 1.0 + BELLY_DEPTH_PER_PA * clampf(load_pa, 0.0, BELLY_LOAD_MAX_PA)
+
+
+## How soft the cloth behind the mast is (0 to 1) at an angle of attack (degrees; its size counts,
+## a backwinded sail luffs from the other side): none from LUFF_SOFT_FROM_DEG up, full at the
+## angle where the physics' sail luffs (`luff_deg`, SailConfig.alpha_luff_deg) and below.
+static func luff_ripple_for(alpha_deg: float, luff_deg: float) -> float:
+	return 1.0 - smoothstep(luff_deg, maxf(LUFF_SOFT_FROM_DEG, luff_deg + 0.5), absf(alpha_deg))
+
+
+## How hollow the cloth behind the mast is (0 to 1): once the physics says the sail luffs
+## (SailModel.is_luffing: the angle of attack under alpha_luff_deg), the wind meets the luff on its
+## leeward face and pushes the front of the belly in, more as the angle falls to nothing.
+static func luff_hollow_for(alpha_deg: float, luff_deg: float, is_luffing: bool) -> float:
+	if not is_luffing:
+		return 0.0
+	return 1.0 - smoothstep(0.0, maxf(luff_deg, 0.1), absf(alpha_deg))
+
+
+## The strip sail's steady stalled share in the lower, the middle and the upper third (x, y, z, 0 to
+## 1) in an even wind of `aws_ms` at `alpha_rad`, from SailStallTable, read at the same speed as the
+## twist (the pressure times the mean chord over the 8.0's, steady_top_twist_rad()).
+static func steady_stalled_bands(config: SailConfig, aws_ms: float, alpha_rad: float, air_density_kg_m3: float) -> Vector3:
+	var mean_chord_m: float = config.area_m2 / maxf(config.luff_m * config.strip_axis_share, 0.1)
+	var pressure_pa: float = 0.5 * air_density_kg_m3 * aws_ms * aws_ms * mean_chord_m / SailTwistTable.MEAN_CHORD_M
+	var table_speed_ms: float = sqrt(2.0 * pressure_pa / SailTwistTable.AIR_DENSITY_KG_M3)
+	return table_stall_bands(table_speed_ms, rad_to_deg(absf(alpha_rad)))
+
+
+## The stall table's three bands at a wind speed (m/s, the table's air) and an angle of attack
+## (degrees): straight between its rows and columns, held at its ends.
+static func table_stall_bands(speed_ms: float, alpha_deg: float) -> Vector3:
+	var speeds: Array[float] = SailTwistTable.SPEEDS_MS
+	var angles: Array[float] = SailTwistTable.ANGLES_DEG
+	var values: Array[float] = SailStallTable.STALLED
+	var bands: int = SailStallTable.BANDS
+	var row: int = _cell(speeds, speed_ms)
+	var column: int = _cell(angles, alpha_deg)
+	var row_share: float = clampf((speed_ms - speeds[row]) / (speeds[row + 1] - speeds[row]), 0.0, 1.0)
+	var column_share: float = clampf((alpha_deg - angles[column]) / (angles[column + 1] - angles[column]), 0.0, 1.0)
+	var width: int = angles.size()
+	var result: Vector3 = Vector3.ZERO
+	for band: int in bands:
+		var low: float = lerpf(values[(row * width + column) * bands + band], values[(row * width + column + 1) * bands + band], column_share)
+		var high: float = lerpf(values[((row + 1) * width + column) * bands + band], values[((row + 1) * width + column + 1) * bands + band], column_share)
+		result[band] = lerpf(low, high, row_share)
+	return result
+
+
+## The mean stalled share (1 - attached) of the strips in each third of the sail's height, by each
+## strip's middle (eta, its share of the line from the tack to the head): x the lower third, y the
+## middle, z the upper. On the board that has the strips, every tick; and for the stall table
+## (Game/dev/make_sail_stall_table.gd).
+static func stalled_by_band(attached: PackedFloat64Array, eta: PackedFloat64Array) -> Vector3:
+	var sums: Vector3 = Vector3.ZERO
+	var counts: Vector3 = Vector3.ZERO
+	for i: int in mini(attached.size(), eta.size()):
+		var band: int = clampi(int(eta[i] * 3.0), 0, 2)
+		sums[band] += 1.0 - attached[i]
+		counts[band] += 1.0
+	var result: Vector3 = Vector3.ZERO
+	for band: int in 3:
+		result[band] = sums[band] / counts[band] if counts[band] > 0.0 else 0.0
+	return result
+
+
+## How much of a height's stall is drawn (0 to 1) from its stalled share.
+static func stall_drawn(stalled_share: float) -> float:
+	return smoothstep(STALL_DRAW_FROM, STALL_DRAW_FULL, stalled_share)
 
 
 ## How fast the slack leech trembles, Hz: the Strouhal rule over the free panel, capped.

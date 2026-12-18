@@ -136,6 +136,47 @@ pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
 - Choice: the extension below the carbon tube is not bent by the shader (its own surface); the bow
   there is under 4 mm.
 
+### R2.1 The belly and the luff by the angle of attack (done)
+
+- **What is measured** (Zhang et al. 2025, `Documentation/Science/2501.13254v1.pdf`, Fig. 5, read
+  from the page with PyMuPDF, installed for that): the 3rd batten's flying profile at 16.5 degrees
+  in 4, 6 and 8 m/s is deepest at about 0.26 of the chord with a long, nearly straight run to the
+  leech; its deepest point moves by millimetres with the wind (Fig. 5a); its depth over the chord is
+  6.32 % at 1 degree and 6.58 % at 16.5 degrees in 8 m/s (Fig. 5d, outhaul on): the cams and battens
+  hold the profile, the load adds a few per cent. Nothing measured gives the luff's bubble by angle.
+- **Profile**: `RigVisuals.DRAFT_POSITION` 0.26, rise 1 - (1 - u/0.26)^1.45, fall 1 - ((u -
+  0.26)/0.74)^1.15 (within 0.06 of the figure at nine points; was 0.38 with two parabolas, a look
+  number); the same at every angle (the measurement). Shader and `RigVisuals.belly_profile()` alike.
+- **Depth**: `RigFlex.belly_depth_share` = 1 + 0.0009 per Pa of load (pressure x load coefficient),
+  capped at 150 Pa, eased with the twist's 0.2 s lag; extrapolated past the tunnel's 50 Pa.
+- **Luff**: `RigFlex.luff_ripple` (soft behind the mast) from 5 degrees of attack down to the
+  physics' `alpha_luff_deg` (2); `luff_hollow` (the front of the belly pushed in to windward, up to
+  0.3 of the chord) once `is_luffing`, full at 0 degrees; the size of the angle counts (a backwinded
+  sail luffs too). The whole sail flapping stays on the load (the flutter). New instance uniforms
+  9 and 10.
+- **Stall by height**: `RigFlex.stall_bands` (lower, middle, upper third; instance uniforms 11 to
+  13): the board with the strips' arrays reads `SailModel._strips.attached` (private, read only:
+  wish P6) averaged per third; every other board (strips off, LAN puppets) reads
+  `SailStallTable` (made by `Game/dev/make_sail_stall_table.gd` from the strips' steady answers,
+  14 speeds x 22 angles x 3 thirds, 8 s), eased with the strips' own stall lag (1.5 mean chords of
+  wind). Drawn from a stalled share of 0.2 to full at 0.7: a tremble at the leech, further in than
+  a loose leech. In the strip sail the lower sail stalls first (the twisted-off head stays attached).
+- Tests (47 of 47, 5 new): the profile against the figure; the depth's step and lag; soft then
+  hollow by the angle on both tacks, not from the load alone, the flog still from the load; the
+  strips' and the table's stalled thirds within 0.15 on three settled tunnel states; the stall table
+  is today's. check 612 files.
+- Rule 12 (`rig_ranges.gd`, new columns): belly depth 1.015 to 1.071 over the cases (18 kt reach
+  1.063 / 1.068 / 1.070); luff ripple and hollow 0 on every reach (sheeted), up to 1.00 / 0.85 in
+  the tack and 1.00 / 0.42 in the gybe; the most stall drawn 0 on the reaches and the tack, up to
+  1.00 in the gybe (angle of attack to 90 degrees on the run). Each leaves its rest value somewhere.
+- Pictures (sequences, as the capture set asked: `rig_view.gd --states=sheeted,eased,luffing,stalled
+  --state_frames=3 --state_every=0.05`): `.screenshots/rig/r2_1_states/` (36 pictures: masthead,
+  three_quarter, leech), sheets `.screenshots/rig/compare/r2_1_states_three_quarter.png` (still when
+  sheeted; ripple and flap changing frame to frame when eased and luffing; the lower leech wavy when
+  stalled), `r2_1_states_leech.png`, `r2_1_masthead_profile.png` (before / after the profile).
+- The rig view's `--flutter` also sets the old ripple (`luff_ripple`), so the capture set's `luff`
+  group still shows what it showed.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one

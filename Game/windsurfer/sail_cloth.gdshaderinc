@@ -8,13 +8,21 @@
 // foot) along a batten line; UV.y = 1 - v, where v runs from the tack (0) to the head (1);
 // UV2.x = the length of that batten line (the chord), m.
 //
-// Four things bend the flat cloth:
+// These bend the flat cloth:
 // - the belly: a sail is cut with a curved profile. Its depth is `camber` times the chord
-//   (about a tenth), deepest a bit more than a third of the way back from the mast, and it
-//   bulges to the leeward side (`belly_side`), away from the wind;
-// - flutter (`flutter`, 0 to 1, from the pressure in the sail: RigVisuals.flutter_for): a
-//   little is a ripple just behind the mast, where a sail that is nearly luffing collapses
-//   first; with no pressure left the whole cloth flaps, most at the free leech;
+//   (about 7 %, a few per cent more with the load: RigFlex.belly_depth_share), deepest about a
+//   quarter of the way back from the mast with a long flat run to the leech: the profile measured
+//   on the 8.0 in the wind tunnel (Zhang et al. 2025, Fig. 5c, the 3rd batten; RigVisuals
+//   DRAFT_POSITION, ENTRY_POWER, EXIT_POWER), the same at every angle and wind there (Fig. 5a: the
+//   deepest point moves by millimetres). It bulges to the leeward side (`belly_side`);
+// - the luff (R2.1, from the angle of attack: RigFlex): the cloth just behind the mast goes soft
+//   and ripples as the sail is eased toward luffing (`luff_ripple`), and once it luffs the wind
+//   meets it on its leeward face and pushes the front of the belly in (`luff_hollow`);
+// - flutter (`flutter`, 0 to 1, from the pressure in the sail: RigVisuals.flutter_for): with no
+//   pressure left the whole cloth flaps, most at the free leech;
+// - the stall by height (R2.1, `stall_low`, `stall_mid`, `stall_high`: the lower, the middle and
+//   the upper third, from the strips' attached flow or the table of their steady answers): where
+//   the flow has let go, the cloth at the leech trembles, further in than a loose leech;
 // - twist: the top of the sail opens to leeward under load (RigFlex, from the physics: the strip
 //   sail's twist or its steady answer). As the strip sail has it, each batten section turns about
 //   the mast as one piece: none below `twist_start_v` of the luff (above the boom, so the boom's
@@ -43,6 +51,14 @@ instance uniform float flutter_phase_rad : instance_index(4) = 0.0;
 instance uniform float leech_slack : instance_index(7) = 0.0;
 // The leech's tremble's phase, rad (RigFlex.leech_phase_rad, advanced with the simulation clock).
 instance uniform float leech_phase_rad : instance_index(8) = 0.0;
+// The cloth behind the mast: how soft (a ripple, 0 to 1) and how hollow (pushed in, 0 to 1)
+// (RigFlex.luff_ripple, luff_hollow, from the angle of attack).
+instance uniform float luff_ripple : instance_index(9) = 0.0;
+instance uniform float luff_hollow : instance_index(10) = 0.0;
+// How much of the flow has let go in the lower, the middle and the upper third (RigFlex.stall_bands).
+instance uniform float stall_low : instance_index(11) = 0.0;
+instance uniform float stall_mid : instance_index(12) = 0.0;
+instance uniform float stall_high : instance_index(13) = 0.0;
 
 // The sail's colours, for sail_cloth.gdshader and sail_window.gdshader: the panel picture
 // (sail_panels.png) and a race's sail colour. The picture's alpha says what each part is:
@@ -57,8 +73,12 @@ uniform vec3 sail_tint : source_color = vec3(1.0, 1.0, 1.0);
 // cloth is next to it, so a tinted batten pocket stays darker than the panel around it.
 uniform vec3 main_colour : source_color = vec3(0.769, 0.071, 0.094);
 
-// Where the draft is deepest, as a fraction of the chord from the luff.
-uniform float draft_position = 0.38;
+// The belly's profile (RigVisuals sets these from DRAFT_POSITION, ENTRY_POWER, EXIT_POWER): where it
+// is deepest, as a fraction of the chord from the luff, and the powers of its rise from the luff
+// and its fall to the leech.
+uniform float draft_position = 0.26;
+uniform float entry_power = 1.45;
+uniform float exit_power = 1.15;
 // Where the twist starts, as a share v of the luff from the tack to the head: the strip sail's
 // SailConfig.strip_twist_start (0.31), its clew, a little above the boom (whose v is about 0.26).
 uniform float twist_start_v = 0.31;
@@ -73,6 +93,11 @@ uniform float boom_height_m = 1.4;
 // pressure at all, and the length of the waves along the cloth, m.
 uniform float luff_ripple_amplitude_m = 0.03;
 uniform float luff_ripple_reach = 0.35;
+// How far back from the mast the luffing sail's hollow reaches, as a fraction of the chord (a look
+// number: the "bubble" behind the mast).
+uniform float luff_hollow_reach = 0.3;
+// The tremble at the leech where the flow has let go, m (a look number).
+uniform float stall_tremble_m = 0.04;
 uniform float flap_amplitude_m = 0.06;
 uniform float flutter_wavelength_m = 0.9;
 // The loose leech: its tremble at full slack at the free edge, m; how far in from the leech it
@@ -89,24 +114,37 @@ uniform float leech_wavelength_m = 0.4;
 uniform float batten_v[7];
 
 
-// The belly's profile along a batten line: 0 at the luff and at the leech, 1 at the draft.
+// The belly's profile along a batten line: 0 at the luff and at the leech, 1 at the draft
+// (RigVisuals.belly_profile(), the same).
 float belly_profile(float u) {
 	if (u < draft_position) {
-		float a = 1.0 - u / draft_position;
-		return 1.0 - a * a;
+		float a = clamp(1.0 - u / draft_position, 0.0, 1.0);
+		return 1.0 - pow(a, entry_power);
 	}
-	float b = (u - draft_position) / (1.0 - draft_position);
-	return 1.0 - b * b;
+	float b = clamp((u - draft_position) / (1.0 - draft_position), 0.0, 1.0);
+	return 1.0 - pow(b, exit_power);
 }
 
 
 // The profile's slope per unit of u.
 float belly_profile_slope(float u) {
 	if (u < draft_position) {
-		return 2.0 * (1.0 - u / draft_position) / draft_position;
+		float a = clamp(1.0 - u / draft_position, 0.0, 1.0);
+		return entry_power * pow(a, entry_power - 1.0) / draft_position;
 	}
 	float span = 1.0 - draft_position;
-	return -2.0 * (u - draft_position) / (span * span);
+	float b = clamp((u - draft_position) / span, 0.0, 1.0);
+	return -exit_power * pow(b, exit_power - 1.0) / span;
+}
+
+
+// How much of the flow has let go at the height v: the three thirds' values, each at its third's
+// middle, blended between.
+float stall_at(float v) {
+	if (v < 0.5) {
+		return mix(stall_low, stall_mid, smoothstep(1.0 / 6.0, 0.5, v));
+	}
+	return mix(stall_mid, stall_high, smoothstep(0.5, 5.0 / 6.0, v));
 }
 
 
@@ -141,8 +179,14 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	// The belly, a little flatter toward the head as real sails are cut. `slope` is how
 	// fast the offset grows along the batten line, per metre (u grows by 1 / chord per m).
 	float depth_ratio = camber * (1.0 - 0.35 * smoothstep(0.6, 1.0, v));
-	float offset = belly_side * depth_ratio * chord * belly_profile(u);
-	float slope = belly_side * depth_ratio * belly_profile_slope(u);
+	// A luffing sail's front is pushed in: the profile turns over to windward behind the mast
+	// (`turn` 1 - 2 x the hollow's share there), the rest of the belly stays.
+	float in_hollow = clamp(u / luff_hollow_reach, 0.0, 1.0);
+	float turn = 1.0 - 2.0 * luff_hollow * (1.0 - in_hollow * in_hollow * (3.0 - 2.0 * in_hollow));
+	float turn_slope = u < luff_hollow_reach ? 2.0 * luff_hollow * 6.0 * in_hollow * (1.0 - in_hollow) / luff_hollow_reach : 0.0;
+	float profile = belly_profile(u);
+	float offset = belly_side * depth_ratio * chord * profile * turn;
+	float slope = belly_side * depth_ratio * (belly_profile_slope(u) * turn + profile * turn_slope);
 
 	// Flutter: waves run back from the luff. The first part of the flutter is a ripple in
 	// the front of the sail only (none at the mast, where the sleeve holds the cloth); the
@@ -150,7 +194,7 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	// height at this point, `size_slope` how fast it changes per unit of u.
 	float k = TAU / flutter_wavelength_m;
 	float phase = k * u * chord - flutter_phase_rad + 6.0 * v;
-	float luff_part = luff_ripple_amplitude_m * smoothstep(0.0, 0.35, flutter);
+	float luff_part = luff_ripple_amplitude_m * luff_ripple;
 	float flap_part = flap_amplitude_m * min(chord, 1.2) * smoothstep(0.35, 1.0, flutter);
 	float in_reach = clamp(u / luff_ripple_reach, 0.0, 1.0);
 	float size = luff_part * sin(PI * in_reach) + flap_part * u * u;
@@ -161,14 +205,20 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	offset += size * sin(phase);
 	slope += size_slope / max(chord, 0.05) * sin(phase) + size * k * cos(phase);
 
-	// The loose leech: a tremble running out to the free edge, most there, none leech_reach_m in.
-	// `edge_slope` is how fast the edge's share grows per metre along the batten line.
-	if (leech_slack > 0.0) {
+	// The loose leech, and the leech where the flow has let go: a tremble running out to the free
+	// edge, most there, none `reach` in (further in where the flow has let go). `edge_slope` is how
+	// fast the edge's share grows per metre along the batten line.
+	float stall_here = stall_at(v);
+	if (leech_slack > 0.0 || stall_here > 0.0) {
+		float reach = leech_reach_m * (1.0 + stall_here);
 		float from_leech_m = (1.0 - u) * chord;
-		float t = clamp(from_leech_m / leech_reach_m, 0.0, 1.0);
+		float t = clamp(from_leech_m / reach, 0.0, 1.0);
 		float edge = 1.0 - t * t * (3.0 - 2.0 * t);
-		float edge_slope = 6.0 * t * (1.0 - t) / leech_reach_m;
-		float leech_size = leech_tremble_m * leech_slack * smoothstep(leech_from_v, leech_full_v, v) * between_battens(v);
+		float edge_slope = 6.0 * t * (1.0 - t) / reach;
+		float free_cloth = between_battens(v);
+		float slack_size = leech_tremble_m * leech_slack * smoothstep(leech_from_v, leech_full_v, v) * free_cloth;
+		float stall_size = stall_tremble_m * stall_here * (0.5 + 0.5 * free_cloth);
+		float leech_size = max(slack_size, stall_size);
 		float leech_k = TAU / leech_wavelength_m;
 		float leech_phase = leech_phase_rad + leech_k * (u * chord) + 11.0 * v;
 		offset += leech_size * edge * sin(leech_phase);

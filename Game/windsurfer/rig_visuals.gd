@@ -98,6 +98,17 @@ const BATTEN_V: Array[float] = [0.919, 0.814, 0.686, 0.551, 0.401, 0.241, 0.114]
 const MAST_BEND_AFT_M: float = 0.85
 ## A time step long enough for the cloth to reach its shape in one go, s.
 const SNAP_STEP_S: float = 10.0
+## The belly's profile along a batten line (graphics overhaul R2.1): the flying shape measured on the
+## 8.0 in the wind tunnel (Zhang et al. 2025, Fig. 5c: the 3rd batten at 16.5 degrees of attack, 4
+## to 8 m/s, outhaul on), read off the figure at nine points: deepest at 0.26 of the chord from the
+## front of the mast, rising from the luff as 1 - (1 - u / 0.26)^1.45 and falling to the leech as
+## 1 - ((u - 0.26) / 0.74)^1.15, nearly straight (within 0.06 of the figure everywhere; a test). The
+## deepest point moves by millimetres with the wind (Fig. 5a) and the depth by a few per cent with
+## the angle (Fig. 5d, RigFlex.belly_depth_share), so the shape stays. One batten was measured: the
+## other heights take the same shape (an estimate). Was 0.38 with two parabolas (a look number).
+const DRAFT_POSITION: float = 0.26
+const ENTRY_POWER: float = 1.45
+const EXIT_POWER: float = 1.15
 
 var _board: Node3D
 var _fin: Node3D
@@ -333,8 +344,9 @@ func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) 
 	_flutter_phase_rad = fposmod(_flutter_phase_rad + TAU * flap_hz * dt, TAU)
 	var rho: float = air_density_kg_m3 if not is_nan(air_density_kg_m3) else _air_density()
 	_flex.update(sail, rho, dt, _flutter)
-	# A luffing sail loses most of its belly.
-	var camber: float = sail.config.camber * (1.0 - 0.6 * _flutter)
+	# The belly a few per cent deeper with the load (RigFlex, the tunnel's Fig. 5d); a sail flapping
+	# all over loses most of it.
+	var camber: float = sail.config.camber * _flex.belly_depth_share * (1.0 - 0.6 * _flutter)
 	_set_cloth(_belly_side, camber, _flex.head_twist_rad, _flutter, _flex.mast_lee_m)
 
 
@@ -372,9 +384,13 @@ func pose_fallen(eased: float, side: float, swim: float = 0.0, windward: float =
 	var mast_dir: Vector3 = _last_mast_dir.slerp(flat, eased).normalized()
 	_pose_rig(mast_dir, _last_boom_dir)
 	var camber: float = _sail_config.camber * lerpf(1.0, 0.3, eased)
-	# The load is gone: the mast relaxes to its rigged set, and the leech lies still in the water.
+	# The load is gone: the mast relaxes to its rigged set, and the leech, the luff and the flow
+	# lie still in the water.
 	var mast_lee_m: float = lerpf(_flex.mast_lee_m, RigFlex.MAST_SET_M, eased)
 	_flex.leech_slack = 0.0
+	_flex.luff_ripple = 0.0
+	_flex.luff_hollow = 0.0
+	_flex.stall_bands = Vector3.ZERO
 	_set_cloth(_belly_side, camber, _flex.head_twist_rad * (1.0 - eased), 0.0, mast_lee_m)
 	_flutter = 0.0
 	_last_cloth_time_s = NAN
@@ -398,6 +414,14 @@ func pose_rising(mast_dir: Vector3, boom_dir: Vector3, raised: float) -> void:
 static func belly_side_for(sail_side: int, backwinded: bool) -> float:
 	var leeward: float = -float(sail_side)
 	return -leeward if backwinded else leeward
+
+
+## The belly's profile at a share `u` of the chord from the luff: 0 at the luff and the leech, 1 at
+## the draft (the same formula as belly_profile() in sail_cloth.gdshaderinc).
+static func belly_profile(u: float) -> float:
+	if u < DRAFT_POSITION:
+		return 1.0 - pow(clampf(1.0 - u / DRAFT_POSITION, 0.0, 1.0), ENTRY_POWER)
+	return 1.0 - pow(clampf((u - DRAFT_POSITION) / (1.0 - DRAFT_POSITION), 0.0, 1.0), EXIT_POWER)
 
 
 ## How much the sail's cloth flutters (0 to 1) from the simulation's sail. Sail cloth is a
@@ -444,7 +468,8 @@ func sail_cloth() -> MeshInstance3D:
 
 ## A value last given to the cloth's shader ("belly_side", "camber", "twist_head_rad",
 ## "flutter", "flutter_phase_rad", "mast_bend_aft_m", "mast_bend_across_m", "leech_slack",
-## "leech_phase_rad"), for tests and dev views.
+## "leech_phase_rad", "luff_ripple", "luff_hollow", "stall_low", "stall_mid", "stall_high"), for
+## tests and dev views.
 func cloth_value(parameter: String) -> float:
 	return _cloth_values.get(parameter, NAN)
 
@@ -573,6 +598,9 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 	material.set_shader_parameter("tack_height_m", SAIL_TACK_IN_MODEL_M)
 	material.set_shader_parameter("twist_start_v", sail_config.strip_twist_start)
 	material.set_shader_parameter("batten_v", PackedFloat32Array(BATTEN_V))
+	material.set_shader_parameter("draft_position", DRAFT_POSITION)
+	material.set_shader_parameter("entry_power", ENTRY_POWER)
+	material.set_shader_parameter("exit_power", EXIT_POWER)
 	return material
 
 
@@ -587,6 +615,8 @@ func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter
 		"flutter": flutter, "flutter_phase_rad": _flutter_phase_rad,
 		"mast_bend_aft_m": MAST_BEND_AFT_M / _sail_stretch.x, "mast_bend_across_m": bend_across_m / _sail_stretch.x,
 		"leech_slack": _flex.leech_slack, "leech_phase_rad": _flex.leech_phase_rad,
+		"luff_ripple": _flex.luff_ripple, "luff_hollow": _flex.luff_hollow,
+		"stall_low": _flex.stall_bands.x, "stall_mid": _flex.stall_bands.y, "stall_high": _flex.stall_bands.z,
 	}
 	for parameter: String in _cloth_values:
 		_cloth.set_instance_shader_parameter(parameter, _cloth_values[parameter])
