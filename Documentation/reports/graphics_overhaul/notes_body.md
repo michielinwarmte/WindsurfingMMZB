@@ -27,9 +27,21 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
 - Found on the way: Blender's UV v runs up and glTF's down; the exporter writes 1 - v, so the zone
   arrived in Godot as 7 - zone. The builder now stores 1 - value; the test checks the zones in Godot.
 
-## Next
+- **B1.3 (first materials)**: `Game/windsurfer/sailor_suit.gdshader`: neoprene or skin per pixel from
+  UV2; `sleeve_to`, `leg_to`, `accent_colour`, `skin_colour` as instance uniforms (one material for
+  the fleet); collar with a lighter band, red cuff bands, a shoulder seam, wet shine (clear coat at
+  35 %), eyes, nails. Proven in Godot: the view's pictures of the short and the full suit from the
+  same mesh (`pictures/body/sailor_warm_*.jpg`, `sailor_cold_*.jpg`); the test checks the shader's
+  numbers and the outfits. 9 tests green.
+- Fixed on the way: the zone is a flat varying (a triangle across two zones takes one); the torso
+  takes the collar band too, else the band's lower edge was jagged where torso triangles reach up.
+  A first leg seam at the hip read as a belt line: removed.
 
-- B1.3: `sailor_suit.gdshader`, both outfits in the view's pictures, the suit's test.
+## Next (wave 2, not started)
+
+- B2.1 the kit by the `Kit_*` names; B2.2 grip and open hand poses, toes that press.
+- Suit panels, knee pads, zip, logo (from the body's UV map); a hair or stubble look is not needed
+  under the helmet.
 
 ## Choices made (and why)
 
@@ -62,4 +74,7 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
 
 ## Failed / open
 
-- Nothing failed so far.
+- Nothing failed. Not verified: how the body deforms when posed (track F lays the bones in wave 2);
+  the shoulder joint is about 3 cm under the skin of the shoulder's top (moved up to the game's
+  shoulder line), which may fold the shoulder when the arms go above level. How it looks in motion on
+  a person's screen.

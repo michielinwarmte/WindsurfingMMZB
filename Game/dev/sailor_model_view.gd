@@ -31,18 +31,11 @@ const HEAD_VIEW_HEIGHT_M: float = 0.42
 const CLOSE_TILE: int = 640
 ## The foot from above, in front and outside (straight down the leg would hide it).
 const FOOT_FROM_ABOVE: Vector3 = Vector3(0.35, -0.6, 0.72)
-## The two wetsuits as the suit's shader numbers (sleeve_to, leg_to: how far along the arm and the
-## leg the neoprene reaches). Short: sleeves to about 6 cm above the elbow, legs to about 8 cm above
-## the knee (research/wetsuit_look.md, an estimate). Full: to just above the wrist and the ankle
-## bones (about 1.5 and 2 cm above the joints).
-const LOOKS: Dictionary[String, Dictionary] = {
-	"warm": {"sleeve_to": 0.457, "leg_to": 0.406},
-	"cold": {"sleeve_to": 0.974, "leg_to": 0.977},
-}
-
 var _camera: Camera3D
 var _body: MeshInstance3D
 var _joints: Dictionary = {}
+## The outfits' shader numbers (sleeve_to, leg_to), from the bone list's "outfits".
+var _outfits: Dictionary = {}
 
 
 func _ready() -> void:
@@ -51,7 +44,9 @@ func _ready() -> void:
 	var sailor: Node3D = MODEL.instantiate() as Node3D
 	add_child(sailor)
 	_body = sailor.find_child("Body", true, false) as MeshInstance3D
-	_joints = (JSON.parse_string(FileAccess.get_file_as_string(BONES_PATH)) as Dictionary)["joints"]
+	var bone_list: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BONES_PATH)) as Dictionary
+	_joints = bone_list["joints"]
+	_outfits = bone_list["outfits"]
 	var screenshot: String = options.get("screenshot", "")
 	var out_dir: String = screenshot.get_base_dir() if screenshot != "" else "user://"
 	var looks: PackedStringArray = options.get("looks", "clay,warm,cold").split(",")
@@ -73,7 +68,7 @@ func _ready() -> void:
 
 ## Puts the look's material on the body: plain grey, or the suit's shader with the outfit's numbers.
 func _dress(look: String) -> void:
-	if look == "clay" or not LOOKS.has(look) or not ResourceLoader.exists(SUIT_SHADER_PATH):
+	if look == "clay" or not _outfits.has(look):
 		var clay: StandardMaterial3D = StandardMaterial3D.new()
 		clay.albedo_color = Color(0.72, 0.72, 0.74)
 		clay.roughness = 0.7
@@ -82,9 +77,9 @@ func _dress(look: String) -> void:
 	var suit: ShaderMaterial = ShaderMaterial.new()
 	suit.shader = load(SUIT_SHADER_PATH) as Shader
 	_body.set_surface_override_material(0, suit)
-	var numbers: Dictionary = LOOKS[look]
-	for parameter: String in numbers:
-		_body.set_instance_shader_parameter(parameter, numbers[parameter])
+	var outfit: Dictionary = _outfits[look]
+	for parameter: String in ["sleeve_to", "leg_to"]:
+		_body.set_instance_shader_parameter(parameter, float(outfit[parameter]))
 
 
 ## The eight sides in a row, each a strip from the middle of its picture.

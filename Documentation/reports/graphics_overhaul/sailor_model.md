@@ -108,14 +108,41 @@ and stops. On Max's PC it was installed on 18 December 2026 (baseline.md, step 6
 - No third-party asset pack is used (no skins, clothes, hair or eyes packs): only what comes with
   MPFB itself. No real maker's or person's name is in the model or the bone list.
 
-## 6. The pictures
+## 6. The first materials: skin and wetsuit (`Game/windsurfer/sailor_suit.gdshader`)
 
-Made with `Game/dev/sailor_model_view.tscn` (orthographic cameras on a plain sky, rest pose).
+One mesh, two outfits: the shader decides per pixel from the zone and the limb coordinate in UV2
+(SKELETON.md, section 7) whether a point is neoprene or skin. Per sailor (instance uniforms, so one
+material serves the whole fleet; `MeshInstance3D.set_instance_shader_parameter` on `Body`):
 
-- The bare shape from eight sides: [pictures/body/sailor_clay_sides.jpg](pictures/body/sailor_clay_sides.jpg)
-- The left hand, the left foot and the head close: [pictures/body/sailor_clay_close.jpg](pictures/body/sailor_clay_close.jpg)
+| Number | What | Short suit (warm) | Full suit (cold) |
+|---|---|---|---|
+| `sleeve_to` | neoprene from the shoulder joint up to this share of the way to the wrist | 0.457 (6 cm above the elbow) | 0.974 (1.5 cm above the wrist joint) |
+| `leg_to` | the same from the hip joint to the ankle | 0.406 (8 cm above the knee) | 0.977 (2 cm above the ankle joint) |
+| `accent_colour` | the contrast bands at the sleeves' and legs' ends | red by default | |
+| `skin_colour` | a sailor's tan by default | | |
 
-## 7. What is next
+The torso is always neoprene; the neck up to `collar_to` (0.2 of the way from the neck's base to the
+middle of the head, about 3 cm at the front, its plane sloping up to the back), with a lighter smooth
+band at the collar's top; hands and feet are skin (the shoes, the helmet, the glasses, the vest and
+the harness are wave 2: the bare head is expected now). The neoprene is near black with a wet
+shine (smoother when wet and a thin clear coat of water, at most 35 % strength: a soft sheen, not a
+latex gloss), the skin a little smoother when wet; a thin flatlock seam rings the top of each sleeve;
+eyes and nails have their own colour. All numbers are named uniforms at the top of the shader, with
+their sources (research/wetsuit_look.md; the centimetres are estimates). The outfits' numbers are
+also in `sailor_bones.json` ("outfits"), which the view reads.
+
+## 7. The pictures
+
+Made with `Game/dev/sailor_model_view.tscn` in Godot (orthographic cameras on a plain sky, rest pose;
+the sheets: front, front right, right, back right, back, back left, left, front left; the close-ups:
+the left hand from outside and from the front, the left foot from outside and from the front above,
+the head from the front and from the left).
+
+- The bare shape: [sides](pictures/body/sailor_clay_sides.jpg), [close](pictures/body/sailor_clay_close.jpg)
+- The short wetsuit, bare feet (warm, Sotavento): [sides](pictures/body/sailor_warm_sides.jpg), [close](pictures/body/sailor_warm_close.jpg)
+- The full wetsuit (cold, Silvaplana and open water; the shoes come in wave 2): [sides](pictures/body/sailor_cold_sides.jpg), [close](pictures/body/sailor_cold_close.jpg)
+
+## 8. What is next
 
 - Wave 2 (B2.1, B2.2): the kit (helmet, glasses, impact vest, lycra, harness and hook, shoes) by the
   names in SKELETON.md section 8; the hands' grip and open poses; toes that press.
@@ -123,4 +150,7 @@ Made with `Game/dev/sailor_model_view.tscn` (orthographic cameras on a plain sky
   joint sits about 3 cm below the skin of the shoulder's top (moved up to the game's shoulder line),
   so the shoulder's top may fold when the arms are raised above level; the upper arm was stretched
   13 %.
+- Wave 2 for the suit: panels (chest and back in a mesh grey, side panels), knee pads, a zip line and
+  a small made-up logo, probably from the body's own UV map; the eyes are plain dark (the glasses
+  cover them).
 - Wave 3 (B3.1): kit colours per racer, two or three builds by scale, levels of detail.

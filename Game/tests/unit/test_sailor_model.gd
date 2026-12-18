@@ -197,6 +197,31 @@ func test_the_limb_coordinates_survive_into_godot() -> void:
 		assert_gt(counts[zone], 0, "zone %d has vertices" % zone)
 
 
+func test_the_suit_shader_has_the_numbers_skeleton_md_names() -> void:
+	assert_true(ResourceLoader.exists(SUIT_SHADER_PATH), "sailor_suit.gdshader exists")
+	var shader: Shader = load(SUIT_SHADER_PATH) as Shader
+	assert_not_null(shader, "it loads as a shader")
+	if shader == null:
+		return
+	var names: PackedStringArray = PackedStringArray()
+	for uniform: Dictionary in shader.get_shader_uniform_list():
+		names.append(str(uniform["name"]))
+	for wanted: String in ["neoprene_colour", "collar_to", "wetness"]:
+		assert_true(names.has(wanted), "the suit has the uniform " + wanted)
+	# The per-sailor numbers are instance uniforms (one material for the whole fleet).
+	for wanted: String in ["sleeve_to", "leg_to", "accent_colour", "skin_colour"]:
+		assert_true(shader.code.contains("instance uniform") and shader.code.contains(" " + wanted + " "),
+			"the suit has the per-sailor number " + wanted)
+	# The outfits in the bone list are a short and a full suit.
+	var outfits: Dictionary = _list["outfits"]
+	var warm: Dictionary = outfits["warm"]
+	var cold: Dictionary = outfits["cold"]
+	assert_lt(float(warm["sleeve_to"]), 0.56, "the short suit's sleeves end above the elbow (0.56 of the arm)")
+	assert_lt(float(warm["leg_to"]), 0.5, "the short suit's legs end above the knee (0.5 of the leg)")
+	assert_gt(float(cold["sleeve_to"]), 0.95, "the full suit's sleeves reach the wrist")
+	assert_gt(float(cold["leg_to"]), 0.95, "the full suit's legs reach the ankle")
+
+
 func _bone_head(name: String) -> Vector3:
 	return _skeleton.get_bone_global_rest(_skeleton.find_bone(name)).origin
 
