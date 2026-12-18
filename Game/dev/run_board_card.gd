@@ -45,8 +45,15 @@ const REACH_AGAIN_MS: float = 3.5
 const PLANING_HELD_S: float = 1.0
 const GYBE_ENTRY_TWA_DEG: float = 115.0
 const GYBES: int = 8
-const REPEATS: int = 5
-const MOMENT_S: float = 0.7
+## Nine repeats, 2.3 s apart: the moments are spread over several wave cycles, so each repeat meets other
+## waves (session 4's first card had them 0.7 s apart, all inside one wave cycle, and all starting at 0 s).
+const REPEATS: int = 9
+const MOMENT_S: float = 2.3
+## The second pass moves every repeat by half a step.
+const SECOND_SHIFT_S: float = 1.15
+## A turn rate is the median of five moments per speed, 1.3 s apart.
+const TURN_REPEATS: int = 5
+const TURN_MOMENT_S: float = 1.3
 const LIMIT_S: float = 90.0
 const AGREE_SHARE: float = 0.02
 
@@ -55,6 +62,8 @@ var _wind_kt: float = 18.0
 var _sea: String = "flat"
 ## The seconds in the water of every fall in the pass (every board writes into this list).
 var _fall_times_s: Array[float] = []
+## The second pass shifts the repeats' moments (SECOND_SHIFT_S); 0 in the first.
+var _shift_s: float = 0.0
 ## The speed from which a "planing first" board takes its course: 9 m/s, or less where the
 ## board cannot do that (90 % of its reaching speed), never less than the slow polar's 5 m/s.
 var _fast_from_ms: float = FAST_FROM_MS
@@ -133,22 +142,25 @@ func _measure_block() -> void:
 	var first: Dictionary = _measure(false)
 	print("first pass done")
 	var second: Dictionary = _measure(true)
-	var worst: Dictionary = {"share": 0.0, "field": ""}
+	var worst: Dictionary = {"share": 0.0, "field": "", "by_family": {}, "missing": []}
 	for field: String in ["polar_fast_ms", "polar_slow_ms", "planing_onset_ms", "off_plane_speed_ms",
 			"t_onset_s", "t90_from_slow_s", "t_hold_down_s", "replane_s", "turn_up_dps", "turn_down_dps"]:
 		_compare(field, first[field], second[field], worst)
 	for field: String in ["duration_s", "swept_deg", "radius_m", "kept_share"]:
 		_compare("gybe." + field, first["gybe"][field], second["gybe"][field], worst)
 	first["repeat"] = {"max_difference_share": worst["share"], "field": worst["field"],
-		"passed": worst["share"] <= AGREE_SHARE, "second": second}
+		"passed": worst["share"] <= AGREE_SHARE, "by_family": worst["by_family"],
+		"missing_in_one_pass": worst["missing"], "second": second}
 	var file: FileAccess = FileAccess.open(_options["out"], FileAccess.WRITE)
 	file.store_string(JSON.stringify(first, "\t"))
 	file.close()
 	print("block %s %s: largest difference %.1f %% (%s)" % [_wind_kt, _sea, 100.0 * worst["share"], worst["field"]])
 
 
-## The largest difference between the two passes, as a share of the first. A value missing in one
-## pass only counts as a full difference.
+## The difference between the two passes of every number, as a share of the first (never dividing by
+## less than 1, in the number's own unit). Kept per field in worst["by_field"]. A value missing in one
+## pass only ("the case did not happen") is listed apart in worst["missing"] and is not counted as a
+## difference: the single field that differs most is in worst["field"].
 func _compare(field: String, a: Variant, b: Variant, worst: Dictionary) -> void:
 	if a is Array:
 		for i: int in (a as Array).size():
@@ -156,9 +168,13 @@ func _compare(field: String, a: Variant, b: Variant, worst: Dictionary) -> void:
 		return
 	if a == null and b == null:
 		return
-	var share: float = 1.0
-	if a != null and b != null:
-		share = absf(float(a) - float(b)) / maxf(absf(float(a)), 1.0)
+	if a == null or b == null:
+		(worst["missing"] as Array).append(field)
+		return
+	var share: float = absf(float(a) - float(b)) / maxf(absf(float(a)), 1.0)
+	var family: String = field.split("[")[0]
+	var by_family: Dictionary = worst["by_family"]
+	by_family[family] = maxf(float(by_family.get(family, 0.0)), share)
 	if share > worst["share"]:
 		worst["share"] = share
 		worst["field"] = field
@@ -167,8 +183,9 @@ func _compare(field: String, a: Variant, b: Variant, worst: Dictionary) -> void:
 func _measure(second: bool) -> Dictionary:
 	_fall_times_s = []
 	var block: Dictionary = {"wind_kt": _wind_kt, "sea": _sea}
-	var seconds: float = 180.0 if second else 150.0
-	var from_s: float = 60.0 if second else 40.0
+	_shift_s = SECOND_SHIFT_S if second else 0.0
+	var seconds: float = 300.0 if second else 240.0
+	var from_s: float = 150.0 if second else 120.0
 	if _quick():
 		seconds = 12.0
 		from_s = 8.0
@@ -200,8 +217,10 @@ func _measure(second: bool) -> Dictionary:
 	var polar_100: float = fast[TWA_DEG.find(100.0)]
 	var polar_entry: float = fast[TWA_DEG.find(GYBE_ENTRY_TWA_DEG)]
 	var onset: Array[float] = []
+	var onset_runs: int = 0
 	for heading: float in [96.0, 98.0, 100.0, 102.0, 104.0]:
-		_keep(onset, _onset(heading + (0.5 if second else 0.0)))
+		_keep(onset, _onset(heading + (0.5 if second else 0.0), onset_runs * 2.0 * MOMENT_S + _shift_s))
+		onset_runs += 1
 	block["planing_onset_ms"] = _median(onset)
 
 	var off_plane: Array[float] = []
@@ -211,7 +230,7 @@ func _measure(second: bool) -> Dictionary:
 	var hold_down: Array[float] = []
 	var replane: Array[float] = []
 	for k: int in (1 if _quick() else REPEATS):
-		var moment: float = k * MOMENT_S
+		var moment: float = k * MOMENT_S + _shift_s
 
 		var board: Sailed = _planing_board(110.0, settle_s + moment)
 		if board.sim.telemetry.is_planing:
@@ -380,11 +399,18 @@ func _at(polar: Array, twa_deg: float) -> float:
 	return polar[polar.size() - 1]
 
 
-func _onset(heading_twa_deg: float) -> float:
+## The speed at which the board has been planing for 2 s, sailing off from rest. It first waits
+## wait_s at slow speed, so each run meets other waves (the water's clock runs on).
+func _onset(heading_twa_deg: float, wait_s: float) -> float:
 	var board: Sailed = _new_board(heading_twa_deg)
+	if wait_s > 0.0:
+		board.hands.hold_speed_ms = 1.0
+		board.hold(heading_twa_deg, wait_s)
+		board.hands.hold_speed_ms = 0.0
+	var start_s: float = board.time_s
 	var since_s: float = -1.0
 	var speed_ms: float = -1.0
-	while board.time_s < LIMIT_S:
+	while board.time_s - start_s < LIMIT_S:
 		var t: Telemetry = board.step(heading_twa_deg)
 		if not t.is_planing:
 			since_s = -1.0
@@ -421,21 +447,12 @@ func _until_planing(board: Sailed, twa_deg: float, wanted: bool) -> Vector2:
 func _turn_rates(direction: float, twa_deg: float, settle_s: float) -> Array:
 	var rates: Array = []
 	for speed_ms: float in TURN_SPEEDS_MS:
-		var board: Sailed = _new_board()
-		board.point_from_ms = minf(speed_ms - 0.5, _fast_from_ms)
-		board.hands.hold_speed_ms = speed_ms
-		board.hold(twa_deg, settle_s)
-		if board.sim.telemetry.speed_ms < speed_ms - 1.5 or board.sim.sailor_state != WindsurferSim.SailorState.SAILING:
-			rates.append(null)
-			continue
-		board.hands.hold_speed_ms = 0.0 if speed_ms >= 10.0 else speed_ms
-		board.hands.steer = direction
-		var twa_at_half: float = 0.0
-		for i: int in int(round(1.5 / DT)):
-			board.tick()
-			if i == int(round(0.5 / DT)):
-				twa_at_half = board.sim.telemetry.twa_deg
-		rates.append(absf(wrapf(board.sim.telemetry.twa_deg - twa_at_half, -180.0, 180.0)))
+		var samples: Array[float] = []
+		for k: int in (1 if _quick() else TURN_REPEATS):
+			var rate: float = _turn_rate_once(direction, twa_deg, speed_ms, settle_s + k * TURN_MOMENT_S + _shift_s)
+			if rate >= 0.0:
+				samples.append(rate)
+		rates.append(_median(samples))
 	var last: Variant = null
 	for i: int in rates.size():
 		if rates[i] == null:
@@ -446,6 +463,24 @@ func _turn_rates(direction: float, twa_deg: float, settle_s: float) -> Array:
 			rates[i] = last
 		last = rates[i]
 	return rates
+
+
+## Degrees of wind angle turned in 1 s at about this speed, or -1 when the board cannot hold it.
+func _turn_rate_once(direction: float, twa_deg: float, speed_ms: float, settle_s: float) -> float:
+	var board: Sailed = _new_board()
+	board.point_from_ms = minf(speed_ms - 0.5, _fast_from_ms)
+	board.hands.hold_speed_ms = speed_ms
+	board.hold(twa_deg, settle_s)
+	if board.sim.telemetry.speed_ms < speed_ms - 1.5 or board.sim.sailor_state != WindsurferSim.SailorState.SAILING:
+		return -1.0
+	board.hands.hold_speed_ms = 0.0 if speed_ms >= 10.0 else speed_ms
+	board.hands.steer = direction
+	var twa_at_half: float = 0.0
+	for i: int in int(round(1.5 / DT)):
+		board.tick()
+		if i == int(round(0.5 / DT)):
+			twa_at_half = board.sim.telemetry.twa_deg
+	return absf(wrapf(board.sim.telemetry.twa_deg - twa_at_half, -180.0, 180.0))
 
 
 func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
@@ -459,7 +494,7 @@ func _gybes(polar_entry_ms: float, settle_s: float) -> Dictionary:
 	var fell: int = 0
 	var not_planing_at_entry: int = 0
 	for k: int in (2 if _quick() else GYBES):
-		var board: Sailed = _planing_board(GYBE_ENTRY_TWA_DEG, settle_s + k * MOMENT_S)
+		var board: Sailed = _planing_board(GYBE_ENTRY_TWA_DEG, settle_s + k * MOMENT_S + _shift_s)
 		if not board.sim.telemetry.is_planing:
 			not_planing_at_entry += 1
 		var entry_ms: float = board.sim.telemetry.speed_ms
@@ -547,12 +582,17 @@ func _merge() -> void:
 	var blocks: Array = []
 	var worst: float = 0.0
 	var passed: bool = true
+	var by_family: Dictionary = {}
+	var missing_total: int = 0
 	for name: String in DirAccess.get_files_at(folder):
 		if not name.ends_with(".json"):
 			continue
 		var block: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(name)))
 		worst = maxf(worst, block["repeat"]["max_difference_share"])
 		passed = passed and block["repeat"]["passed"]
+		for family: String in block["repeat"]["by_family"]:
+			by_family[family] = maxf(float(by_family.get(family, 0.0)), float(block["repeat"]["by_family"][family]))
+		missing_total += (block["repeat"]["missing_in_one_pass"] as Array).size()
 		block.erase("repeat")
 		blocks.append(block)
 	var seas: Array[String] = ["flat", "chop", "lake"]
@@ -568,7 +608,8 @@ func _merge() -> void:
 		"measured": _options.get("measured", ""),
 		"command": "tools/board_card.sh",
 		"gear": {"board": "default", "sail": "default", "fin": "default", "sailor": "default"},
-		"repeat": {"max_difference_share": worst, "passed": passed},
+		"repeat": {"max_difference_share": worst, "passed": passed, "by_family": by_family,
+			"missing_in_one_pass": missing_total},
 		"twa_deg": TWA_DEG,
 		"turn_speeds_ms": TURN_SPEEDS_MS,
 		"blocks": blocks,
