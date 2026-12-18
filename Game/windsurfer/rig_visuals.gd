@@ -19,8 +19,9 @@ extends Node3D
 ## The sail cloth bends in a vertex shader (sail_cloth.gdshader): belly to leeward, twist,
 ## and flutter when it has no pressure in it, from the instance uniforms that shape_sail()
 ## sets. How far the top twists open under load comes from the physics (RigFlex, rig_flex.gd:
-## the strip sail's twist, or its steady answer in the same wind). The mast (mast.gdshader) and the sail bend together: the top back and, with the
-## pull, to leeward. The fin bends in fin_bend.gdshader by the simulation's beam (U2): its tip
+## the strip sail's twist, or its steady answer in the same wind). The mast (mast.gdshader) and
+## the sail bend together: the top back by the rigged luff curve and to leeward by the sail's load
+## (RigFlex: the wind tunnel's law, with a short spring). The fin bends in fin_bend.gdshader by the simulation's beam (U2): its tip
 ## toward the side the fin's lift points, by FinModel.bend_tip_m, set every frame (_process).
 ##
 ## The gear page's gear (GearChoice, build()'s last argument): an item's own model and pictures
@@ -75,21 +76,19 @@ const FLAP_HZ_PER_MS: float = 0.3
 ## in the gear view, Game/dev/gear_view.gd), degrees: about the physics' twist in light air.
 ## Sailing, the twist comes from RigFlex.
 const TWIST_LIGHT_DEG: float = 8.0
-## Sail lift at which the mast's sideways bend is full, N (until R1.2 draws it from the physics).
-const TWIST_FULL_LIFT_N: float = 1200.0
 ## Where the drawn luff starts, the tack, in the sail model's own axes, m (TACK_Y in
 ## build_rig_models.py, the same for every brand's sail): the twist runs up the luff from there.
 const SAIL_TACK_IN_MODEL_M: float = 0.19
 ## The air's density when the rig has no simulation to ask (tests, dev views), kg/m3.
 const STANDARD_AIR_KG_M3: float = 1.225
 ## How far the masthead is bent back (the luff curve the downhaul pulls in), m, from the boom
-## up, and how far it bends to leeward with a strong pull, m. A race sail's mast bends a lot:
-## the Severne HGO 8.0 rigged in the wind tunnel (Zhang et al. 2025, figure 1) has its masthead
-## about 0.9 m behind the line of the mast under the boom. build_rig_models.py reads this number
-## and draws the flat sail that much forward, so the rigged sail has the real outline: rebuild
-## the models after changing it.
+## up. A race sail's mast bends a lot: the Severne HGO 8.0 rigged in the wind tunnel (Zhang et
+## al. 2025, figure 1) has its masthead about 0.9 m behind the line of the mast under the boom.
+## build_rig_models.py reads this number and draws the flat sail that much forward, so the rigged
+## sail has the real outline: rebuild the models after changing it. It does not breathe with the
+## load: no source gives how much the luff curve changes under load (the tunnel measured the
+## masthead's sideways place only). To leeward the mast bends by the load (RigFlex).
 const MAST_BEND_AFT_M: float = 0.85
-const MAST_BEND_LEEWARD_M: float = 0.12
 ## A time step long enough for the cloth to reach its shape in one go, s.
 const SNAP_STEP_S: float = 10.0
 
@@ -161,7 +160,7 @@ func build(board_config: BoardConfig, sail_config: SailConfig, fin_config: FinCo
 	_mast_tube = _mast.find_child("Mast", true, false) as MeshInstance3D
 	_set_up_cloth(sail_config, _panels_of(sail_item))
 	_set_up_mast(sail_config)
-	_set_cloth(_belly_side, sail_config.camber, deg_to_rad(TWIST_LIGHT_DEG), 0.0, 0.0)
+	_set_cloth(_belly_side, sail_config.camber, deg_to_rad(TWIST_LIGHT_DEG), 0.0, RigFlex.MAST_SET_M)
 	if sail_item != null:
 		tint_sail(sail_item.cloth_colour())
 
@@ -327,10 +326,9 @@ func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) 
 	_flutter_phase_rad = fposmod(_flutter_phase_rad + TAU * flap_hz * dt, TAU)
 	var rho: float = air_density_kg_m3 if not is_nan(air_density_kg_m3) else _air_density()
 	_flex.update(sail, rho, dt, _flutter)
-	var pull: float = clampf(absf(sail.lift_n) / TWIST_FULL_LIFT_N, 0.0, 1.0)
 	# A luffing sail loses most of its belly.
 	var camber: float = sail.config.camber * (1.0 - 0.6 * _flutter)
-	_set_cloth(_belly_side, camber, _flex.head_twist_rad, _flutter, pull)
+	_set_cloth(_belly_side, camber, _flex.head_twist_rad, _flutter, _flex.mast_lee_m)
 
 
 ## How the rig gives under load (the twist), for tests and dev views.
@@ -361,7 +359,9 @@ func pose_fallen(eased: float, side: float, swim: float = 0.0, windward: float =
 	var mast_dir: Vector3 = _last_mast_dir.slerp(flat, eased).normalized()
 	_pose_rig(mast_dir, _last_boom_dir)
 	var camber: float = _sail_config.camber * lerpf(1.0, 0.3, eased)
-	_set_cloth(_belly_side, camber, _flex.head_twist_rad * (1.0 - eased), 0.0, 0.0)
+	# The load is gone: the mast relaxes to its rigged set.
+	var mast_lee_m: float = lerpf(_flex.mast_lee_m, RigFlex.MAST_SET_M, eased)
+	_set_cloth(_belly_side, camber, _flex.head_twist_rad * (1.0 - eased), 0.0, mast_lee_m)
 	_flutter = 0.0
 	_last_cloth_time_s = NAN
 
@@ -561,9 +561,9 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 
 
 ## Sets the cloth's shape, and the mast's bend: back by the luff curve, and to leeward (the
-## belly's side) by `pull` (0 to 1) of the full sideways bend.
-func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter: float, pull: float) -> void:
-	var bend_across_m: float = belly_side * MAST_BEND_LEEWARD_M * pull
+## belly's side) by `mast_lee_m` at the masthead (m, RigFlex.mast_lee_m).
+func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter: float, mast_lee_m: float) -> void:
+	var bend_across_m: float = belly_side * mast_lee_m
 	# The sail's model may be stretched along the boom and across (fit_sail()): its bend is given
 	# in its own axes, so that on the water it bends as far as the mast.
 	_cloth_values = {

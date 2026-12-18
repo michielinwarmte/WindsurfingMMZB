@@ -12,8 +12,7 @@ extends SceneTree
 ## draws the strips' own twist; the table's twist for the same state is printed beside it), and a
 ## tack and a gybe at 18 kt (the whole run). The columns: the head's twist (degrees), the masthead
 ## to leeward (m), the upper leech's slack (0 to 1), the flutter (0 to 1); then the apparent wind
-## (m/s), its pressure (Pa), the angle of attack (degrees) and the load, lift over area (Pa). The
-## mast's bend is the cloth's value (the sail model's axes: on the water for the default sail).
+## (m/s), its pressure (Pa), the angle of attack (degrees) and the load, lift over area (Pa).
 
 const DT: float = 1.0 / 60.0
 
@@ -136,7 +135,7 @@ func _run(c: Case) -> void:
 		var sail: SailModel = sim.sail
 		var q_pa: float = 0.5 * sim.air_density_kg_m3 * sail.aws_ms * sail.aws_ms
 		var values: Array[float] = [
-			rad_to_deg(rig.cloth_value("twist_head_rad")), absf(rig.cloth_value("mast_bend_across_m")),
+			rad_to_deg(rig.cloth_value("twist_head_rad")), rig.flex().mast_lee_m,
 			rig.cloth_value("leech_slack"), rig.cloth_value("flutter"), sail.aws_ms, q_pa, rad_to_deg(sail.alpha_rad),
 			absf(sail.lift_n) / sim.sail_config.area_m2]
 		for k: int in values.size():

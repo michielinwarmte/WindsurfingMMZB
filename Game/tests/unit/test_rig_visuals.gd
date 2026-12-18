@@ -202,7 +202,7 @@ func test_shape_sail_follows_the_simulation() -> void:
 	assert_almost_eq(rig.cloth_value("camber"), sail_config.camber, 1e-6, "Full belly")
 	var steady_head: float = RigFlex.steady_top_twist_rad(sail_config, 9.0, deg_to_rad(15.0), RigVisuals.STANDARD_AIR_KG_M3) * RigFlex.head_share(sail_config)
 	assert_almost_eq(rig.cloth_value("twist_head_rad"), steady_head, 1e-6, "The strip sail's steady twist, at once on the first tick")
-	assert_lt(rig.cloth_value("mast_bend_across_m"), 0.0, "The mast bends to leeward with the belly")
+	assert_lt(rig.cloth_value("mast_bend_across_m"), -0.1, "The mast bends to leeward with the belly, past its set")
 	assert_gt(rig.cloth_value("mast_bend_aft_m"), 0.0, "The masthead falls back")
 	# Luffing: the flutter builds up and the belly goes slack.
 	_set_alpha(sail, 0.0)
@@ -493,6 +493,92 @@ func test_the_twist_starts_above_the_boom() -> void:
 	assert_lt(clew_v, start_v - 0.03, "The clew's batten line (v %.3f) turns not at all" % clew_v)
 	var boom_v: float = (sail_config.boom_height_m - RigVisuals.SAIL_TACK_IN_MODEL_M) / (sail_config.mast_m - RigVisuals.SAIL_HEAD_BELOW_MAST_TOP_M - RigVisuals.SAIL_TACK_IN_MODEL_M)
 	assert_lt(boom_v, start_v - 0.03, "Nor the luff at the boom (v %.3f)" % boom_v)
+
+
+# --- The mast bends with the load (R1.2) ---------------------------------------------------
+
+func test_mast_bends_to_leeward_by_the_wind_tunnels_law() -> void:
+	# Zhang et al. 2025, Fig. 7: the masthead about 0.11 m to leeward with no load (the rigged
+	# mast's set) and 2.2 to 2.6 mm further per pascal of load (pressure x lift coefficient, the
+	# lift over the area).
+	var area: float = sail_config.area_m2
+	assert_almost_eq(RigFlex.mast_lee_target_m(0.0, area), 0.11, 0.003, "The set with no load")
+	var rate: float = (RigFlex.mast_lee_target_m(100.0 * area, area) - RigFlex.mast_lee_target_m(0.0, area)) / 100.0
+	assert_between(rate, 0.0022, 0.0026, "m per pascal of load")
+	assert_almost_eq(RigFlex.mast_lee_target_m(-80.0 * area, area), RigFlex.mast_lee_target_m(80.0 * area, area), 1e-9, "The size of the lift")
+	assert_eq(RigFlex.mast_lee_target_m(1e6, area), RigFlex.MAST_LEE_MAX_M, "A guard on a spike")
+	# On the rig, both tacks: to the belly's side, the tube and the cloth the same.
+	for sail_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = sail_side
+		_set_alpha(sail, 15.0)
+		sail.aws_ms = 13.0
+		sail.lift_n = 75.0 * area  # the 18 kt reach's load (rig_ranges.gd)
+		rig.shape_sail(sail, 0.0, 1.225)
+		var across: float = rig.cloth_value("mast_bend_across_m")
+		assert_almost_eq(absf(across), 0.11 + 0.0024 * 75.0, 1e-6, "0.29 m at the masthead (sail side %d)" % sail_side)
+		assert_eq(signf(across), rig.cloth_value("belly_side"), "To leeward, the belly's side")
+		var tube: float = float(rig.get_node("Mast").find_child("Mast", true, false).get_instance_shader_parameter("mast_bend_across_m"))
+		assert_almost_eq(tube, across, 1e-6, "The tube bends with the cloth")
+
+
+func test_mast_swings_after_a_gust_and_settles() -> void:
+	# A damped spring (2 Hz, damping 0.4: estimates): a gust's step in the load overshoots by about
+	# a quarter of the step, its peak half a swing later, and it settles within two seconds.
+	var rig: RigVisuals = _rig()
+	var sail: SailModel = SailModel.new(sail_config)
+	sail.sail_side = -1
+	_set_alpha(sail, 15.0)
+	sail.aws_ms = 12.0
+	sail.lift_n = 400.0
+	rig.shape_sail(sail, 0.0, 1.225)
+	var before: float = rig.flex().mast_lee_m
+	sail.lift_n = 1000.0
+	var after: float = RigFlex.mast_lee_target_m(1000.0, sail_config.area_m2)
+	var peak: float = before
+	var peak_s: float = 0.0
+	var time_s: float = 0.0
+	for i: int in 180:
+		time_s += 1.0 / 60.0
+		rig.shape_sail(sail, time_s, 1.225)
+		if rig.flex().mast_lee_m > peak:
+			peak = rig.flex().mast_lee_m
+			peak_s = time_s
+	var zeta: float = RigFlex.MAST_SPRING_DAMPING
+	var overshoot: float = exp(-PI * zeta / sqrt(1.0 - zeta * zeta))
+	assert_almost_eq((peak - after) / (after - before), overshoot, 0.03, "Overshoots by about a quarter")
+	assert_almost_eq(peak_s, 0.5 / (RigFlex.MAST_SPRING_HZ * sqrt(1.0 - zeta * zeta)), 0.04, "Its peak half a swing on")
+	assert_almost_eq(rig.flex().mast_lee_m, after, 0.01 * (after - before), "Settled after three seconds")
+	# Steps of 8 ticks (a board out of view) stay sane, and a long gap snaps.
+	sail.lift_n = 400.0
+	for i: int in 30:
+		time_s += 8.0 / 60.0
+		rig.shape_sail(sail, time_s, 1.225)
+		assert_between(rig.flex().mast_lee_m, 0.0, RigFlex.MAST_LEE_MAX_M, "Sane with long steps")
+	sail.lift_n = 1000.0
+	rig.shape_sail(sail, time_s + 2.0, 1.225)
+	assert_eq(rig.flex().mast_lee_m, after, "Snapped after a long gap")
+
+
+func test_mast_bend_has_a_cantilevers_shape() -> void:
+	# Held at the boom, an even load along it: y = s^2 (6 - 4 s + s^2) / 3 (Roark). A load that falls
+	# toward the head with the chord (a triangle, ((1 - s)^5 + 5 s - 1) / 4) is within 3 % of the
+	# masthead's bend at every height.
+	assert_eq(RigFlex.cantilever_shape(0.0), 0.0, "Straight at the boom")
+	assert_almost_eq(RigFlex.cantilever_shape(1.0), 1.0, 1e-9, "All of it at the masthead")
+	assert_almost_eq(RigFlex.cantilever_shape(0.01) / 0.01, 0.0, 0.03, "Leaves the boom's clamp without a kink")
+	var previous: float = 0.0
+	for i: int in range(1, 21):
+		var s: float = i / 20.0
+		var y: float = RigFlex.cantilever_shape(s)
+		assert_gt(y, previous, "Further up, further over")
+		previous = y
+		var triangle: float = (pow(1.0 - s, 5.0) + 5.0 * s - 1.0) / 4.0
+		assert_almost_eq(y, triangle, 0.03, "Near the falling load's shape at %.2f" % s)
+	# Video 07's check height, 1.8 m above the boom on the default 5.26 m mast with the boom at 1.5 m.
+	var share: float = RigFlex.cantilever_shape(1.8 / (sail_config.mast_m - sail_config.boom_height_m))
+	assert_almost_eq(share, 0.33, 0.01, "A third of the masthead's bend there")
 
 
 func _strip_config() -> SailConfig:

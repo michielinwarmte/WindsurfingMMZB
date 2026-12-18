@@ -1,11 +1,11 @@
 class_name RigFlex
 extends RefCounted
-## How the rig gives under the sail's load, for the picture only (graphics overhaul, wave 1, task
-## R1.1; Documentation/reports/graphics_overhaul/sources_rig.md has every mapping with its
+## How the rig gives under the sail's load, for the picture only (graphics overhaul, wave 1, tasks
+## R1.1 and R1.2; Documentation/reports/graphics_overhaul/sources_rig.md has every mapping with its
 ## source). RigVisuals owns one, calls update() from shape_sail() and hands the results to the
 ## cloth's and the mast's shaders. Nothing here feeds back into the physics (CLAUDE.md, rule 2).
 ##
-## What moves with the load:
+## Two things move with the load:
 ## - the twist (R1.1): the top of the sail opens to leeward. With the strip sail on, the picture
 ##   draws the strip sail's own twist (SailModel.strip_top_twist_rad). With it off (the game's
 ##   default), the twist the strip sail would have in the same wind and at the same angle of attack:
@@ -13,11 +13,39 @@ extends RefCounted
 ##   eased with the strip sail's own lag (SailConfig.strip_twist_lag_s, 0.2 s). The shape up the sail
 ##   is the strip sail's: none below SailConfig.strip_twist_start of the luff (above the boom, so
 ##   the boom's chord and the foot never move), then straight up to the head.
+## - the mast to leeward (R1.2): the wind tunnel's law (Zhang et al. 2025, Fig. 7): the masthead
+##   stands about 0.11 m to leeward with no load (the rigged mast's set) and moves out 2.2 to
+##   2.6 mm more per pascal of load (the apparent wind's pressure times the lift coefficient, which
+##   is the lift over the area). A short, damped spring follows that, so a gust or a landing shows.
+##   Up the mast it has a cantilever's shape, held at the boom (cantilever_shape()).
 
 # --- The twist (R1.1) ---------------------------------------------------------------------
 ## The most head twist drawn, degrees. A guard for a sail turned square to the wind on a run (the
 ## strip sail's steady answer past the stall); sailing to windward and on a reach stays far below.
 const TWIST_HEAD_MAX_DEG: float = 40.0
+
+# --- The mast to leeward (R1.2) -------------------------------------------------------------
+## The masthead's sideways set with almost no load, m: 109 to 112 mm off the plane of the sail's
+## lower part (Zhang et al. 2025, Fig. 7, the HGO 8.0 rigged in the wind tunnel; Documentation/
+## reports/sail_strips/data/zhang_fig7_masthead_deflection.csv). The battens' push on the mast.
+const MAST_SET_M: float = 0.11
+## How much further the masthead moves to leeward per pascal of load (pressure x lift
+## coefficient), m: 2.2 to 2.6 mm (the same figure, outhaul on; RESEARCH.md, section 2), the middle
+## of that. Measured up to about 40 Pa of load; a bending beam stays straight-line elastic, so the
+## game's 50 to 150 Pa take the same rate (an extrapolation).
+const MAST_LEE_M_PER_PA: float = 0.0024
+## The most drawn to leeward at the masthead, m: a guard only (a catapult's spike of lift).
+const MAST_LEE_MAX_M: float = 0.6
+## The loaded mast's swing, Hz, and its damping ratio: ESTIMATES. No measurement was found (a web
+## search on 18 December 2026 found none for a windsurf mast). A cantilever's first mode,
+## f = 1.875^2 / (2 pi) x sqrt(EI / (m L^4)), with the mast above the boom (L = 3.8 m), a race
+## mast's bending stiffness EI of about 3700 N m2 (a mid-span bend of some 0.15 m under 30 kg over
+## 4.5 m, the IMCS test) and some 1.5 kg per metre of mast, sleeve and cloth gives about 2 Hz; the
+## sail's air damps it strongly (0.4: a gust's step overshoots by about a quarter).
+const MAST_SPRING_HZ: float = 2.0
+const MAST_SPRING_DAMPING: float = 0.4
+## The spring is stepped in pieces no longer than this, s, so it is stable at any tick.
+const SPRING_SUBSTEP_S: float = 1.0 / 120.0
 
 ## A time step at or above this is a jump (the first tick, a reset, a board not posed for a long
 ## while): everything takes its shape at once, s (as drawn_rig.gd's snap).
@@ -31,6 +59,10 @@ var top_twist_rad: float = 0.0
 var head_twist_rad: float = 0.0
 ## Whether the twist came from the strip sail (true) or from the table (false).
 var from_strips: bool = false
+## How far the masthead is drawn to leeward, m (positive; RigVisuals gives it the belly's side), and
+## how fast it moves, m/s.
+var mast_lee_m: float = MAST_SET_M
+var mast_lee_rate_ms: float = 0.0
 
 
 ## One tick of the picture: `sail` the simulation's sail, `air_density_kg_m3` its air, `dt` the
@@ -39,6 +71,7 @@ var from_strips: bool = false
 func update(sail: SailModel, air_density_kg_m3: float, dt: float, _flutter: float) -> void:
 	var snap: bool = dt >= SNAP_FROM_S
 	_update_twist(sail, air_density_kg_m3, dt, snap)
+	_update_mast(sail, dt, snap)
 
 
 func _update_twist(sail: SailModel, air_density_kg_m3: float, dt: float, snap: bool) -> void:
@@ -53,6 +86,23 @@ func _update_twist(sail: SailModel, air_density_kg_m3: float, dt: float, snap: b
 		top_twist_rad += (target - top_twist_rad) * share
 	var head_max: float = deg_to_rad(TWIST_HEAD_MAX_DEG)
 	head_twist_rad = clampf(top_twist_rad * head_share(sail.config), 0.0, head_max)
+
+
+func _update_mast(sail: SailModel, dt: float, snap: bool) -> void:
+	var target: float = mast_lee_target_m(sail.lift_n, sail.config.area_m2)
+	if snap:
+		mast_lee_m = target
+		mast_lee_rate_ms = 0.0
+		return
+	# A damped spring toward the target: x'' = w^2 (target - x) - 2 zeta w x'.
+	var omega: float = TAU * MAST_SPRING_HZ
+	var steps: int = maxi(1, ceili(dt / SPRING_SUBSTEP_S))
+	var h: float = dt / steps
+	for i: int in steps:
+		var acceleration: float = omega * omega * (target - mast_lee_m) - 2.0 * MAST_SPRING_DAMPING * omega * mast_lee_rate_ms
+		mast_lee_rate_ms += acceleration * h
+		mast_lee_m += mast_lee_rate_ms * h
+	mast_lee_m = clampf(mast_lee_m, 0.0, MAST_LEE_MAX_M)
 
 
 ## Whether the sail is the strip sail (SailConfig.strip_sail), read from the sail's own state: the
@@ -102,6 +152,24 @@ static func table_top_twist_deg(speed_ms: float, alpha_deg: float) -> float:
 	if speed_ms < speeds[0]:
 		twist_deg *= maxf(speed_ms, 0.0) / speeds[0]
 	return twist_deg
+
+
+## The masthead's place to leeward the load asks for, m: the set plus the tunnel's rate times the
+## load in pascal (the lift over the area: the pressure times the lift coefficient).
+static func mast_lee_target_m(lift_n: float, area_m2: float) -> float:
+	var load_pa: float = absf(lift_n) / maxf(area_m2, 0.1)
+	return minf(MAST_SET_M + MAST_LEE_M_PER_PA * load_pa, MAST_LEE_MAX_M)
+
+
+## The mast's sideways bend up from the boom as a share of the masthead's, at a share `s` of the
+## way from the boom (0) to the masthead (1): a cantilever held at the boom (the boom and the
+## sailor's hands hold the mast there) under an even load along it, y = s^2 (6 - 4 s + s^2) / 3
+## (Roark, a cantilever with a uniform load). A load that falls toward the head with the chord (a
+## triangle) differs from it by under 3 % of the masthead's bend at every height. The same formula
+## is in mast_bend.gdshaderinc (the tube and the cloth bend together).
+static func cantilever_shape(s: float) -> float:
+	var x: float = clampf(s, 0.0, 1.0)
+	return x * x * (6.0 - 4.0 * x + x * x) / 3.0
 
 
 ## The cell of a rising list a value falls in: the index of its lower end (0 to size - 2).

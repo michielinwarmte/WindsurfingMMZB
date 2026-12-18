@@ -38,6 +38,40 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
   are unchanged: the sail does not read as eased), `r1_1_drone_front.png` (the clew against the board
   is the same), `r1_1_masthead.png`.
 
+### R1.2 The mast bends with the load (18 December 2026)
+
+- `RigFlex`: the masthead's place to leeward = 0.11 m set + 2.4 mm per Pa of load (lift over area,
+  the wind tunnel's law), followed by a damped spring (2 Hz, damping 0.4: estimates) in the
+  simulation's time, substeps of 1/120 s, snap after 0.5 s. `RigVisuals` gives it the belly's side;
+  a fall relaxes it to the set.
+- `mast_bend.gdshaderinc`: across with a cantilever's shape held at the boom, s^2 (6 - 4 s + s^2) / 3
+  (the tube and the cloth by the same function); back unchanged (the rigged luff curve, s^2: the flat
+  sail in `sail.glb` is drawn forward by exactly that, so it stays). `MAST_BEND_LEEWARD_M` and
+  `TWIST_FULL_LIFT_N` removed.
+- The luff curve does not breathe: no source gives the size (the tunnel measured only the masthead's
+  sideways place). Left fixed, as the brief says.
+- Tests (36 of 36): the law (set 0.11, rate between 2.2 and 2.6 mm/Pa, both tacks to the belly's side,
+  the tube equal to the cloth); the spring after a step of load (overshoot 25 % within 3 points, peak
+  at half a swing within 0.04 s, settled within 1 %, sane with 8-tick steps, snap after a gap); the
+  cantilever shape (0 at the boom with no kink, 1 at the top, rising, within 3 % of the falling load's
+  shape, a third of the masthead's at video 07's height). check 610 files; `test_gear_models` 8 of 8.
+- Rule 12's run (`rig_ranges.gd`), masthead to leeward least / middle / most, m: reach 12 kt 0.148 /
+  0.154 / 0.165, reach 18 kt 0.277 / 0.290 / 0.298, reach 24 kt 0.286 / 0.291 / 0.297 (the load stays
+  about 75 Pa: the sailor eases and the twist depowers), chop 0.258 / 0.281 / 0.311, strips on 0.241 /
+  0.261 / 0.268, tack 0.112 / 0.276 / 0.293, gybe 0.109 / 0.213 / 0.306.
+- **Video 07's check: a gap.** Drawn 0.096 m at 1.8 m above the boom on the 18 kt reach; the video
+  about 0.2 m. With the cantilever shape the video means about 0.6 m at the masthead, which the
+  tunnel's rate reaches only at about 200 Pa of load (the game's reach has 75). Possible causes: one
+  camera, the video's mast (a softer top would make the gap larger, a load nearer the head smaller),
+  the "lower mast carried on" line in `sail_flex.py` taking in the bend below the boom. Not tuned away.
+- Gust sequence (`rig_view.gd --gust=8 --sequence=...`, 18 kt + 8 kt over 0.5 s):
+  `.screenshots/rig/r1_2_gust/` and `.screenshots/rig/compare/r1_2_gust_bow.png`. Drawn: head twist
+  16.6 -> 18.8 (0.9 s) -> 17.3 (1.5 s) degrees, mast 0.261 -> 0.304 (0.6 s) -> 0.269 (1.5 s) m; the lift
+  rises only from 511 to 643 N because the auto-sheet eases and the twist depowers. A picture
+  sequence through a gust: done.
+- Pictures: `.screenshots/rig/r1_2/` (the set at 12, 18, 24 kt); `.screenshots/rig/compare/r1_2_bow_crop.png`
+  (the mast's top curves to leeward at 24 kt).
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
@@ -50,10 +84,14 @@ Kept up to date at every commit by the track's agent (PLAN.md, rule 14).
 - Past the stall (run, square to the wind) the strips' steady answer grows without bound in strong wind
   (112 degrees at 90 degrees and 30 m/s): the drawn head twist is capped at 40 degrees, a guard.
 - The 12 kt rig-view state (6 s settle) is not planing (5.3 kt); kept for before/after comparability.
+- The mast's spring numbers (2 Hz, 0.4) are estimates from a beam formula; no measurement exists.
+- A landing shows through the load's change only; the rig's own inertia (its acceleration across the
+  sail) is not drawn: the physics has no rig acceleration field, and differencing velocities in the
+  picture would be noisy.
 
 ## Next
 
-R1.2 (the mast bends with the load), then R1.3 (the loose leech).
+R1.3 (the loose leech).
 
 ## Failed or left open
 
