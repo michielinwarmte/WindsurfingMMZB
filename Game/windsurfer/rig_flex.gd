@@ -23,6 +23,9 @@ extends RefCounted
 ##   twisted off (turned further than the sail's angle of attack, so the head spills the wind: strong
 ##   wind, a gust) or when the sail is eased toward luffing, and trembles there by centimetres; a
 ##   loaded sail whose head still meets the wind stays still as a membrane.
+## And from wave 2 (R2.1): the belly's depth breathes a few per cent with the load (the tunnel's
+## Fig. 5d), the cloth behind the mast goes soft and then hollow by the angle of attack, and the
+## flow's stall shows by thirds of the height (the strips' own, or the table of their steady answers).
 
 # --- The twist (R1.1) ---------------------------------------------------------------------
 ## The most head twist drawn, degrees. A guard for a sail turned square to the wind on a run (the

@@ -250,14 +250,49 @@ pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
   would be the next step if the picture needs it.
 - The battens' lines are one constant set (the default sail's), not per brand: the sail mesh carries no
   batten data and rule 11 asks nothing new of it.
+- Wave 2: the brand sails' battens. The game's sail data (`SailConfig`, `GearItem`) holds no batten
+  lines, so the flip (R2.2) and the stall's tremble use the default sail's `BATTEN_V` for every
+  sail, as the loose leech does; the one six-batten brand sail stays up to 0.05 off (kept as noted).
+- Wave 2: the flip starts the moment the belly's side changes (the physics' `sail_side` or
+  `is_backwinded`), the same moment `DrawnRig` starts the boom's swing.
 - A landing shows through the load's change only; the rig's own inertia (its acceleration across the
   sail) is not drawn: the physics has no rig acceleration field, and differencing velocities in the
   picture would be noisy.
 
+### The wave's after pictures and cost (rule 8)
+
+- `tools/graphics/capture.sh r2_after --only=rig,luff` (52 pictures, complete) and
+  `python tools/graphics/compare.py r2_before r2_after` -> `.screenshots/overhaul/compare_r2_before_r2_after/`
+  (rig_01 to rig_08, luff_01, luff_02). At sheet size before and after look alike; nothing broke.
+  The changes are small (the mast at mid-height 1 to 2 cm, the belly's front a little fuller and its
+  exit flatter) or show only in motion and in the manoeuvres.
+- The rig view's GPU time per frame (`frame_numbers.txt`, one number per run): before 1.04 to
+  5.30 ms (runs at 100 fps), after 1.43 to 5.98 ms (runs at 60 fps). The spread inside each set is
+  larger than any difference between them, and the frame cap changed between the two runs (other
+  tracks may have had Godot running), so **no cost change can be read from them**: within noise.
+  What the shader adds per vertex: the measured profile's two powers, the luff's hollow (a
+  smoothstep), the stall's blend between thirds (two smoothsteps) and, only during a flip, the
+  battens' side. The CPU per board: a table lookup and three eased numbers more per tick; the
+  battens' array goes to the materials only during a flip. Not measured with 21 boards on the
+  release build (the joiner's and F3.2's).
+
+### R2.3 The rig's small moving parts (not started: dropped for time)
+
+The brief names it the first to drop; the run was past its 60 to 90 minutes after R2.4. For the
+next wave, the plan I would follow: the mast foot's rubber joint as a short tube (a new surface in
+`build_rig_models.py`'s mast or a part of its own) bent in a vertex shader from the deck's normal at
+its bottom to the drawn mast's direction at its top (the angle between `sim.rig.basis.y` and the
+board's up, in the board's axes, the same as `_pose_rig`'s mast direction), with a test on both
+tacks and the `mast_foot` close-up; the uphaul as a few-segment rope from the boom's front to the
+mast foot, hanging in a catenary under gravity and swung as a damped pendulum by the board's
+acceleration (differenced from `sim.body` velocities in the simulation's time, snapped after a
+gap), skipped on far boards, with the `boom` close-up.
+
 ## Next
 
-Wave 2, in this order: R2.1 (belly and luff by the angle of attack), R2.2 (the flip), R2.4 (the
-load view), R2.3 (the rig's small parts; the first to drop).
+Wave 2 done except R2.3 (above). Left open: the gap with video 07 at 1.8 m above the boom (R2.0);
+the belly's shape is one batten's measurement (P7); the luff's hollow and the stall's tremble are
+look numbers; the flip's timing is an estimate inside the videos' 0.6 to 0.75 s.
 
 ## Failed or left open
 
