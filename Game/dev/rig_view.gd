@@ -29,6 +29,9 @@ extends Node3D
 ## and drag from the sail's own curves, the apparent wind kept), stepped on the simulation's clock
 ## for 0.6 s and then pictured `frames` times `every` seconds apart; the pictures get
 ## "_<state>_f<n>". The boom stays where it was (the sheet is not changed): it shows the cloth.
+## The state "flip" (R2.2) is the sheeted state whose sail goes over to the other side at the first
+## picture: no settling, the pictures run through the battens' flip from the bottom up (use
+## --state_frames=8 --state_every=0.08 to see all of it; the boom does not swing in this view).
 
 const WINDSURFER_SCENE: PackedScene = preload("res://windsurfer/windsurfer.tscn")
 const OCEAN_SCRIPT: Script = preload("res://world/ocean.gd")
@@ -64,7 +67,7 @@ const VIEWS: Dictionary[String, Array] = {
 ## The angle of attack of each cloth state (--states), degrees: sheeted in (a powered reach), eased
 ## until the luff goes soft, luffing (under SailConfig.alpha_luff_deg) and stalled (past the strips'
 ## stall in the lower sail).
-const STATE_ALPHA_DEG: Dictionary[String, float] = {"sheeted": 15.0, "eased": 3.5, "luffing": 0.8, "stalled": 34.0}
+const STATE_ALPHA_DEG: Dictionary[String, float] = {"sheeted": 15.0, "eased": 3.5, "luffing": 0.8, "stalled": 34.0, "flip": 15.0}
 ## How long a state is stepped before its first picture, s.
 const STATE_SETTLE_S: float = 0.6
 ## Views from under the water: the water is hidden for them.
@@ -221,9 +224,12 @@ func _capture_states(settle_s: float, states: PackedStringArray, frames: int, ev
 		var sail: SailModel = _state_sail(sim, STATE_ALPHA_DEG[state])
 		clock_s += 2.0  # a jump: the cloth takes the state's shape at once, then moves on the clock
 		rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
-		for i: int in roundi(STATE_SETTLE_S * 60.0):
-			clock_s += 1.0 / 60.0
-			rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
+		if state == "flip":
+			sail.sail_side = -sail.sail_side
+		else:
+			for i: int in roundi(STATE_SETTLE_S * 60.0):
+				clock_s += 1.0 / 60.0
+				rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
 		print("rig_state: %s alpha %.1f deg, cl %.2f, cd %.2f | luff ripple %.2f, hollow %.2f, flutter %.2f, stall %.2f/%.2f/%.2f, belly %.4f" % [
 			state, STATE_ALPHA_DEG[state], sail.cl, sail.cd, rig.cloth_value("luff_ripple"), rig.cloth_value("luff_hollow"),
 			rig.cloth_value("flutter"), rig.cloth_value("stall_low"), rig.cloth_value("stall_mid"), rig.cloth_value("stall_high"),
@@ -240,6 +246,8 @@ func _capture_states(settle_s: float, states: PackedStringArray, frames: int, ev
 				var path: String = out_dir.path_join("rig_%s_%s%s_%s_f%d.png" % [tack, view, suffix, state, frame])
 				get_viewport().get_texture().get_image().save_png(path)
 				print("rig_view: saved ", path)
+			if state == "flip":
+				print("rig_state: flip frame %d, battens' sides (lowest first) %s" % [frame, rig.batten_sides()])
 			for i: int in maxi(1, roundi(every_s * 60.0)):
 				clock_s += 1.0 / 60.0
 				rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)

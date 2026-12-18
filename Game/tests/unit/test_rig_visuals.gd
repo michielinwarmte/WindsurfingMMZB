@@ -236,6 +236,80 @@ func test_windward_arm_is_on_the_side_the_wind_comes_from() -> void:
 		assert_almost_eq(offset.length(), RigVisuals.BOOM_ARM_HALF_WIDTH_AT_GRIP_M, 1e-4)
 
 
+func test_the_battens_flip_from_the_bottom_up_each_with_a_snap() -> void:
+	# R2.2: each batten crosses in BATTEN_SNAP_S, the next one up starting when the one below is half
+	# over; all eight (seven battens and the head) within the videos' 0.6 s, and not at once.
+	var tick: float = 1.0 / 60.0
+	for from_side: int in [1, -1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = from_side
+		_set_alpha(sail, 15.0)
+		sail.aws_ms = 12.0
+		rig.shape_sail(sail, 0.0, 1.225)
+		var old_side: float = RigVisuals.belly_side_for(from_side, false)
+		for side: float in rig.batten_sides():
+			assert_eq(side, old_side, "All on one side before")
+		assert_false(rig.battens_flipping())
+		sail.sail_side = -from_side
+		rig.pose_sailing(Vector3.UP, Vector3(-from_side * sin(deg_to_rad(20.0)), 0.0, cos(deg_to_rad(20.0))))
+		var count: int = RigVisuals.BATTEN_V.size() + 1
+		var started: Array[float] = []
+		var done: Array[float] = []
+		started.resize(count)
+		started.fill(-1.0)
+		done.resize(count)
+		done.fill(-1.0)
+		var previous: PackedFloat32Array = rig.batten_sides().duplicate()
+		var material: ShaderMaterial = rig.sail_cloth().get_surface_override_material(0) as ShaderMaterial
+		var seen_flipping: bool = false
+		var time_s: float = 0.0
+		for i: int in 60:
+			time_s += tick
+			rig.shape_sail(sail, time_s, 1.225)
+			seen_flipping = seen_flipping or bool(material.get_shader_parameter("battens_flipping"))
+			var sides: PackedFloat32Array = rig.batten_sides()
+			for k: int in count:
+				assert_lt(absf(sides[k] - previous[k]), 2.0 / RigVisuals.BATTEN_SNAP_S * tick + 1e-4, "A snap, not a jump")
+				if started[k] < 0.0 and sides[k] != old_side:
+					started[k] = time_s
+				if done[k] < 0.0 and sides[k] == -old_side:
+					done[k] = time_s
+			previous = sides.duplicate()
+		assert_true(seen_flipping, "The cloth's materials hear of the flip")
+		assert_false(bool(material.get_shader_parameter("battens_flipping")), "And of its end")
+		for k: int in count:
+			assert_almost_eq(done[k] - started[k], RigVisuals.BATTEN_SNAP_S, 1.5 * tick, "Batten %d snaps over" % k)
+			if k > 0:
+				assert_almost_eq(started[k] - started[k - 1], RigVisuals.BATTEN_SNAP_S * RigVisuals.BATTEN_CHAIN_SHARE, 1.5 * tick,
+					"Batten %d starts after the one below" % k)
+		assert_between(done[count - 1], 0.45, 0.6, "The head over within the videos' 0.6 s, not at once: %.2f s" % done[count - 1])
+		var arm: Vector3 = rig.windward_arm_offset()
+		assert_eq(signf(arm.x), float(from_side), "The hands' side changed over (steady again)")
+		assert_almost_eq(arm.length(), RigVisuals.BOOM_ARM_HALF_WIDTH_AT_GRIP_M, 1e-4, "windward_arm_offset as before")
+	# A flip that turns back half way runs back down without a jump.
+	var rig: RigVisuals = _rig()
+	var sail: SailModel = SailModel.new(sail_config)
+	sail.sail_side = 1
+	_set_alpha(sail, 15.0)
+	sail.aws_ms = 12.0
+	rig.shape_sail(sail, 0.0, 1.225)
+	sail.sail_side = -1
+	var time_s: float = 0.0
+	for i: int in 12:
+		time_s += tick
+		rig.shape_sail(sail, time_s, 1.225)
+	sail.sail_side = 1
+	var previous: PackedFloat32Array = rig.batten_sides().duplicate()
+	for i: int in 60:
+		time_s += tick
+		rig.shape_sail(sail, time_s, 1.225)
+		for k: int in previous.size():
+			assert_lt(absf(rig.batten_sides()[k] - previous[k]), 2.0 / RigVisuals.BATTEN_SNAP_S * tick + 1e-4, "No jump turning back")
+		previous = rig.batten_sides().duplicate()
+	assert_false(rig.battens_flipping(), "Back on the first side")
+
+
 func test_fall_lays_the_rig_on_the_water() -> void:
 	var rig: RigVisuals = _rig()
 	rig.pose_sailing(Vector3.UP, Vector3(0.3, 0.0, 0.95).normalized())

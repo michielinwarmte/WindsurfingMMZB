@@ -31,6 +31,9 @@
 // - the loose leech (`leech_slack`, 0 to 1, RigFlex): the upper leech's cloth between the battens
 //   trembles by centimetres when the head has twisted off or the sail is eased, most at the free
 //   edge, none on a batten line (where the battens hold it) and none on a loaded sail.
+// - the flip (R2.2): while the sail goes over, each batten's belly is on its own side
+//   (`batten_side`, RigVisuals: the lowest batten first, each with a snap), the cloth between two
+//   battens in between.
 // Then the whole cloth moves with the mast's bend (mast_bend.gdshaderinc).
 
 #include "res://windsurfer/mast_bend.gdshaderinc"
@@ -112,6 +115,11 @@ uniform float leech_wavelength_m = 0.4;
 // The full battens' lines, as v from the top batten down (RigVisuals.BATTEN_V): the cloth is held
 // there and, at the leech, by the short batten half way between two of the upper six.
 uniform float batten_v[7];
+// The flip (R2.2): while `battens_flipping`, each batten's belly side (-1 to +1), the lowest batten
+// (batten_v[6]) first, the top batten (batten_v[0]) seventh, the head last (RigVisuals
+// .batten_sides()); otherwise the whole cloth takes belly_side.
+uniform bool battens_flipping = false;
+uniform float batten_side[8];
 
 
 // The belly's profile along a batten line: 0 at the luff and at the leech, 1 at the draft
@@ -135,6 +143,27 @@ float belly_profile_slope(float u) {
 	float span = 1.0 - draft_position;
 	float b = clamp((u - draft_position) / span, 0.0, 1.0);
 	return -exit_power * pow(b, exit_power - 1.0) / span;
+}
+
+
+// Which side the belly is on at the height v: belly_side, or while the sail goes over, the side
+// of the battens above and below (straight between them; below the lowest batten its side, above
+// the top batten toward the head's).
+float side_at(float v) {
+	if (!battens_flipping) {
+		return belly_side;
+	}
+	if (v <= batten_v[6]) {
+		return batten_side[0];
+	}
+	for (int k = 0; k < 6; k++) {
+		float lower = batten_v[6 - k];
+		float upper = batten_v[5 - k];
+		if (v <= upper) {
+			return mix(batten_side[k], batten_side[k + 1], (v - lower) / max(upper - lower, 0.001));
+		}
+	}
+	return mix(batten_side[6], batten_side[7], clamp((v - batten_v[0]) / max(1.0 - batten_v[0], 0.001), 0.0, 1.0));
 }
 
 
@@ -178,6 +207,7 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 
 	// The belly, a little flatter toward the head as real sails are cut. `slope` is how
 	// fast the offset grows along the batten line, per metre (u grows by 1 / chord per m).
+	float side_here = side_at(v);
 	float depth_ratio = camber * (1.0 - 0.35 * smoothstep(0.6, 1.0, v));
 	// A luffing sail's front is pushed in: the profile turns over to windward behind the mast
 	// (`turn` 1 - 2 x the hollow's share there), the rest of the belly stays.
@@ -185,8 +215,8 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	float turn = 1.0 - 2.0 * luff_hollow * (1.0 - in_hollow * in_hollow * (3.0 - 2.0 * in_hollow));
 	float turn_slope = u < luff_hollow_reach ? 2.0 * luff_hollow * 6.0 * in_hollow * (1.0 - in_hollow) / luff_hollow_reach : 0.0;
 	float profile = belly_profile(u);
-	float offset = belly_side * depth_ratio * chord * profile * turn;
-	float slope = belly_side * depth_ratio * (belly_profile_slope(u) * turn + profile * turn_slope);
+	float offset = side_here * depth_ratio * chord * profile * turn;
+	float slope = side_here * depth_ratio * (belly_profile_slope(u) * turn + profile * turn_slope);
 
 	// Flutter: waves run back from the luff. The first part of the flutter is a ripple in
 	// the front of the sail only (none at the mast, where the sleeve holds the cloth); the
@@ -230,10 +260,10 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	// `angle_per_m` is how fast it grows per metre up the luff (for the normal).
 	float twist_span = max(1.0 - twist_start_v, 0.05);
 	float twist_share = max(v - twist_start_v, 0.0) / twist_span;
-	float angle = belly_side * twist_head_rad * twist_share;
+	float angle = side_here * twist_head_rad * twist_share;
 	float angle_per_m = 0.0;
 	if (v > twist_start_v) {
-		angle_per_m = belly_side * twist_head_rad / (twist_span * max(head_height_m - tack_height_m, 0.5));
+		angle_per_m = side_here * twist_head_rad / (twist_span * max(head_height_m - tack_height_m, 0.5));
 	}
 	float c = cos(angle);
 	float s = sin(angle);

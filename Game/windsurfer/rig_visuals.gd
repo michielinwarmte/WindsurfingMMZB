@@ -56,8 +56,20 @@ const SAIL_HEAD_BELOW_MAST_TOP_M: float = 0.02
 ## line (the arm shape in build_rig_models.py; a test checks it against boom.glb).
 const BOOM_ARM_HALF_WIDTH_AT_GRIP_M: float = 0.285
 ## How fast the belly goes over to the other side when the sail flips: per second, where 1 is
-## from full to flat. 2.5 takes 0.8 s from one side to the other.
+## from full to flat. 2.5 takes 0.8 s from one side to the other. The hands' side of the boom
+## (windward_arm_offset()) and the mast's bend follow this; the cloth flips batten by batten
+## (BATTEN_SNAP_S).
 const BELLY_SWITCH_RATE: float = 2.5
+## The flip (graphics overhaul R2.2): in a tack or a gybe the battens go over from the bottom up,
+## each with a snap, not the whole belly through flat at once. A batten crosses from one side to the
+## other in BATTEN_SNAP_S, and the next one up starts when the one below is BATTEN_CHAIN_SHARE of the
+## way over; the head follows the top batten. With the seven battens and the head that is
+## 7 x 0.06 + 0.12 = 0.54 s from the first to the last, inside the 0.6 to 0.75 s the videos' rig
+## flip takes on the plane (videos 01, 02 and 08; research/docs_and_tools.md, section 3). No source
+## gives the order or the timing of the battens themselves (research/sail_flex_look.md: "not
+## found"): the snap's length and the chain share are ESTIMATES fitted inside that time.
+const BATTEN_SNAP_S: float = 0.12
+const BATTEN_CHAIN_SHARE: float = 0.5
 ## How fast the flutter comes and goes, per second.
 const FLUTTER_RATE: float = 3.0
 ## The sail's load as a force coefficient (the aerodynamic force over the dynamic pressure
@@ -149,6 +161,10 @@ var _last_cloth_time_s: float = NAN
 var _cloth_values: Dictionary[String, float] = {}
 # How the rig gives under load (the twist), from the physics: eased from tick to tick.
 var _flex: RigFlex = RigFlex.new()
+# Which side each batten's belly is on (-1 to +1), the lowest batten first, the head last
+# (BATTEN_V's lines from the bottom up, then the head), for the flip (R2.2).
+var _batten_sides: PackedFloat32Array = PackedFloat32Array()
+var _battens_were_flipping: bool = false
 
 
 ## Loads the models and puts the board and fin in place. `gear` (the gear page's choice, or null
@@ -338,6 +354,7 @@ func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) 
 	var dt: float = _cloth_time_step(time_s)
 	var target_side: float = belly_side_for(sail.sail_side, sail.is_backwinded)
 	_belly_side = move_toward(_belly_side, target_side, BELLY_SWITCH_RATE * dt)
+	_flip_battens(target_side, dt)
 	_flutter = move_toward(_flutter, flutter_for(sail), FLUTTER_RATE * dt)
 	# A sail flaps faster in more wind.
 	var flap_hz: float = FLAP_HZ_PER_MS * sail.aws_ms
@@ -348,6 +365,38 @@ func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) 
 	# all over loses most of it.
 	var camber: float = sail.config.camber * _flex.belly_depth_share * (1.0 - 0.6 * _flutter)
 	_set_cloth(_belly_side, camber, _flex.head_twist_rad, _flutter, _flex.mast_lee_m)
+
+
+## The flip, batten by batten (R2.2): each batten's belly moves toward `target_side` at its snap's
+## rate, the lowest first; a batten moves only once the one below it is BATTEN_CHAIN_SHARE of the
+## way to the target, so they go over from the bottom up whichever way the sail flips, and a flip
+## that turns back half way runs back down the same way without a jump. A long step (the first
+## tick, a reset, a board not posed for a while) puts every batten on the target at once.
+func _flip_battens(target_side: float, dt: float) -> void:
+	var count: int = BATTEN_V.size() + 1
+	if _batten_sides.size() != count or dt >= RigFlex.SNAP_FROM_S:
+		_batten_sides.resize(count)
+		_batten_sides.fill(target_side)
+		return
+	var step: float = 2.0 / BATTEN_SNAP_S * dt
+	for k: int in count:
+		if k > 0 and absf(_batten_sides[k - 1] - target_side) > 2.0 * (1.0 - BATTEN_CHAIN_SHARE) + 1e-6:
+			break
+		_batten_sides[k] = move_toward(_batten_sides[k], target_side, step)
+
+
+## Which side each batten's belly is on now (-1 to +1), the lowest batten first, the head last, for
+## tests and dev views.
+func batten_sides() -> PackedFloat32Array:
+	return _batten_sides
+
+
+## Whether the battens are on their way over (not all on one side).
+func battens_flipping() -> bool:
+	for side: float in _batten_sides:
+		if absf(side - _batten_sides[0]) > 1e-4 or absf(side) < 0.9999:
+			return true
+	return false
 
 
 ## How the rig gives under load (the twist), for tests and dev views.
@@ -620,8 +669,23 @@ func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter
 	}
 	for parameter: String in _cloth_values:
 		_cloth.set_instance_shader_parameter(parameter, _cloth_values[parameter])
+	_send_batten_sides()
 	_mast_tube.set_instance_shader_parameter("mast_bend_aft_m", MAST_BEND_AFT_M)
 	_mast_tube.set_instance_shader_parameter("mast_bend_across_m", bend_across_m)
+
+
+## The battens' sides to the cloth's materials while they go over (the board's own materials: a
+## per-board array, R2.2); when they are all on one side the shader uses belly_side, and the
+## materials are left alone.
+func _send_batten_sides() -> void:
+	var flipping: bool = battens_flipping()
+	if not flipping and not _battens_were_flipping:
+		return
+	for material: ShaderMaterial in _sail_materials:
+		material.set_shader_parameter("battens_flipping", flipping)
+		if flipping:
+			material.set_shader_parameter("batten_side", _batten_sides)
+	_battens_were_flipping = flipping
 
 
 ## The time since the last shape_sail call by the simulation clock, so the cloth eases at the

@@ -177,6 +177,31 @@ pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
 - The rig view's `--flutter` also sets the old ripple (`luff_ripple`), so the capture set's `luff`
   group still shows what it showed.
 
+### R2.2 The flip (done)
+
+- `RigVisuals._flip_battens()`: each of the seven battens and the head has its own belly side (-1
+  to +1, `batten_sides()`, the lowest first). When the side the belly should be on changes, the
+  lowest batten crosses in `BATTEN_SNAP_S` (0.12 s) and each next one starts when the one below is
+  half over (`BATTEN_CHAIN_SHARE`): 7 x 0.06 + 0.12 = 0.54 s from the first to the head, inside the
+  videos' 0.6 to 0.75 s on the plane. Both numbers are ESTIMATES (no source gives the order or the
+  timing). A flip that turns back runs back down the chain without a jump; a long step snaps.
+- The shader (`side_at(v)`): while the battens go over, each row takes the side of the battens
+  above and below it (belly and twist); the board's own materials get the array
+  (`battens_flipping`, `batten_side[8]`) only while it runs, so a steady sail costs nothing new and
+  the gear view (which does not set it) is unchanged.
+- `_belly_side` (its 0.8 s easing), `windward_arm_offset()` and the mast's sideways bend are
+  untouched: the hands' and the figure's regrip read the same as before; test_sailor_figure 9 of 9.
+- Tests (48 of 48): every batten snaps in 0.12 s within a tick and a half, each starts 0.06 s after
+  the one below, the head is over between 0.45 and 0.6 s, no batten moves more than a snap's step
+  per tick (also when the flip turns back half way), the materials hear the flip's start and end,
+  the arm's side changes over as before, on both tacks. check 612 files.
+- Rule 12 (new column "flip spread", the most less the least batten side): 0 on every reach, up to
+  2.00 in the tack and the gybe (the battens on both sides at once in real manoeuvres).
+- Pictures: `.screenshots/rig/r2_2_flip/` (`--states=flip --state_frames=8 --state_every=0.08`,
+  stern and bow), sheet `.screenshots/rig/compare/r2_2_flip_stern.png`: the lower sail over by
+  0.16 s, the head last at about 0.5 s. In this dev view the boom does not swing (the board is
+  frozen); in the game DrawnRig swings it across in 0.35 to 0.9 s at the same moment.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
