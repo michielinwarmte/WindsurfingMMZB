@@ -1,0 +1,12 @@
+FINAL, hold-out seeds 700001 on (SPEC 9.3), best of seed 0 (update 1900)
+measure (SUITE_LIKE draws)           best  rule sailor    game (s4)
+score_m (mean)                      46.61       221.15             
+score_m (median)                    -1.03       275.54       237.60
+on time %                           42.19        81.60        75.30
+share of top (median)                0.84         0.66         0.57
+not over early %                    63.89        88.02        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        97.22        83.68        97.30
+start s after gun (median)          11.33         0.66         3.80
+192 races (seeds from 700001), 576 boards
+mean score_m per race, best against the rule sailor: better in 16, worse in 176, equal in 0 races (sign test p = 0.000)

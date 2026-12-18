@@ -1,0 +1,182 @@
+update 0 (0 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                    -100.75       242.16             
+score_m (median)                   -17.24       290.57       237.60
+on time %                           33.68        85.07        75.30
+share of top (median)                0.86         0.62         0.57
+not over early %                    60.76        91.32        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        95.83        79.86        97.30
+start s after gun (median)           6.22         0.60         3.80
+96 races (seeds from 1000000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 5, worse in 91, equal in 0 races (sign test p = 0.000)
+
+update 200 (819,200 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                      20.50       234.78             
+score_m (median)                     0.37       278.66       237.60
+on time %                           47.57        86.46        75.30
+share of top (median)                0.93         0.62         0.57
+not over early %                    75.35        90.97        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        97.92        84.38        97.30
+start s after gun (median)           5.74         0.57         3.80
+96 races (seeds from 1010000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 7, worse in 89, equal in 0 races (sign test p = 0.000)
+
+update 400 (1,638,400 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     -38.60       230.20             
+score_m (median)                   -14.25       285.35       237.60
+on time %                           42.36        83.33        75.30
+share of top (median)                0.94         0.62         0.57
+not over early %                    81.94        87.50        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        97.57        82.64        97.30
+start s after gun (median)           6.77         0.58         3.80
+96 races (seeds from 1020000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 12, worse in 84, equal in 0 races (sign test p = 0.000)
+
+update 600 (2,457,600 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                      59.55       226.74             
+score_m (median)                    52.63       271.35       237.60
+on time %                           48.61        83.68        75.30
+share of top (median)                0.95         0.57         0.57
+not over early %                    76.39        89.93        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        95.49        80.56        97.30
+start s after gun (median)           5.51         0.67         3.80
+96 races (seeds from 1030000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 12, worse in 84, equal in 0 races (sign test p = 0.000)
+
+update 800 (3,276,800 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                      53.15       220.13             
+score_m (median)                    -1.11       278.71       237.60
+on time %                           37.15        82.64        75.30
+share of top (median)                0.93         0.60         0.57
+not over early %                    56.94        90.28        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        94.44        81.94        97.30
+start s after gun (median)           5.51         0.58         3.80
+96 races (seeds from 1040000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 13, worse in 83, equal in 0 races (sign test p = 0.000)
+
+update 1000 (4,096,000 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                      82.90       235.95             
+score_m (median)                   118.09       278.72       237.60
+on time %                           52.78        84.72        75.30
+share of top (median)                0.85         0.65         0.57
+not over early %                    86.46        90.28        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        95.49        78.47        97.30
+start s after gun (median)           5.53         0.59         3.80
+96 races (seeds from 1050000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 15, worse in 81, equal in 0 races (sign test p = 0.000)
+
+update 1200 (4,915,200 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     169.75       229.80             
+score_m (median)                   233.45       281.07       237.60
+on time %                           76.39        82.64        75.30
+share of top (median)                0.71         0.58         0.57
+not over early %                    94.10        87.15        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        96.53        87.50        97.30
+start s after gun (median)           5.18         0.60         3.80
+96 races (seeds from 1060000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 30, worse in 66, equal in 0 races (sign test p = 0.000)
+
+update 1400 (5,734,400 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     165.36       227.57             
+score_m (median)                   245.67       287.70       237.60
+on time %                           75.69        82.29        75.30
+share of top (median)                0.87         0.72         0.57
+not over early %                    92.36        90.97        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        96.18        77.08        97.30
+start s after gun (median)           4.71         0.69         3.80
+96 races (seeds from 1070000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 23, worse in 73, equal in 0 races (sign test p = 0.000)
+
+update 1600 (6,553,600 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     143.98       236.12             
+score_m (median)                   224.44       285.24       237.60
+on time %                           62.15        84.38        75.30
+share of top (median)                0.88         0.66         0.57
+not over early %                    83.68        92.01        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        98.61        84.03        97.30
+start s after gun (median)           5.64         0.69         3.80
+96 races (seeds from 1080000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 18, worse in 78, equal in 0 races (sign test p = 0.000)
+
+update 1800 (7,372,800 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     121.07       231.29             
+score_m (median)                   164.25       281.79       237.60
+on time %                           55.90        84.03        75.30
+share of top (median)                0.91         0.66         0.57
+not over early %                    87.15        89.58        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        96.53        81.25        97.30
+start s after gun (median)           5.17         0.65         3.80
+96 races (seeds from 1090000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 16, worse in 80, equal in 0 races (sign test p = 0.000)
+
+update 2000 (8,192,000 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                      78.54       228.17             
+score_m (median)                   214.68       272.11       237.60
+on time %                           60.42        84.38        75.30
+share of top (median)                0.90         0.61         0.57
+not over early %                    84.72        89.58        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        96.18        82.29        97.30
+start s after gun (median)           3.25         0.58         3.80
+96 races (seeds from 1100000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 23, worse in 73, equal in 0 races (sign test p = 0.000)
+
+update 2200 (9,011,200 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     145.12       206.96             
+score_m (median)                   237.15       266.02       237.60
+on time %                           71.18        78.12        75.30
+share of top (median)                0.86         0.65         0.57
+not over early %                    94.79        86.46        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        97.57        81.94        97.30
+start s after gun (median)           4.47         0.82         3.80
+96 races (seeds from 1110000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 35, worse in 61, equal in 0 races (sign test p = 0.010)
+
+update 2400 (9,830,400 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     204.28       234.68             
+score_m (median)                   258.12       282.58       237.60
+on time %                           79.17        84.03        75.30
+share of top (median)                0.89         0.68         0.57
+not over early %                    92.36        90.28        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        96.88        81.60        97.30
+start s after gun (median)           3.40         0.65         3.80
+96 races (seeds from 1120000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 36, worse in 60, equal in 0 races (sign test p = 0.018)
+
+update 2445 (10,014,720 steps), seed 0
+measure (SUITE_LIKE draws)         policy  rule sailor    game (s4)
+score_m (mean)                     211.73       219.43             
+score_m (median)                   277.16       274.04       237.60
+on time %                           80.21        79.86        75.30
+share of top (median)                0.90         0.65         0.57
+not over early %                    95.14        87.85        87.00
+no fall %                          100.00       100.00        95.00
+no penalty %                        98.26        80.56        97.30
+start s after gun (median)           3.36         0.69         3.80
+96 races (seeds from 1130000), 288 boards
+mean score_m per race, policy against the rule sailor: better in 50, worse in 46, equal in 0 races (sign test p = 0.760)
+

@@ -102,8 +102,19 @@ def behaviour_clone(params, obs, intents, returns, hidden, epochs, key, lr=1e-3,
     actor, critic = Actor(8, hidden), Critic(hidden)
     optimizer = optax.adam(lr)
 
+    # Round 2 (Opus's advice after the first trial): "hold" is 76 % of what the rule sailor does, so a plain copy
+    # learns to hold nearly always and never switches hold_back / full_power or gybes. Each sample's loss is weighted
+    # by sqrt(total / (8 x the count of its intent)): hold counts about 0.4, the rare moves 1.6 to 3.5. The two
+    # switches (hold_back 6, full_power 7) count double: repeating one when it is already set costs nothing.
+    counts = np.bincount(np.asarray(intents), minlength=8).astype(np.float64)
+    per_intent = np.sqrt(len(intents) / (8.0 * np.maximum(counts, 1.0)))
+    per_intent[6] *= 2.0
+    per_intent[7] *= 2.0
+    weight_of = jnp.asarray(per_intent, jnp.float32)
+
     def loss(p, o, a, g):
-        ce = -categorical_log_prob(actor.apply(p["actor"], o), a).mean()
+        w = weight_of[a]
+        ce = -(w * categorical_log_prob(actor.apply(p["actor"], o), a)).sum() / w.sum()
         mse = 0.5 * jnp.square(critic.apply(p["critic"], o) - g).mean()
         return ce + mse
 
