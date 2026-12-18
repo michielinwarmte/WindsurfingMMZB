@@ -28,7 +28,7 @@ playable, so the work can stop at any limit and continue from there.
 | D2 | Where the body comes from | **The MakeHuman base** through the MPFB add-on for Blender (body mesh CC0, free to share; the add-on itself is GPL and is not committed). If it does not run without a screen: our own script-built body, without asking again |
 | D3 | Mast flex | The physics has it as **twist under load**: `SailModel.twist_factor()` (on) and the strip sail's twist spring `SailStrips.top_twist_rad` with 0.2 s lag (behind `SailConfig.strip_sail`, off). **The picture follows whichever is on.** No switch is flipped, no physics file touched |
 | D4 | When the budget runs out | We continue where we left off with the next window's tokens |
-| D5 | Usage | Tracked by Haiku background probes (`tools/usage_probe.py`); at most 80 % of each 5-hour window, stop for good at 80 % of the week |
+| D5 | Usage | Tracked by Haiku background probes (`tools/usage_probe.py`); at most 80 % of each 5-hour window, stop for good at 80 % of the week. **Changed 18 December 2026, 23:35 (the team, in the chat: "90 is ok"): a 5-hour window may go to 90 %.** The week's 80 % stands: nothing was said to change it |
 | D6 | Agents | At the same time at most 3 Opus, 5 Sonnet, 20 Haiku |
 | D7 | Permissions | Granted for the whole job, section 8 |
 
@@ -235,6 +235,10 @@ its commit).
 Measured at the start (18 December 2026, 21:20): 5-hour window 9 % (resets Saturday 01:30), week
 36 % (resets Monday 21 December 16:00), the top model's own week 7 %. The planning itself cost
 about 8 points of the 5-hour window.
+
+**From 18 December 2026, 23:35 the 5-hour window's limit is 90 % (D5).** Wherever this section
+says 76 for the 5-hour window read 86 (the watch's stop and the launch gate), and for 79 read 89
+(the agents are stopped). The week's numbers do not change.
 
 - **The probe**: `python -I tools/usage_probe.py --note=<what>` before every launch and after every
   report; the rows are in `.logs/usage/usage.csv` and the ledger in PROGRESS.md gets each run's
