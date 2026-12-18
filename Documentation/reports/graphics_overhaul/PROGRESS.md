@@ -5,16 +5,29 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Milestone:** 1 (it moves), wave 1 is out since 18 Dec about 22:25.
-- **Runs out:** R1 (Opus, folder `WindsurfingMMZB-graphics-rig`, branch `graphics/rig`), B1 (Opus,
-  `-body`, `graphics/sailor-model`), F1 (Opus, `-figure`, `graphics/sailor-figure`); L1 (Sonnet,
-  the capture set, in the lead's folder, does not commit: the lead commits `tools/graphics/`).
-  The usage watch runs in the background (stops at 5-hour 76 %, week 78 %).
-- **Joined:** nothing yet. Done: L0 (baseline.md), L2 (seven notes in `research/`), the review.
-- **Next action:** when L1 reports, commit its files. When R1, B1 and F1 have reported: launch the
-  joiner (L3: merge the three branches into `graphics/overhaul-18dec`, check, all tests, the
-  capture set as label `m1`, read each diff), look at the sheets, write the ledger, then wave 2
-  (briefs to write: `briefs/wave2_*.md`).
+- **Milestone:** wave 1 is built (all three tracks reported and pushed); its join is out. Wave 2
+  runs already, each track from its own wave 1.
+- **Wave 1's commits to join:** body `8de216e` (branch `graphics/sailor-model`), rig `89832ed`
+  (`graphics/rig`), figure `dfd02ef` (`graphics/sailor-figure`). The branches have moved on since,
+  so the join merges these commits, not the branch tips.
+- **Runs out (18 Dec about 22:45):** the joiner of milestone 1 (Sonnet, in the lead's folder: the
+  lead does not commit there until it reports); B2 (Opus, since 22:05: the body posed, hand and
+  foot poses, the kit); R2 (Opus, since 22:35: the mast's shape again, belly and luff, the flip,
+  the load view, small parts); F2 (Opus, since 22:45: the skinned sailor in the game, the kit's
+  switches, the setting). The usage watch runs in the background (stops at 5-hour 76 %, week 78 %).
+- **Joined:** nothing yet. Done: L0 (baseline.md), L1 (`tools/graphics/`), L2 (seven notes in
+  `research/`), the review.
+- **Next action:** read the joiner's report and its compare sheets (`.screenshots/overhaul/compare_before_m1/`).
+  When B2, R2 and F2 have reported: the joiner of milestone 2 (merge their last commits, check,
+  all tests, capture `m2`, compare), then the play folder of milestone 2 (L6; milestone 1 gets no
+  play folder of its own: the detailed sailor follows within the hour and one build shows both).
+  Then wave 3 (R3, B3, F3; briefs to write), which by the usage will fall in the next 5-hour
+  window (after Sat 19 Dec 01:30): set the wake-up as PLAN section 7 says.
+- **For the team, found on the way** (details in each track's `physics_requests_<track>.md`): in
+  the game as it ships `leg_sway_m` and `harness_jolt_n` are always 0 (the harness rope is off),
+  the rider's own pitch and roll rates are 0 (their switches are off), and the fall shares stay
+  under 0.31 in normal sailing; the picture reads them, but they do not move. The rig reads the
+  private `SailModel._strip_on` until the physics offers a getter.
 - **If a run was cut off:** its notes file `notes_<track>.md` in its folder says where it stood;
   a new agent continues from there with the same brief.
 - **Usage at the last probe:** 18 Dec 22:05: 5-hour 16 % (resets Sat 19 Dec 01:30), week 37 %
