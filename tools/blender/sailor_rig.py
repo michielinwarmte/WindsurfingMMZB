@@ -204,6 +204,95 @@ def smooth_joint_weights(coords: np.ndarray, weights: np.ndarray, bones: list, j
     return smoothed
 
 
+# The shoulder's flesh (stance V1 step 2b): MakeHuman's weights pass the armpit and the deltoid from the
+# trunk to the upper arm in a narrow band, so an arm swung in toward the trunk (the front arm at 18 kt
+# hangs within about 15 to 25 degrees of the chest's down, the rest pose has 39) pulls the inside of the
+# upper arm in by about 7 mm at a third of its length (.sim_output/stance_v1, sector.py). Smoothing the
+# shares of the shoulder's bones over the mesh spreads that hand-over over more skin: the deltoid then is
+# shared between the collarbone, the chest and the upper arm. (bones that are smoothed among themselves;
+# the radius (m) round the shoulder joint inside which the smoothing is full, the radius where it has faded
+# to nothing; the passes.) The radii and passes are this step's choice, measured by tools/stance/arm_girth.py
+# and arm_picture.py before and after (notes_V1.md).
+SHOULDER_SMOOTH = {
+    "l": ("clavicle_l", "upperarm_l", "spine_03", "spine_02"),
+    "r": ("clavicle_r", "upperarm_r", "spine_03", "spine_02"),
+}
+SHOULDER_SMOOTH_FULL_M = 0.07
+SHOULDER_SMOOTH_NONE_M = 0.12
+SHOULDER_SMOOTH_PASSES = 8
+
+
+def smooth_shoulder_weights(mesh_object, coords: np.ndarray, weights: np.ndarray, bones: list, joints: dict) -> np.ndarray:
+    """The shoulder's bones' shares made smooth over the mesh round each shoulder joint
+    (SHOULDER_SMOOTH): each pass gives every vertex the mean of its own and its neighbours' shares of
+    those bones, scaled back to the vertex's own sum of them (so the other bones' weights, a neck's,
+    stay as they are), faded from full near the joint to nothing at SHOULDER_SMOOTH_NONE_M. Returns the new weights."""
+    edges = np.array([edge.vertices[:] for edge in mesh_object.data.edges], dtype=np.int64)
+    count = np.bincount(edges.ravel(), minlength=weights.shape[0]).astype(float) + 1.0
+    smoothed = weights.copy()
+    for side, names in SHOULDER_SMOOTH.items():
+        joint = joints[f"upperarm_{side}"][0]
+        distance = np.linalg.norm(coords - joint, axis=1)
+        t = np.clip((SHOULDER_SMOOTH_NONE_M - distance) / (SHOULDER_SMOOTH_NONE_M - SHOULDER_SMOOTH_FULL_M), 0.0, 1.0)
+        fade = t * t * (3.0 - 2.0 * t)
+        columns = [bones.index(name) for name in names]
+        own = smoothed[:, columns].copy()
+        total = own.sum(axis=1)
+        shares = own.copy()
+        for _ in range(SHOULDER_SMOOTH_PASSES):
+            summed = shares.copy()
+            np.add.at(summed, edges[:, 0], shares[edges[:, 1]])
+            np.add.at(summed, edges[:, 1], shares[edges[:, 0]])
+            mean = summed / count[:, None]
+            row = mean.sum(axis=1)
+            scale = np.where(row > 1e-9, total / np.maximum(row, 1e-9), 0.0)
+            shares = mean * scale[:, None]
+        changed = (fade > 0.0) & (total > 1e-6)
+        smoothed[np.ix_(changed, columns)] = (own[changed] * (1.0 - fade[changed, None])
+                                              + shares[changed] * fade[changed, None])
+    return smoothed
+
+
+# The upper arm's own skin past the armhole belongs to the arm (stance V1 step 2b): MakeHuman leaves the
+# trunk's bones (spine_02, spine_03, the clavicle, the neck) a share of the upper arm's skin a third of the
+# way down it, so an arm swung toward the trunk drags that skin behind and the inside of the arm flattens.
+# On the arm's own skin (vertices the upper arm carries at least ARM_OWN_MIN of), the trunk's share passes
+# to the upper arm between these shares of its length from the shoulder joint (smoothly; none before the
+# first, all after the second). Only the skin outside the vest's armhole (sailor_kit.py's upright plane
+# VEST_ARMHOLE_INSET_M inside the shoulder joint) changes, fading in from ARM_FIRM_OUTSIDE_FROM_M to
+# ARM_FIRM_OUTSIDE_TO_M outside the shoulder joint: the skin under the vest keeps the trunk's weights, so
+# the vest and the lycra (weighted from the skin under them) do not fold at the armpit (step 3).
+ARM_FIRM_FROM = 0.12
+ARM_FIRM_TO = 0.32
+ARM_FIRM_OUTSIDE_FROM_M = 0.0
+ARM_FIRM_OUTSIDE_TO_M = 0.012
+ARM_OWN_MIN = 0.5
+TRUNK_BONES = ("clavicle_{s}", "spine_01", "spine_02", "spine_03", "neck_01")
+
+
+def firm_upper_arm_weights(coords: np.ndarray, weights: np.ndarray, bones: list, joints: dict) -> np.ndarray:
+    """The trunk's bones' share of the upper arm's own skin moved to the upper arm, rising smoothly
+    from ARM_FIRM_FROM to ARM_FIRM_TO of the upper arm's length (see above). Returns the new weights."""
+    firm = weights.copy()
+    for side in ("l", "r"):
+        head, tail = joints[f"upperarm_{side}"]
+        along_vector = tail - head
+        along = (coords - head) @ along_vector / (along_vector @ along_vector)
+        t = np.clip((along - ARM_FIRM_FROM) / (ARM_FIRM_TO - ARM_FIRM_FROM), 0.0, 1.0)
+        outside = (coords[:, 0] - head[0]) * np.sign(head[0])  # metres outward of the shoulder joint
+        u = np.clip((outside - ARM_FIRM_OUTSIDE_FROM_M) / (ARM_FIRM_OUTSIDE_TO_M - ARM_FIRM_OUTSIDE_FROM_M), 0.0, 1.0)
+        share = t * t * (3.0 - 2.0 * t) * u * u * (3.0 - 2.0 * u)
+        arm_column = bones.index(f"upperarm_{side}")
+        trunk_columns = [bones.index(name.format(s=side)) for name in TRUNK_BONES if name.format(s=side) in bones]
+        total = firm.sum(axis=1)
+        own = np.where(total > 1e-9, firm[:, arm_column] / np.maximum(total, 1e-9), 0.0)
+        changed = (own >= ARM_OWN_MIN) & (share > 0.0) & (along < 1.0)
+        moved = firm[np.ix_(changed, trunk_columns)] * share[changed, None]
+        firm[np.ix_(changed, trunk_columns)] -= moved
+        firm[changed, arm_column] += moved.sum(axis=1)
+    return firm
+
+
 def split_twist_weights(coords: np.ndarray, weights: np.ndarray, bones: list, joints: dict) -> tuple:
     """Gives each twist bone its share of its limb bone's flesh: a vertex weighted w to the limb bone,
     a share t of the way from the limb's root joint to its far joint, keeps w (1 - t) on the limb
