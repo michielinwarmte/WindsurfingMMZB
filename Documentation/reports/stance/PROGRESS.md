@@ -8,10 +8,22 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 - **NOW (19 December 21:50): the window reached 90 %** (Max's line); R-phys of P1 was told to
   finish the check it is on and report, marking what it could not finish "cannot tell"; nothing
-  new starts until the reset at 00:10 (a wake-up is set for 00:14). Week 40 %. **Next after the
-  reset:** R-phys's unfinished points of P1 (if any), P1's one repair if its verdict asks for one,
-  the join of P1 (check, the unit suite, push), P1's play folder and checklist (a Sonnet agent),
-  then V2 (the seat; it carries R-pic's V1 item: the shoulder cap matte and darker, 0.30 to 0.35).
+  new starts until the reset at 00:10 (a wake-up is set for 00:14). Week 41 %. **R-phys reported
+  at 21:55: join P1 with named limits** (verdict under "Reviewers' verdicts"). **Next after the
+  reset, in order:** (1) **P1's one repair** (to P1-a's agent): the Space gybe from a beam reach at
+  24 kt in waves that fails with the switch on (a blocker for ever switching it on; the likely
+  cause R-phys names: at a manoeuvre's start a trim above 1 is clamped to 1 at once, before the
+  bleed, `player_controller.gd` about 1178 to 1182); the spec 17.21's "on the plane" made exact
+  (rake-first starts at 15 kn of boat speed and is full at 19, from `planing_steer_from_ms`); the
+  unused `_rail_on` (about 1219); `run_matrix.gd`'s relative `--out_dir` writing into `Game/`
+  (the untracked `Game/.sim_output/p1d/` is left in place). (2) **R-phys's re-check** with its
+  unfinished points: the validation suite with the switch off, the lake hold-out, the flat matrix
+  off against on, the push check. (3) **The join of P1** (check, the unit suite, push) **and its
+  play folder** with a checklist (a Sonnet agent). (4) **V2** (the seat; it carries R-pic's V1 item:
+  the shoulder cap matte and darker, 0.30 to 0.35). **Written down as failing in P1** (the plan:
+  what still fails after the repair is written down, the next packages go on): lean 20 or more and
+  arm gap 0.1 m or less on the 97 l board with the 5.7 sail (the rake's 25 degree stop: P2) and
+  the arm gap elsewhere (+0.11 to +0.22: P3's linked body).
 
 - **Earlier (19 December 19:16): V1 runs** after the window's reset (window 4 %, week 27 %; the
   watch probes every 2 minutes, stops at 90 % of the window or 80 % of the week). Branch
@@ -482,6 +494,41 @@ does not yet answer Max's "too thin".**
 3. The right armhole's 5.2 mm: measured the same; **not visible** in its 24 kt views.
 4. Open: whether Max now finds the arms thick enough.
 
+
+### P1
+
+**R-phys (Opus, 19 December 21:42 to 21:55; at `91539eb`; changed no file; stopped early at 90 %
+of the window; its files in `-graphics-figure/.sim_output/review_P1/`). Verdict: join P1, with
+named limits.**
+1. The diff: **right and explained**; off, the code takes the untouched `else` branch (rule 1 by
+   construction); the switch reaches the fleet (its fleet rows change); nothing in `Game/race` or
+   `Game/net`; the trim's range of 2 from the autopilot's `Helm.hold_rake_first`; the 1 s bleed
+   labelled an estimate, its factor from the measured trims. Minor, all in `player_controller.gd`:
+   (a) `_planing_blend` reuses `planing_steer_from_ms` 9.7 m/s, so rake-first starts at 15 kn of
+   boat speed and is full at 19: the spec 17.21's "on the plane" is not exact; (b) `_rail_on` is
+   never used (about 1219); (c) at a manoeuvre's start a trim above 1 is clamped to 1 at once,
+   before the bleed (about 1178 to 1182).
+2. Rule 1: **met** (`test_stance_candidate` 5 of 5, the ten all-off runs bit for bit). The
+   validation suite: **cannot tell (not run)**.
+3. Its own 12 scoreboard rows (18 and 24 kt, player and fleet, three gear sets) match
+   `p1_decide_18_24.csv` to the digit.
+4. **Hold-out, a 125 l board with an 8.6 sail:** at 18 and 24 kt off → on lean 9 → 21.5 / 20.8,
+   speed +0.9 / +1.0 kn, arm gap +0.13 / +0.18; at 12 kt (hooked in at 14 kn) on and off are the
+   same (the switch does nothing there). The lake: **cannot tell (not run)**.
+5. The done-when lines: lean 20 or more **not met** (97 l / 5.7: 9.0 at 18 kt, 15.6 at 24 kt); arm
+   gap 0.1 m or less **not met** (only 117 l at 18 kt 0.09 and 97 l at 18 kt 0.03; others 0.11 to
+   0.22); speed not lower **met** on the player's board (the fleet's 97 l / 5.7 at 24 kt is 0.8 kn
+   slower: a rule 6 finding); no manoeuvre that completes off fails on **not met**: gybe_beam at 24
+   kt in waves never crosses with it on (ends at TWA -80.4; off 33.8 s): **real for a player who
+   presses Space to gybe from a beam reach at 24 kt in waves**; the same gybe with the turn key
+   held completes; one wave phase tried; possible cause 1(c), not verified. Validation as green as
+   before: **cannot tell (not run)**.
+6. `Game/.sim_output/p1d/` was written by `Game/dev/run_matrix.gd` (`tools/matrix.sh`) given a
+   relative `--out_dir` (Godot's `--path Game` makes `Game/` the working folder).
+- **Join: yes, with named limits** (safe off by default); the Space gybe is a blocker for ever
+  switching it on; the validation suite to be re-run at the join. Not run: the validation suite,
+  the lake, the flat matrix off against on, the push check, the feel.
+
 ## Decisions
 
 | When | Who | His words, or the decision |
@@ -532,4 +579,4 @@ does not yet answer Max's "too thin".**
 | 19 Dec 20:32 to 20:59 | P1-a: rake-first steering (282 k tokens, 130 tool calls) | Opus 5.5 | 56 → 71 % | 35 → 38 % | done, pushed `f792c65` |
 | 19 Dec 21:00 to 21:12 | P1-b: the handling runs (83 k tokens) | Sonnet 5.5 | 71 → 73 % | 38 → 38 % | done, pushed `7e1a88f` |
 | 19 Dec 21:15 to 21:41 | P1's "Decide" (P1-a's agent resumed; 354 k tokens) | Opus 5.5 | 74 → 84 % | 38 → 40 % | done, pushed `91539eb` |
-| 19 Dec 21:42 | R-phys of P1 | Opus 5.5 | 84 % | 40 % | running |
+| 19 Dec 21:42 to 21:55 | R-phys of P1 (stopped early at 90 %) | Opus 5.5 | 84 → 90 % | 40 → 41 % | done: join with named limits; paused until 00:10 |
