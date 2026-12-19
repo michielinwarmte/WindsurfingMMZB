@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://windsurfer/sailor_kit_part.gdshader" id="1_kit"]
+
+[resource]
+resource_name = "kit_harness"
+render_priority = 0
+shader = ExtResource("1_kit")
+shader_parameter/colour_from = 5
+shader_parameter/base_colour = Color(0.3, 0.32, 0.35, 1)
+shader_parameter/roughness = 0.85
+shader_parameter/specular = 0.3
+shader_parameter/girth_share = 1.0

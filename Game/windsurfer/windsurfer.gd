@@ -124,9 +124,38 @@ func _ready() -> void:
 	autopilot.air_density_kg_m3 = sim.air_density_kg_m3
 	_build_visuals()
 	reset()
+	add_to_group(BOARDS_GROUP)
+	_listen_for_the_detailed_sailor()
+
+
+## Every board in the scene is in this group: one listener to the settings tells them all when Settings >
+## Graphics > Detailed sailor changes (each board listening to every change of every setting was a cost of
+## its own with a fleet: the join's review of wave 2).
+const BOARDS_GROUP: StringName = &"windsurfer_boards"
+## The "Detailed sailor" setting as the boards last showed it (the one listener compares with it).
+static var _detailed_shown: bool = true
+
+
+## The one listener to the settings for all boards, connected by the first board (and again if the settings
+## node was made anew).
+static func _listen_for_the_detailed_sailor() -> void:
 	var settings: Node = _game_settings()
-	if settings != null:
-		settings.connect("changed", _on_settings_changed)
+	var listener: Callable = WindsurferNode._on_any_setting_changed
+	if settings == null or settings.is_connected("changed", listener):
+		return
+	_detailed_shown = detailed_sailor_setting()
+	settings.connect("changed", listener)
+
+
+## A setting changed: only when it was "Detailed sailor" are the boards' figures built again.
+static func _on_any_setting_changed() -> void:
+	var wanted: bool = detailed_sailor_setting()
+	if wanted == _detailed_shown:
+		return
+	_detailed_shown = wanted
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group(BOARDS_GROUP, "_on_settings_changed")
 
 
 ## The player's "Detailed sailor" setting (SettingsValues.detailed_sailor; on without the settings).
@@ -459,9 +488,47 @@ func _build_figure() -> void:
 	_figure.detailed = detailed_sailor
 	add_child(_figure)
 	_figure.build(sim.sailor_config)
+	_figure.skeleton.straps = _board_straps()
 	_figure.set_far_away(_far_away)
 	if _sail_colour != Color.TRANSPARENT:
 		_figure.set_lycra_colour(_sail_colour)
+	_dress_racer()
+
+
+## The sailor's own look, steady for this board (SailorKit.dress_racer), once the board has something of
+## its own to draw it from (_racer_seed); the player's own board at sea keeps the kit's default look.
+func _dress_racer() -> void:
+	var racer_seed: int = _racer_seed()
+	if racer_seed != 0 and _figure != null:
+		_figure.dress_racer(racer_seed)
+
+
+## A number steady for this board, from what it has of its own without reading the race (Game/race/): its
+## name above the mast (a race's skipper), else its sail's colour in the race; 0 with neither.
+func _racer_seed() -> int:
+	if _name_label != null and _name_label.text != "":
+		return hash(_name_label.text)
+	if _sail_colour != Color.TRANSPARENT:
+		return hash(_sail_colour.to_html())
+	return 0
+
+
+## The board's footstraps as its model has them (FigureStraps), for the sailor's feet: read off the
+## board's "Footstraps" and "Hull" meshes as the rig laid them (stretched to the board's size).
+func _board_straps() -> FigureStraps:
+	var straps_mesh: MeshInstance3D = _rig.find_child("Footstraps", true, false) as MeshInstance3D
+	if straps_mesh == null:
+		return FigureStraps.from_config(sim.board_config)
+	var hull: MeshInstance3D = straps_mesh.get_parent().get_node_or_null("Hull") as MeshInstance3D
+	# From the strap mesh's own space up to the rig's, which is the board's (the rig sits at the board's
+	# origin; its shiver is zero when it is built).
+	var to_board: Transform3D = Transform3D.IDENTITY
+	var node: Node = straps_mesh
+	while node != null and node != _rig:
+		if node is Node3D:
+			to_board = (node as Node3D).transform * to_board
+		node = node.get_parent()
+	return FigureStraps.from_model(straps_mesh, hull, to_board, sim.board_config)
 
 
 ## The sail's colour, so the boards of a race tell apart (RaceRunner); the race lycra takes it too.
@@ -469,6 +536,7 @@ func set_sail_colour(colour: Color) -> void:
 	_sail_colour = colour
 	_rig.tint_sail(colour)
 	_figure.set_lycra_colour(colour)
+	_dress_racer()
 
 
 ## A name above the mast head, seen from up to 300 m at the Normal draw distance (an opponent in a race).
@@ -484,7 +552,10 @@ func set_name_label(text: String) -> void:
 		_name_label.position = Vector3(0.0, 5.8, 0.0)
 		_name_label.visibility_range_end = DrawDistance.full_detail_m()
 		add_child(_name_label)
+	var changed: bool = _name_label.text != text
 	_name_label.text = text
+	if changed:
+		_dress_racer()
 
 
 ## The name is seen as far as the board is drawn with full care (the draw distance, which may change

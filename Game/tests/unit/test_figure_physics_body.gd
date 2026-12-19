@@ -192,7 +192,9 @@ func test_the_arms_work_when_the_hands_carry_the_pull() -> void:
 
 ## The feet press the toes or the heels: the rider's own press (feet_roll_press, + the toes) and the
 ## rail the feet press (rail_press: the leeward rail is the toes). Pressing the toes the heel lifts
-## (pitch +), the toes stay flat (toe bend), the ankle rises; pressing the heels the toes lift.
+## (pitch +), the toes stay flat (toe bend), the ankle rises; pressing the heels the toes lift. In the
+## footstraps (wave 3) the sole already rests tilted down to the rail (FigureSkeleton.STRAP_SOLE_TILT_*):
+## the press tilts it from there.
 func test_feet_press_the_toes_or_the_heels() -> void:
 	for heading: float in HEADINGS:
 		var where: String = "18 kt, heading %d" % int(heading)
@@ -200,23 +202,34 @@ func test_feet_press_the_toes_or_the_heels() -> void:
 		sim.rail_press = 0.0
 		sim.feet_roll_press = 0.0
 		var flat: FigureSkeleton = _settled(sim)
+		var rest_pitch: PackedFloat64Array = flat.foot_pitch_rad.duplicate()
+		var rest_bend: PackedFloat64Array = flat.toe_bend_rad.duplicate()
+		var rest_ankles: PackedVector3Array = flat.ankles.duplicate()
+		assert_true(flat.in_straps, "in the straps, " + where)
 		for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
-			assert_almost_eq(flat.foot_pitch_rad[side], 0.0, 1e-4, "flat without a press, " + where)
+			var strap_tilt: float = FigureSkeleton.STRAP_SOLE_TILT_FRONT_RAD if side == flat.front_side() else FigureSkeleton.STRAP_SOLE_TILT_BACK_RAD
+			assert_almost_eq(rest_pitch[side], -strap_tilt, 1e-3, "without a press only the strap's tilt, " + where)
+			assert_almost_eq(rest_bend[side], -strap_tilt, 1e-3, "the toes curled onto the pad, " + where)
 		sim.feet_roll_press = 1.0
 		var toes: FigureSkeleton = _settled(sim)
+		var toes_pitch: PackedFloat64Array = toes.foot_pitch_rad.duplicate()
+		var toes_bend: PackedFloat64Array = toes.toe_bend_rad.duplicate()
+		var toes_ankles: PackedVector3Array = toes.ankles.duplicate()
 		sim.feet_roll_press = -1.0
 		var heels: FigureSkeleton = _settled(sim)
+		var heels_pitch: PackedFloat64Array = heels.foot_pitch_rad.duplicate()
+		var heels_bend: PackedFloat64Array = heels.toe_bend_rad.duplicate()
 		sim.feet_roll_press = 0.0
 		sim.rail_press = _leeward(flat)
 		var leeward_rail: FigureSkeleton = _settled(sim)
 		for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
-			assert_gt(toes.foot_pitch_rad[side], deg_to_rad(3.0), "toes: the heel lifts, " + where)
-			assert_almost_eq(toes.toe_bend_rad[side], toes.foot_pitch_rad[side], 1e-5, "toes: the toes stay flat, " + where)
-			assert_gt(toes.ankles[side].y, flat.ankles[side].y + 0.005, "toes: the ankle rises, " + where)
-			assert_lt(heels.foot_pitch_rad[side], -deg_to_rad(1.5), "heels: the toes lift, " + where)
-			assert_almost_eq(heels.toe_bend_rad[side], 0.0, 1e-6, "heels: the toes do not bend, " + where)
-			assert_gt(leeward_rail.foot_pitch_rad[side], deg_to_rad(3.0), "the leeward rail is the toes, " + where)
-			assert_lt(rad_to_deg(absf(toes.foot_pitch_rad[side])), rad_to_deg(FigureSkeleton.FOOT_TILT_MAX_RAD) + 0.01, "no more than the limit, " + where)
+			assert_gt(toes_pitch[side], rest_pitch[side] + deg_to_rad(3.0), "toes: the heel lifts, " + where)
+			assert_almost_eq(toes_bend[side] - rest_bend[side], toes_pitch[side] - rest_pitch[side], 1e-3, "toes: the toes stay flat, " + where)
+			assert_gt(toes_ankles[side].y, rest_ankles[side].y + 0.005, "toes: the ankle rises, " + where)
+			assert_lt(heels_pitch[side], rest_pitch[side] - deg_to_rad(1.5), "heels: the toes lift, " + where)
+			assert_almost_eq(heels_bend[side], rest_bend[side], 1e-3, "heels: the toes do not bend, " + where)
+			assert_gt(leeward_rail.foot_pitch_rad[side], rest_pitch[side] + deg_to_rad(3.0), "the leeward rail is the toes, " + where)
+			assert_lt(rad_to_deg(absf(toes_pitch[side] - rest_pitch[side])), rad_to_deg(FigureSkeleton.FOOT_TILT_MAX_RAD) + 0.01, "no more than the limit, " + where)
 		_assert_whole(toes, where)
 
 
@@ -226,6 +239,8 @@ func test_the_drawn_foot_follows_its_pitch_and_roll() -> void:
 	for heading: float in HEADINGS:
 		var where: String = "18 kt, heading %d" % int(heading)
 		var sim: WindsurferSim = _sail(18.0, heading, 8.0)
+		sim.feet_roll_press = 0.0
+		var rest: FigureSkeleton = _settled(sim)
 		sim.feet_roll_press = 1.0
 		var s: FigureSkeleton = _settled(sim)
 		var front: int = s.front_side()
@@ -233,8 +248,9 @@ func test_the_drawn_foot_follows_its_pitch_and_roll() -> void:
 		for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
 			var basis: Basis = s.foot_basis(side)
 			assert_almost_eq(basis.determinant(), 1.0, 1e-4, "a rotation, " + where)
-			# -z is where the toes point: pressing the toes, it points a little down.
-			assert_lt((-basis.z).y, -0.05, "the toes go down, " + where)
+			# -z is where the toes point: pressing the toes, it points further down than the foot at rest
+			# in its strap (which already tilts down to the rail, the toes up a little: wave 3).
+			assert_lt((-basis.z).y, (-rest.foot_basis(side).z).y - 0.05, "the toes go down, " + where)
 
 
 ## The weight between the feet in the straps (Telemetry.back_foot_share, which the trim press and the

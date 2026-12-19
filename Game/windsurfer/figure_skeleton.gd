@@ -78,8 +78,42 @@ const HIPS_BELOW_COM_M: float = 0.06
 ## deck (com_height_m falls to half at full lean), while the boom stays at standing height:
 ## a body of fixed size with its hips there could only sit on the deck with its arms up
 ## over its head. A hiked windsurfer's hips are higher, with the legs reaching out from the
-## rail, so the figure's hips are kept at least this high above the deck.
+## rail, so the figure's hips are kept at least this high above the deck. Standing only: hanging in
+## the harness the seated stance below places the hips (wave 3).
 const HIPS_MIN_HEIGHT_M: float = 0.65
+## The seated stance (wave 3, 19 December 2026; the team: "the stance of this character is laughable";
+## research/stance_from_videos.md, the brief's table). Hanging in the harness a real windsurfer SITS: the
+## trunk fairly upright and leaning back only SEAT_TRUNK_LIGHT_RAD (lightly powered) to SEAT_TRUNK_FULL_RAD
+## (fully powered and compact, the hands carrying more of the pull: FigureBodyCues.arms_work), broken at
+## the hips, the arms reaching forward nearly straight to a boom between the chin and the nose (the hands'
+## middle SEAT_HANDS_ABOVE_SHOULDERS_M above the shoulder line), the front leg nearly straight and the
+## back leg softer. The figure builds the hips from the hands that way (_seated_hips), instead of
+## holding a stiff line from the feet up to a boom above the head.
+## The trunk from the vertical: the videos 20 to 27 degrees lightly powered, 5 to 15 fully powered.
+const SEAT_TRUNK_LIGHT_RAD: float = 0.38  # 22 degrees
+const SEAT_TRUNK_FULL_RAD: float = 0.17  # 10 degrees
+## The hands' middle above the shoulder line: the videos 0.03 to 0.49 of a trunk (0.015 to 0.247 m), median
+## 0.25 (0.126 m, between the chin, 0.091 m above it, and the nose, 0.168 m, for a 1.75 m sailor). The
+## game's boom is about 0.2 m higher than the videos' (FQ9 in physics_requests_figure.md): with the hands
+## at the median the hips sat 0.54 of a leg up, too high to hang out a leg's length, and the arms bent to
+## 95 degrees (or the trunk leaned 44 degrees for straight arms: the plank again). At the videos' upper
+## end (0.49 of a trunk, about eye level, "never above the eyes") the hips come down to about 0.4 of a leg
+## and the arms reach the boom nearly straight with the trunk upright: the best this rig allows.
+const SEAT_HANDS_ABOVE_SHOULDERS_M: float = 0.245
+## The legs' reach in the seated stance: the front leg nearly straight (knee about 165 degrees in the
+## videos, 154 to 173), the back leg softer (about 148, 130 to 155): the hip joint at most this share of
+## the leg's full length from the ankle.
+const SEAT_FRONT_LEG_SHARE: float = 0.991
+const SEAT_BACK_LEG_SHARE: float = 0.961
+## Seated, the front leg pushes the hips out until it is at least this share of its length long (knee
+## about 152 degrees, the low end of the videos' 154 to 173): it is the leg the sailor stands on.
+const SEAT_FRONT_LEG_MIN_SHARE: float = 0.97
+## The body settles into the seated stance at this rate (radians a second: about a second and a half) and
+## out of it at once when it turns.
+const SEAT_OMEGA: float = 2.5
+## The way out from the boom leans toward windward by this much (m added toward windward to the way from
+## the hands to the body), so it cannot swing round when the body comes close under the hands.
+const SEAT_AWAY_WINDWARD_M: float = 0.3
 ## The hips go at most this far from where the simulation's centre of mass (and the
 ## minimum height and the crouch) put them.
 const HIPS_OFFSET_MAX_M: float = 0.4
@@ -175,6 +209,12 @@ const CARVE_OMEGA: float = 2.5
 const POSTURE_OMEGA: float = 10.0
 const HAND_SLIDE_OMEGA: float = 4.0
 const ELBOW_OMEGA: float = 20.0
+## The elbow swings round its arm at most this fast (m/s; about 3 cm a tick at 60 Hz): a quick turn of
+## the arm, not a flick from one side to the other (_limit_elbow_swing; an estimate).
+const ELBOW_SWING_MS: float = 1.8
+## A hand moving through the air stays within this share of the arm's reach (elbow about 150 degrees), so
+## the arm never goes straight on the way (_within_arm_reach; an estimate).
+const REACHING_ARM_SHARE: float = 0.97
 ## The feet go into the footstraps when the simulation's stance reaches the first value (the
 ## board planes and the feet have stepped back), and come out of them below the second, or in a
 ## turn. In between they stay in the straps: a planing sailor keeps both feet in them and moves the
@@ -235,6 +275,29 @@ const FOOT_TILT_OMEGA: float = 15.0
 const BALL_AHEAD_SHARE: float = 0.5
 const HEEL_BEHIND_SHARE: float = 0.25
 const FOOT_WIDTH_M: float = 0.1
+## A foot in its footstrap (wave 3, 19 December 2026; the team: "the feet are not in the footstraps;
+## these details should be like real life"). The strap crosses the instep with only the toes through
+## (research/feet_straps.md: a slalom racer's "toes peeking through"; research/stance_from_videos.md: 60
+## to 70 % of the foot in): the strap's middle this far from the ankle joint along the foot, for a sailor
+## of SailorConfig's 1.75 m (track B's kit.strap.middle_from_ankle_m in sailor_bones.json: 2 cm behind
+## the ball of the foot, so the strap's front edge is at the toes' base). In shoes the instep is 1 cm
+## higher and the board's strap is not made bigger, so the foot sits 1 cm less deep (the shoe's top under
+## the strap is then as high as the bare foot's: kit.strap.foot_top_behind_ball_m).
+const STRAP_FROM_ANKLE_BARE_M: float = 0.110
+const STRAP_FROM_ANKLE_SHOE_M: float = 0.120
+const STRAP_FOOT_HEIGHT_M: float = 1.75
+## The front foot turns this much further toward the bow than square to its strap (the board's front
+## strap is turned only 10 degrees; the front foot points "toward travel", 30 to 45 degrees forward of
+## across by the research's own estimate, and video 08 shows it from the side; an estimate between the
+## two, still well under the strap's 17 cm span).
+const FRONT_FOOT_EXTRA_TURN_RAD: float = 0.26  # 15 degrees
+## In its strap the sole follows the deck as it rounds down to the windward rail: the heel lower than the
+## toes, about the ball of the foot (the toes on the pad, the arch on the rail's edge, the heel just over
+## it). The default board's deck falls 5 cm from under the front foot's ball to the rail's edge 12 cm
+## further out (22 degrees, read off board.glb), 2 cm over 11 cm under the back foot (10 degrees); video
+## 07 at 3 and 7 s shows the front sole tilted 20 to 30 degrees (low confidence).
+const STRAP_SOLE_TILT_FRONT_RAD: float = 0.33  # 19 degrees
+const STRAP_SOLE_TILT_BACK_RAD: float = 0.17  # 10 degrees
 ## The harness line: a loop of this length from one end on the boom to the other (0.61 to 0.91 m
 ## for slalom, research/harness.md; 0.76 m is the middle). Hooked in it runs straight from the boom
 ## to the hook under tension; below LINE_TAUT_N it sags up to LINE_SAG_MAX_M at its middle
@@ -329,7 +392,11 @@ var foot_grounds: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3
 var hand_open: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
 ## The harness lines as drawn: for each of the two, LINE_POINTS points from its end on the boom to
 ## the hook (hooked in) or to the bottom of the hanging loop (not hooked in).
-var harness_lines: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+var harness_lines: Array[PackedVector3Array]:
+	get = _harness_lines_copy
+## The same points, both lines one after the other (line 0's LINE_POINTS, then line 1's), written in place
+## every tick (no new array per tick: the join's review of wave 2); harness_line_point() reads one.
+var harness_points: PackedVector3Array = PackedVector3Array()
 ## The bottom of the harness loop when it hangs free, and how much the hooked line sags at its middle
 ## (m).
 var harness_loop_bottom: Vector3 = Vector3.ZERO
@@ -348,6 +415,14 @@ var _facing_speed: float = 0.0
 var _last_time_s: float = -1.0
 ## Whether the feet are in the footstraps now (see STRAPS_IN_STANCE).
 var in_straps: bool = false
+## How far the body sits in the harness this tick (0 standing, 1 the full seated stance: the hike).
+var seat: float = 0.0
+## The board's footstraps as its model has them (FigureStraps; WindsurferNode hands them over when it
+## builds the board). Null: worked out from BoardConfig's numbers at the first solve().
+var straps: FigureStraps = null
+## Whether the feet are in neoprene shoes (the cold outfit, SailorKit): they sit a little less deep in the
+## straps (STRAP_FROM_ANKLE_SHOE_M).
+var wears_shoes: bool = false
 ## The feet and the hands: where they stand and hold, and their steps and regrips.
 var feet: FigureFeet = FigureFeet.new()
 var grips: FigureHands = FigureHands.new()
@@ -363,6 +438,8 @@ var _hike: Spring = Spring.new()
 var _slide: Spring = Spring.new()
 var _look_rad: Spring = Spring.new()
 var _elbow_out: PackedVector3Array = PackedVector3Array([Vector3.DOWN, Vector3.DOWN])
+## Where each elbow was last tick, from its shoulder (_limit_elbow_swing).
+var _elbow_from_shoulder: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 ## From the board's axes to its level frame, this tick.
 var _to_level: Basis = Basis.IDENTITY
 ## The neck's place from the hips in the level frame and its velocity (_steady_torso), and the
@@ -380,7 +457,12 @@ var _flip_free_side: int = -1
 var _loop_velocity: Vector3 = Vector3.ZERO
 var _hand_open: Array[Spring] = [Spring.new(), Spring.new()]
 var _strap_share: Spring = Spring.new()
+var _seat: Spring = Spring.new()
 var _foot_tilt: Array[Spring] = [Spring.new(), Spring.new()]
+## Each foot's sole tilted down to the rail in its strap (radians, the heel down), eased.
+var _sole_tilt: Array[Spring] = [Spring.new(), Spring.new()]
+## Each foot's wanted sole tilt this tick (set by _place_feet, read by _tilt_foot).
+var _sole_tilt_wanted: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
 
 
 ## A number that follows a target through a critically damped spring (VisualMath.spring_float).
@@ -492,6 +574,75 @@ func drawn_values() -> Dictionary[String, float]:
 	}
 
 
+## Where the chin and the tip of the nose are above the shoulder joints, as shares of the height
+## (Winter 2009, figure 4.1: the chin at 0.870 H, the shoulder joints at 0.818 H; the nose's tip at
+## about 0.914 H, the same figure's eye line 0.936 H less the nose's length): the boom sits between
+## the two in the videos (research/stance_from_videos.md).
+const CHIN_ABOVE_SHOULDERS_RATIO: float = 0.052
+const NOSE_ABOVE_SHOULDERS_RATIO: float = 0.096
+
+
+## The stance as the videos measure it (research/stance_from_videos.md, the brief's table of wave 3),
+## read off this skeleton after solve(), with the rig as drawn: for the dev runner
+## Game/dev/figure_stance.gd and the tests. Angles in degrees, the joint angles as the inside angle
+## (180 = straight), lengths as shares of a leg, a torso, a forearm or the shoulders' width. "front"
+## is the leg and arm toward the bow. Vertical means the water's (the board's level frame).
+func stance_values() -> Dictionary[String, float]:
+	var front: int = front_side()
+	var back: int = 1 - front
+	var leg_m: float = leg_length_m()
+	var ankles_middle: Vector3 = 0.5 * (ankles[LEFT] + ankles[RIGHT])
+	var hands_middle: Vector3 = 0.5 * (hands[LEFT] + hands[RIGHT])
+	var hips_up: Vector3 = _to_level * (pelvis - ankles_middle)
+	var mast: Vector3 = _to_level * grips.mast_dir
+	var windward: float = windward_side()
+	var head_up: Vector3 = (head - neck).normalized() if head.distance_to(neck) > 1e-4 else Vector3.UP
+	var height_m: float = neck_m / NECK_RATIO
+	var chin_y: float = (_to_level * (neck + head_up * (CHIN_ABOVE_SHOULDERS_RATIO * height_m))).y
+	var nose_y: float = (_to_level * (neck + head_up * (NOSE_ABOVE_SHOULDERS_RATIO * height_m))).y
+	var hands_y: float = (_to_level * hands_middle).y
+	var line_end: Vector3 = 0.5 * (harness_line_ends[0] + harness_line_ends[1])
+	var line: Vector3 = _to_level * (hook - line_end)
+	return {
+		"mast_rake_deg": rad_to_deg(atan2(mast.z, mast.y)),
+		"mast_lean_deg": rad_to_deg(atan2(mast.x * windward, mast.y)),
+		"boom_above_deck_m": hands_middle.y - feet_centre.y,
+		"hip_height_legs": hips_up.y / leg_m,
+		"hip_to_feet_legs": hips_up.length() / leg_m,
+		"leg_line_deg": _rise_deg(hips[front] - ankles[front]),
+		"thigh_front_deg": _rise_deg(hips[front] - knees[front]),
+		"hip_angle_front_deg": rad_to_deg((neck - hips[front]).angle_to(knees[front] - hips[front])),
+		"hip_angle_back_deg": rad_to_deg((neck - hips[back]).angle_to(knees[back] - hips[back])),
+		"trunk_from_vertical_deg": rad_to_deg((_to_level * (neck - pelvis)).angle_to(Vector3.UP)),
+		"knee_front_deg": 180.0 - knee_bend_deg(front),
+		"knee_back_deg": 180.0 - knee_bend_deg(back),
+		"elbow_front_deg": 180.0 - elbow_bend_deg(front),
+		"elbow_back_deg": 180.0 - elbow_bend_deg(back),
+		"hands_above_shoulders_torsos": (hands_y - (_to_level * neck).y) / torso_m,
+		"boom_chin_to_nose": (hands_y - chin_y) / maxf(nose_y - chin_y, 1e-4),
+		"hands_apart_shoulders": hands[LEFT].distance_to(hands[RIGHT]) / (2.0 * shoulder_half_m),
+		"line_forearms": line.length() / forearm_m,
+		"line_below_level_deg": rad_to_deg(asin(clampf(-line.normalized().y, -1.0, 1.0))) if line.length() > 1e-4 else 0.0,
+		"feet_apart_legs": ankles[LEFT].distance_to(ankles[RIGHT]) / leg_m,
+		"hands_from_feet_level_m": _level_distance(hands_middle, ankles_middle),
+		"hips_from_hands_level_m": _level_distance(pelvis, hands_middle),
+		"hips_below_hands_m": (_to_level * (hands_middle - pelvis)).y,
+		"hook_from_boom_m": hook.distance_to(line_end),
+	}
+
+
+## The distance between two points seen from above (in the water's level frame), m.
+func _level_distance(a: Vector3, b: Vector3) -> float:
+	var d: Vector3 = _to_level * (a - b)
+	return Vector2(d.x, d.z).length()
+
+
+## How far a line rises above the water's level (degrees), from its lower end to its upper.
+func _rise_deg(line: Vector3) -> float:
+	var level: Vector3 = _to_level * line
+	return rad_to_deg(asin(clampf(level.normalized().y, -1.0, 1.0))) if level.length() > 1e-5 else 0.0
+
+
 ## Where the hands really hold: the physics puts the grip on the boom's centre line, but a
 ## wishbone boom has two arms and the sailor holds the windward one, about 0.28 m to
 ## windward of that line. The figure sets this from the rig (RigVisuals.windward_arm_offset);
@@ -505,6 +656,7 @@ var grip_offset_body: Vector3 = Vector3.ZERO
 func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZERO, rig_flipping: bool = false) -> void:
 	var dt: float = _time_step(sim)
 	last_step_s = dt
+	_to_level = DrawnRig.level_basis(sim.body.basis).transposed() * sim.body.basis
 	if mast_dir == Vector3.ZERO:
 		mast_dir = (sim.body.basis.transposed() * sim.rig.basis * sim.sail.mast_direction()).normalized()
 	_update_facing(sim, boom_dir, dt)
@@ -530,10 +682,17 @@ func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZE
 	if tack < 0.05 and absf(facing_side) >= 1.0:
 		_lead_side = front_side()
 	_place_feet(sim, stance, turning, dt)
+	_update_hooked(sim, tack, rig_flipping)
+	# Hooked in and hanging out in the footstraps the body sits in the harness (the seated stance): a
+	# posture it settles into over a second or two (SEAT_OMEGA), not a share that follows every swing of the
+	# lean (blending two poses half a metre apart by it shook the hips: figure_motion, wave 3), and leaves at
+	# once in a turn. Not hooked in (slow, or the hands carrying the pull) the body stands as before.
+	var seat_wanted: float = clampf(absf(sim.lean) * 1.2, 0.0, 1.0) * _strap_share.value * (1.0 if hooked else 0.0)
+	seat = minf(clampf(_seat.follow(seat_wanted, SEAT_OMEGA, dt), 0.0, 1.0), 1.0 - turning)
 	_place_hands(sim, boom_dir, mast_dir, tack, carving, rig_flipping, com, dt)
 	_update_chest_right(dt)
 	_place_pelvis(_wanted_hips(sim, com, turning), hike)
-	_steady_pelvis(sim, dt)
+	_steady_pelvis(dt)
 	_keep_in_reach(hike)
 	pelvis_offset_m = pelvis.distance_to(com - Vector3.UP * HIPS_BELOW_COM_M)
 	_place_torso(hike)
@@ -541,7 +700,7 @@ func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZE
 	_place_arms(dt)
 	_place_legs()
 	_place_head(yaw_dps, dt)
-	_place_harness(sim, tack, rig_flipping, dt)
+	_place_harness(sim, dt)
 
 
 ## Where the hips want to be before the limbs' reach is checked: at the hip joints under the
@@ -568,7 +727,56 @@ func _wanted_hips(sim: WindsurferSim, com: Vector3, turning: float) -> Vector3:
 	to_feet = to_feet.normalized() if to_feet.length() > 0.1 else Vector3.DOWN
 	var wanted: Vector3 = posture + to_feet * (brace_crouch_m + air_tuck_m)
 	wanted.y -= knee_give + MANOEUVRE_CROUCH_M * turning
-	return wanted
+	if seat <= 0.0:
+		return wanted
+	return wanted.lerp(_seated_hips(posture, feet_middle), seat)
+
+
+## The hips of the seated stance (SEAT_*), built from the hands: the shoulders a comfortable arm's reach
+## from the hands' middle with the hands SEAT_HANDS_ABOVE_SHOULDERS_M above the shoulder line, the trunk
+## down from there leaning back by seat_trunk_rad(). Away from the hands toward where the physics has the
+## body (`toward`: the hang-back aft, the lean out to windward), so the physics' body still says where it
+## hangs. The physics' body moves it as it moved the standing hips: the knees' give and a share of the
+## one-body drop lower it, a brace and the tuck in the air bring it toward the feet. The legs' reach is
+## checked afterwards (_place_pelvis).
+func _seated_hips(toward: Vector3, feet_middle: Vector3) -> Vector3:
+	var hands_middle: Vector3 = 0.5 * (hand_targets[LEFT] + hand_targets[RIGHT])
+	var away_level: Vector3 = _away_from_hands(toward, hands_middle)
+	var trunk_rad: float = seat_trunk_rad()
+	var up_the_back: Vector3 = _to_level.transposed() * (Vector3.UP * cos(trunk_rad) + away_level * sin(trunk_rad))
+	var hips_at: Vector3 = _seated_neck(hands_middle, away_level) - up_the_back * torso_m
+	hips_at -= _to_level.transposed() * Vector3.UP * (cues.knee_bend_m + DROP_SHARE * cues.drop_m)
+	var to_feet: Vector3 = feet_middle - hips_at
+	to_feet = to_feet.normalized() if to_feet.length() > 0.1 else Vector3.DOWN
+	return hips_at + to_feet * (brace_crouch_m + air_tuck_m)
+
+
+## Where the seated stance wants the shoulders' middle (board axes): a comfortable arm's reach from the
+## hands' middle (_comfortable_reach_m: the arms' length this tick, bent by their work, the pull-in, a
+## brace), the hands SEAT_HANDS_ABOVE_SHOULDERS_M above the shoulder line, out from the boom along
+## `away_level` (level frame, horizontal).
+func _seated_neck(hands_middle: Vector3, away_level: Vector3) -> Vector3:
+	var reach_m: float = _comfortable_reach_m()
+	var rise_m: float = minf(SEAT_HANDS_ABOVE_SHOULDERS_M, 0.9 * reach_m)
+	var level: Vector3 = _to_level * hands_middle - Vector3.UP * rise_m + away_level * sqrt(reach_m * reach_m - rise_m * rise_m)
+	return _to_level.transposed() * level
+
+
+## The trunk's lean back from the vertical in the seated stance: SEAT_TRUNK_LIGHT_RAD with the harness
+## carrying the pull, toward SEAT_TRUNK_FULL_RAD (compact) as the hands take more of it.
+func seat_trunk_rad() -> float:
+	return lerpf(SEAT_TRUNK_LIGHT_RAD, SEAT_TRUNK_FULL_RAD, clampf(cues.arms_work, 0.0, 1.0))
+
+
+## Level and horizontal, the way from the hands' middle toward a point (the body hanging out from the
+## boom); to windward when the point is right under the hands.
+func _away_from_hands(point: Vector3, hands_middle: Vector3) -> Vector3:
+	var away: Vector3 = _to_level * (point - hands_middle)
+	away.y = 0.0
+	# Leaned toward windward by a fixed amount, so the way cannot swing round when the point comes close
+	# under the hands.
+	away += Vector3(windward_side(), 0.0, 0.0) * SEAT_AWAY_WINDWARD_M
+	return away.normalized() if away.length() > 1e-4 else Vector3(windward_side(), 0.0, 0.0)
 
 
 ## How long the arms are (0 bent as standing, 1 long as hanging in the harness): long hiked out
@@ -695,30 +903,49 @@ func _place_feet(sim: WindsurferSim, stance: float, turning: float, dt: float) -
 	var half_length: float = 0.5 * board.length_m
 	var wanted: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 	var wanted_dirs: PackedVector3Array = PackedVector3Array([Vector3.FORWARD, Vector3.FORWARD])
+	if straps == null:
+		straps = FigureStraps.from_config(board)
 	for side: int in [LEFT, RIGHT]:
 		var sign_right: float = 1.0 if side == RIGHT else -1.0
 		# +1 for the front foot, -1 for the back foot, in between while turning round.
 		var frontness: float = -sign_right * facing_side
-		var foot: Vector3
+		_sole_tilt_wanted[side] = 0.0
 		if in_straps:
 			var front: bool = frontness > 0.0
-			var out_m: float = board.front_strap_out_m if front else board.back_strap_out_m
-			var from_tail_m: float = board.front_strap_from_tail_m if front else board.back_strap_from_tail_m
-			foot = Vector3(windward * out_m, centre.y, half_length - from_tail_m)
+			var place: Transform3D = strap_foot(windward, front)
+			wanted[side] = place.origin
+			wanted_dirs[side] = -place.basis.z
+			_sole_tilt_wanted[side] = STRAP_SOLE_TILT_FRONT_RAD if front else STRAP_SOLE_TILT_BACK_RAD
 		else:
 			var along_m: float = frontness * (front_m if frontness > 0.0 else back_m)
 			var across_m: float = sign_right * FEET_SIDE_BY_SIDE_M * (1.0 - absf(facing_side))
-			foot = centre + Vector3.FORWARD * along_m + Vector3.RIGHT * across_m
-		var toes_forward: float = lerpf(BACK_TOES_FORWARD, FRONT_TOES_FORWARD, 0.5 * (frontness + 1.0))
-		wanted[side] = foot
-		wanted_dirs[side] = (facing + Vector3.FORWARD * toes_forward).normalized()
+			var toes_forward: float = lerpf(BACK_TOES_FORWARD, FRONT_TOES_FORWARD, 0.5 * (frontness + 1.0))
+			wanted[side] = centre + Vector3.FORWARD * along_m + Vector3.RIGHT * across_m
+			wanted_dirs[side] = (facing + Vector3.FORWARD * toes_forward).normalized()
 	feet.update(wanted, wanted_dirs, dt, sim.sail_config.mast_foot_local, front_side())
 	_share_weight(dt)
 	for side: int in [LEFT, RIGHT]:
 		foot_dirs[side] = feet.dirs[side]
 		_tilt_foot(side, windward, dt)
 	feet_centre = 0.5 * (feet.ground[LEFT] + feet.ground[RIGHT])
-	feet_centre.y = centre.y
+	feet_centre.y = 0.5 * (feet.ground[LEFT].y + feet.ground[RIGHT].y) - 0.5 * (feet.lift[LEFT] + feet.lift[RIGHT])
+
+
+## Where a foot stands in the windward footstrap (`windward` +1 starboard, -1 port; the front or the back
+## strap), before its sole tilts: the origin on the pad under the ankle, -z where the toes point (through
+## the strap, the front foot turned FRONT_FOOT_EXTRA_TURN_RAD further toward the bow), y up. The strap
+## crosses the instep at STRAP_FROM_ANKLE_*_M from the ankle.
+func strap_foot(windward: float, front: bool) -> Transform3D:
+	var index: int = FigureStraps.index_of(windward, front)
+	var toes: Vector3 = straps.foot_dirs[index]
+	if front:
+		# Further toward the bow (-z). The toes point inboard: to -x on the starboard side, where a turn
+		# about +y by a negative angle takes them toward -z; to +x on the port side, a positive angle.
+		toes = toes.rotated(Vector3.UP, -windward * FRONT_FOOT_EXTRA_TURN_RAD)
+	var into_m: float = (STRAP_FROM_ANKLE_SHOE_M if wears_shoes else STRAP_FROM_ANKLE_BARE_M) * foot_length_m / (FOOT_RATIO * STRAP_FOOT_HEIGHT_M)
+	var ground: Vector3 = straps.middles[index] - toes * into_m
+	var right: Vector3 = toes.cross(Vector3.UP).normalized()
+	return Transform3D(Basis(right, Vector3.UP, -toes), ground)
 
 
 ## The weight between the feet (foot_weight): in the footstraps where the physics' feet press between
@@ -760,20 +987,33 @@ func _tilt_foot(side: int, windward: float, dt: float) -> void:
 	var wanted_turn: float = windward * clampf(wanted_tilt, -FOOT_TILT_MAX_RAD, FOOT_TILT_MAX_RAD)
 	var turn_rad: float = clampf(_foot_tilt[side].follow(wanted_turn, FOOT_TILT_OMEGA, dt), -FOOT_TILT_MAX_RAD, FOOT_TILT_MAX_RAD)
 	var turn: Vector3 = Vector3.BACK * turn_rad
+	# In its footstrap the sole first lies on the deck rounding down to the rail: the heel down about the
+	# ball of the foot (a turn about the foot's right axis lifts the toes, so about the ball it lowers the
+	# heel). A foot in the air lies flat.
+	var foot_m: float = foot_length_m
+	var heel_down: float = _sole_tilt[side].follow(0.0 if feet.lift[side] > 0.0 else _sole_tilt_wanted[side], FOOT_TILT_OMEGA, dt)
+	var ankle: Vector3 = ground + Vector3.UP * ankle_height_m
+	if heel_down > 1e-5:
+		var ball: Vector3 = ground + forward * (BALL_AHEAD_SHARE * foot_m)
+		var sole_turn: Basis = Basis(right, heel_down)
+		ground = ball + sole_turn * (ground - ball)
+		ankle = ball + sole_turn * (ankle - ball)
 	# In the foot's axes: + pitch = the heel up (a turn about its right axis lifts the toes, so minus);
 	# + roll = its right edge up (a turn about its forward axis lowers the right edge, so minus).
-	foot_pitch_rad[side] = -turn.dot(right)
+	var press_pitch: float = -turn.dot(right)
+	foot_pitch_rad[side] = press_pitch - heel_down
 	foot_roll_rad[side] = -turn.dot(forward)
-	toe_bend_rad[side] = maxf(foot_pitch_rad[side], 0.0)
-	# The pivot: the pressing end of the foot (the ball or the heel) and its lower edge.
-	var foot_m: float = foot_length_m
-	var pivot: Vector3 = ground + forward * (BALL_AHEAD_SHARE * foot_m if foot_pitch_rad[side] > 0.0 else -HEEL_BEHIND_SHARE * foot_m)
+	# The toes stay flat on the pad: curled down as the heel drops to the rail about the ball, bent up at
+	# the ball as the toes' press lifts the heel; pressing the heels lifts them with the foot.
+	toe_bend_rad[side] = maxf(press_pitch, 0.0) - heel_down
+	# The press's pivot: the pressing end of the foot (the ball or the heel) and its lower edge.
+	var pivot: Vector3 = ground + forward * (BALL_AHEAD_SHARE * foot_m if press_pitch > 0.0 else -HEEL_BEHIND_SHARE * foot_m)
 	pivot += right * (-0.5 * FOOT_WIDTH_M if foot_roll_rad[side] > 0.0 else 0.5 * FOOT_WIDTH_M)
 	var tilted: Basis = Basis.IDENTITY
 	if absf(turn_rad) > 1e-5:
 		tilted = Basis(turn.normalized(), turn.length())
 	foot_grounds[side] = pivot + tilted * (ground - pivot)
-	ankles[side] = pivot + tilted * (ground + Vector3.UP * ankle_height_m - pivot)
+	ankles[side] = pivot + tilted * (ankle - pivot)
 
 
 ## A hand's orientation, for a body with fingers: y from the wrist to the middle of the fist (along
@@ -902,6 +1142,7 @@ func _place_pelvis(wanted: Vector3, hike: float) -> void:
 		var to_hands: Vector3 = hands_middle - pelvis
 		if to_hands.length() > upper_reach:
 			pelvis += to_hands.normalized() * (to_hands.length() - upper_reach)
+		_keep_front_leg_long()
 		_keep_legs_in_reach()
 	# A last check arm by arm (the shoulders sit either side of the middle): if one still
 	# cannot reach its hand, the hips move the rest of the way, one arm at a time.
@@ -921,14 +1162,57 @@ func _place_pelvis(wanted: Vector3, hike: float) -> void:
 ## Moves the hips so each hip joint is within reach of its ankle and the legs are not
 ## folded flat, one leg at a time.
 func _keep_legs_in_reach() -> void:
-	var leg_reach: float = LEG_REACH_SHARE * leg_length_m()
 	var leg_fold: float = 0.45 * leg_length_m()
+	var front: int = front_side()
 	for side: int in [LEFT, RIGHT]:
+		# Seated, the front leg nearly straight and the back leg softer (SEAT_*_LEG_SHARE).
+		var seated_share: float = SEAT_FRONT_LEG_SHARE if side == front else SEAT_BACK_LEG_SHARE
+		var leg_reach: float = lerpf(LEG_REACH_SHARE, seated_share, seat) * leg_length_m()
 		var leg: Vector3 = _hip_joint(side) - ankles[side]
 		if leg.length() > leg_reach:
-			pelvis -= leg.normalized() * (leg.length() - leg_reach)
+			pelvis -= _back_into_reach(leg, leg_reach)
 		elif leg.length() < leg_fold:
 			pelvis += leg.normalized() * (leg_fold - leg.length())
+
+
+## Seated, the front leg stays long (SEAT_FRONT_LEG_MIN_SHARE): if the front hip joint is nearer its
+## ankle, the hips move out, level and away from that ankle, by the seated share of what is missing. The
+## arms' reach is checked after this (_place_pelvis) and may bring them back.
+func _keep_front_leg_long() -> void:
+	if seat <= 0.0:
+		return
+	var front: int = front_side()
+	var leg: Vector3 = _to_level * (_hip_joint(front) - ankles[front])
+	# Sinking on the knees (their give, a brace, the tuck in the air) the front leg bends too.
+	var sink_m: float = maxf(cues.knee_bend_m, 0.0) + brace_crouch_m + air_tuck_m
+	var wanted_m: float = SEAT_FRONT_LEG_MIN_SHARE * leg_length_m() - sink_m
+	if leg.length() >= wanted_m or absf(leg.y) >= wanted_m:
+		return
+	var out: Vector2 = Vector2(leg.x, leg.z)
+	if out.length() < 1e-3:
+		out = Vector2(windward_side(), 0.0)
+	var missing_m: float = sqrt(wanted_m * wanted_m - leg.y * leg.y) - out.length()
+	var step: Vector2 = out.normalized() * (missing_m * seat)
+	pelvis += _to_level.transposed() * Vector3(step.x, 0.0, step.y)
+
+
+## How far a hip joint at `leg` from its ankle (board axes) must move back to be `reach_m` from it.
+## Standing straight back toward the ankle; seated (seat), level toward it as far as that is enough, so
+## the hips keep the height the seated stance gave them (straight toward the ankle they dropped, and the
+## hands rose above the head again).
+func _back_into_reach(leg: Vector3, reach_m: float) -> Vector3:
+	var straight: Vector3 = leg.normalized() * (leg.length() - reach_m)
+	if seat <= 0.0:
+		return straight
+	var level: Vector3 = _to_level * leg
+	var height_m: float = level.y
+	var level_out: Vector2 = Vector2(level.x, level.z)
+	if absf(height_m) >= reach_m or level_out.length() < 1e-4:
+		return straight
+	var wanted_out_m: float = sqrt(reach_m * reach_m - height_m * height_m)
+	var flat: Vector2 = level_out.normalized() * (level_out.length() - wanted_out_m)
+	var level_move: Vector3 = _to_level.transposed() * Vector3(flat.x, 0.0, flat.y)
+	return straight.lerp(level_move, seat)
 
 
 ## The hips follow the place worked out above (_place_pelvis) like a body on springy legs: a
@@ -938,9 +1222,8 @@ func _keep_legs_in_reach() -> void:
 ## steadier than the board, as a sailor rides the chop on soft knees. The simulation's own
 ## movements of the body (the hike, the weight going back, its legs taking a wave over half a
 ## second) are slower than the spring and come through; the tick-to-tick jitter does not.
-func _steady_pelvis(sim: WindsurferSim, dt: float) -> void:
-	var board_basis: Basis = sim.body.basis
-	var to_level: Basis = DrawnRig.level_basis(board_basis).transposed() * board_basis
+func _steady_pelvis(dt: float) -> void:
+	var to_level: Basis = _to_level
 	var target: Vector3 = to_level * pelvis
 	if dt < 0.0:
 		_pelvis_level = target
@@ -951,7 +1234,6 @@ func _steady_pelvis(sim: WindsurferSim, dt: float) -> void:
 		_pelvis_velocity = state[1]
 	pelvis = to_level.transposed() * _pelvis_level
 	_set_pelvis_axes()
-	_to_level = to_level
 
 
 ## After the spring: the legs must still reach the feet (fixed limbs); if not, the hips move the
@@ -1007,6 +1289,16 @@ func _place_torso(hike: float) -> void:
 	var hands_middle: Vector3 = 0.5 * (hand_targets[LEFT] + hand_targets[RIGHT])
 	var chain: PackedVector3Array = solve_two_bone(pelvis, hands_middle, torso_m, _comfortable_reach_m(), Vector3.UP)
 	neck = chain[0]
+	if seat > 0.0:
+		# Seated in the harness the trunk rises from the hips to where the shoulders reach the boom with
+		# nearly straight arms and the hands by the face (_seated_neck), fairly upright, not along the line
+		# from the hips to the hands (that line made the stiff plank). Where the hips sink (the knees' give,
+		# a brace, the air) or the legs hold them in, the trunk leans a little more or less and the arms
+		# keep their reach.
+		var seated_neck: Vector3 = _seated_neck(hands_middle, _away_from_hands(pelvis, hands_middle))
+		var seated_up: Vector3 = (seated_neck - pelvis).normalized() if seated_neck.distance_to(pelvis) > 1e-3 else Vector3.UP
+		var up_the_back: Vector3 = (neck - pelvis).normalized().lerp(seated_up, seat)
+		neck = pelvis + up_the_back.normalized() * torso_m
 	_build_chest(hike)
 
 
@@ -1129,14 +1421,52 @@ func _place_arms(dt: float) -> void:
 			out = _elbow_out[side].lerp(out, 1.0 - exp(-ELBOW_OMEGA * dt))
 			out = out - arm * out.dot(arm)
 			out = out.normalized() if out.length() > 1e-4 else _elbow_out[side]
+		if dt > 0.0:
+			out = _limit_elbow_swing(side, arm, out, dt)
 		_elbow_out[side] = out
-		var chain: PackedVector3Array = solve_two_bone(shoulders[side], hand_targets[side], upper_arm_m, forearm_m + hand_m, out)
+		var reach_to: Vector3 = hand_targets[side]
+		if grips.holds[side] == FigureHands.Hold.FREE or grips.is_reaching(side):
+			reach_to = _within_arm_reach(side, reach_to)
+		var chain: PackedVector3Array = solve_two_bone(shoulders[side], reach_to, upper_arm_m, forearm_m + hand_m, out)
 		elbows[side] = chain[0]
 		hands[side] = chain[1]
+		_elbow_from_shoulder[side] = elbows[side] - shoulders[side]
 		wrists[side] = elbows[side] + (hands[side] - elbows[side]).normalized() * forearm_m
 		# The hand opens as it lets go (or reaches for a new hold) and closes round what it holds.
 		var open: float = 1.0 if grips.holds[side] == FigureHands.Hold.FREE or grips.is_reaching(side) else 0.0
 		hand_open[side] = clampf(_hand_open[side].follow(open, HAND_OPEN_OMEGA, dt), 0.0, 1.0)
+
+
+## The elbow swings round its arm at most ELBOW_SWING_MS (wave 3; wave 2's notes and the join's review:
+## when a hand let go or took a new hold in a tack or a gybe, the elbow swung over by 11 to 17 cm in one
+## tick, the forearm turning up to 142 degrees). The elbow lies on a circle round the line from the
+## shoulder to the hand; the way it points (`out`, square to the arm) turns from where the elbow was last
+## tick toward the wanted way by no more than that speed allows on this circle.
+func _limit_elbow_swing(side: int, arm: Vector3, out: Vector3, dt: float) -> Vector3:
+	var last: Vector3 = _elbow_from_shoulder[side]
+	var last_out: Vector3 = last - arm * last.dot(arm)
+	var radius_m: float = last_out.length()
+	if radius_m < 0.02:
+		return out
+	last_out /= radius_m
+	var angle: float = last_out.signed_angle_to(out, arm)
+	var max_angle: float = ELBOW_SWING_MS * dt / radius_m
+	if absf(angle) <= max_angle:
+		return out
+	return last_out.rotated(arm, signf(angle) * max_angle)
+
+
+## A hand that lets go or reaches for a new hold stays within REACHING_ARM_SHARE of the arm's reach from
+## its shoulder (it stops a little short in the air). Its way through the air passed beyond the arm's reach,
+## so the arm went straight for a tick and folded again the next: the elbow sprang out by 10 to 15 cm in
+## one tick (gybe18 at 32.6 s, wave 3; the 11 to 17 cm of wave 2's notes). A held hand is on the rig, where
+## the hips were placed within reach of it.
+func _within_arm_reach(side: int, target: Vector3) -> Vector3:
+	var from_shoulder: Vector3 = target - shoulders[side]
+	var reach_m: float = REACHING_ARM_SHARE * arm_length_m()
+	if from_shoulder.length() <= reach_m:
+		return target
+	return shoulders[side] + from_shoulder.normalized() * reach_m
 
 
 ## How far out the elbows point (the weight of "outward" in the arm's pole): ELBOW_OUT_EASY with the
@@ -1189,16 +1519,21 @@ func _place_head(yaw_dps: float, dt: float) -> void:
 		head_basis = Basis(right, -head_nod_rad) * head_basis
 
 
-## The harness: the hook in front of the hips, the lines to the boom either side of the
-## grip (on the windward arm of the boom as it is drawn). Hooked in while the line carries a real
-## load, never in a tack or while the rig flips.
-func _place_harness(sim: WindsurferSim, tack: float, rig_flipping: bool, dt: float) -> void:
+## Hooked in while the line carries a real load (with a gap, so it does not flicker), never in a tack or
+## while the rig flips: a sailor hooks in to hang out against the pull, not while standing up by the mast.
+## Worked out before the stance (the seated stance is the hooked-in one).
+func _update_hooked(sim: WindsurferSim, tack: float, rig_flipping: bool) -> void:
 	if hooked:
 		hooked = sim.harness_tension_n > HOOK_OUT_TENSION_N
 	else:
 		hooked = sim.harness_tension_n > HOOK_IN_TENSION_N
-	# A sailor hooks in to hang out against the pull, not while standing up by the mast.
 	hooked = hooked and absf(sim.lean) > HOOKED_MIN_LEAN and tack < 0.01 and absf(facing_side) > 0.99 and not rig_flipping
+
+
+## The harness: the hook in front of the hips, the lines to the boom either side of the
+## grip (on the windward arm of the boom as it is drawn). Hooked in while the line carries a real
+## load, never in a tack or while the rig flips.
+func _place_harness(sim: WindsurferSim, dt: float) -> void:
 	hook = pelvis + pelvis_basis * hook_offset
 	var grip_m: float = sim.sailor_config.hand_grip_m
 	for end: int in 2:
@@ -1222,10 +1557,11 @@ func _shape_harness_lines(dt: float) -> void:
 		harness_sag_m = LINE_SAG_MAX_M * (1.0 - smoothstep(HOOK_OUT_TENSION_N, LINE_TAUT_N, cues.harness_n))
 	else:
 		harness_sag_m = 0.0
+	if harness_points.size() != 2 * LINE_POINTS:
+		harness_points.resize(2 * LINE_POINTS)
 	for end: int in 2:
 		var start: Vector3 = harness_line_ends[end]
-		var points: PackedVector3Array = PackedVector3Array()
-		points.resize(LINE_POINTS)
+		var first: int = end * LINE_POINTS
 		if hooked:
 			var along: Vector3 = hook - start
 			var sideways: Vector3 = along.cross(down)
@@ -1235,15 +1571,31 @@ func _shape_harness_lines(dt: float) -> void:
 			for i: int in LINE_POINTS:
 				var t: float = float(i) / float(LINE_POINTS - 1)
 				var bulge: float = 4.0 * t * (1.0 - t)
-				points[i] = start + along * t + sag_dir * (harness_sag_m * bulge) + sideways * (twitch_m * bulge)
+				harness_points[first + i] = start + along * t + sag_dir * (harness_sag_m * bulge) + sideways * (twitch_m * bulge)
 		else:
 			# Down from the end, round to the loop's bottom (a quadratic curve through a point below the end).
 			var control: Vector3 = start + down * (0.6 * hanging_depth)
 			for i: int in LINE_POINTS:
 				var t: float = float(i) / float(LINE_POINTS - 1)
 				var u: float = 1.0 - t
-				points[i] = u * u * start + 2.0 * u * t * control + t * t * harness_loop_bottom
-		harness_lines[end] = points
+				harness_points[first + i] = u * u * start + 2.0 * u * t * control + t * t * harness_loop_bottom
+
+
+## A point of a harness line (`end` 0 or 1, `i` from the boom, 0, to the hook or the loop's bottom).
+func harness_line_point(end: int, i: int) -> Vector3:
+	return harness_points[end * LINE_POINTS + i] if harness_points.size() == 2 * LINE_POINTS else harness_line_ends[end]
+
+
+## The two lines as arrays of points (a copy: for the tests and the tools; the figure reads
+## harness_line_point()).
+func _harness_lines_copy() -> Array[PackedVector3Array]:
+	var lines: Array[PackedVector3Array] = []
+	for end: int in 2:
+		var points: PackedVector3Array = PackedVector3Array()
+		for i: int in LINE_POINTS:
+			points.append(harness_line_point(end, i))
+		lines.append(points)
+	return lines
 
 
 ## The hanging loop's bottom follows where it would hang at rest like a pendulum of the loop's depth
