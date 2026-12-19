@@ -13,7 +13,7 @@
   "Max: confirm the defaults taken in the night (progress file, session 1)",
   "Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?",
   "Max: the 2 % repeat limit was not met for chop and lake timing numbers; the card is used as measured (default taken on the user's order)",
-  "Max/Michiel: the parity test of behaviour is red (the fork's gybe at 18 to 26 kt ends at rest, the game's does not): re-measure the gybe block, then train round 3. Brain in the game: 40.3 % on time against 75.3 % for the rule skipper, advice no-go for now"
+  "Max/Michiel: the parity test of behaviour is still red after the gybe card was re-measured at five entry angles (worst gap 27 m, was 59 m; 4 of 9 green): fix the fork board model (plane-up at 18 kt, turn speed loss, heading wander) or accept the 10 m limit as too strict, then train round 3. Brain in the game: 40.3 % on time against 75.3 % for the rule skipper, advice no-go for now"
  ],
  "tasks": [
   {

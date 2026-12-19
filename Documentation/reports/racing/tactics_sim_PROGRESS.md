@@ -2,6 +2,18 @@
 
 The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in a new chat (`/slalom night` works through the night). Newest first.
 
+## UPDATE, 19 December 2026 (gybe card re-measured)
+
+**What was wrong:** the board card measured every gybe entered at 115 degrees. That is the worst case. Real slalom gybes start deeper, so at 22 to 30 kt the card said "every gybe falls", while the game's gybes did not.
+
+**What was done:** the gybe was measured again for all 15 blocks (5 winds, 3 seas) at five entry angles (105, 120, 135, 150, 165 degrees), 20 gybes each, 1,500 gybes in all (tool: `run_board_card.gd --gybe_only=1`). The numbers are in `Game/config/board_card.json` as `gybe_by_entry`. The old 115-degree numbers are kept as `gybe_115`; the `gybe` block now holds the 135-degree entry, so the game's reading (`tactics_card.gd`) and the fork's inputs agree. The fork reads the numbers at the real entry angle (branch tactics/9-gybe-card). Nothing in `Game/sim/` changed. Fork tests: 46 passed.
+
+**What the numbers say:** falls happen almost only in flat water, at 26 to 30 kt, and at shallow entry (105 to 135 degrees; 65 to 100 % fall at 135 degrees). From 150 degrees on nobody falls. Chop and lake almost never fall. Deeper entry keeps more speed (about 0.5 to 0.85 of the speed at 150 to 165 degrees against 0.2 to 0.4 at 105 to 135 degrees).
+
+**Parity of behaviour after the change:** still **red**, but closer. Worst gap after 30 s: 27 m (was 59 m). Green in 4 of 9 cases (was 3 of 9). Table: `tactics_sim_parity_s9_after_gybe_card.txt`. What is left: the fork is slower to get onto the plane at 18 kt, the game loses more speed in turns, and the game's heading wanders 3 to 5 degrees where the fork's does not. These sit in the fork's board model, not in the card.
+
+**Next, and the decision for Max/Michiel:** (a) improve the fork's board model for those three effects (fork-side work, allowed), then run the parity test again; or (b) agree that the 10 m limit after 30 s is too strict for a 30 s string with a gybe in it (a 1-second timing difference is already 10 m at 10 m/s) and accept 4 of 9 plus the speed and heading gaps as "close enough" for round 3. Round 3 is not started. The brain is still no-go.
+
 ## MORNING REPORT, 18 December 2026, 17:45 (for Michiel and Max)
 
 **Short version: the start brain does not work in the game yet. No-go as it is. Training itself works, but the fork's board does not behave like the game's board (the parity test of behaviour is red), mostly in the gybe at 18 to 26 kt. That is the next thing to fix, before a third training round.**

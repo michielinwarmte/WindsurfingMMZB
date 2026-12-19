@@ -1,6 +1,6 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 2026, 21:53**
+Made by `tools/slalom_status.py` at every commit; do not edit. **19 December 2026, 01:34**
 
 **Now:** Build the slalom start world in the training simulator (the board card is in, provisional), then the Godot side, parity and the first training of the start. Deadline: 18:00 on 18 December.
 
@@ -9,7 +9,7 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 - Max: confirm the defaults taken in the night (progress file, session 1)
 - Michiel, TQ2: may the physics still change more than speed 30 %, angles 10 degrees, gybe cost half to double?
 - Max: the 2 % repeat limit was not met for chop and lake timing numbers; the card is used as measured (default taken on the user's order)
-- Max/Michiel: the parity test of behaviour is red (the fork's gybe at 18 to 26 kt ends at rest, the game's does not): re-measure the gybe block, then train round 3. Brain in the game: 40.3 % on time against 75.3 % for the rule skipper, advice no-go for now
+- Max/Michiel: the parity test of behaviour is still red after the gybe card was re-measured at five entry angles (worst gap 27 m, was 59 m; 4 of 9 green): fix the fork board model (plane-up at 18 kt, turn speed loss, heading wander) or accept the 10 m limit as too strict, then train round 3. Brain in the game: 40.3 % on time against 75.3 % for the rule skipper, advice no-go for now
 
 ## Tasks
 
@@ -29,21 +29,21 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **18 December 202
 
 ## Usage
 
-Plan limits: **5-hour window 6% (resets Dec 19, 12:30am), Week 64% (resets Dec 18, 11pm)**
+Plan limits: **5-hour window 2% (resets Dec 19, 5:50am), Week 1% (resets Dec 25, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Opus 5.5 | 165 | 248k | 737k | 29.3M |
-| Sonnet 5.5 | 424 | 462k | 2.1M | 88.7M |
+| Opus 5.5 | 113 | 205k | 583k | 23.6M |
+| Sonnet 5.5 | 415 | 453k | 2.3M | 84.8M |
 
 **Since 17 December 2026**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 337 | 530k | 1.8M | 76.3M |
-| Sonnet 5.5 | 465 | 510k | 2.4M | 93.7M |
+| Sonnet 5.5 | 480 | 517k | 2.6M | 94.9M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
