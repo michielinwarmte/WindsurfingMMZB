@@ -103,15 +103,33 @@ const SEAT_BACK_LEG_REACH_SHARE: float = 0.976
 const SEAT_STRAIGHTENING_M: float = 0.08
 ## The way out from the boom follows the physics' body at this rate (radians a second).
 const AWAY_OMEGA: float = 3.0
-## The shoulders' middle hangs this share of the comfortable reach from the hands' middle.
-const SEAT_ARM_REACH_SHARE: float = 0.95
-## The shoulders stay at least this far out from the boom (level; arms bent no tighter than about a right
-## angle), the hands rising for it up to SEAT_HANDS_ABOVE_SHOULDERS_MAX_M above the shoulder line (the nose).
-const SEAT_ARMS_MIN_OUT_M: float = 0.46
-const SEAT_HANDS_ABOVE_SHOULDERS_MAX_M: float = 0.2
-## The legs and the trunk in one line reach at most this share of their length (a straight body, not
-## locked).
-const SEAT_BODY_REACH_SHARE: float = 0.995
+## Repair round 2 (the re-check: a stiff tall plank with bent arms; at full power real sailors sit down
+## and tuck in, the arms long and reaching up, the hands about level with the head: videos 05 at 1.5 s and
+## 03 at 14 s). How powered the rig is: the force the apparent wind could put on the sail (its dynamic
+## pressure times the sail's area) against the sailor's weight, lightly at SEAT_POWER_LIGHT, fully at
+## SEAT_POWER_FULL (estimates: a beam reach at 18 kt in the open water reads about 1.1, at 24 kt about 1.7).
+## The hips also go down by this share of the body's sink (the drop), so they never rise with it.
+const SEAT_HIPS_SINK_SHARE: float = 0.3
+const SEAT_POWER_LIGHT: float = 1.0
+const SEAT_POWER_FULL: float = 1.6
+## Arms first: the elbows at least this open on a planing reach (the videos 145 to 169), the shoulders out
+## at this elbow's reach before the body's reach brings them in.
+const SEAT_ELBOW_MIN_DEG: float = 135.0
+const SEAT_ELBOW_AIM_DEG: float = 150.0
+## For that the hands may rise above the shoulder line up to the eyebrows lightly powered, up to the top of
+## the head fully powered (0.23 and 0.28 m for a 1.75 m sailor; the body's sink adds 1 to 3 cm: never above the head).
+const SEAT_RISE_MAX_LIGHT_M: float = 0.23
+const SEAT_RISE_MAX_FULL_M: float = 0.28
+## The seat grows with the power: the legs and the trunk reach at most this share of their length in one
+## line (the hips break more), the legs bend more (front, back reach shares), lightly and fully powered.
+const SEAT_BODY_SHARE_LIGHT: float = 0.965
+const SEAT_BODY_SHARE_FULL: float = 0.925
+const SEAT_FRONT_LEG_FULL_SHARE: float = 0.97
+const SEAT_BACK_LEG_FULL_SHARE: float = 0.95
+## Off the plane (12 kt) the hands sit at the chest to the chin (this far above the shoulder line), the
+## elbows open to about SEAT_ELBOW_STAND_DEG: the sailor stands further from the boom.
+const STAND_RISE_M: float = 0.03
+const SEAT_ELBOW_STAND_DEG: float = 115.0
 ## The legs' reach in the seated stance: the front leg nearly straight (knee 165 to 175 degrees), the back
 ## leg a little softer (150 to 160): the hip joint at most this share of the leg's full length from the
 ## ankle.
@@ -494,6 +512,9 @@ var _give: Spring = Spring.new()
 var _give_eased_m: float = 0.0
 var _hang_share: float = 1.0
 var _hang: Spring = Spring.new()
+## How powered the rig is this tick (0 lightly ... 1 fully: SEAT_POWER_*), eased; 0 off the plane.
+var power: float = 0.0
+var _power: Spring = Spring.new()
 ## From the board's axes to its level frame, this tick.
 var _to_level: Basis = Basis.IDENTITY
 ## The neck's place from the hips in the level frame and its velocity (_steady_torso), and the
@@ -684,6 +705,7 @@ func stance_values() -> Dictionary[String, float]:
 		"hook_from_boom_m": hook.distance_to(line_end),
 		"hips_from_stance_target_m": pelvis.distance_to(_seated_target) if seat > 0.0 else 0.0,
 		"seat": seat,
+		"power": power,
 		"neck_from_its_target_m": neck.distance_to(_seated_neck_at) if seat > 0.0 else 0.0,
 		"neck_to_hands_m": neck.distance_to(hands_middle),
 		"comfortable_reach_m": _comfortable_reach_m(),
@@ -754,6 +776,10 @@ func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZE
 	# once in a turn. Not hooked in (slow, or the hands carrying the pull) the body stands as before.
 	var seat_wanted: float = _strap_share.value * (1.0 if hooked else 0.0)
 	_hang_share = clampf(_hang.follow(smoothstep(SEAT_LEAN_FROM, SEAT_LEAN_FULL, absf(sim.lean)), SEAT_OMEGA, dt), 0.0, 1.0)
+	# How powered the rig is (SEAT_POWER_*), eased like the seat so a gust does not jerk the body.
+	var aws_ms: float = sim.telemetry.aws_kt * SimMath.KNOT_MS
+	var could_pull: float = 0.5 * sim.air_density_kg_m3 * aws_ms * aws_ms * sim.sail_config.area_m2 / maxf(sim.sailor_config.mass_kg * 9.81, 1.0)
+	power = clampf(_power.follow(smoothstep(SEAT_POWER_LIGHT, SEAT_POWER_FULL, could_pull), SEAT_OMEGA, dt), 0.0, 1.0) * _hang_share
 	seat = minf(clampf(_seat.follow(seat_wanted, SEAT_OMEGA, dt), 0.0, 1.0), 1.0 - turning)
 	_place_hands(sim, boom_dir, mast_dir, tack, carving, rig_flipping, com, dt)
 	_update_chest_right(dt)
@@ -837,11 +863,12 @@ func _seated_hips(toward: Vector3, feet_middle: Vector3) -> Vector3:
 	# by the hip joint's offset from the middle of the hips, to the shoulders.
 	var front: int = front_side()
 	var hip_offset: Vector3 = _flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0))
-	var hips_at: Vector3 = solve_two_bone(ankles[front] - hip_offset, neck_at, SEAT_LEGS_REACH_SHARE * leg_length_m(), torso_m, down)[0]
+	var hips_at: Vector3 = solve_two_bone(ankles[front] - hip_offset, neck_at, _seat_front_leg_share() * leg_length_m(), torso_m, down)[0]
 	# Standing tall (the shoulders as far as the straight body reaches) the hips stand on both legs at once:
 	# the front leg at SEAT_LEGS_REACH_SHARE, the back leg a little softer (SEAT_BACK_LEG_REACH_SHARE).
 	# Blended in as the chain straightens (no switch from one tick to the next: it shook the hips).
-	var straight: float = smoothstep(torso_m - SEAT_STRAIGHTENING_M, torso_m, hips_at.distance_to(neck_at))
+	var chain_m: float = _seat_front_leg_share() * leg_length_m() + torso_m
+	var straight: float = smoothstep(chain_m - SEAT_STRAIGHTENING_M, chain_m, (ankles[front] - hip_offset).distance_to(neck_at))
 	if straight > 0.0:
 		var both: Vector3 = _hips_on_both_legs(neck_at, hip_offset, front)
 		if both.is_finite():
@@ -850,7 +877,7 @@ func _seated_hips(toward: Vector3, feet_middle: Vector3) -> Vector3:
 	_seated_neck_at = _neck_within_trunk(neck_at, hips_at, hands_middle)
 	# The knees' give (eased) sinks the hips on the legs: the physics' legs spring, the knees bend with it.
 	_give_eased_m = _give.follow(cues.knee_bend_m, POSTURE_OMEGA, _last_dt)
-	hips_at -= _to_level.transposed() * Vector3.UP * _give_eased_m
+	hips_at -= _to_level.transposed() * Vector3.UP * (_give_eased_m + SEAT_HIPS_SINK_SHARE * _stance_sink_m)
 	var to_feet: Vector3 = feet_middle - hips_at
 	to_feet = to_feet.normalized() if to_feet.length() > 0.1 else Vector3.DOWN
 	return hips_at + to_feet * (brace_crouch_m + air_tuck_m)
@@ -867,7 +894,8 @@ func _hips_on_the_lines(hips_at: Vector3) -> Vector3:
 	var to_lines: Vector3 = lines_middle - hook_at
 	if to_lines.length() <= LINE_HOOKED_MAX_M:
 		return hips_at
-	var pull: Vector3 = to_lines.normalized() * ((to_lines.length() - LINE_HOOKED_MAX_M) * _hang_share)
+	# Fully powered the seat comes first (repair round 2): the body sits down under the boom on longer lines.
+	var pull: Vector3 = to_lines.normalized() * ((to_lines.length() - LINE_HOOKED_MAX_M) * _hang_share * (1.0 - power))
 	# Only as far as the legs still reach the straps (pulled beyond, the legs pulled the hips back every
 	# tick and the body shook): the largest share of the pull that keeps both legs within their reach.
 	if _legs_reach(hips_at + pull):
@@ -922,8 +950,8 @@ func _neck_within_trunk(neck_at: Vector3, hips_at: Vector3, hands_middle: Vector
 func _hips_on_both_legs(neck_at: Vector3, front_offset: Vector3, front: int) -> Vector3:
 	var front_root: Vector3 = ankles[front] - front_offset
 	var back_root: Vector3 = ankles[1 - front] + front_offset
-	var front_m: float = SEAT_LEGS_REACH_SHARE * leg_length_m()
-	var back_m: float = SEAT_BACK_LEG_REACH_SHARE * leg_length_m()
+	var front_m: float = _seat_front_leg_share() * leg_length_m()
+	var back_m: float = _seat_back_leg_share() * leg_length_m()
 	var between: Vector3 = back_root - front_root
 	var d: float = between.length()
 	if d < 1e-3 or d > front_m + back_m or d < absf(front_m - back_m):
@@ -944,24 +972,27 @@ func _hips_on_both_legs(neck_at: Vector3, front_offset: Vector3, front: int) -> 
 ## brace), the hands SEAT_HANDS_ABOVE_SHOULDERS_M above the shoulder line, out from the boom along
 ## `away_level` (level frame, horizontal).
 ## If the body standing straight on the straps cannot reach that far (the front leg and the trunk in one
-## line, SEAT_BODY_REACH_SHARE of their length from the front ankle), the shoulders come in toward the
+## line, SEAT_BODY_SHARE_* of their length from the front ankle), the shoulders come in toward the
 ## boom at the same height and the arms bend a little: the hands stay by the face, never over the head.
 func _seated_neck(hands_middle: Vector3, away_level: Vector3) -> Vector3:
-	# A little inside the comfortable reach, so neither arm meets its limit and pulls the hips about
-	# (each shoulder sits half the shoulders' width from this middle).
-	var reach_m: float = SEAT_ARM_REACH_SHARE * _comfortable_reach_m()
-	# Standing more upright off the plane (the rig upright, the boom nearly over the feet) the hands come up
-	# to STAND_HANDS_ABOVE_SHOULDERS_MAX_M, so the arms are not folded tight against the chest.
-	var rise_m: float = minf(lerpf(STAND_HANDS_ABOVE_SHOULDERS_MAX_M, SEAT_HANDS_ABOVE_SHOULDERS_M, _hang_share), 0.9 * reach_m)
-	var out_m: float = sqrt(reach_m * reach_m - rise_m * rise_m)
-	var level: Vector3 = _to_level * hands_middle - Vector3.UP * rise_m + away_level * out_m
+	var hands_level: Vector3 = _to_level * hands_middle
+	# Arms first (repair round 2): the shoulders out at the reach of a long arm (SEAT_ELBOW_AIM_DEG planing,
+	# SEAT_ELBOW_STAND_DEG off the plane, where the sailor stands further from the boom), the hands at the
+	# chin planing, at the chest to the chin off the plane.
+	var reach_m: float = _arm_reach_at(lerpf(SEAT_ELBOW_STAND_DEG, SEAT_ELBOW_AIM_DEG, _hang_share))
+	# Fully powered the sailor sits down under the boom and reaches up to it (videos 05 at 1.5 s, 03 at 14 s):
+	# the hands' rise grows with the power from the chin toward the top of the head.
+	var rise_m: float = lerpf(STAND_RISE_M, lerpf(SEAT_HANDS_ABOVE_SHOULDERS_M, SEAT_RISE_MAX_FULL_M, power), _hang_share)
+	var out_m: float = sqrt(maxf(reach_m * reach_m - rise_m * rise_m, 0.0))
+	var level: Vector3 = hands_level - Vector3.UP * rise_m + away_level * out_m
 	# The physics' body sinks with a share of the one-body drop: the whole body goes down with it, pivoting
-	# out on its straight legs (lowering only the hips folded the knees of a straight leg by 10 degrees for
-	# 2 cm), and the arms take up the rest. The knees' give bends the knees (_seated_hips).
+	# out on its legs, and the arms take up the rest. The knees' give bends the knees (_seated_hips).
 	level.y -= _stance_sink_m
 	var front: int = front_side()
 	var feet_level: Vector3 = _to_level * (ankles[front] - _flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0)))
-	var body_m: float = SEAT_BODY_REACH_SHARE * (SEAT_LEGS_REACH_SHARE * leg_length_m() + torso_m)
+	# The seat grows with the power: the legs and the trunk reach a smaller share of their length in one
+	# line, so the body breaks at the hips and the knees bend (SEAT_BODY_SHARE_*).
+	var body_m: float = lerpf(SEAT_BODY_SHARE_LIGHT, SEAT_BODY_SHARE_FULL, power) * (_seat_front_leg_share() * leg_length_m() + torso_m)
 	var from_feet: Vector3 = level - feet_level
 	if from_feet.length() > body_m:
 		# Back along `away_level` until the shoulders are body_m from the feet: the smaller root of
@@ -970,17 +1001,19 @@ func _seated_neck(hands_middle: Vector3, away_level: Vector3) -> Vector3:
 		var square: float = along * along - from_feet.length_squared() + body_m * body_m
 		var back_m: float = along - sqrt(square) if square > 0.0 else along
 		level -= away_level * clampf(back_m, 0.0, out_m)
-	# Not folded tight against the chest (the rig upright off the plane, the boom nearly over the feet): if
-	# the shoulders came in nearer the boom than SEAT_ARMS_MIN_OUT_M, they go down to where the straight body
-	# reaches that far out, the hands rising at most to SEAT_HANDS_ABOVE_SHOULDERS_MAX_M.
-	var hands_level: Vector3 = _to_level * hands_middle
+	# If that brought the shoulders so near the boom that the elbows close past SEAT_ELBOW_MIN_DEG, they go
+	# down instead to where the body reaches out far enough: the hands rise, by the power up to the eyebrows
+	# or the top of the head (SEAT_RISE_MAX_*), never above it.
+	var rise_max_m: float = lerpf(STAND_RISE_M + 0.1, lerpf(SEAT_RISE_MAX_LIGHT_M, SEAT_RISE_MAX_FULL_M, power), _hang_share)
+	var min_reach_m: float = _arm_reach_at(lerpf(SEAT_ELBOW_STAND_DEG - 10.0, SEAT_ELBOW_MIN_DEG, _hang_share))
+	var min_out_m: float = sqrt(maxf(min_reach_m * min_reach_m - rise_max_m * rise_max_m, 0.0))
 	var out_now: Vector3 = level - hands_level
 	out_now.y = 0.0
-	if out_now.length() < SEAT_ARMS_MIN_OUT_M:
-		var wanted: Vector3 = hands_level + away_level * SEAT_ARMS_MIN_OUT_M
+	if out_now.length() < min_out_m:
+		var wanted: Vector3 = hands_level + away_level * min_out_m
 		var flat: Vector2 = Vector2(wanted.x - feet_level.x, wanted.z - feet_level.z)
 		var height_m: float = sqrt(maxf(body_m * body_m - flat.length_squared(), 0.0))
-		var lowest_y: float = hands_level.y - SEAT_HANDS_ABOVE_SHOULDERS_MAX_M
+		var lowest_y: float = hands_level.y - rise_max_m
 		var y: float = clampf(feet_level.y + height_m, lowest_y, level.y)
 		var share: float = (level.y - y) / maxf(level.y - lowest_y, 1e-4) if level.y > lowest_y else 0.0
 		level = Vector3(lerpf(level.x, wanted.x, share), y, lerpf(level.z, wanted.z, share))
@@ -990,6 +1023,22 @@ func _seated_neck(hands_middle: Vector3, away_level: Vector3) -> Vector3:
 	var from_hands: Vector3 = level - hands_level
 	level = hands_level + Vector3(from_hands.x * shorter, from_hands.y, from_hands.z * shorter)
 	return _to_level.transposed() * level
+
+
+## The reach of an arm (shoulder to the middle of the fist) with its elbow at `elbow_deg` (the inside angle).
+func _arm_reach_at(elbow_deg: float) -> float:
+	var upper: float = upper_arm_m
+	var lower: float = forearm_m + hand_m
+	return sqrt(upper * upper + lower * lower - 2.0 * upper * lower * cos(deg_to_rad(elbow_deg)))
+
+
+## The front leg's reach in the stance's chain and the back leg's, by the power (SEAT_*_LEG_*).
+func _seat_front_leg_share() -> float:
+	return lerpf(SEAT_LEGS_REACH_SHARE, SEAT_FRONT_LEG_FULL_SHARE, power)
+
+
+func _seat_back_leg_share() -> float:
+	return lerpf(SEAT_BACK_LEG_REACH_SHARE, SEAT_BACK_LEG_FULL_SHARE, power)
 
 
 ## Level and horizontal, the way from the hands' middle toward a point (the body hanging out from the
@@ -1410,7 +1459,7 @@ func _keep_front_leg_long() -> void:
 	var leg: Vector3 = _to_level * (_hip_joint(front) - ankles[front])
 	# Sinking on the knees (their give, a brace, the tuck in the air) the front leg bends too.
 	var sink_m: float = maxf(cues.knee_bend_m, 0.0) + brace_crouch_m + air_tuck_m
-	var wanted_m: float = SEAT_FRONT_LEG_MIN_SHARE * leg_length_m() - sink_m
+	var wanted_m: float = (SEAT_FRONT_LEG_MIN_SHARE - (SEAT_LEGS_REACH_SHARE - _seat_front_leg_share())) * leg_length_m() - sink_m
 	if leg.length() >= wanted_m or absf(leg.y) >= wanted_m:
 		return
 	var out: Vector2 = Vector2(leg.x, leg.z)

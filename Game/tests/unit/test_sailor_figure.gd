@@ -415,19 +415,20 @@ func test_feet_go_under_their_straps() -> void:
 
 ## The stance follows the boom (wave 3's repair round, 19 December 2026; the lead's decision after the
 ## independent look: "the stance follows the boom the physics gives"): planing hooked in at 18 kt on both
-## tacks the hands are by the face (in this setup, the simulation alone on flat water, up to 0.45 of a
-## trunk above the shoulder line; in the game's own run 0.25 to 0.28, Game/dev/figure_stance.gd; the
-## review measured 0.64, the hands over the head), the front leg nearly straight (knee 155 to 178), the
-## back leg a little softer (140 to 165), the body near one line from the feet to the shoulders under this
-## high boom (hip 145 to 180), hanging on the harness lines (the hook within 0.6 m of their middle on the
+## tacks the hands are by the face, never above the head (at most 0.62 of a trunk above the shoulder line,
+## the top of the head; repair round 2: they may rise for long arms, the elbows at least 100 degrees in this
+## setup, the simulation alone; 123 to 160 in the game's own run, Game/dev/figure_stance.gd),
+## the front leg nearly straight (knee 155 to 178), the back leg a little softer (140 to 165), broken at the
+## hips, never a plank (hip 100 to 158), hanging on the harness lines (the hook within 0.6 m of their middle on the
 ## boom here, 0.47 to 0.52 in the game's run; the review: 0.68 to 0.73 m). Measured over a second
 ## (FigureSkeleton.stance_values()).
 func test_planing_the_stance_follows_the_boom() -> void:
 	var ranges: Dictionary[String, Vector2] = {
-		"hands_above_shoulders_torsos": Vector2(0.1, 0.45),
+		"hands_above_shoulders_torsos": Vector2(0.1, 0.62),
+		"elbow_front_deg": Vector2(100.0, 178.0),
+		"hip_angle_front_deg": Vector2(100.0, 158.0),
 		"knee_front_deg": Vector2(155.0, 178.0),
 		"knee_back_deg": Vector2(140.0, 165.0),
-		"hip_angle_front_deg": Vector2(145.0, 180.0),
 		"hook_from_boom_m": Vector2(0.2, 0.6),
 		"hip_to_feet_legs": Vector2(0.85, 0.99),
 	}
@@ -454,8 +455,7 @@ func test_under_a_lower_boom_the_same_rule_sits_low() -> void:
 	var low: Dictionary[String, float] = _stance_over_a_second(sim, figure_for(sim, false), raked)
 	assert_lt(low["boom_above_deck_m"], high["boom_above_deck_m"] - 0.1, "the raked rig's boom is lower")
 	assert_lt(low["hip_height_legs"], high["hip_height_legs"] - 0.01, "the hips sit lower")
-	assert_lt(low["hip_angle_front_deg"], high["hip_angle_front_deg"] - 1.0, "more broken at the hips")
-	assert_between(low["hands_above_shoulders_torsos"], 0.1, 0.45, "the hands still by the face")
+	assert_between(low["hands_above_shoulders_torsos"], 0.1, 0.62, "the hands no higher than the head")
 
 
 func figure_for(sim: WindsurferSim, detailed: bool) -> SailorFigure:

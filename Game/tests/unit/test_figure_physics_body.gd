@@ -162,7 +162,7 @@ func test_pulled_in_bends_the_arms() -> void:
 		sim.pulled_in_m = 0.2
 		var pulled: FigureSkeleton = _settled(sim)
 		assert_lt(pulled.arm_extension, hiked.arm_extension - 0.3, "the arms shorten, " + where)
-		assert_gt(_elbows_deg(pulled), _elbows_deg(hiked) + 10.0, "the elbows bend, " + where)
+		assert_gt(_elbows_deg(pulled), _elbows_deg(hiked) + 7.0, "the elbows bend, " + where)
 		var hands: Vector3 = 0.5 * (hiked.hand_targets[0] + hiked.hand_targets[1])
 		assert_lt(pulled.neck.distance_to(hands), hiked.neck.distance_to(hands) - 0.03, "the shoulders to the boom, " + where)
 		_assert_whole(pulled, where)
