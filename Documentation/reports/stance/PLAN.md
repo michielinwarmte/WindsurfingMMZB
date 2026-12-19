@@ -728,15 +728,42 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 - The background watch is a script, not a model: it costs no usage.
   `python -I tools/usage_probe.py --watch --every=600 --stop-5h=80 --stop-week=80 --stop-top=80`
   ends, and so wakes the session, when a limit is reached.
-- **No fleets of agents.** At most one subagent at a time, and only where it saves the main
-  chat's context: a reviewer, or a long look-up. The lead-with-three-builders pattern of the
-  overhaul does not fit a Pro window.
+- **No fleets of agents: one worker at a time.** The overhaul ran with up to 3 Opus, 5 Sonnet and
+  20 Haiku agents side by side; a Pro window does not hold that. Here **the chat itself is the
+  builder**, and beside it at most **one** subagent runs at any moment, and only where it saves
+  the chat's context: a long look-up, a table of runs, or (if the window has room) the review.
+  Never two builders, never a builder and a reviewer of the same package in one chat's context.
+  The table "Who does each package" below names the model and the helper for every package.
 - **Keep the context small**: a fresh chat per package; read files by their named sections;
   tables, not logs; pictures as JPG sheets of at most 1920 pixels, a few at a time.
-- **Which model for what** (take the best the account offers for the first row, a smaller one
-  for the rest if it has one): reasoning about the physics and the reviews of P3, P4 and P6:
-  the best model. Tools, scoreboards, tables, launchers, play folders, documents: the smaller
-  model. A lookup of a file or a fact: the smallest.
+- **Three kinds of model** (look at `/model` for what the account offers): **A** is the best it
+  has (Opus if the plan offers it, otherwise Sonnet); **B** is Sonnet; **C** is Haiku. A does the
+  reasoning about the physics, the skinning and every review; B does tools, scoreboards, tables,
+  launchers, play folders and documents; C only finds files and facts. Set the chat's model with
+  `/model` before a package starts; a subagent is given its model when it is started.
+
+**Who does each package** (at most one subagent beside the chat, ever):
+
+| Package | The chat (the builder) | One helper at a time, if any | The review (a fresh chat) |
+|---|---|---|---|
+| P0 steps 1 to 6: the switches' home, the tools, the scoreboard, the baseline | B; step 2's design (where the switches live) on A | C to find where each board is made and where overrides are read | R-phys on A |
+| P0 step 7: the videos' numbers | done on the overhaul's account on 19 December (`videos_stance.md`); otherwise A | none | R-pic on A checks six overlays |
+| P0 step 8: the usage calibration | whichever model does P0 | none | none |
+| V1 the shoulder | A for step 2 (the skinning); B for step 1 (measuring) and step 4 (pictures) | none (Blender runs are short) | R-pic on A |
+| P1 rake-first steering | A | B to run the matrix and the push check and bring back two tables | R-phys on A |
+| V2 the seat | B; A if a test of step 2 still fails | none | R-pic on A |
+| P2 the mast foot and the rake's stop | B | none | R-phys on A (short) |
+| P3 the linked body | A | B to run the scoreboard and the matrix | R-phys on A, with a hold-out |
+| V3 the body's and the rig's weight | A for step 1 (the videos' sequences) and step 3 (tuning by looking); B for step 2 (the code) | none | R-pic on A, on sequences |
+| P4 where the sail's pull acts | A | B to run the scoreboard, the matrix and the reality check | R-phys on A, with a hold-out |
+| P5 the hang and the steadier rig | A | B for the runs | R-phys on A |
+| P6 the whole candidate | B for the runs, the play folder and the report; A for step 2 (why it is faster or slower) | none | R-hold on A |
+| V4 the final look | (it is a review) | none | R-pic on A |
+
+A helper is started only when the window is under 50 %, is told to come back with a table of at
+most 40 lines, and is the only one running. If the account has no model better than Sonnet,
+A and B are the same model: then keep the packages' order but halve each chat's load (two steps
+a window).
 
 **The ledger's guess, to be replaced by P0's measurement** (in units of "one M package"):
 

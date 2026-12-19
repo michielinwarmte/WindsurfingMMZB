@@ -15,7 +15,10 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 - **Next:** package **P0** (the switches' home, the tools' missing options, the arm gap, the
   scoreboard, the baseline, the videos' numbers measured again on the frames, the usage
   calibration), in the home folder, by the start prompt of PLAN.md section 14.
-- **Nothing is running.**
+- **Running (19 December, since 14:05), on the overhaul's account:** P0 step 7, the videos'
+  numbers measured again on the frames (an Opus agent in the home folder; it writes
+  `videos_stance.md` here and its overlays under `.sim_output/stance/video_overlays/`). When it
+  is in, P0 starts at step 1 for the new account; step 7 is then done.
 - **Usage:** the overhaul's account ended the week at 78 % (its stop is 80 %; the week resets
   Monday 21 December 16:00). Not yet measured on the new account.
 - **Disk:** C: 53 GB free (Max freed space on 19 December).
