@@ -36,7 +36,8 @@ var auto_sheet: bool = true
 var manoeuvre: Manoeuvre = Manoeuvre.NONE
 ## The stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20): this controller's own copy of the shared
 ## instance, taken when the controller is made (the player's board and the AI boards, which steer through a
-## controller with AiHands, alike). Every field is off by default; nothing here reads them yet (package P0).
+## controller with AiHands, alike). Every field is off by default. Read here: player_rake_first and its share
+## (_steer_at_rate, package P1), which so reach the race fleet's boards as well as the player's.
 var stance_candidate: StanceCandidate = StanceCandidate.active().board_copy()
 ## The sheet the player (or the auto-sheet) asks for, before the overpower ease, and how
 ## far the boom is pushed across the centreline beyond it (W held past fully sheeted).
@@ -305,6 +306,10 @@ var pad: GamepadSteer = null
 var hold_heading: bool = true
 ## The trim, kept as "heading up" so that it stays right when the tack changes.
 var _helm_trim_up: float = 0.0
+## Rake-first steering (StanceCandidate.player_rake_first, stance package P1): the whole helm toward the wind and its
+## quick part, both as "heading up" (Helm.hold_rake_first's head_up and correction), held in the air as helm_right is.
+var _rake_first_head_up: float = 0.0
+var _rake_first_quick_up: float = 0.0
 ## The autopilot that trims the sheet when auto_sheet is on. Give it the simulation's sail
 ## (auto_sheet_pilot.sail) and it sheets for the most drive instead of a fixed angle.
 var auto_sheet_pilot: Autopilot = Autopilot.new()
@@ -1144,9 +1149,19 @@ func _steer_at_rate(telemetry: Telemetry, controls: SimControls, rate_dps: float
 	var held: float = airborne_helm_hold if _airborne_for_s > 0.0 else 0.0
 	var integral_gain: float = rate_integral_gain * lerpf(slow_integral_scale, 1.0, planing) * (1.0 - held)
 	var gain: float = rate_gain * lerpf(slow_rate_gain_scale, 1.0, planing)
-	_helm_trim_up = clampf(_helm_trim_up + integral_gain * error_dps * tack * dt, -1.0, 1.0)
-	var helm_now: float = clampf(_helm_trim_up * tack + gain * error_dps, -1.0, 1.0)
-	helm_right = lerpf(helm_now, helm_right, held)
+	# Rake first (stance package P1; off by default): the slow trim may run to 2, the rake's whole range and
+	# then the tilt's, as the autopilot's does.
+	var rake_first_share: float = stance_candidate.rake_first_share()
+	if rake_first_share > 0.0:
+		_helm_trim_up = clampf(_helm_trim_up + integral_gain * error_dps * tack * dt, -2.0, 2.0)
+		var quick_up: float = gain * error_dps * tack
+		_rake_first_head_up = lerpf(clampf(_helm_trim_up + quick_up, -2.0, 2.0), _rake_first_head_up, held)
+		_rake_first_quick_up = lerpf(quick_up, _rake_first_quick_up, held)
+		helm_right = clampf(_rake_first_head_up, -1.0, 1.0) * tack
+	else:
+		_helm_trim_up = clampf(_helm_trim_up + integral_gain * error_dps * tack * dt, -1.0, 1.0)
+		var helm_now: float = clampf(_helm_trim_up * tack + gain * error_dps, -1.0, 1.0)
+		helm_right = lerpf(helm_now, helm_right, held)
 	var pivot: bool = Helm.pivoting(telemetry, controls, pivot_within_deg)
 	# The rig closes the loop. The rail is not in the loop: weight goes on the inside rail
 	# in proportion to the wanted rate (the sim banks the board for a coordinated turn at
@@ -1161,9 +1176,26 @@ func _steer_at_rate(telemetry: Telemetry, controls: SimControls, rate_dps: float
 	var legs_bias: float = 0.0
 	if not pivot:
 		legs_bias = auto_sheet_pilot.back_foot_bias + _legs_for_rate(telemetry, error_dps * tack)
-	Helm.steer(controls, helm_right, tack, 0.0, dt, helm_rate_per_s, 0.0 if pivot else 1.0,
-		0.0 if pivot else legs_share, legs_bias)
+	if rake_first_share > 0.0 and not pivot:
+		_hold_rake_first(controls, tack, legs_bias, rake_first_share, dt)
+	else:
+		Helm.steer(controls, helm_right, tack, 0.0, dt, helm_rate_per_s, 0.0 if pivot else 1.0,
+			0.0 if pivot else legs_share, legs_bias)
 	controls.lean = move_toward(lean_before, rail, helm_rate_per_s * dt)
+
+
+## Rake-first steering (StanceCandidate.player_rake_first, stance package P1), as the autopilot holds its course
+## (Helm.hold_rake_first): the steady helm toward the wind goes into the rake, up to its stop, and only the rest and
+## the quick corrections tilt the rig to the side, so the rig's windward lean stays the body's (the hang) as when a
+## hooked-in sailor steers with the rake. Helm.steer instead tilts the rig to leeward by as much as it rakes it, which
+## stands the rig up over the board (PLAN.md section 3.3, cause 1).
+## share: how much of the slow trim the rake carries alone (1: all of it, the autopilot's way; 0: Helm.steer's rake
+## and tilt again). The rest of the trim tilts the rig as Helm.steer does.
+func _hold_rake_first(controls: SimControls, tack: float, legs_bias: float, share: float, dt: float) -> void:
+	var head_up: float = _rake_first_head_up
+	var steady_up: float = clampf(head_up, -1.0, 1.0) - _rake_first_quick_up
+	var correction_up: float = _rake_first_quick_up + (1.0 - share) * steady_up
+	Helm.hold_rake_first(controls, head_up, correction_up, tack, 0.0, dt, helm_rate_per_s, legs_share, legs_bias)
 
 
 ## The legs' push for a turn (planing technique): head_up_error_dps is how much faster the board
@@ -1310,6 +1342,8 @@ func reset_controls(controls: SimControls) -> void:
 	_sheet_was_manual = false
 	_heading_held = false
 	_helm_trim_up = 0.0
+	_rake_first_head_up = 0.0
+	_rake_first_quick_up = 0.0
 	helm_right = 0.0
 	wanted_across = 0.0
 	_last_sail_side = 0

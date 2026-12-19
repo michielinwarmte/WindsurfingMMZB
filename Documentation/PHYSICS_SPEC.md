@@ -7141,6 +7141,7 @@ How to add a row: date, session, the config file and field (or the section and f
 
 | Date | Session | Where | Old | New | Motivated by | Why this value | Fudge ID |
 |---|---|---|---|---|---|---|---|
+| 19 Dec 2026 | The stance plan, P1 step 1 (`physics/stance-p1`) | section 17.21 (new); `stance_candidate.gd`: `player_rake_first` read, `player_rake_first_share` (new, 1.0), `rake_first_share()`; `player_controller.gd`: `_steer_at_rate`, `_hold_rake_first` | the PlayerController (the player's board and the race fleet's) steers with `Helm.steer`: the rig tilted to leeward by as much as it is raked | with the switch on (off by default): the slow trim into the rake first, up to its stop, the quick part and the rest into the tilt (`Helm.hold_rake_first`, the autopilot's rule); the share 1 | Documentation/reports/stance/PLAN.md, cause 1 (section 3.3): the player's rig stands about 10 degrees from upright where the videos show 24 | The autopilot's rule since U1.3 (section 10); the share 1 is all of it; measured in notes_P1.md | |
 | 19 Dec 2026 | The stance plan, P0 step 2 (`physics/stance-p0`) | section 17.20 (new); `stance_candidate.gd` (new config class) and `Game/config/stance_candidate.tres`; `windsurfer_sim.gd`: `stance_candidate`; `player_controller.gd`: `stance_candidate`; `physics_overrides.gd`: the group `stance` | none: the stance plan's switches had no home | one home, every field off; the only field, `player_rake_first` false, is read by nothing yet (P1) | Documentation/reports/stance/PLAN.md, rule 1: every switch of the plan off by default, reaching every board, the player's and the AI boards' | No number changes. `test_stance_candidate.gd`: six runs recorded at `0906d09` sail bit for bit the same | |
 | 14 Dec 2026 | NEXT_PLAN.md step 3e (`physics/realism-on`) | section 7.5, "An option, off: the rig's pitch held by the arms"; `sailor_config.gd`: `rig_pitch_with_deck` 1; `windsurfer_sim.gd` (`_hold_the_rig`) | the rig takes the hull's pitch | a switch, off (1: bit for bit as before; the replay of a phase S3 race at 1 gives the same trace byte for byte) | The AI's start falls: boards standing up on their tails at a near standstill, and a stopped board tipped 30 degrees nose up that kept climbing | Geometry, not a fit: the sailor upright to gravity holds the boom, the mast foot is a joint. `test_rig_pitch_with_deck.gd` | |
 | 14 Dec 2026 | NEXT_PLAN.md step 3e (`physics/realism-on`) | section 7.5, "An option, off: the rig's pitch share while the nose dives"; `sailor_config.gd`: `rig_pitch_with_deck_nose_down` -1; `windsurfer_sim.gd` (`_hold_the_rig`) | the rig's share is `rig_pitch_with_deck` at every pitch | a switch, off (-1: the same share as before, bit for bit) | With the rig held (`rig_pitch_with_deck` below 1) the board pitchpoles from rest at 24 kt at 135 and 170 degrees (`test_planing_wet_area`) where the welded rig comes back | A choice by measurement (`broad_from_rest.gd`, the AI's starts, the wave rides), not a measured rig. `test_rig_pitch_with_deck.gd` | |
@@ -8175,7 +8176,7 @@ config. So every switch of that plan lives in one place:
 - **`StanceCandidate`** (`Game/sim/config/stance_candidate.gd`, a `Resource` like the other configs), its numbers
   in **`Game/config/stance_candidate.tres`**, every field off or neutral. Its one field so far is
   `player_rake_first` (bool, false): for package P1 (the player's helm takes the rake first, as the autopilot's
-  `Helm.hold_rake_first` does); **read by nothing yet**, so it changes nothing.
+  `Helm.hold_rake_first` does); read from P1 on (section 17.21), still off.
 - **One shared instance**, `StanceCandidate.active()`, made the first time it is asked for: the `.tres` file's
   numbers, then the command line's `--stance.<field>=<n>` (a bool is on for any number but 0). `use()` puts
   another in its place (tests, tools), `forget_active()` makes the next `active()` read the file and the command
@@ -8201,3 +8202,51 @@ No number changes and no formula changes: with every field at its default the ga
 24 kt, the autopilot and the player's controller, the windsurfer node as the game makes and steps it, 8 s from
 rest, 20 numbers each compared bit for bit), and checks that `StanceCandidate.set_from()` (the reader of the command line's `--stance.` words; the test calls it directly and then `use()`, it does not start the game with the option) reaches the player's board, an
 AI board made as `RaceRunner` makes one (its own config copies, a persona's gear) and the player's controller.
+
+Extended in P1 (before P1's code): four more runs recorded at `fa54a89` (whose `Game/` sails as `0906d09`): the
+race fleet's steering at 18 kt (a board built as `RaceRunner` builds one, `PlayerController` with `AiHands` holding
+TWA 90 by `LearnedSkipper.steer_toward_twa`, push 0.75), the player's controller on port tack at 18 kt, the
+player's controller on the 97 l board with the 5.7 sail at 24 kt, and the fleet's steering on that gear on port
+tack at 24 kt.
+
+### 17.21 19 December 2026: rake-first steering for the PlayerController (`StanceCandidate.player_rake_first`; a switch, off)
+
+The stance plan, package P1 (`Documentation/reports/stance/PLAN.md`; the builder's notes `notes_P1.md`). **Off by
+default; with it off nothing changes** (the `else` branch is the old code, `test_stance_candidate.gd` holds the ten
+recorded runs bit for bit).
+
+**What it changes.** The `PlayerController`'s turn-rate loop (`_steer_at_rate`: the beginner's course hold, the
+key turns, the carve of a tack) made one number, `helm_right`, the trim (integral) plus the quick part
+(proportional), and `Helm.steer` turned it into **rake and sideways tilt together**: a steady heading-up helm of
+0.39 at 18 kt raked the rig 0.39 back and tilted it 0.39 to leeward, so the rig stood about 11 degrees from upright
+where the body hangs about 22 (the plan's cause 1, section 3.3). With the switch on the loop keeps the two parts
+apart, as the autopilot does (`Autopilot.trim_with_rake_first`, `Helm.hold_rake_first`: section 10, "The rake-first course hold"):
+
+- the trim (`_helm_trim_up`, "heading up") may run to 2 instead of 1: the rake's whole range, then the tilt's;
+- `head_up` = trim + quick part (clamped to 2), the quick part = `rate_gain` x the rate error, as "heading up";
+- `Helm.hold_rake_first(controls, head_up, correction, ...)`: the rake takes `head_up` up to its stop (1), the
+  tilt takes the rest plus the quick part, so **the steady helm no longer tilts the rig and its windward lean is
+  the body's** (the hang), as when a hooked-in sailor steers with the rake;
+- in the air the helm is held as before (`airborne_helm_hold` on both parts); while pivoting through the wind
+  (`Helm.pivoting`) `Helm.steer` as before; the rail (`controls.lean`) and the legs unchanged (`hold_rake_first`
+  gives the legs the same push as `steer`).
+
+`player_rake_first_share` (0 to 1, 1 by default, no effect with the switch off): how much of the steady helm the
+rake carries alone; the rest tilts the rig as `Helm.steer` does (the correction handed to `hold_rake_first` is
+the quick part plus (1 - share) x the steady part; share 0 gives `Helm.steer`'s rake and tilt). It is the plan's
+"a share of rake-first" for a gear set that loses speed with the whole of it.
+
+**It reaches the race fleet's boards too.** They steer through a `PlayerController` with `AiHands`
+(`race_runner.gd`), so through this same loop; the plan's choice is that every board sails the same candidate
+(architecture rule 7). The switch is read from the controller's own copy (`stance_candidate.rake_first_share()`,
+a method: no engine lock on a worker thread). `PhysicsOverrides`' `--stance.` group sets the simulation's copy
+only, not the controller's: **the command line's `--stance.player_rake_first=1` is the way to switch it**, as the
+shared instance gives it to every board's controller when it is made. The autopilot already rakes first and does
+not read it. Nothing in `Game/race/` or `Game/net/` changed; no number field of the simulation changed, so a LAN
+board's layout is the same (both PCs need the same `--stance.` options).
+
+**Measured** (`test_rake_first_leans_the_rig_with_the_body_on_the_players_and_the_fleets_board`, 18 kt, beam reach
+from rest, 20 s; the default gear): the player's board rake 0.39 -> 0.73, tilt -0.39 -> -0.02, the rig's lean 10.7
+-> 21.4 degrees; the fleet's 0.40 -> 0.71, -0.40 -> 0.01, 10.5 -> 21.7; port tack 9.8 -> 21.8; share 0.5: rake 0.53,
+tilt -0.27, lean 14.3. The scoreboard with it on, all gear sets and winds, and the 97 l / 5.7 case flat and in
+waves: `Documentation/reports/stance/notes_P1.md`.

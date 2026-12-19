@@ -53,6 +53,8 @@ const MORE_RECORDED_AT_0906D09: Dictionary[String, String] = {
 ## The fleet's push (stance_probe.gd's --controller=fleet; main.gd's starting push for the player): an estimate of
 ## a skipper's push.
 const FLEET_PUSH: float = 0.75
+## How long the rake-first test sails from rest, seconds: long enough for the reach to settle.
+const SETTLED_S: float = 20.0
 
 
 func before_each() -> void:
@@ -176,6 +178,33 @@ func test_the_stance_group_of_the_command_line() -> void:
 	assert_true(WindsurferSim.create_default().stance_candidate.player_rake_first, "a board made afterwards has it on")
 
 
+## Package P1: with player_rake_first on, the PlayerController's course hold leaves the rig's windward lean to the body
+## (the rig tilted little), on the player's board and on a board of the race fleet (AiHands, the same helm), on
+## starboard and port tack; the steady helm goes into the rake instead. Half the share gives about half the tilt.
+## SETTLED_S from rest: the 8 s of the bit-for-bit runs are the getting-going, not the settled reach.
+func test_rake_first_leans_the_rig_with_the_body_on_the_players_and_the_fleets_board() -> void:
+	var cases: Array[String] = ["18 kt player", "18 kt fleet", "18 kt player port"]
+	var off: Dictionary[String, PackedFloat64Array] = {}
+	for key: String in cases:
+		off[key] = _run_case(key, SETTLED_S)
+	var candidate: StanceCandidate = StanceCandidate.new()
+	candidate.player_rake_first = true
+	StanceCandidate.use(candidate)
+	for key: String in cases:
+		var on: PackedFloat64Array = _run_case(key, SETTLED_S)
+		var tack: float = -1.0 if key.ends_with("port") else 1.0
+		# NAMES: rake 8, rig_tilt 9, rig_lean_deg 10 (positive to windward on starboard tack).
+		print("%s: off rake %.3f tilt %.3f lean %.1f deg; on rake %.3f tilt %.3f lean %.1f deg" % [key, off[key][8], off[key][9], off[key][10] * tack, on[8], on[9], on[10] * tack])
+		assert_lt(absf(on[9]), 0.5 * absf(off[key][9]), "%s: the rig is tilted less than half as much" % key)
+		assert_gt(on[10] * tack, off[key][10] * tack + 4.0, "%s: the rig leans at least 4 degrees further to windward" % key)
+		assert_gt(on[8], off[key][8], "%s: the rake carries the steady helm" % key)
+	candidate.player_rake_first_share = 0.5
+	var half: PackedFloat64Array = _run_case("18 kt player", SETTLED_S)
+	var full: PackedFloat64Array = off["18 kt player"]
+	print("18 kt player, share 0.5: rake %.3f tilt %.3f lean %.1f deg" % [half[8], half[9], half[10]])
+	assert_between(half[10], full[10], full[10] + 20.0, "share 0.5: the lean between off and full")
+
+
 ## A windsurfer node as the game makes one, ready (its simulation built in _ready()), not stepped by itself.
 func _board(own_copies: bool, gear: GearChoice) -> WindsurferNode:
 	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
@@ -190,7 +219,7 @@ func _board(own_copies: bool, gear: GearChoice) -> WindsurferNode:
 
 ## One run: a windsurfer node as the game makes it, sailed from rest for RUN_S on a beam reach (starboard tack,
 ## the wind from the West), by the autopilot or by the player's controller with no keys pressed.
-func _run(wind_kt: float, pilot: String, port: bool = false, gear: GearChoice = null) -> PackedFloat64Array:
+func _run(wind_kt: float, pilot: String, port: bool = false, gear: GearChoice = null, run_s: float = RUN_S) -> PackedFloat64Array:
 	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	node.effects_wanted = false
 	node.detailed_sailor = false
@@ -218,7 +247,7 @@ func _run(wind_kt: float, pilot: String, port: bool = false, gear: GearChoice = 
 	node.reset()
 	var speed_sum: float = 0.0
 	var heel_sum: float = 0.0
-	while node.sim.time_s < RUN_S:
+	while node.sim.time_s < run_s:
 		if hands != null:
 			hands.steer = LearnedSkipper.steer_toward_twa(node.sim.telemetry.twa_deg, tack, 90.0)
 		node.sail(DT)
@@ -230,12 +259,12 @@ func _run(wind_kt: float, pilot: String, port: bool = false, gear: GearChoice = 
 
 
 ## One of MORE_CASES: "<wind> kt <pilot>[ <gear>][ port]", the gear "97_5.7" the 97 l slalom board with the 5.7 sail.
-func _run_case(key: String) -> PackedFloat64Array:
+func _run_case(key: String, run_s: float = RUN_S) -> PackedFloat64Array:
 	var words: PackedStringArray = key.split(" ")
 	var gear: GearChoice = null
 	if words.has("97_5.7"):
 		gear = GearChoice.from_ids("pj_new_sealand_slalom_97", "gg_sails_slalom_5_7", "")
-	return _run(float(words[0]), words[2], words.has("port"), gear)
+	return _run(float(words[0]), words[2], words.has("port"), gear, run_s)
 
 
 static func _fingerprint(sim: WindsurferSim, speed_sum: float, heel_sum: float) -> PackedFloat64Array:

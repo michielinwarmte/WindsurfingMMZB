@@ -29,10 +29,17 @@ const FILE: String = "res://config/stance_candidate.tres"
 ## The command line's group: --stance.<field>=<n>.
 const GROUP: String = "stance"
 
-## Package P1 (the player's rig leans with his body): the player's beginner helm takes the rake first and leaves
-## the lean to the body, as the autopilot's Helm.hold_rake_first does, instead of tilting the rig to leeward by as
-## much as it rakes it (Helm.steer). Used from P1: no effect yet.
+## Package P1 (the player's rig leans with his body): the PlayerController's course hold and turns
+## (PlayerController._steer_at_rate) take the rake first and leave the rig's windward lean to the body, as the
+## autopilot's Helm.hold_rake_first does, instead of tilting the rig to leeward by as much as it rakes it
+## (Helm.steer). The slow trim goes into the rake up to its stop; the quick corrections and the rest of the trim tilt
+## the rig. **It reaches the race fleet's boards too**: they steer through a PlayerController with AiHands
+## (race_runner.gd), the same helm as the player's, and every board sails the same candidate (CLAUDE.md,
+## architecture rule 7). The autopilot already rakes first and does not read it. Off: Helm.steer, bit for bit.
 @export var player_rake_first: bool = false
+## With player_rake_first on: how much of the steady helm the rake carries alone, 0 to 1 (1: all of it, as the
+## autopilot; 0.5: half of it, the other half tilting the rig as Helm.steer does). No effect with the switch off.
+@export_range(0.0, 1.0) var player_rake_first_share: float = 1.0
 
 static var _active: StanceCandidate = null
 ## What the command line set when the shared instance was made, one line per field ("player_rake_first false ->
@@ -111,6 +118,12 @@ func set_from(options: Dictionary[String, String]) -> PackedStringArray:
 		set(field, value)
 		lines.append("%s %s -> %s" % [field, str(current), str(value)])
 	return lines
+
+
+## How much of the PlayerController's steady helm the rake carries alone: 0 with player_rake_first off (Helm.steer),
+## otherwise player_rake_first_share. A method, so a controller on a worker thread reads it without the engine's lock.
+func rake_first_share() -> float:
+	return clampf(player_rake_first_share, 0.0, 1.0) if player_rake_first else 0.0
 
 
 ## This candidate's own copy, for one board (a simulation or a controller).
