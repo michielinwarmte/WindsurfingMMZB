@@ -78,3 +78,25 @@ Tests: `test_drawn_rig` 6/6, `test_rig_visuals` 53/53, `test_figure*` 16/16, `to
 - The carry angle 17 degrees forward rather than "near upright" (5 to 10): at 9 degrees the upright mast
   stood in the trunk (gybe 18 stb 0.167); the frames show the mast pushed out ahead by an arm's length.
 - The tack's flip keeps round 2's even ease; only the gybe whips.
+
+## Repair (13:06 to 13:12, the lead's order)
+
+- The free hand reaches for where the boom will arrive (`_arriving_grip`: the physics' boom on the physics'
+  mast, where the drawn rig ends), not for the whipping boom: the hand-jump guard passes (14/14).
+- `_clear_of_cloth` is ON, but only from half way through a gybe's flip (`CLOTH_CLEAR_FROM` 0.5), with the
+  span reaching 0.3 m ahead of the mast along the boom's line (a trunk against the luff), and the mast's
+  clearance applied after it.
+
+| Case | before | after the repair (`.sim_output/r3_gybe/r1`) |
+|---|---|---|
+| gybe 12 stb | 0.132 | 0.098 |
+| gybe 12 port | 0.141 | 0.139 (torso through the cloth at 32.47 s) |
+| gybe 18 stb | 0.076 | 0.048 |
+| gybe 18 port | 0.080 | 0.038 |
+| gybe 24 stb | 0.086 | 0.078 |
+| gybe 24 port | 0.098 | 0.068 |
+
+No case is worse than before; the 3 cm gate is still not met. On: G1 (the mast carried 17 degrees forward
+and back onto the physics' mast), G2 (the whip, the slack sail and the snap), G3 (the hand on the mast, the
+catch near the mast at the arriving grip, the foot limit, the mast and late cloth clearances). Off: nothing
+of G3 beyond the early cloth clearance. The tack is unchanged.
