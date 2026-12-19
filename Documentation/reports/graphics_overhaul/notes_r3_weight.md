@@ -35,6 +35,26 @@ Branch `graphics/r3-weight` in `WindsurfingMMZB-graphics-sail`. Brief: `briefs/r
   the aft whip (a few cm; outside the lines this track may touch in `rig_visuals.gd`).
 - `leech_point()`/`_drawn_twist_rad()` (the load view's tufts) do not add the head's shake.
 
+## The look (sequences opened)
+
+`pictures/r3_weight/sheet_{18,24}_{side,astern}.jpg`: the game itself (`main.tscn`, autopilot,
+default waves, gusts off), 40 frames at 0.05 s from 10 s, each pair before (`--weight=0`) and after
+in the same run; `zoom_24_side.jpg` the masthead at 3x with the difference. Frames and scripts:
+`.sim_output/r3_weight/` (`capture.sh`, `sheet.py`, `diff.py`, `seq/`).
+
+- At sheet scale before and after cannot be told apart, at 18 or 24 kt, from the side or astern.
+- Zoomed, the masthead and the upper leech differ by 1 to 2 pixels (960 x 540, the rig about
+  230 px tall): a whip of a few cm, as the ranges say. No drift, no rubber, no jump.
+- Honest word: at the player's camera a player will **not** see it at 18 kt; at 24 kt over these
+  smooth default waves hardly, at most a flick of the masthead on the larger peaks (the headless
+  beginner's-keys reach reached 14 to 15 cm there). The numbers are the investigation's physical
+  estimate; `WHIP_M_PER_MS2` (and the shake's two look numbers) scale it if the reviewer and Max
+  want more. Not raised here: no time left to look at a raised one, and the brief says when in
+  doubt, less.
+
 ## Not done
 
-- I3 (the body's follow-through): not started; the lead's wrap-up at 13:12 left no time.
+- I3 (the body's follow-through): not started. The lead's wrap-up (report by 13:12) left about
+  15 minutes; the simplest dip of the trunk that keeps the hands on the boom needs the arms solved
+  again after the dip (`_place_arms` keeps elbow state and swing limits, inside track G's part of
+  `figure_skeleton.gd`), which could not be built, tested and looked at in that time.
