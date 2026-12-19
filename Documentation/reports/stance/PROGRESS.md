@@ -10,7 +10,17 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   watch probes every 2 minutes, stops at 90 % of the window or 80 % of the week). Branch
   `graphics/stance-v1` from `stance/candidate` (`7a9e5ec`), in the worktree `-graphics-body`.
   **V1-a (Sonnet, step 1: where the arm's girth goes, `tools/stance/arm_girth.py` and a pose dump)
-  running since 19:16**; then V1-b (Opus, steps 2 and 3: the collarbone, the skin's weights, the
+  done 19:19, commit `35ac73a`)**: rest against posed at 18 kt, girth as the convex hull of the
+  arm's skin: the worst cut is the left upper arm at 25 % (the deltoid), 41.6 → 36.0 cm (autopilot)
+  and 36.2 (player), -13 %; the right one at 25 % gets 3 to 4 % thicker; the right forearm at 50
+  and 80 % -7 to 8 %; the player's upper arm at 80 % -6.8 %; all else -0.6 to -4.7 %. So only the
+  left deltoid fails "no cut over 10 %"; no band-thin pinch found, **but the hull cannot see a
+  dent or an arm flattened to an oval**. The face is 14.1 cm wide; the mid upper arm 32 cm round,
+  about 10.2 cm across, **0.72 of the face at rest** (the target is 0.75 to 0.95); the forearm
+  0.56. Tools: `tools/stance/dump_arm_pose.gd`, `tools/stance/arm_girth.py` (notes_V1.md has the
+  commands). **V1-b (Opus) running since 19:20**: it measures the arm's width in the pictures
+  first (the done-when line is a picture measure, and Max's complaint is what he sees), then
+  mends in the plan's order; (Opus, steps 2 and 3: the collarbone, the skin's weights, the
   twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -347,4 +357,5 @@ the validation suite and the camera-angle columns.
 | 19 Dec 16:07 to 16:12 | P0-e: the probe at the videos' camera angles (Max moved the line to 90 %; 114 k tokens) | Sonnet 5.5 | 81 → 85 % | 24 → 25 % | done, pushed `4ff4fdb` |
 | 19 Dec 16:13 to 16:14 | R-phys's re-check (resumed; 212 k tokens, 6 tool calls) | Opus 5.5 | 85 → 90 % | 25 → 26 % | done; P0 joined `c02941c`; the window at 90 %: paused until 19:10 |
 | **P0 in all** | 4 builder runs, 2 repairs, 2 reviews, 2 re-checks, the lead | Opus and Sonnet | 1 → 90 % of one window | 11 → 26 % | about 15 week points; resuming an agent costs about its whole context again (a re-check of 7 tool calls cost 5 window points) |
-| 19 Dec 19:14 | the window reset; V1-a launched | Sonnet 5.5 | 4 % (resets 20 Dec 00:10) | 27 % | running |
+| 19 Dec 19:14 to 19:19 | V1-a: the arm's girth (97 k tokens) | Sonnet 5.5 | 4 → 7 % (resets 20 Dec 00:10) | 27 → 27 % | done, pushed `35ac73a` |
+| 19 Dec 19:20 | V1-b: the shoulder's mend | Opus 5.5 | 7 % | 27 % | running |
