@@ -21,11 +21,18 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 - **Runs out (19 Dec 03:25):** two independent looks (Opus, `briefs/REVIEWER.md`) at the JOINED
   game of milestone 3 (`cea5c87`), both in the lead's folder, each writing
   `.screenshots/review/<name>/REVIEW.md` there: `sail_m3` (the sail whole: shape, material, flip)
-  and `sailor_m3` (feet, stance, hands, lines, kit as worn, fleet, moving), since 03:23. And
-  since 03:27 the kit's repair round 2 (Opus, the body agent resumed, folder `-body`, branch
-  `graphics/sailor-model`): the re-check's minors (the helmet's stripe, ear covers, dial and
-  vents; the shoes; wrap glasses; more girth). When it reports: merge its commit into the lead's
-  branch and remove the body folder's import cache again to give the disk back. The usage watch runs in the background (stops at 5-hour 86 %, week 78 %),
+  and `sailor_m3` (feet, stance, hands, lines, kit as worn, fleet, moving), since 03:23.
+- **The kit's repair round 2 reported at 03:37:** `0822416` on `graphics/sailor-model`, pushed
+  (23 tests green, check 637 files; no bone, attachment or zone name changed). The helmet's
+  stripe is a clean lower band, the shell comes over the ears with an ear piece, a dial and vent
+  lips; thin boots with a round toe (the instep 6.4 cm, the strap is 5.2 cm inside: not met);
+  wrap glasses with a leash; the big build 2 cm more girth (track F must set `girth_m` on
+  `Kit_Hook` too). Sheets in the body folder's
+  `Documentation/reports/graphics_overhaul/pictures/body/repair2/`. **The lead's look: in black,
+  with ear pieces and dark glasses, the head can still read as a military helmet, and the glasses
+  still read as aviators.** NOT yet merged into the lead's branch: the two looks are reading the
+  joined game; merge it when they are done, then have the sailor's re-check judge the head. The
+  body folder's import cache is removed again. The usage watch runs in the background (stops at 5-hour 86 %, week 78 %),
   and a disk guard (logs to `.logs/usage/disk.csv`, warns under 2.0 GB free).
 - **Milestone 3 is joined (03:22):** `cea5c87`, pushed; report [join_m3.md](join_m3.md). The
   three merges were clean (R `2ca3692`, S `cfd0b70`, F `742fd25` with the kit's `74e255c`); no
