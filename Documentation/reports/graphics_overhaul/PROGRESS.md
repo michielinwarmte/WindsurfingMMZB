@@ -36,7 +36,7 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 07:35):** none. The usage watch and the disk guard were stopped by the lead
+- **Runs out (19 Dec 07:25):** none. The usage watch and the disk guard were stopped by the lead
   at the end. The four track folders' import caches are removed; the lead's is kept for the
   launchers.
 - **The third join (07:17):** `4ee465a`, pushed; report [join_m3_r2.md](join_m3_r2.md). It
