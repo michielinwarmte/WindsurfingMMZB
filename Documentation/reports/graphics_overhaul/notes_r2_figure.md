@@ -41,3 +41,92 @@ stay comparable with round 1's.
 What the "before" says: the ceiling fails today at 12 kt (the higher hand 1 to 3 cm over the eyes, both
 controllers) and is at zero at 18 and 24 kt on the autopilot. On the player's controller the body stands
 taller (hips 0.85 to 0.88 leg up) with the arms folded (front elbow 74 to 77 at 18 kt).
+
+## F1, F2, F3: built as a trial, OFF in the game (10:20 to 11:00)
+
+**State in the game:** round 1's seat, unchanged, with one change: the head is held nearly upright
+(`HEAD_UPRIGHT_SHARE` 0.8 of the way from the chest's up to the vertical; round 1: 0.5; the videos: "head
+level, chin up"). Tests `figure` (29) and `sailor` (60) green, `tools/check.sh` 649 files, 0 failed.
+
+**The trial** (`FigureSkeleton.seat_from_search`, `ceiling_hold`, both `false`; turned on with
+`--seat=search --ceiling=1` in the probe and in `figure_view.gd`):
+- `_search_seat`: the ceiling sets how far the shoulders hang under the hands (between the chin and the nose,
+  0.025 m under the eyes); the power (true wind at the sail, eased) sets the trunk (32 to 22 degrees in
+  space); the shoulders go out as far as the arms and both legs allow (closed form per limb); if the arms
+  would bend tighter than 0.84 of their length the trunk leans further (8-degree steps, then 3 halvings);
+  no trunk that keeps both legs on the straps: round 1's seat. A slow correction (`_rise_correction_m`)
+  fixes the search's aim from what came out. The way out leans toward a point windward of the feet's middle
+  (`AWAY_BALANCE_SHARE`), so the front leg reaches when the boom is aft. The loop may hang to 0.5 m.
+- `_hold_ceiling`: the trunk turns toward upright, then the hips rise (legs within 0.97), both eased.
+
+**Why it is off:** with it on, 7 of the figure's mapping tests fail (5 with the ceiling alone):
+`test_knees_take_the_physics_knee_give`, `test_hanging_back_keeps_the_arms_long`,
+`test_the_drop_lowers_the_hips_hanging_out`, `test_pulled_in_bends_the_arms`,
+`test_near_a_catapult_the_body_sinks_and_the_head_goes_back`, `test_planing_hooked_in_on_both_tacks` (back
+leg 0.0006 longer than the front), `test_standing_at_low_speed` (elbows 44 to 48 at 6 kt). The cause: the
+pose sits at the ceiling, so every sink the physics' body asks for (knee give, drop, brace) would lift the
+hands over the eyes, and the ceiling cancels it; under the upright rig at low speed the only way under the
+ceiling is an upright body with folded arms. Choosing between the ceiling and those mappings is the lead's
+(the plan says the ceiling, the tests say the mappings), so I left the game as it was and wrote it down.
+
+**Trial numbers, t = 20 s (same columns as the before table):**
+
+| 12 kt starboard autopilot search ceiling | 20.0 | 9.9 | -0.02 | 0.31 | 7, 138/150, 160/153, 68/67, 0.93/0.20 | 5, 141/165, 163/155, 77/66, 0.95/0.21, +0.12 | 0.65 |
+| 12 kt port autopilot search ceiling | 20.0 | 9.5 | +0.01 | 0.12 | 3, 146/155, 159/154, 73/70, 0.95/0.06 | 0, 151/177, 161/158, 85/71, 0.96/0.10, +0.19 | 0.68 |
+| 18 kt starboard autopilot search ceiling | 20.0 | 23.2 | -0.02 | 0.18 | 37, 130/160, 147/154, 98/105, 0.66/0.66 | 18, 129/163, 149/149, 66/67, 0.75/0.59, +0.00 | 0.51 |
+| 18 kt port autopilot search ceiling | 20.0 | 23.3 | -0.02 | 0.21 | 39, 134/160, 153/146, 107/115, 0.67/0.65 | 22, 137/162, 155/142, 77/82, 0.74/0.60, +0.01 | 0.49 |
+| 24 kt starboard autopilot search ceiling | 20.0 | 27.9 | -0.02 | 0.25 | 29, 129/141, 158/142, 114/126, 0.63/0.69 | 14, 129/142, 160/137, 80/90, 0.69/0.66, +0.04 | 0.56 |
+| 24 kt port autopilot search ceiling | 20.0 | 26.4 | -0.02 | 0.14 | 20, 119/129, 143/142, 83/90, 0.59/0.70 | 8, 115/136, 145/134, 57/55, 0.67/0.64, +0.03 | 0.61 |
+| 12 kt starboard player search ceiling | 20.0 | 10.9 | -0.02 | 0.37 | 3, 142/148, 166/155, 69/67, 0.92/0.24 | 0, 144/168, 168/157, 79/65, 0.94/0.26, +0.10 | 0.63 |
+| 12 kt port player search ceiling | 20.0 | 10.0 | -0.02 | 0.30 | 3, 143/149, 165/153, 70/69, 0.93/0.20 | 0, 146/169, 166/156, 78/66, 0.95/0.23, +0.10 | 0.64 |
+| 18 kt starboard player search ceiling | 20.0 | 22.0 | -0.03 | 0.57 | 31, 144/162, 143/164, 74/77, 0.91/0.23 | 18, 152/162, 148/165, 54/49, 0.94/0.20, -0.00 | 0.52 |
+| 18 kt port player search ceiling | 20.0 | 22.1 | -0.04 | 0.57 | 30, 144/162, 146/163, 69/72, 0.92/0.21 | 17, 154/162, 150/165, 50/44, 0.95/0.19, -0.02 | 0.51 |
+| 24 kt starboard player search ceiling | 20.0 | 25.0 | -0.02 | 0.43 | 28, 143/161, 139/165, 108/116, 0.85/0.39 | 15, 145/173, 143/165, 85/89, 0.91/0.28, +0.02 | 0.63 |
+| 24 kt port player search ceiling | 20.0 | 24.9 | -0.02 | 0.50 | 27, 144/161, 138/158, 99/105, 0.86/0.34 | 15, 147/174, 143/158, 79/80, 0.92/0.24, +0.03 | 0.61 |
+
+**The game now (round 1's seat, the upright head), t = 20 s:**
+
+| 12 kt starboard autopilot | 20.0 | 9.9 | +0.03 | 0.31 | 28, 117/147, 151/160, 59/63, 0.92/0.21 | 23, 120/149, 155/162, 48/29, 0.94/0.21, +0.20 | 0.67 |
+| 12 kt port autopilot | 20.0 | 9.5 | +0.03 | 0.12 | 20, 130/168, 152/165, 67/68, 0.95/0.06 | 10, 139/171, 155/167, 64/59, 0.96/0.10, +0.19 | 0.68 |
+| 18 kt starboard autopilot | 20.0 | 23.2 | -0.01 | 0.19 | 41, 139/164, 150/151, 103/109, 0.68/0.65 | 27, 140/172, 152/147, 81/83, 0.76/0.58, +0.03 | 0.48 |
+| 18 kt port autopilot | 20.0 | 23.3 | -0.02 | 0.25 | 44, 155/154, 160/152, 112/117, 0.70/0.64 | 38, 158/177, 161/147, 98/100, 0.79/0.56, +0.04 | 0.48 |
+| 24 kt starboard autopilot | 20.0 | 27.9 | -0.02 | 0.42 | 49, 175/139, 169/145, 102/105, 0.77/0.55 | 48, 180/166, 169/142, 95/94, 0.84/0.48, +0.05 | 0.46 |
+| 24 kt port autopilot | 20.0 | 26.4 | -0.01 | 0.22 | 39, 148/149, 146/139, 101/105, 0.68/0.62 | 34, 148/170, 148/133, 92/92, 0.75/0.55, +0.07 | 0.52 |
+| 12 kt starboard player | 20.0 | 10.9 | +0.02 | 0.37 | 26, 117/147, 154/164, 58/62, 0.92/0.25 | 20, 119/151, 157/165, 43/21, 0.93/0.27, +0.15 | 0.65 |
+| 12 kt port player | 20.0 | 10.0 | +0.01 | 0.30 | 23, 123/153, 154/161, 62/66, 0.93/0.19 | 16, 127/157, 157/163, 48/35, 0.94/0.22, +0.12 | 0.65 |
+| 18 kt starboard player | 20.0 | 22.0 | -0.04 | 0.46 | 18, 138/162, 158/164, 74/76, 0.88/0.38 | 7, 140/176, 161/164, 60/55, 0.91/0.35, -0.03 | 0.55 |
+| 18 kt port player | 20.0 | 22.1 | -0.05 | 0.44 | 19, 141/162, 160/163, 77/79, 0.88/0.38 | 9, 144/178, 163/163, 64/59, 0.91/0.35, -0.03 | 0.55 |
+| 24 kt starboard player | 20.0 | 25.0 | -0.04 | 0.41 | 22, 144/158, 158/161, 102/106, 0.85/0.43 | 12, 148/177, 161/161, 91/89, 0.91/0.35, -0.00 | 0.61 |
+| 24 kt port player | 20.0 | 24.9 | -0.03 | 0.46 | 22, 144/156, 155/150, 101/104, 0.85/0.40 | 13, 148/174, 158/151, 92/90, 0.90/0.34, +0.03 | 0.60 |
+
+**What the trial gets:** the ceiling on every planing row and at 12 kt except 12 kt port on the autopilot
+(+0.01; round 1 +0.03); at 24 kt the trunk 29 and 20 in space (14 and 8 in the side picture, the videos'
+5 to 15), hip angle 119 to 129 (round 1 148 to 175), front elbow 114 at 24 kt starboard (round 1 102). It
+does not get the front elbow at 18 kt above round 1 (98 to 107 against 103 to 112): on the autopilot's 18 kt
+rig the front leg's reach binds (the hands 1.12 m over the ankles, 0.26 m to windward and 0.46 m behind the
+front foot), so with the hands under the eyes the shoulders cannot go further out. At 24 kt port the elbows
+fall to 83/90 (round 1 101/105) for the tucked trunk. On the player's controller the boom stands 1.39 m
+over the deck right above the front ankle: the search finds little room (elbows 69 to 77 at 18 kt, as round
+1's 74 to 77) and the hips sit 0.57 m from the physics' body (round 1 0.44 to 0.46).
+
+**Gusty reach at 24 kt** (`--manoeuvre=reach --gusts=1 --start=15`, 14 to 27 s, trial): the higher hand at
+worst -0.003 m (autopilot) and -0.004 m (player).
+
+**The 18 kt gybe** (`--manoeuvre=gybe`): trial: the higher hand at worst +0.305 m at 30.0 s (game +0.336),
+worst per tick pelvis 2.0 cm, head 5.1, knee 4.0 (round 1 2.2, 6.0, 4.4: met). After the flip (33.5 to 37 s)
+the trial stands tall (trunk 1 to 9 degrees, hips 0.87 to 0.94 m) and the hands are still 0.04 to 0.19 m
+over the eyes: the boom is 1.58 to 1.74 m over the deck there and the legs are at full reach. F3's ceiling
+cannot be met by the figure (kind b, `physics_requests_r2_figure.md`). The flip time (S's 0.2 to 1.0 s) was
+not tried: no time.
+
+**Cost, back to back** (24 kt, 40 s, `--cost=1`, the board's after_step): round 1 0.3772 and 0.3702 ms a
+tick, trial 0.3827 and 0.3783: +0.006 to +0.008 ms (budget 0.02).
+
+**Pictures** (`.screenshots/r2_figure/`, opened): `sheet_close_round1_vs_trial.jpg` (side and ahead, 18 and
+24 kt; "round 1" there is the game now, with the upright head), `sheet_side_round1_vs_trial.jpg` and
+`sheet_ahead_round1_vs_trial.jpg` next to the real frames. My look: at 24 kt the trial is more upright and
+compact but reads as standing tall with bent arms, not as the videos' low seat; not clearly better than
+round 1's lean. Not looked at: windward and the player's camera.
+
+**Next:** the lead decides ceiling against mappings; then the tests' expectations or the hold's reach (let
+the cues' sinks through for a moment near a fall); the 18 kt elbows need the boom lower (track P).

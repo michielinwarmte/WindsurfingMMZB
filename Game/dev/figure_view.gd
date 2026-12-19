@@ -36,6 +36,8 @@ extends Node3D
 ##                      pressed it holds its start heading), at main.gd's starting push 0.75: what the player
 ##                      sees in res://main.tscn without --autopilot=1 (graphics overhaul round 2, rule 3).
 ##                      A key typed while the window is open reaches it: take such a run again
+##   --seat=search --ceiling=1  round 2's trial seat worked out from the boom and the hard ceiling (off in the
+##                      game: FigureSkeleton.seat_from_search, ceiling_hold)
 ##   --single=1         save every view of every moment as its own picture at the window's full size
 ##                      (<prefix>_<view>_<moment>.png), with no text on it: for the sheets that put a
 ##                      real frame beside the game's (tools/figure/real_vs_game.sh). Views made for
@@ -65,6 +67,8 @@ var _fall_done: bool = false
 
 func _ready() -> void:
 	_options = _read_user_args()
+	FigureSkeleton.seat_from_search = _options.get("seat", "round1") == "search"
+	FigureSkeleton.ceiling_hold = _options.get("ceiling", "0") == "1"
 	# The figure is posed by hand below; the engine's smoothing between ticks would blur it.
 	get_tree().physics_interpolation = false
 	var twa: float = _options.get("twa", "90").to_float()
