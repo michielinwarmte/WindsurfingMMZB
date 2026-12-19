@@ -347,6 +347,28 @@ joiner rebuilds them once after the merge (`--only=sails`, with pictures, from t
   outline); the slalom sails in the frames have wide heads that fall off like a flag. The real rigs
   lean much further to windward (the physics' pose).
 
+### Point 4: the red ribbon at the masthead (done)
+
+- **What it was**: `Telltale` (`Game/world/effects/telltale.gd`), a 0.7 m red streamer made by
+  `WindsurferEffects` on every board, flying down the apparent wind, unshaded red. It hung from the
+  physics' straight mast's top (`sim.rig.foot_world + mast direction x mast_m`), while the drawn mast
+  is bent 0.85 m back by the luff curve and 0.26 to 0.3 m to leeward by the load: so it floated up
+  to a metre off the drawn masthead, "apart from the sail" in every picture.
+- **Does a race sail carry one?** No: slalom race sails carry no masthead streamer (none in videos
+  01, 07 or 14; sailors read the wind from the water and the sail's feel). Dinghies and keelboats do.
+- **What I did**: kept it for the F3 force view only (`_update_telltale`: shown when sailing and the
+  force view is on; `set_forces_visible` updates it at once), as a read-out of the apparent wind for
+  the physics' builders, and hung it from the drawn masthead (`RigVisuals.masthead_point()`: the
+  mast's top bent back and to leeward as mast.gdshader draws it). `telltale.gd` is unchanged.
+- Test `test_the_masthead_streamer_is_on_the_drawn_masthead_in_the_f3_view_only` (both tacks: on the
+  drawn masthead within 1 cm, the physics' straight top more than 0.5 m away, hidden without F3 and
+  after the next tick). test_load_view 5/5, test_effects 19/19.
+- Sheets: `real_vs_game/4_masthead_ribbon.png` (video 07 at 7.0 s: no streamer; the game before,
+  after, and after in the F3 view), `4_masthead_ribbon_above.png` (the masthead view). **What still
+  differs**: nothing at the masthead in the game's own view, as on the real sails; in the F3 view
+  the streamer flies down the apparent wind from the drawn tip (from ahead it points away from the
+  camera and is hard to see).
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
