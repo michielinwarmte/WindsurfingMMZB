@@ -136,3 +136,59 @@ it on the white foot's back face as well (a code 200 print).
 ## S4 The sleeve from close ahead: not started (time)
 
 Raw screenshots deleted after the sheets were made; the sheets (JPG) are in `.screenshots/r2_sail/`.
+
+## Second stretch (11:04 to 11:30): the mast in the flip, and the sails left over
+
+### The mast during the flip: the physics puts it there, nothing changed
+
+Probe: `.sim_output/r2_sail/flip_mast_probe.gd` (not tracked): the default gear, 18 kt, the
+player's controller sailing the same gybe as the rig view (bear-away at 12 s, Space at 14 s); every
+tick the physics' mast (`SailModel.rake_rad`, `rig_lean_rad`, and its direction) against the
+drawn mast, in the board's axes and in the level frame (the board's heading, upright). Log:
+`.sim_output/r2_sail/flip_mast_before.log`. In the level frame, at the physics' swap (+6.5 s):
+
+| s after the start | physics: rake, lean, from upright | drawn: rake, lean, from upright | flip |
+|---|---|---|---|
+| 6.40 | -17 (forward), +26, 30 | -17, +26, 30 | no |
+| 6.58 | **+34 (aft)**, +29, 41 | -1, +27, 27 | yes |
+| 6.75 | +36, +29, 43 | +30, +29, 38 | yes |
+| 6.92 to 7.50 | +36 to +33, +29 to +23, 43 to 38 | the same within 1 to 2 degrees | yes |
+| 7.75 | +26, +13, 29 | +30, +18, 33 | ends |
+| 8.25 | -1, -13, 13 | +3, -9, 9 | no |
+
+`SailModel.rake_rad` itself turns from -25 to +25 degrees in one tick at the swap (the sail's
+side changes, and the rake goes with it), so the physics' mast swings from 17 degrees forward to
+34 degrees aft at once and stays 38 to 43 degrees off upright for about 1.2 s. The drawn mast
+reaches it in 0.3 s (its turn-rate cap, MAST_MAX_RATE_RAD_S) and then follows it within 1 to 2
+degrees; afterwards it trails the physics by 4 to 5 degrees for half a second (the follow spring).
+The drawn rig adds no lean-back of its own, so by the brief's rule it stays (round 2 rule 7: the
+picture may not hold the rig where the physics does not). For track P and Michiel: the physics'
+rake flips sign at the swap, which puts the rig 34 degrees aft through the whole flip; in video 01
+(13.8 to 14.4 s) the mast stays near upright. A physics request is written.
+
+### savanna freerace 7.0's black back half: round 1's, cause not found
+
+Nothing on this branch touches savanna's sail (the shader is round 1's again, the livery change is
+southsails' only), so it was in round 1's state. Ruled out: the panel picture (the back half is
+the same tinted orange film, code 40, as on the slalom 7.5); the model (the same six materials and
+four cloth surfaces as every sail); the camber (0.072 against 0.075); the stall (it changes only the
+shape). Seen: from above and astern the freerace's sail stands at a wider angle to the board than
+the slalom 7.5's in the same 18 kt (`.screenshots/r2_sail/S3_savanna_freerace_views.jpg`), so its
+back half may be seen from its shaded side or lie in the front half's shadow. Not mended.
+
+### s3kauai 6.1's top pocket, and the pocket-line bends: not reached
+
+The pockets are straight segments in the flat picture from each batten's start to its end
+(`batten_pockets`, gear_liveries.py). The guess to test next, not proven: on these five sails a
+pocket crosses the cloth's triangles at a slant instead of running along a row of the mesh's
+vertices, so the bent surface shows its corners on the line. Not mended.
+
+### The 36-sail sheet again ("after")
+
+`.screenshots/r2_sail/S3_all36_after_part1.jpg` and `_part2.jpg` (rig view, leeward, 18 kt;
+the kept southsails name). The same as the "before" sheet but for the southsails names, which
+now read whole. Left, as listed above: savanna freerace 7.0's black back half (and the slalom
+savannas' dark clew corner), the pocket-line bends and s3kauai 6.1's top pocket (not reached),
+the show-through on gg 8.4's foot and nielstrots 9.0's window, s3kauai's "3" hard to read from
+leeward at this size, the sleeve from close ahead (S4), and the rig standing 34 degrees aft through
+the gybe's flip (the physics' rake).

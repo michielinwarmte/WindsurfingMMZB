@@ -1,3 +1,4 @@
 # Round 2, track S: physics requests
 
 - The physics swaps the boom to the other side in one tick at a gybe (`SailModel.sail_side`). The picture now takes 0.6 to 1.6 s to show it (S1). A physics rig that swings round the mast over that time, with the sail unpowered meanwhile, would let the picture follow it instead of lagging behind it.
+- At a gybe's swap `SailModel.rake_rad` turns from about -25 to +25 degrees in one tick, so the rig stands about 34 degrees aft and 38 to 43 degrees off upright for about 1.2 s after the swap (18 kt, default gear, the player's controller). In video 01 (13.8 to 14.4 s) the mast stays near upright through the flip. A rake that eases over the flip instead of swapping sign would let the picture show the upright rig of the videos (numbers in notes_r2_sail.md, second stretch).
