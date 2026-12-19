@@ -97,8 +97,9 @@ const COLOUR_PARTS: Array[Array] = [
 	["Body", "panel_colour", "panel_colours"],
 	["Body", "skin_colour", "skin_tones"],
 ]
-## The parts the girth widens (SKELETON.md section 11: the same number on all four).
-const GIRTH_PARTS: Array[String] = ["Body", "Kit_Lycra", "Kit_Vest", "Kit_Harness"]
+## The parts the girth widens (SKELETON.md section 11 and repair round 2: the same number on all five; the
+## hook's bar and mouth move forward by it).
+const GIRTH_PARTS: Array[String] = ["Body", "Kit_Lycra", "Kit_Vest", "Kit_Harness", "Kit_Hook"]
 
 
 ## Dresses the detailed body as the racer `racer_seed` (see GLASSES_SHARE above). Returns what it chose (for the
