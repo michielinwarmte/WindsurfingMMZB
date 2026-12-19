@@ -145,15 +145,38 @@ uniform bool battens_flipping = false;
 uniform float batten_side[8];
 
 
+// How round the belly's top is at the draft (graphics overhaul repair round 2): the measured
+// profile's powers (1 - t^1.15 aft of the draft) bend infinitely sharply at the draft, so every
+// batten seen at a slant showed a corner there ("a dog-leg at a third of the chord"). Each side's
+// t^p becomes ((t^2 + r^2)^(p/2) - r^p) / ((1 + r^2)^(p/2) - r^p): the same at the ends, round at
+// the top. RigVisuals.DRAFT_ROUND, the same; within 0.05 of the tunnel's figure at its nine points.
+const float DRAFT_ROUND = 0.12;
+
+
+// t^p with a round start (see DRAFT_ROUND), and its slope.
+float round_power(float t, float p) {
+	float r2 = DRAFT_ROUND * DRAFT_ROUND;
+	float start = pow(DRAFT_ROUND, p);
+	return (pow(t * t + r2, 0.5 * p) - start) / (pow(1.0 + r2, 0.5 * p) - start);
+}
+
+
+float round_power_slope(float t, float p) {
+	float r2 = DRAFT_ROUND * DRAFT_ROUND;
+	float start = pow(DRAFT_ROUND, p);
+	return p * t * pow(t * t + r2, 0.5 * p - 1.0) / (pow(1.0 + r2, 0.5 * p) - start);
+}
+
+
 // The belly's profile along a batten line: 0 at the luff and at the leech, 1 at the draft
 // (RigVisuals.belly_profile(), the same).
 float belly_profile(float u) {
 	if (u < draft_position) {
 		float a = clamp(1.0 - u / draft_position, 0.0, 1.0);
-		return 1.0 - pow(a, entry_power);
+		return 1.0 - round_power(a, entry_power);
 	}
 	float b = clamp((u - draft_position) / (1.0 - draft_position), 0.0, 1.0);
-	return 1.0 - pow(b, exit_power);
+	return 1.0 - round_power(b, exit_power);
 }
 
 
@@ -161,11 +184,11 @@ float belly_profile(float u) {
 float belly_profile_slope(float u) {
 	if (u < draft_position) {
 		float a = clamp(1.0 - u / draft_position, 0.0, 1.0);
-		return entry_power * pow(a, entry_power - 1.0) / draft_position;
+		return round_power_slope(a, entry_power) / draft_position;
 	}
 	float span = 1.0 - draft_position;
 	float b = clamp((u - draft_position) / span, 0.0, 1.0);
-	return -exit_power * pow(b, exit_power - 1.0) / span;
+	return -round_power_slope(b, exit_power) / span;
 }
 
 

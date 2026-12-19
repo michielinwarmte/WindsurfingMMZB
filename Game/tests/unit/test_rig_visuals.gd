@@ -1027,6 +1027,13 @@ func test_the_belly_has_the_tunnels_profile() -> void:
 	assert_eq(RigVisuals.belly_profile(0.0), 0.0, "Nothing at the luff")
 	assert_almost_eq(RigVisuals.belly_profile(1.0), 0.0, 1e-9, "Nor at the leech")
 	assert_almost_eq(RigVisuals.belly_profile(RigVisuals.DRAFT_POSITION), 1.0, 1e-9, "Deepest at the draft")
+	# Round at the draft (repair round 2): the slope changes smoothly across it, no corner.
+	var step: float = 0.005
+	var before: float = (RigVisuals.belly_profile(RigVisuals.DRAFT_POSITION) - RigVisuals.belly_profile(RigVisuals.DRAFT_POSITION - step)) / step
+	var after: float = (RigVisuals.belly_profile(RigVisuals.DRAFT_POSITION + step) - RigVisuals.belly_profile(RigVisuals.DRAFT_POSITION)) / step
+	assert_lt(absf(after - before), 0.3, "No corner at the draft (slopes %.2f and %.2f)" % [before, after])
+	var shader: String = FileAccess.get_file_as_string("res://windsurfer/sail_cloth.gdshaderinc")
+	assert_true(shader.contains("const float DRAFT_ROUND = %s;" % str(RigVisuals.DRAFT_ROUND)), "The shader rounds it the same")
 	var material: ShaderMaterial = _rig().sail_cloth().get_surface_override_material(0) as ShaderMaterial
 	assert_almost_eq(float(material.get_shader_parameter("draft_position")), RigVisuals.DRAFT_POSITION, 1e-6, "Given to the shader")
 	assert_almost_eq(float(material.get_shader_parameter("exit_power")), RigVisuals.EXIT_POWER, 1e-6)
