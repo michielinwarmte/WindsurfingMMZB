@@ -238,3 +238,42 @@ TWA 135 8.37 -> 8.37; 24 kt TWA 100 13.82 -> 14.48, TWA 135 15.04 -> 14.93. 24 k
 0.5/0.2/0.1 -> 0.8/0.7/0.2 deg, end TWA 90.0 -> 90.0/90.0/90.1, no fall, speed 7.19/13.55/15.23 m/s. Waves 2.0/2.5/4.0
 deg (off 1.7/2.2/2.1), end TWA 89.7/89.9/89.6; waves 24 kt on: yaw 27.7 against 15.7, heel 9.0 against 4.6, sheet reversals
 12 (off 0). The course is held, but the 24 kt wave run is less calm.
+
+## Decide round: the handling of step 4 mended inside the switch (Claude Opus 5.5, 19 December 2026)
+
+**The terms found** (traces and six matrix rounds, `.sim_output/p1d/`, git-ignored): (a) rake-first also ran in the
+manoeuvres' carve, where the turn needs the rake and the tilt together, and its trim could wind to +-2, so gybes
+turned slower and one never crossed; (b) it ran below the plane, where the stall after the turn onto a run came from;
+(c) entering a gybe with the hold's rake-first trim (about twice Helm.steer's for the same course) left a head-up helm
+in the bear-away.
+
+**The mend** (`player_controller.gd`, only with the switch on; off is the untouched `else` branch):
+
+- `_rake_first_hold_share()`: rake-first's share is the switch's share times `_planing_blend()` in the course hold,
+  and **0 in a manoeuvre (tack, gybe) and below the plane** (Helm.steer, the trim within 1, as off). A key's turn
+  keeps it: gating on keys took rake-first from the race fleet, whose hands steer with the stick nearly all the time
+  (tried: fleet lean 13, speed 0.5 to 3 kn below off).
+- At a manoeuvre's start the trim is **bled over 1 s** (`RAKE_FIRST_BLEED_S`, an estimate) to (1 - share / 2) of
+  itself, Helm.steer's terms (measured: the steady trim at 18 kt 0.39 off against 0.73 on). Cut at once it made three
+  new falls on flat water; kept whole, gybe_beam 24 kt in waves did not cross; scaled on every change of the
+  planing blend, two gybes fell flat.
+
+**Matrix after** (`tools/matrix.sh [--waves=1] --stance.player_rake_first=1` against Sonnet's off runs; `cmp6_*.txt`):
+
+1. gybe_broad 12 kt in waves: **fixed** (done 34.8 s, as off). **But gybe_beam 24 kt in waves does not complete
+   with it on** (ends at TWA -80, never bears away; off done 33.8 s): **not fixed**, the one case left.
+2. New falls on flat water: **fixed** (0 new falls flat and in waves; gybe_beam 24 done 33.8 s as off; run_left 18
+   done 26.9, speed 3.20 m/s as off: no stall).
+3. Manoeuvre times: **fixed** (done -0.7 to +0.4 s flat, -0.4 to +0.8 s waves; was +0.4 to +3, +6.8). **The 24 kt
+   straight run in waves is still less calm**: yaw 29.1 against 15.7, heel 7.9 against 4.6, 10 sheet reversals against
+   0 (the course is held, end TWA as off): not fixed; it is the hold itself (rake near its stop in the waves' gusts).
+
+**Scoreboard after, 18 and 24 kt** (`--label=p1_decide6 --winds=18,24 --no-push`; [p1_decide_18_24.csv](p1_decide_18_24.csv)),
+off -> on, lean / speed kt: default 18 player 9.3 -> 21.7 / 22.2 -> 23.0, fleet 9.5 -> 21.7 / 22.2 -> 22.8; default 24
+player 9.3 -> 21.5 / 24.9 -> 26.1, fleet 9.4 -> 19.7 / 24.5 -> 24.9; 117_7.4 18 player 7.8 -> 21.5 / 22.8 -> 23.7, fleet
+7.7 -> 21.5 / 22.9 -> 23.5; 117_7.4 24 player 7.3 -> 21.0 / 25.5 -> 26.6, fleet 7.4 -> 20.4 / 25.6 -> 25.9; 97_5.7 18
+player 4.4 -> 9.0 / 15.7 -> 15.8, fleet 5.8 -> 8.4 / 11.7 -> 11.7 (**the board does not reach the plane from rest
+there, so rake-first stays off: step 2's 20.7 kn is lost, not below off**); 97_5.7 24 player 3.7 -> 15.6 / 28.4 -> 29.6
+(step 2: 23.1), fleet 3.9 -> 17.8 / 27.5 -> 26.7 (-0.8). Arm gap +0.09 to +0.22 (97_5.7 18: 0.00 / +0.03).
+
+`test_stance_candidate`: 5 of 5 (the ten all-off runs bit for bit; on: player lean 21.4, fleet 23.4, port 20.7).

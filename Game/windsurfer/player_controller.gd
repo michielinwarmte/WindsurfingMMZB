@@ -310,6 +310,13 @@ var _helm_trim_up: float = 0.0
 ## quick part, both as "heading up" (Helm.hold_rake_first's head_up and correction), held in the air as helm_right is.
 var _rake_first_head_up: float = 0.0
 var _rake_first_quick_up: float = 0.0
+## The share of rake-first the last tick steered with (_rake_first_hold_share), for the trim's change of terms.
+var _rake_first_last_share: float = 0.0
+## How long the trim is bled into Helm.steer's terms when a manoeuvre starts, seconds (an estimate,
+## about the time the helm takes to cross its range at helm_rate_per_s 2), and the factor still to apply over it.
+const RAKE_FIRST_BLEED_S: float = 1.0
+var _rake_first_bleed_left_s: float = 0.0
+var _rake_first_bleed_factor: float = 1.0
 ## The autopilot that trims the sheet when auto_sheet is on. Give it the simulation's sail
 ## (auto_sheet_pilot.sail) and it sheets for the most drive instead of a fixed angle.
 var auto_sheet_pilot: Autopilot = Autopilot.new()
@@ -1149,13 +1156,32 @@ func _steer_at_rate(telemetry: Telemetry, controls: SimControls, rate_dps: float
 	var held: float = airborne_helm_hold if _airborne_for_s > 0.0 else 0.0
 	var integral_gain: float = rate_integral_gain * lerpf(slow_integral_scale, 1.0, planing) * (1.0 - held)
 	var gain: float = rate_gain * lerpf(slow_rate_gain_scale, 1.0, planing)
-	# Rake first (stance package P1; off by default): the slow trim may run to 2, the rake's whole range and
-	# then the tilt's, as the autopilot's does.
+	# Rake first (stance package P1; off by default): in the course hold on the plane the slow trim may run past 1,
+	# into the rake's whole range and then the tilt's, as the autopilot's does. In a manoeuvre, a key's turn or below
+	# the plane the helm is Helm.steer's (rake and tilt together, the trim within 1): a carve needs both levers.
+	# (A key's turn keeps it: see _rake_first_hold_share.)
 	var rake_first_share: float = stance_candidate.rake_first_share()
+	var hold_share: float = 0.0
 	if rake_first_share > 0.0:
-		_helm_trim_up = clampf(_helm_trim_up + integral_gain * error_dps * tack * dt, -2.0, 2.0)
+		hold_share = _rake_first_hold_share(rake_first_share, planing, rail_on)
+		# A manoeuvre starts (or the board comes off the plane): the trim is bled into Helm.steer's terms over RAKE_FIRST_BLEED_S. Its helm
+		# works through the rake and the tilt together, rake-first's through the rake alone, so the same turn needs
+		# about half the helm (1 - share / 2). Measured: the steady trim at 18 kt 0.39 off against 0.73 on (0.53),
+		# 0.40 / 0.71, 0.41 / 0.68 (notes_P1.md). Cut at once, the helm jumped and three gybes fell on flat water;
+		# kept, a gybe in waves at 24 kt never crossed. Back in the hold the loop learns its trim again.
+		if hold_share == 0.0 and _rake_first_last_share > 0.0:
+			_rake_first_bleed_factor = 1.0 - 0.5 * _rake_first_last_share
+			_rake_first_bleed_left_s = RAKE_FIRST_BLEED_S
+		if hold_share > 0.0:
+			_rake_first_bleed_left_s = 0.0
+		elif _rake_first_bleed_left_s > 0.0:
+			_helm_trim_up *= pow(_rake_first_bleed_factor, dt / RAKE_FIRST_BLEED_S)
+			_rake_first_bleed_left_s -= dt
+		_rake_first_last_share = hold_share
+		var span: float = 1.0 + hold_share
+		_helm_trim_up = clampf(_helm_trim_up + integral_gain * error_dps * tack * dt, -span, span)
 		var quick_up: float = gain * error_dps * tack
-		_rake_first_head_up = lerpf(clampf(_helm_trim_up + quick_up, -2.0, 2.0), _rake_first_head_up, held)
+		_rake_first_head_up = lerpf(clampf(_helm_trim_up + quick_up, -span, span), _rake_first_head_up, held)
 		_rake_first_quick_up = lerpf(quick_up, _rake_first_quick_up, held)
 		helm_right = clampf(_rake_first_head_up, -1.0, 1.0) * tack
 	else:
@@ -1176,12 +1202,24 @@ func _steer_at_rate(telemetry: Telemetry, controls: SimControls, rate_dps: float
 	var legs_bias: float = 0.0
 	if not pivot:
 		legs_bias = auto_sheet_pilot.back_foot_bias + _legs_for_rate(telemetry, error_dps * tack)
-	if rake_first_share > 0.0 and not pivot:
-		_hold_rake_first(controls, tack, legs_bias, rake_first_share, dt)
+	if hold_share > 0.0 and not pivot:
+		_hold_rake_first(controls, tack, legs_bias, hold_share, dt)
 	else:
 		Helm.steer(controls, helm_right, tack, 0.0, dt, helm_rate_per_s, 0.0 if pivot else 1.0,
 			0.0 if pivot else legs_share, legs_bias)
 	controls.lean = move_toward(lean_before, rail, helm_rate_per_s * dt)
+
+
+## How much of the steady helm the rake carries alone this tick (stance package P1): the switch's share in the course
+## hold while planing (planing: _planing_blend), none in a manoeuvre (a tack or a gybe) or below the plane.
+## Measured (notes_P1.md, the Decide round): with rake-first also in the turns and at low speed, a gybe in waves at
+## 12 kt never crossed, two gybes and a run fell and the board stalled after a turn onto a run.
+## A key's turn (rail_on) keeps rake-first: the race fleet's hands steer with the stick nearly all the time
+## (LearnedSkipper.steer_toward_twa), and gating on it took the fleet's rake-first away (lean 13, speed lower than off).
+func _rake_first_hold_share(share: float, planing: float, _rail_on: bool) -> float:
+	if manoeuvre != Manoeuvre.NONE:
+		return 0.0
+	return share * planing
 
 
 ## Rake-first steering (StanceCandidate.player_rake_first, stance package P1), as the autopilot holds its course
@@ -1344,6 +1382,8 @@ func reset_controls(controls: SimControls) -> void:
 	_helm_trim_up = 0.0
 	_rake_first_head_up = 0.0
 	_rake_first_quick_up = 0.0
+	_rake_first_last_share = 0.0
+	_rake_first_bleed_left_s = 0.0
 	helm_right = 0.0
 	wanted_across = 0.0
 	_last_sail_side = 0

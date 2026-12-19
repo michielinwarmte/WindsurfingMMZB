@@ -8250,3 +8250,11 @@ from rest, 20 s; the default gear): the player's board rake 0.39 -> 0.73, tilt -
 -> 21.4 degrees; the fleet's 0.40 -> 0.71, -0.40 -> 0.01, 10.5 -> 21.7; port tack 9.8 -> 21.8; share 0.5: rake 0.53,
 tilt -0.27, lean 14.3. The scoreboard with it on, all gear sets and winds, and the 97 l / 5.7 case flat and in
 waves: `Documentation/reports/stance/notes_P1.md`.
+
+**Changed in P1's Decide round (same day, after the handling runs):** rake-first acts only in the course hold on the
+plane: its share is `player_rake_first_share` times `_planing_blend()` and 0 during a manoeuvre (a tack or a gybe), where
+the carve needs the rake and the tilt together (`PlayerController._rake_first_hold_share`); a key's turn keeps it (the
+race fleet's hands steer with the stick nearly all the time). At a manoeuvre's start the trim is bled over 1 s
+(`RAKE_FIRST_BLEED_S`, an estimate) to (1 - share / 2) of itself, Helm.steer's terms for the same turn (the steady trim at
+18 kt is 0.39 off and 0.73 on). With it, every matrix manoeuvre that completes off completes on except gybe_beam at
+24 kt in waves, with no new fall; the numbers are in `notes_P1.md`.
