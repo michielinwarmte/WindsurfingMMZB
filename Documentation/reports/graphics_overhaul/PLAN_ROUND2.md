@@ -33,6 +33,8 @@ D1 to D9 of PLAN.md stand. New:
 | D10 | 19 Dec 2026, 09:50 (Max) | "I've now 10 GB free. Make a plan as the one we made at the beginning, with independent reviewer, that fixes or improves the part that is not really what we want. Then automatically start on that plan." |
 | D11 | the lead, to be confirmed by Max | The permissions of D7 are taken to cover round 2: the same kinds of actions, the same limits, the same budget rules (a 5-hour window to 90 %, the week to 80 %). Nothing new is asked |
 | D12 | the lead, to be confirmed by Max | Sunglasses stay as they are (about one racer in four) until Max says otherwise |
+| D13 | 19 Dec 2026, 11:10, the lead | **The plan changed after the first reports.** Track F's new seat is not better on today's rig and stays switched off (PROGRESS.md), so the sailor in the game changes only by its head. Therefore: (1) the two separate looks of section 5 become **one independent look at the joined game** (the flip, the hands on the boom through it on both controllers, the head, the loose leech, the 20 sails never sampled); (2) track F shows its seat on the raked rig that track P found, by command line only (F4), and the reviewer gives its word on that sheet for the team's decision; (3) track S goes on for 25 minutes on the flip's mast and the sails it left; (4) then the order is: join, the look, a repair only for a FAIL, track M |
+| D14 | asked of Max 19 Dec 2026, 11:05, no answer yet | Whether to build two candidate switches, off by default, on their own branch, with candidate launchers: rake-first steering for the player, and the strip sail with a rake stop of 40 degrees. Not built without Max's word |
 
 ## 2. What is wrong today, and what round 2 does with it
 

@@ -52,6 +52,22 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   **Running (11:05): F4**, the same agent: the seat search on the raked rig that track P found
   (the existing strip sail on by command line only), as tables and one sheet for the team's
   decision. Track S is still out. Usage 11:01: 5-hour 46 %, week 70 %.
+- **Track S reported (19 Dec 11:03, 50 minutes, 0.36 M tokens): the flip is mended.** `1392e6c`
+  on `graphics/r2-sail`, pushed. **S1:** the drawn boom's clew crossed the board in 0.20 s (the
+  whip); now a gybe's flip takes 0.6 s on the plane and 1.6 s off it, by the board's speed when
+  it starts (the 3 and 8 m/s limits are estimates), at an even pace; the largest clew step is
+  0.10 to 0.13 m a tick (was 0.25); new `test_drawn_rig.gd`; one line in `windsurfer.gd` passes
+  the speed to the drawn rig. The tack has no one-step swap and is unchanged. **S2:** no change:
+  films with a colour keep it on the lake (s3kauai teal, savanna orange); tripletone 7.7 is a
+  smoke livery by its own colours, not a teal film (the lead opened `S2_film_lake.jpg` and
+  agrees). **S2b:** the picture draws all the twist the physics has (17.6 degrees at the head);
+  only the upright rig hides the head falling off from astern. **S3:** southsails' name moved
+  clear of the sleeve; left: pocket bends on five sails, s3kauai 6.1's top pocket, show-through
+  on two, and new: savanna freerace 7.0's back half reads black from leeward. The lead opened
+  `S1_gybe_vs_v01_side.jpg`: the pace is right, but the drawn mast lies far back while it goes
+  over, where video 01's stays near upright. **Running (11:10): S's last stretch** (25 minutes:
+  the mast through the flip, savanna freerace 7.0, the top pocket, the pocket bends) and **F4**.
+  Then, by decision D13 of PLAN_ROUND2: one join, one independent look at the joined game, M.
 - **Where round 1 ended (19 Dec 07:20):** milestone 3 is joined, repaired twice and
   pushed: **`4ee465a`** on `graphics/overhaul-18dec` (reports [join_m3.md](join_m3.md),
   [join_m3_r1.md](join_m3_r1.md), [join_m3_r2.md](join_m3_r2.md); check 649 files, 0 failed;
