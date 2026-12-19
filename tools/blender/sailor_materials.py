@@ -23,13 +23,13 @@ SHADER = "res://windsurfer/sailor_kit_part.gdshader"
 # Which per-sailor colour: 0 none, 1 helmet, 2 lens, 3 shoes, 4 vest, 5 harness (the shader's colour_from).
 KIT_MATERIALS = {
     "kit_vest": {"colour_from": 4, "base_colour": (0.10, 0.11, 0.12), "roughness": 0.75, "specular": 0.35, "girth_share": 1.0},
-    "kit_harness": {"colour_from": 5, "base_colour": (0.30, 0.32, 0.35), "roughness": 0.85, "specular": 0.3, "girth_share": 1.0},
-    "kit_harness_edge": {"base_colour": (0.03, 0.03, 0.035), "roughness": 0.75, "specular": 0.3, "girth_share": 1.0},
+    "kit_harness": {"colour_from": 5, "base_colour": (0.035, 0.037, 0.045), "roughness": 0.8, "specular": 0.3, "girth_share": 1.0},
+    "kit_harness_edge": {"base_colour": (0.42, 0.44, 0.47), "roughness": 0.7, "specular": 0.3, "girth_share": 1.0},
     "kit_hook": {"base_colour": (0.7, 0.72, 0.74), "roughness": 0.25, "metallic": 1.0, "girth_share": 1.0, "girth_direction": (0.0, 0.0, -1.0)},
-    "kit_bar": {"base_colour": (0.55, 0.57, 0.6), "roughness": 0.35, "metallic": 0.9, "girth_share": 1.0, "girth_direction": (0.0, 0.0, -1.0)},
+    "kit_bar": {"base_colour": (0.78, 0.8, 0.82), "roughness": 0.28, "metallic": 1.0, "girth_share": 1.0, "girth_direction": (0.0, 0.0, -1.0)},
     "kit_bar_pad": {"base_colour": (0.05, 0.05, 0.055), "roughness": 0.85, "specular": 0.3, "girth_share": 1.0, "girth_direction": (0.0, 0.0, -1.0)},
-    "kit_helmet": {"colour_from": 1, "base_colour": (0.12, 0.13, 0.14), "roughness": 0.62, "specular": 0.4},
-    "kit_helmet_stripe": {"colour_from": 1, "colour_scale": 0.45, "base_colour": (0.12, 0.13, 0.14), "roughness": 0.55, "specular": 0.4},
+    "kit_helmet": {"colour_from": 1, "base_colour": (0.92, 0.92, 0.9), "roughness": 0.28, "specular": 0.5, "clearcoat": 0.45},
+    "kit_helmet_stripe": {"colour_from": 6, "base_colour": (0.05, 0.05, 0.06), "roughness": 0.3, "specular": 0.5, "clearcoat": 0.45},
     "kit_helmet_liner": {"base_colour": (0.03, 0.03, 0.035), "roughness": 0.85},
     "kit_helmet_trim": {"base_colour": (0.02, 0.02, 0.02), "roughness": 0.6},
     "kit_helmet_pad": {"base_colour": (0.03, 0.03, 0.03), "roughness": 0.8},

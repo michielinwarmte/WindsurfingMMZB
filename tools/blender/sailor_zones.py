@@ -183,6 +183,23 @@ def detail_coordinates(coords: np.ndarray, zones: np.ndarray, joints: dict, head
             detail[on_side, 3] = length
             detail[on_side, 4] = middle_share
             detail[on_side, 5:8] = around
+    # The brows (repair round 3: the face read as a mannequin): on the head's skin, CUSTOM1.x is how
+    # much of a brow a vertex carries (0 to 1): an arch 4.8 cm wide and 1.1 cm high, about 1.2 cm above
+    # each eye's top, on the face's front (estimates after common facial proportions).
+    head_skin = (zones == ZONES["head"])
+    eyes_all = zones == ZONES["eye"]
+    if eyes_all.any():
+        eye_top = coords[eyes_all, 2].max()
+        front_y = coords[eyes_all, 1].max()
+        for sign in (-1.0, 1.0):
+            eye = eyes_all & (coords[:, 0] * sign > 0.0)
+            middle_x = coords[eye, 0].mean()
+            across = (coords[:, 0] - middle_x * 1.05) / 0.024
+            arch_z = eye_top + 0.009 + 0.003 * (1.0 - np.clip(across, -1.0, 1.0) ** 2)
+            up = (coords[:, 2] - arch_z) / (0.0055 - 0.0015 * np.clip(sign * across, 0.0, 1.0))
+            brow = np.clip(1.0 - (across ** 2 + up ** 2), 0.0, 1.0)
+            in_front = head_skin & (coords[:, 1] > front_y - 0.022)
+            detail[in_front, 4] = np.maximum(detail[in_front, 4], np.sqrt(brow[in_front]))
     # The eyeballs (repair round 1): CUSTOM1 = (the unit direction from the eyeball's middle to the
     # vertex, as forward (the gaze, straight ahead), outward (away from the nose), up; the eyeball's
     # radius), so the shader draws the white, the iris and the pupil.
