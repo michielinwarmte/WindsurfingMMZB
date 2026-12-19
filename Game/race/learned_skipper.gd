@@ -129,6 +129,18 @@ const WANTED_OFF_MOST_DEG: float = 165.0
 ## is asked once the angle is above GYBE_ASK_ABOVE_DEG: above 100 degrees the controller always gybes
 ## (PlayerController.tack_up_to_twa_deg), so a gybe request can never become a tack.
 const GYBE_BEAR_AWAY_DEG: float = 105.0
+
+## The shore look-out of a learned skipper (session 9, 19 December 2026: a start brain sailed 21 % of its boards onto the
+## shore of a lake; the rule skipper's look-out, Skipper._keep_off_the_shore(), in its simplest form). It looks along the
+## heading as far as the board sails in SHORE_LOOK_S seconds (between SHORE_LOOK_MIN_M and SHORE_LOOK_MAX_M); where
+## the open water ends sooner it steers, on the tack it is on, to the angle with the most water ahead (in steps of
+## SHORE_TURN_STEP_DEG), and from less than SHORE_ESCAPE_M it heads for the most open water round it.
+const SHORE_LOOK_S: float = 14.0
+const SHORE_LOOK_MIN_M: float = 70.0
+const SHORE_LOOK_MAX_M: float = 160.0
+const SHORE_ESCAPE_M: float = 25.0
+const SHORE_TURN_STEP_DEG: float = 10.0
+const SHORE_TURN_STEPS: int = 8
 const GYBE_ASK_ABOVE_DEG: float = 102.0
 ## A gybe asked for that has not begun within this long is dropped (SPEC 7.2), seconds.
 const GYBE_PENDING_DROP_S: float = 10.0
@@ -331,6 +343,37 @@ class Driver:
 			return
 		hands.steer = LearnedSkipper.steer_toward_twa(telemetry.twa_deg, tack, wanted_off_deg)
 
+	## The shore look-out (see SHORE_LOOK_S): after steer(), a board that would sail out of the open water steers away
+	## from the shore on its own tack, whatever the brain wants. Nothing happens on the open water (shore null), during
+	## a manoeuvre, or while the open water ahead is as long as the look. True when it steered.
+	func keep_off_the_shore(telemetry: Telemetry, shore: ShoreLookout, in_manoeuvre: bool) -> bool:
+		if shore == null or in_manoeuvre:
+			return false
+		var position: Vector2 = Vector2(telemetry.position.x, telemetry.position.z)
+		var look_m: float = clampf(telemetry.speed_ms * SHORE_LOOK_S, SHORE_LOOK_MIN_M, SHORE_LOOK_MAX_M)
+		var here_m: float = shore.water_ahead_m(position, telemetry.heading_deg, look_m)
+		if here_m >= look_m:
+			return false
+		var tack: float = LearnedSkipper.tack_of(telemetry)
+		var angle_deg: float = LearnedSkipper.on_tack_angle_deg(telemetry.twa_deg, tack)
+		var best_deg: float = angle_deg
+		if here_m < SHORE_ESCAPE_M:
+			# At the edge: toward the most open water round the board (as near the wind as it sails, at most).
+			var out_deg: float = shore.most_open_heading_deg(position)
+			best_deg = clampf(tack * wrapf(telemetry.wind_from_bearing_deg - out_deg, -180.0, 180.0),
+					WANTED_OFF_LEAST_DEG, WANTED_OFF_MOST_DEG)
+		else:
+			var best_m: float = here_m
+			for step: int in range(1, SHORE_TURN_STEPS + 1):
+				for way: float in [1.0, -1.0]:
+					var try_deg: float = clampf(angle_deg + way * SHORE_TURN_STEP_DEG * step, WANTED_OFF_LEAST_DEG, WANTED_OFF_MOST_DEG)
+					var water_m: float = shore.water_ahead_m(position, telemetry.wind_from_bearing_deg - tack * try_deg, look_m)
+					if water_m > best_m + 1.0:
+						best_m = water_m
+						best_deg = try_deg
+		hands.steer = LearnedSkipper.steer_toward_twa(telemetry.twa_deg, tack, best_deg)
+		return true
+
 
 ## pilot_margin_level() on the game's ladder, once worked out.
 static var _default_pilot_margin_level: float = NAN
@@ -478,6 +521,8 @@ func update(telemetry: Telemetry, dt: float) -> void:
 		_decide(telemetry, in_manoeuvre)
 	if telemetry.sailor_state == WindsurferSim.SailorState.SAILING:
 		_driver.steer(telemetry, in_manoeuvre, dt)
+		if _driver.mode == ActionMode.INTENT:
+			_driver.keep_off_the_shore(telemetry, shore, in_manoeuvre)
 	# The clock since the last manoeuvre moves on after the decision, as RaceEnv moves it in the
 	# tick that follows its decision: both see the same number.
 	_since_manoeuvre_s = RaceObservation.advance_since_manoeuvre(_since_manoeuvre_s, in_manoeuvre, dt)

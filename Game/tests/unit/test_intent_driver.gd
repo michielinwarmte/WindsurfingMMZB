@@ -317,3 +317,61 @@ func test_no_string_of_intents_takes_the_board_through_the_wind() -> void:
 				asked += 1
 				assert_true(absf(board.twa_deg) > LearnedSkipper.GYBE_ASK_ABOVE_DEG - 1e-9, "asked at %.1f degrees" % board.twa_deg)
 	assert_true(asked > 0, "some gybes were asked (%d)" % asked)
+
+
+# ---------------------------------------------------------------- the shore look-out (session 9)
+
+## A lake with land to the east: the open water ends 60 m ahead on every heading from north to just short of south
+## (0 to 179 degrees), and is open on the others.
+class EastShore extends ShoreLookout:
+	var escape_deg: float = 200.0
+
+	func water_ahead_m(_from: Vector2, heading_deg: float, look_m: float) -> float:
+		return 60.0 if fposmod(heading_deg, 360.0) < 180.0 else look_m
+
+	func most_open_heading_deg(_from: Vector2) -> float:
+		return escape_deg
+
+
+## Land all round: no heading has more than 10 m of water.
+class NoWaterShore extends ShoreLookout:
+	func water_ahead_m(_from: Vector2, _heading_deg: float, _look_m: float) -> float:
+		return 10.0
+
+	func most_open_heading_deg(_from: Vector2) -> float:
+		return 200.0
+
+
+## A board with the wind from the west on starboard tack, `twa_deg` off the wind, sailing at `heading_deg`.
+func _board_near_shore(twa_deg: float, heading_deg: float) -> Telemetry:
+	var t: Telemetry = _telemetry(twa_deg)
+	t.wind_from_bearing_deg = 270.0
+	t.heading_deg = heading_deg
+	t.speed_ms = 10.0
+	return t
+
+
+func test_the_shore_look_out_does_nothing_without_a_shore_or_in_a_manoeuvre_or_with_water_ahead() -> void:
+	var driver: LearnedSkipper.Driver = _driver()
+	var t: Telemetry = _board_near_shore(100.0, 170.0)
+	driver.hands.steer = 0.25
+	assert_false(driver.keep_off_the_shore(t, null, false), "open water: no shore")
+	assert_false(driver.keep_off_the_shore(t, EastShore.new(), true), "a manoeuvre under way")
+	assert_false(driver.keep_off_the_shore(_board_near_shore(100.0, 250.0), EastShore.new(), false), "open water ahead")
+	assert_eq(driver.hands.steer, 0.25, "the hands were not touched")
+
+
+func test_the_shore_look_out_heads_up_to_the_angle_with_water_ahead() -> void:
+	# Heading 170 (south-south-east) has the shore 60 m ahead; 180 and beyond is open: it heads up from 100 to 90 degrees.
+	var driver: LearnedSkipper.Driver = _driver()
+	var t: Telemetry = _board_near_shore(100.0, 170.0)
+	assert_true(driver.keep_off_the_shore(t, EastShore.new(), false))
+	assert_almost_eq(driver.hands.steer, 0.5, 1e-6, "10 degrees of error on the 20 degree stick, heading up")
+
+
+func test_the_shore_look_out_at_the_edge_heads_for_the_most_open_water() -> void:
+	# No water ahead on any heading: the most open water lies at 200 degrees, 70 degrees off the wind: full stick up.
+	var driver: LearnedSkipper.Driver = _driver()
+	var t: Telemetry = _board_near_shore(100.0, 170.0)
+	assert_true(driver.keep_off_the_shore(t, NoWaterShore.new(), false))
+	assert_eq(driver.hands.steer, 1.0)
