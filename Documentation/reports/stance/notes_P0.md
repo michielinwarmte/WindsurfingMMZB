@@ -1,0 +1,50 @@
+# Package P0: the builders' notes
+
+The plan: [PLAN.md](PLAN.md), section 6, package P0. Branch `physics/stance-p0` (from `stance/candidate`),
+folder `WindsurfingMMZB-graphics-figure`. Each agent of P0 adds its own section below.
+
+## P0-a (steps 1 to 3; Claude Opus 5.5, the plan's "A" model; 19 December 2026)
+
+### Step 1: the suite before anything changed
+
+The game in this folder is identical to commit `0906d09` (nothing under `Game/` or `tools/` changed since).
+
+- `tools/check.sh`: **Checked 652 files: 0 failed.**
+- `tools/test_parallel.sh unit --jobs=8`: **Tests 1520, passing 1519, failing 1** (2.5 minutes, 152 files over
+  8 processes). The one red is the known one, `test_left_in_the_middle_the_board_sails_exactly_as_before`
+  (`Game/tests/unit/test_feet_press.gd`, in part 3), as the plan says.
+
+### The six runs recorded at `0906d09` (before any code of step 2)
+
+The new test `Game/tests/unit/test_stance_candidate.gd`,
+`test_with_every_switch_off_the_boards_sail_exactly_as_at_0906d09`, sails six runs and compares them with
+numbers recorded **before `StanceCandidate` existed**, at this branch's game = `0906d09`:
+
+- 12, 18 and 24 kt; each once by the autopilot (`use_autopilot = true`, TWA 90, the AI boards' steering) and
+  once by the player's controller hands-off (beginner mode, auto-sheet on, no keys pressed);
+- the windsurfer node made the way the game makes it (`windsurfer.tscn` instantiated, its `_ready()` builds the
+  simulation and the controller), stepped as the game steps it (`sail()`, `step_physics()`, `after_step()`
+  every 1/60 s), from rest, heading 180 (starboard tack, wind from the West), on the game's open water (its
+  waves), the capsule figure, no effects; 8 s each (481 ticks);
+- each run gives 20 numbers: the final time, position, speed, heading, heel, pitch, rake, tilt, the rig's
+  lean, sheet, lean, harness tension, sailor state, the sailor's position, and the sums of speed and heel
+  over every tick. They are compared **as the exact bits of their 64-bit floats** (hex), not within a
+  tolerance.
+
+Recorded with `tools/test.sh unit -gselect=test_stance_candidate` (the test prints the hex lines when its
+table is empty), twice: both recordings were identical (the runs are deterministic). With the numbers filled
+in, the test passes at the untouched game (committed in the same commit as these notes, before step 2's code).
+
+The six runs' final values, readable (from the recording):
+
+| Case | speed (m/s) | heading (deg) | rake | rig lean (deg) | lean | harness (N) |
+|---|---|---|---|---|---|---|
+| 12 kt autopilot | 2.773 | 180.004 | -0.333 | 5.574 | 0.214 | 352.7 |
+| 12 kt player | 2.881 | 177.988 | -0.077 | 7.165 | 0.194 | 360.4 |
+| 18 kt autopilot | 10.002 | 171.494 | 0.242 | 12.669 | 0.869 | 706.2 |
+| 18 kt player | 9.801 | 174.663 | 0.271 | 11.695 | 0.797 | 710.3 |
+| 24 kt autopilot | 12.790 | 171.051 | 0.252 | 11.696 | 0.856 | 700.4 |
+| 24 kt player | 12.204 | 174.776 | 0.245 | 12.693 | 0.806 | 665.8 |
+
+(8 s from rest is the getting-going phase, not the settled reach of section 3.2: this is a fingerprint of the
+code path, not a scoreboard row.)
