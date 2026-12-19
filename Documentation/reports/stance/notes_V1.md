@@ -149,3 +149,44 @@ Before (the sailor at `35ac73a`, `--glb=`) -> after, autopilot / player:
 - The game's own picture after the mends: `.sim_output/stance_v1/game/after_autopilot_t020.0.png`, `after_player_t020.0.png`
   (before: `auto_a_t020.0.png`). The vest's padded shoulders are wider than the arm that leaves them; that step may
   be what reads as "thin" from the follow camera (not verified).
+
+# V1 step 4: the pictures next to real frames, and the measurement of "thin" (Claude Sonnet 5.5, 19 Dec 2026)
+
+Sheets (JPG, 1920 wide, git-ignored; real frame on the left, game before/after on the right, autopilot on top, player below, 18 kt,
+Godot's own renders, `Game/dev/figure_view.gd --single=1 --zoom=2.2`): `.sim_output/stance_v1/sheets/` `ahead.jpg` (real v07 3.0 s),
+`side.jpg` (v08 3.0 s), `windward.jpg` (nearest real: v07 7.0 s), `close_from_ahead_windward.jpg` (v07 10.0 s),
+`follow_players_camera.jpg` (the game's follow camera in main.tscn, 20 s, crop; real v08), `variety_after_front.jpg`/`_back.jpg`
+(`Game/dev/sailor_model_view.gd --variety=1`, rest pose, after the mend). "Before" = the sailor of `35ac73a` (glb + bones json put in
+temporarily, project re-imported, then put back; `git status` clean after). Scripts: `.sim_output/stance_v1/gd/run_*.sh`, `meas/sheets.py`.
+Result: **before and after look the same** at 18 kt from all views (the mends act at the armpit/elbow, not in these poses).
+No real frame from behind exists in `stance_ref`; the windward/follow rows use the nearest real view.
+
+## Measurement: arm width against face, shoulders, chest (estimate: by eye on 2-6x zooms with a pixel grid, +-15 %)
+
+Real: v07 t3.0 / t7.0 / t10.0 (1080x1920, arm seen from the front-side) and v08 t3.0 (360x640, side-on, low resolution; used only
+for upper arm 0.64 and forearm 0.50 of face). Width = square to the limb at its middle, the silhouette. Game: autopilot, 18 kt, `ahead`
+view (matches v07); before = after within the eye's error. Game upper arm/face is the Blender silhouette of step 2 (0.78-0.85;
+in the picture the upper arm lies behind the vest's shoulder cap and cannot be measured by eye).
+
+| ratio | real (range, mean) | game | game vs real |
+|---|---|---|---|
+| upper arm / face | 0.62-0.70, 0.66 | 0.78-0.85 (Blender) | +20 % (thicker) |
+| forearm / face | 0.45-0.58, 0.50 | 0.53 (picture), 0.60 (Blender) | +5 to +20 % |
+| shoulders / face | 2.06-2.5, 2.3 | 3.6 (vest + shoulder caps, 176/48.5 px) | **+57 %** |
+| chest (trunk) / face | 1.9-2.05, 2.0 | 3.0 (vest at the chest, 144/48.5 px) | **+50 %** |
+| upper arm / shoulders | 0.27-0.30, 0.28 | about 0.22 | **-21 %** |
+| upper arm / chest | 0.32-0.34, 0.33 | about 0.27 | -18 % |
+| forearm / shoulders | 0.22 | 0.145 | **-34 %** |
+| forearm / chest | 0.23 | 0.18 | -23 % |
+
+**Answer.** Against the face the game's arms are *not* thin (slightly thicker than real). The ratio furthest from real is the
+trunk's: the game's shoulders are 3.6 faces wide and the chest 3.0 against real 2.3 and 2.0, so every arm share of the trunk is
+20-35 % low (forearm against the shoulders the worst, -34 %). What makes the arms read thin: (1) the yellow vest with padded
+shoulder caps (neither real frame has one: wetsuit or bare chest) is half as wide again as the real trunk; (2) the sleeve is
+black and the cap beside it dark navy, so the arm's top edge merges into the shoulder (lighting, not girth; see the ahead/close
+sheets); (3) the arm leaves the cap as a straight tube with the forearm's taper not shown against a bulky shoulder; (4) at the
+player's follow camera (6 m, 2.2 m up) the sailor is about 75 px tall in a 1280x720 window, so an arm is about 4 px wide (estimate;
+about 7 px in Max's 3137x1263 window). Pose is not the cause (arms 14-42 degrees from the chest's down, step 2).
+Suggested next step (not done, not mine): slim the vest's shoulder caps/width toward 2.5 faces, or widen the arms and keep the
+vest; check against v07 first. Not verified: the arm widths are by eye, a second reader should repeat them; v08 is too small for
+shoulders/chest; whether the vest is the real racers' kit is for Max.
