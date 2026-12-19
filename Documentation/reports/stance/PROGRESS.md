@@ -114,7 +114,27 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   1.7 → 2.0, 2.2 → 2.5, 2.1 → 4.0); the 24 kt wave run is less calm on (yaw 27.7 against 15.7,
   heel 9.0 against 4.6, 12 sheet reversals against 0). **Next: P1's "Decide" by its builder (P1-a's
   agent), before R-phys:** the failed gybe, the two new falls and the stall after the run (the
-  trim's wind-up, or rake-first in a manoeuvre's ends), then R-phys reviews the whole. **Sent 21:15.** (V1-b: Opus, steps 2
+  trim's wind-up, or rake-first in a manoeuvre's ends), then R-phys reviews the whole. **Sent 21:15.**
+- **P1's "Decide" round done 21:41** (commits `07dc889`, `91539eb`, pushed; notes_P1.md "Decide
+  round"; comparisons in `-graphics-figure/.sim_output/p1d/cmp6_*.txt`). The cause: rake-first also
+  steered the tack and gybe carves (which need rake and tilt together), its trim wound up to +-2,
+  it steered below the plane (the stall), and a gybe started with the hold's trim, about twice
+  `Helm.steer`'s for the same course. **The mend (switch on only):** rake-first acts only in the
+  course hold on the plane (its share times `_planing_blend()`, 0 in a tack or gybe and below the
+  plane; a key turn keeps it, because the fleet steers with the stick nearly always); at a
+  manoeuvre's start the trim is bled over 1 s (an estimate) to (1 - share / 2) of itself (cutting
+  it at once gave three falls). **1. partly fixed:** gybe_broad at 12 kt in waves completes (34.8
+  s, as off), **but gybe_beam at 24 kt in waves never bears away with it on** (ends at TWA -80; off
+  completes at 33.8 s). **2. fixed:** no new falls, flat or in waves; run_left at 18 kt no stall
+  (3.20 m/s, as off). **3. mostly fixed:** manoeuvre times -0.7 to +0.8 s against off; the 24 kt
+  wave straight run still less calm (yaw 29.1 against 15.7, heel 7.9 against 4.6, 10 sheet
+  reversals against 0). **Lean and speed on (18 and 24 kt):** default and 117 l / 7.4, player and
+  fleet, lean 19.7 to 21.7, speed +0.3 to +1.2 kn; 97 l / 5.7 at 24 kt player 29.6 kn (off 28.4),
+  fleet 26.7 (-0.8); **97 l / 5.7 at 18 kt never planes from rest, so rake-first stays off: 15.8
+  kn as off (step 2's 20.7 kn lost)**. Tests: `test_stance_candidate` 5 of 5 (all off bit for
+  bit); validation with it off 40 of 50, the same 8 reds. An untracked `Game/.sim_output/` appeared
+  in the folder (some tool writes inside `Game/`; not deleted). **R-phys (Opus) running since
+  21:42** (with a hold-out case the builder did not use). (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -504,4 +524,5 @@ does not yet answer Max's "too thin".**
 | **V1 in all** | 3 builder runs, 1 repair, 1 review, 1 re-check | Sonnet and Opus | 4 → 54 % | 27 → 35 % | about 8 week points |
 | 19 Dec 20:32 to 20:59 | P1-a: rake-first steering (282 k tokens, 130 tool calls) | Opus 5.5 | 56 → 71 % | 35 → 38 % | done, pushed `f792c65` |
 | 19 Dec 21:00 to 21:12 | P1-b: the handling runs (83 k tokens) | Sonnet 5.5 | 71 → 73 % | 38 → 38 % | done, pushed `7e1a88f` |
-| 19 Dec 21:15 | P1's "Decide" (P1-a's agent resumed): the gybe, the falls, the stall | Opus 5.5 | 74 % | 38 % | running |
+| 19 Dec 21:15 to 21:41 | P1's "Decide" (P1-a's agent resumed; 354 k tokens) | Opus 5.5 | 74 → 84 % | 38 → 40 % | done, pushed `91539eb` |
+| 19 Dec 21:42 | R-phys of P1 | Opus 5.5 | 84 % | 40 % | running |
