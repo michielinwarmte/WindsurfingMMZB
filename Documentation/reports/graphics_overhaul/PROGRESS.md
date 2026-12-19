@@ -18,11 +18,37 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 03:00):** two Opus rebuilds since 01:32: F (folder `-figure`,
-  `briefs/wave3_F_stance.md`; also told to merge the body's `74e255c` and to give each board its
-  own number, colours and glasses) and R (folder `-rig`, `briefs/wave3_R_shape.md`); and since
-  02:58 the independent look at track S (Opus, review name `sail_look_s1`, in folder `-sail`).
-  The usage watch runs in the background (stops at 5-hour 86 %, week 78 %).
+- **Runs out (19 Dec 03:05):** three independent looks (Opus, `briefs/REVIEWER.md`), one per
+  rebuilt track, each in its track's folder and writing `.screenshots/review/<name>/REVIEW.md`
+  there: `sail_look_s1` (folder `-sail`, since 02:54), `sail_shape_r3` (folder `-rig`, since
+  02:58), `stance_f3` (folder `-figure`, since 03:02). No builder is running. The usage watch
+  runs in the background (stops at 5-hour 86 %, week 78 %).
+- **Track R (the sail's shape) reported at 02:56:** `2ca3692` on `graphics/rig`, pushed. A round
+  luff sleeve, the profile deep in front and flat behind, dark batten rods, the twist steeper over
+  the top panels, the leech trembling only when the sail is eased toward luffing, the red ribbon
+  (the apparent-wind streamer) now only in the F3 view, and the flip sailed in a real gybe and
+  tack; its tests green, check 624 files. Sheets in
+  `WindsurfingMMZB-graphics-rig/.screenshots/rig/real_vs_game/`. **The lead's look: seen from
+  ahead the game's rig stands nearly upright and shows the sail edge-on, where the real rig is
+  raked back and leaned over the sailor and shows its face; the battens read as spikes past the
+  leech.** Not measured: the graphics card's time; counted instead: 8,274 to 13,602 triangles per
+  sail. For the joiner: rebuild the brand sails once after merging R and S
+  (`tools/blender.sh tools/blender/build_gear_models.py --only=sails`).
+- **Track F (feet and stance) reported at 02:58:** `742fd25` on `graphics/sailor-figure`, pushed,
+  the kit's repair `74e255c` merged in. The feet go under the straps read from the board's model;
+  the sailor sits in the harness (trunk 22 to 26 degrees back, was 55); each board has its own
+  number, colours, build and glasses for about one in four; far boards pose once a tick. Its four
+  test files green, check passes; the full unit suite was not run (the join runs it). Sheets in
+  `WindsurfingMMZB-graphics-figure/.screenshots/figure/real_vs_game/final/`. **The lead's look:
+  from the side it now reads as windsurfing; the hands are still at eye level and the harness
+  lines too long.**
+- **The main finding of wave 3, for the team (FQ9 in `physics_requests_figure.md` on the figure's
+  branch):** the physics stands the rig 15 to 20 degrees too upright. Measured in the game on a
+  beam reach at 18 and 24 kt: rake 18 degrees (the videos: 33 to 41), lean to windward 22
+  degrees (video 07: about 28), the boom 1.13 to 1.16 m above the deck at the hands (the videos'
+  stance: about 0.94 m). So the hands sit at eye level, the lines are 2.7 forearms long (1.2 is
+  real) and the hips stay 0.46 to 0.49 of a leg high (0.2 to 0.43 is real). The picture follows
+  the physics, so this work cannot mend it; it is a physics question for Max and Michiel.
 - **Track S (the sail's look) reported at 02:45:** `cfd0b70` on `graphics/sail-look`, pushed.
   The sail is now film and cloth (clear, tinted and printed film, woven cloth at the luff, head
   and foot; all 36 brand sails repainted), with batten pockets, seams, patches and both numbers;
@@ -93,7 +119,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 18 Dec 22:23-23:22 | Wave 2 so far: B2 (50 min), R2 (49 min); F2 still out | Opus xhigh x3 | 0.51 M + 0.44 M | 14 (44 to 58) with the join and the lead's turns | The kit `1c6681d`, the rig `90c0ea5` |
 | 18 Dec 22:50-00:03 | F2 (73 min), the join of milestone 2, B3 started, two research runs on the videos (stance, sail), the showcase page | Opus xhigh, Sonnet x3 | 0.59 M + 0.15 M + 0.13 M + 0.13 M | 16 (58 to 74) with the lead's turns | The skinned sailor `2ee111e`; the join `02d061e`; the two research notes |
 | 19 Dec 00:05-01:30 | B3 (the kit's detail), the independent look at the kit, repair round 1, the lead's briefs for wave 3 | Opus xhigh x3, Fable | not noted | about 10 (74 to the window's end at 83 to 85) | The kit `8b235cc`, then `74e255c`; the look failed it, then passed it |
-| 19 Dec 01:32-02:47 | Wave 3: S (73 min, done), F and R still out; the kit's re-check | Opus xhigh x4 | S 0.50 M | 26 (0 to 26); the week 49 to 53 | The sail's look `cfd0b70` |
+| 19 Dec 01:32-02:58 | Wave 3: S (73 min), R (85 min), F (86 min); the kit's re-check | Opus xhigh x4 | 0.50 M + 0.60 M + 0.68 M | 30 (0 to 30); the week 49 to 53 | The sail's look `cfd0b70`, the sail's shape `2ca3692`, feet and stance `742fd25` |
 
 ## Log
 
