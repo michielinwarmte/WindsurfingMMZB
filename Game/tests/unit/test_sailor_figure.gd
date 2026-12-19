@@ -55,8 +55,18 @@ func _boom_dir(sim: WindsurferSim) -> Vector3:
 	return rig_to_board * sim.sail.boom_direction_local
 
 
+## The windward arm of the wishbone, where the game's hands hold it (RigVisuals.windward_arm_offset), as
+## test_skinned_sailor.gd works it out.
+func _grip_offset(sim: WindsurferSim) -> Vector3:
+	var boom: Vector3 = _boom_dir(sim)
+	var across: Vector3 = Vector3.UP.cross(boom).normalized()
+	if across.x * float(sim.sail.sail_side) > 0.0:
+		across = -across
+	return across * RigVisuals.BOOM_ARM_HALF_WIDTH_AT_GRIP_M
+
+
 func _pose(sim: WindsurferSim, figure: SailorFigure) -> FigureSkeleton:
-	figure.pose_sailing(sim, _boom_dir(sim))
+	figure.pose_sailing(sim, _boom_dir(sim), _grip_offset(sim))
 	return figure.skeleton
 
 
@@ -88,15 +98,14 @@ func _assert_knees_over_toes(s: FigureSkeleton, where: String) -> void:
 ## The hands are on the boom (or on the mast in a tack): within a few centimetres of where
 ## they reach for, and that is on the line of the boom.
 func _assert_hands_on_boom(sim: WindsurferSim, s: FigureSkeleton, where: String) -> void:
-	var boom_dir: Vector3 = _boom_dir(sim)
-	var boom_root: Vector3 = sim.hand_grip_body - boom_dir * sim.sailor_config.hand_grip_m
+	# The boom's windward arm, where the game holds it (FigureHands.point_of: the boom's centre line moved
+	# by the wishbone arm's offset, as RigVisuals draws it).
 	for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
 		assert_almost_eq(s.hands[side].distance_to(s.hand_targets[side]), 0.0, 0.02, "hand reaches, " + where)
-		var from_root: Vector3 = s.hands[side] - boom_root
-		var along: float = from_root.dot(boom_dir)
-		var off_the_boom: float = (from_root - boom_dir * along).length()
-		assert_lt(off_the_boom, 0.03, "hand on the boom line, " + where)
-		assert_between(along, 0.1, sim.sail_config.boom_m, "hand between the mast and the clew, " + where)
+		assert_eq(s.grips.holds[side], FigureHands.Hold.BOOM, "holding the boom, " + where)
+		var on_arm: Vector3 = s.grips.point_of(FigureHands.Hold.BOOM, s.grips.along_m[side], side)
+		assert_lt(s.hands[side].distance_to(on_arm), 0.03, "hand on the boom's windward arm, " + where)
+		assert_between(s.grips.along_m[side], 0.1, sim.sail_config.boom_m, "hand between the mast and the clew, " + where)
 
 
 func _assert_finite(s: FigureSkeleton, where: String) -> void:
@@ -238,7 +247,9 @@ func test_standing_at_low_speed() -> void:
 		_assert_torso_is_one_body(s, figure, "standing")
 		# Upright over the board, knees soft, elbows bent, the shoulders below the boom's height.
 		assert_lt(absf(s.pelvis.x), 0.5 * sim.board_config.width_m, "hips over the board")
-		assert_gt(s.neck.y - s.pelvis.y, 0.85 * s.torso_m, "upright")
+		# (0.8: the hands on the boom's windward arm, where the game holds it since wave 3's tests, lean the
+		# trunk a little toward it; 0.85 with the hands on the boom's centre line.)
+		assert_gt(s.neck.y - s.pelvis.y, 0.8 * s.torso_m, "upright")
 		for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
 			var knee_angle: float = rad_to_deg((s.hips[side] - s.knees[side]).angle_to(s.ankles[side] - s.knees[side]))
 			assert_between(knee_angle, 120.0, 172.0, "soft knee")
@@ -328,13 +339,11 @@ func test_planing_feet_stay_in_the_straps_while_the_weight_moves() -> void:
 		assert_gt(sim.stance, 0.95, "planing in the straps")
 		var figure: SailorFigure = _figure(sim, detailed)
 		var s: FigureSkeleton = _pose(sim, figure)
-		var board: BoardConfig = sim.board_config
-		var front_z: float = 0.5 * board.length_m - board.front_strap_from_tail_m
-		var back_z: float = 0.5 * board.length_m - board.back_strap_from_tail_m
 		var front: int = s.front_side()
 		assert_true(s.in_straps, "the figure is in the straps")
-		assert_almost_eq(s.ankles[front].z, front_z, 0.02, "the front foot in the front strap")
-		assert_almost_eq(s.ankles[1 - front].z, back_z, 0.02, "the back foot in the back strap")
+		# Wave 3: each foot under its strap, the strap across the instep (test_feet_go_under_their_straps).
+		_assert_under_strap(s, front, true, "the front foot")
+		_assert_under_strap(s, 1 - front, false, "the back foot")
 		var before: PackedVector3Array = s.ankles.duplicate()
 		# All the weight onto the back strap, then onto the front strap, a few ticks each.
 		for press: float in [0.4, -0.4]:
@@ -346,6 +355,133 @@ func test_planing_feet_stay_in_the_straps_while_the_weight_moves() -> void:
 				for side: int in [FigureSkeleton.LEFT, FigureSkeleton.RIGHT]:
 					assert_almost_eq(s.ankles[side].distance_to(before[side]), 0.0, 0.01, "the feet stay put, press %.1f" % press)
 			sim.feet_body.z -= press
+
+
+## A foot under its windward strap (wave 3, 19 December 2026: "the feet are not in the footstraps"): the
+## strap's middle crosses the instep at FigureSkeleton.STRAP_FROM_ANKLE_*_M from the ankle along the foot
+## (within 1.5 cm, and within 1.5 cm of the foot's middle line), only the toes past its front edge (60 to
+## 72 % of the foot behind it), the ball of the foot on the pad under the strap, the sole tilted down to
+## the rail.
+func _assert_under_strap(s: FigureSkeleton, side: int, front: bool, where: String) -> void:
+	var strap: int = FigureStraps.index_of(s.windward_side(), front)
+	var middle: Vector3 = s.straps.middles[strap]
+	var toes: Vector3 = s.foot_dirs[side]
+	var under_ankle: Vector3 = s.strap_foot(s.windward_side(), front).origin
+	var to_middle: Vector3 = Vector3(middle.x - under_ankle.x, 0.0, middle.z - under_ankle.z)
+	var into_m: float = (FigureSkeleton.STRAP_FROM_ANKLE_SHOE_M if s.wears_shoes else FigureSkeleton.STRAP_FROM_ANKLE_BARE_M) * s.foot_length_m / 0.266
+	assert_almost_eq(to_middle.dot(toes), into_m, 0.015, "%s: the strap across the instep" % where)
+	assert_lt((to_middle - toes * to_middle.dot(toes)).length(), 0.015, "%s: the strap across the foot's middle" % where)
+	var level_ankle: Vector3 = Vector3(s.ankles[side].x, 0.0, s.ankles[side].z)
+	assert_lt(level_ankle.distance_to(Vector3(under_ankle.x, 0.0, under_ankle.z)), 0.03, "%s: the ankle where the strap puts it" % where)
+	var heel_behind_m: float = FigureSkeleton.HEEL_BEHIND_SHARE * s.foot_length_m
+	# How much of the foot is in, from the heel to the strap's middle (research: 60 to 70 %).
+	var in_share: float = (into_m + heel_behind_m) / s.foot_length_m
+	assert_between(in_share, 0.6, 0.72, "%s: only the toes through the strap" % where)
+	var ball: Vector3 = s.foot_grounds[side] + s.foot_basis(side) * Vector3(0.0, 0.0, -FigureSkeleton.BALL_AHEAD_SHARE * s.foot_length_m)
+	assert_almost_eq(ball.y, middle.y, 0.02, "%s: the ball of the foot on the pad" % where)
+	assert_lt(s.foot_pitch_rad[side], -0.1, "%s: the heel lower than the toes, down to the rail" % where)
+
+
+## Wave 3: on both tacks, bare feet and in shoes, the board's own straps (read from board.glb): each foot
+## under its strap, the front foot's heel at or over the windward rail, the knees over the toes.
+func test_feet_go_under_their_straps() -> void:
+	var board_scene: Node3D = autofree((load("res://assets/models/board.glb") as PackedScene).instantiate() as Node3D)
+	var straps_mesh: MeshInstance3D = board_scene.find_child("Footstraps", true, false) as MeshInstance3D
+	var hull: MeshInstance3D = board_scene.find_child("Hull", true, false) as MeshInstance3D
+	for shoes: bool in [false, true]:
+		for heading: float in [180.0, 0.0]:
+			var where: String = "heading %d, %s" % [int(heading), "shoes" if shoes else "bare feet"]
+			var sim: WindsurferSim = _sail(18.0, heading, 8.0)
+			var figure: SailorFigure = _figure(sim, false)
+			figure.skeleton.straps = FigureStraps.from_model(straps_mesh, hull, Transform3D.IDENTITY, sim.board_config)
+			figure.skeleton.wears_shoes = shoes
+			var s: FigureSkeleton = _pose(sim, figure)
+			for i: int in 30:
+				sim.time_s += DT
+				s = _pose(sim, figure)
+			assert_eq(s.straps.source, "model", "the straps from the board's model")
+			assert_true(s.in_straps, "in the straps, " + where)
+			var front: int = s.front_side()
+			_assert_under_strap(s, front, true, "front foot, " + where)
+			_assert_under_strap(s, 1 - front, false, "back foot, " + where)
+			_assert_knees_over_toes(s, where)
+			_assert_bones_keep_length(s, where)
+			# The front foot's heel at or just over the windward rail.
+			var strap: int = FigureStraps.index_of(s.windward_side(), true)
+			var heel: Vector3 = s.foot_grounds[front] - s.foot_dirs[front] * (FigureSkeleton.HEEL_BEHIND_SHARE * s.foot_length_m)
+			assert_gt(absf(heel.x), s.straps.rail_out_m[strap] - 0.03, "the front heel at the rail, " + where)
+			assert_lt(absf(heel.x), s.straps.rail_out_m[strap] + 0.1, "and not far past it, " + where)
+
+
+## The seated stance (wave 3, 19 December 2026; the team: "the stance of this character is laughable"):
+## planing hooked in at 18 kt on both tacks the figure sits in the harness as the videos show
+## (research/stance_from_videos.md; FigureSkeleton.stance_values() measured over a second): the trunk fairly
+## upright (videos 5 to 27 degrees from the vertical; here up to 36; before wave 3 the figure leaned 47
+## to 59, a stiff plank), the hip broken (100 to 125; here up to 145), the front leg nearly straight (154
+## to 173; from 145), the back leg softer (130 to 155; from 115), the front arm nearly straight (145 to
+## 169; from 130). This setup (the simulation alone, flat water, 20 s) sits a little more open than the
+## game's own run (Game/dev/figure_stance.gd: trunk 23 to 28, hip 125 to 138 at 18 and 24 kt). Where the ranges are
+## wider than the videos', the game's boom is the cause: it stands 0.2 m higher than in the videos (FQ9 in
+## physics_requests_figure.md), which lifts the hips (videos 0.2 to 0.43 of a leg; here up to 0.55) and puts
+## the hands higher by the face (videos 0.03 to 0.49 of a trunk above the shoulders; here up to 0.7).
+func test_planing_the_sailor_sits_in_the_harness() -> void:
+	var ranges: Dictionary[String, Vector2] = {
+		"trunk_from_vertical_deg": Vector2(10.0, 36.0),
+		"hip_angle_front_deg": Vector2(100.0, 145.0),
+		"knee_front_deg": Vector2(145.0, 175.0),
+		"knee_back_deg": Vector2(115.0, 160.0),
+		"elbow_front_deg": Vector2(130.0, 178.5),
+		"hip_height_legs": Vector2(0.25, 0.55),
+		"hip_to_feet_legs": Vector2(0.85, 0.97),
+		"hands_above_shoulders_torsos": Vector2(0.25, 0.7),
+	}
+	for detailed: bool in BODIES:
+		for heading: float in [180.0, 0.0]:
+			var where: String = "18 kt, heading %d, %s" % [int(heading), "detailed" if detailed else "capsules"]
+			# Long enough for the steady hiked reach the game's pictures show (lean about 0.85).
+			var sim: WindsurferSim = _sail(18.0, heading, 20.0)
+			assert_gt(absf(sim.lean), 0.75, "hanging out, " + where)
+			var figure: SailorFigure = _figure(sim, detailed)
+			var sums: Dictionary[String, float] = {}
+			var ticks: int = 60
+			for i: int in ticks:
+				sim.time_s += DT
+				var values: Dictionary[String, float] = _pose(sim, figure).stance_values()
+				for key: String in ranges:
+					sums[key] = sums.get(key, 0.0) + values[key] / float(ticks)
+			assert_true(figure.skeleton.hooked and figure.skeleton.in_straps, "hooked in, in the straps, " + where)
+			for key: String in ranges:
+				assert_between(sums[key], ranges[key].x, ranges[key].y, "%s, %s" % [key, where])
+			_assert_bones_keep_length(figure.skeleton, where)
+			_assert_hands_on_boom(sim, figure.skeleton, where)
+
+
+## The board's straps as its model has them (FigureStraps.from_model on board.glb): each strap's middle
+## where BoardConfig puts it, the pad under it at the deck's height there, a foot through it pointing
+## inboard and forward by the strap's turn (10 degrees at the front, 18 at the back).
+func test_straps_are_read_from_the_board_model() -> void:
+	var board: BoardConfig = preload("res://config/board_default.tres")
+	var board_scene: Node3D = autofree((load("res://assets/models/board.glb") as PackedScene).instantiate() as Node3D)
+	var straps: FigureStraps = FigureStraps.from_model(board_scene.find_child("Footstraps", true, false) as MeshInstance3D,
+		board_scene.find_child("Hull", true, false) as MeshInstance3D, Transform3D.IDENTITY, board)
+	assert_eq(straps.source, "model")
+	var config: FigureStraps = FigureStraps.from_config(board)
+	for strap: int in 4:
+		var starboard: bool = strap >= FigureStraps.STARBOARD_FRONT
+		var front: bool = strap == FigureStraps.PORT_FRONT or strap == FigureStraps.STARBOARD_FRONT
+		var where: String = "%s %s" % ["starboard" if starboard else "port", "front" if front else "back"]
+		var middle: Vector3 = straps.middles[strap]
+		assert_almost_eq(Vector2(middle.x, middle.z).distance_to(Vector2(config.middles[strap].x, config.middles[strap].z)), 0.0, 0.01, "the middle where the config has it, " + where)
+		var toes: Vector3 = straps.foot_dirs[strap]
+		assert_lt(toes.x * middle.x, 0.0, "the toes toward the board's middle, " + where)
+		assert_lt(toes.z, 0.0, "and a little forward, " + where)
+		var forward_deg: float = rad_to_deg(asin(-toes.z))
+		assert_almost_eq(forward_deg, FigureStraps.FRONT_STRAP_TURN_DEG if front else FigureStraps.BACK_STRAP_TURN_DEG, 3.0, "by the strap's turn, " + where)
+		assert_gt(straps.rail_out_m[strap], absf(middle.x) + 0.05, "the rail outboard of the strap, " + where)
+	# The pad under the straps (read off board.glb by hand: the screw plugs' tops less 4 mm, 19 December 2026):
+	# about 5.1 cm above the board's middle plane at the front straps, 1.2 cm at the back.
+	assert_almost_eq(straps.middles[FigureStraps.STARBOARD_FRONT].y, 0.051, 0.005, "the front pad's height")
+	assert_almost_eq(straps.middles[FigureStraps.STARBOARD_BACK].y, 0.012, 0.007, "the back pad's height")
 
 
 ## The rig as drawn: the physics turns the boom over to the other side in one tick when the sail

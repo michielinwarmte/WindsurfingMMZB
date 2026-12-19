@@ -32,6 +32,13 @@ extends Node3D
 ##                      gets there). From --force_from to --force_until seconds after --start
 ##                      (defaults 1 and 2); --times are then seconds after the start
 ##   --label=<text>     a line of text on every view (what the picture shows)
+##   --single=1         save every view of every moment as its own picture at the window's full size
+##                      (<prefix>_<view>_<moment>.png), with no text on it: for the sheets that put a
+##                      real frame beside the game's (tools/figure/real_vs_game.sh). Views made for
+##                      those (wave 3 of track F, 19 December 2026): side (from windward at the
+##                      water, as video 08 at 3.0 s), ahead (from ahead, a little to leeward, about
+##                      head high, as video 07 at 3.0 s), feet_side, feet_ahead (the feet close, as
+##                      the feet sheets of the research), feet_top and feet_below (under the rail)
 
 const DT: float = 1.0 / 60.0
 const VIEW_WIDTH: int = 640
@@ -94,6 +101,14 @@ func _save_moments(times: PackedFloat64Array, start_s: float, relative: bool, ou
 	for moment_s: float in times:
 		_sail_until(moment_s, start_s)
 		var views: PackedStringArray = _options.get("views", ",".join(VIEWS)).split(",")
+		if _options.get("single", "0") == "1":
+			for view_name: String in views:
+				var picture: Image = await _render_view(view_name, moment_s, true)
+				var path: String = "%s_%s_%s.png" % [out_prefix, view_name, _moment_name(moment_s, start_s, relative)]
+				_save(picture, path)
+				_write_image_angles(path.get_basename() + "_angles.txt", view_name)
+				first = false
+			continue
 		var sheet: Image = _new_sheet(views.size())
 		for index: int in views.size():
 			var view: Image = await _render_view(views[index], moment_s)
@@ -114,7 +129,45 @@ func _save_sequence(times: PackedFloat64Array, start_s: float, relative: bool, o
 	_save(sheet, "%s_%s.png" % [out_prefix, view_name], true)
 
 
-func _save(sheet: Image, path: String, first: bool) -> void:
+## The stance's angles in the picture (the image plane, as research/stance_from_videos.md measured the
+## videos with a body tracker: .sim_output/stance_ref_angles.py in the lead's folder), from the
+## skeleton's joints seen through this view's camera, written next to the picture and printed.
+func _write_image_angles(path: String, view_name: String) -> void:
+	var figure: FigureSkeleton = (_windsurfer.find_child("SailorFigure", true, false) as SailorFigure).skeleton
+	var board: Transform3D = _windsurfer.global_transform
+	var at: Callable = func(p: Vector3) -> Vector2: return _camera.unproject_position(board * p)
+	var shoulders: Vector2 = 0.5 * (at.call(figure.shoulders[0]) + at.call(figure.shoulders[1]))
+	var hips: Vector2 = 0.5 * (at.call(figure.hips[0]) + at.call(figure.hips[1]))
+	var ankles: Vector2 = 0.5 * (at.call(figure.ankles[0]) + at.call(figure.ankles[1]))
+	var wrists: Vector2 = 0.5 * (at.call(figure.wrists[0]) + at.call(figure.wrists[1]))
+	var trunk: Vector2 = shoulders - hips
+	var leg_px: float = 0.0
+	for side: int in 2:
+		leg_px += 0.5 * ((at.call(figure.hips[side]) as Vector2).distance_to(at.call(figure.knees[side])) + (at.call(figure.knees[side]) as Vector2).distance_to(at.call(figure.ankles[side])))
+	var front: int = figure.front_side()
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("view %s (image plane, the research's measures)" % view_name)
+	lines.append("trunk from vertical %.0f, body line ankles->shoulders to horizontal %.0f" % [
+		rad_to_deg(atan2(absf(trunk.x), -trunk.y)), rad_to_deg(atan2(absf((shoulders - ankles).y), absf((shoulders - ankles).x)))])
+	lines.append("hip height over ankles %.2f leg, hip to mid ankle across %.2f leg" % [(ankles.y - hips.y) / leg_px, absf(hips.x - ankles.x) / leg_px])
+	for side: int in [front, 1 - front]:
+		var name_of: String = "front" if side == front else "back"
+		lines.append("%s: hip %.0f knee %.0f elbow %.0f" % [name_of,
+			_angle_2d(at.call(figure.shoulders[side]), at.call(figure.hips[side]), at.call(figure.knees[side])),
+			_angle_2d(at.call(figure.hips[side]), at.call(figure.knees[side]), at.call(figure.ankles[side])),
+			_angle_2d(at.call(figure.shoulders[side]), at.call(figure.elbows[side]), at.call(figure.wrists[side]))])
+	lines.append("hands mid above shoulder-mid by %.2f torso" % ((shoulders.y - wrists.y) / trunk.length()))
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file != null:
+		file.store_string("\n".join(lines) + "\n")
+	print("  ", " | ".join(lines))
+
+
+static func _angle_2d(a: Vector2, middle: Vector2, b: Vector2) -> float:
+	return rad_to_deg(absf((a - middle).angle_to(b - middle))) if a != middle and b != middle else 0.0
+
+
+func _save(sheet: Image, path: String, first: bool = false) -> void:
 	sheet.save_png(path)
 	print("Saved ", path)
 	if first and _options.has("screenshot"):
@@ -181,10 +234,11 @@ func _put_on_sheet(sheet: Image, view: Image, index: int) -> void:
 	sheet.blit_rect(view, Rect2i(0, 0, VIEW_WIDTH, VIEW_HEIGHT), Vector2i((index % 2) * VIEW_WIDTH, (index / 2) * VIEW_HEIGHT))
 
 
-## Renders one view, with its name and the state of the simulation written on it.
-func _render_view(view: String, moment_s: float) -> Image:
+## Renders one view, with its name and the state of the simulation written on it (`full_size`: at the
+## window's size, without the text).
+func _render_view(view: String, moment_s: float, full_size: bool = false) -> Image:
 	_place_camera(view)
-	_label.text = "%s   %s" % [view, _status_line(moment_s)]
+	_label.text = "" if full_size else "%s   %s" % [view, _status_line(moment_s)]
 	var sail: GeometryInstance3D = _windsurfer.find_child("Sail", true, false) as GeometryInstance3D
 	if sail != null:
 		sail.transparency = 0.85 if view == "leeward" else 0.0
@@ -193,7 +247,8 @@ func _render_view(view: String, moment_s: float) -> Image:
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
-	image.resize(VIEW_WIDTH, VIEW_HEIGHT, Image.INTERPOLATE_LANCZOS)
+	if not full_size:
+		image.resize(VIEW_WIDTH, VIEW_HEIGHT, Image.INTERPOLATE_LANCZOS)
 	return image
 
 
@@ -226,6 +281,31 @@ func _place_camera(view: String) -> void:
 		"shoulders":
 			middle = figure.neck
 			offset = Vector3(0.9 * windward, 0.35, 0.7)
+		# The views of the real frames (wave 3): video 08 at 3.0 s is filmed from windward at the
+		# water's level, square to the board, the whole lower rig in the picture; video 07 at 3.0 s from
+		# a drone ahead of the bow, a little to leeward and about head high; the feet sheets close by
+		# the front foot, low.
+		"side":
+			# Video 08 comes toward the camera and passes it to windward: at 3.0 s it is about 50 degrees
+			# off the bow on the windward side (the sheet of the whole clip, research sheet08.png).
+			middle = Vector3(0.6 * windward, 0.85, 0.4)
+			offset = Vector3(3.6 * windward, -0.4, -3.0)
+		"ahead":
+			middle = Vector3(0.45 * windward, 0.8, 0.2)
+			offset = Vector3(-0.8 * windward, 0.4, -3.8)
+		"feet_side":
+			middle = figure.foot_grounds[front].lerp(figure.foot_grounds[1 - front], 0.35) + Vector3.UP * 0.1
+			# From windward ahead of the beam, as video 08 sees the front foot in profile.
+			offset = Vector3(0.95 * windward, 0.12, -0.8)
+		"feet_ahead":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.06
+			offset = Vector3(-0.25 * windward, 0.22, -1.2)
+		"feet_top":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.05
+			offset = Vector3(0.15 * windward, 0.75, 0.05)
+		"feet_below":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.03
+			offset = Vector3(0.75 * windward, -0.14, -0.25)
 	match view:
 		"bow":
 			offset = Vector3(0.6 * windward, 0.5, -4.2)
@@ -243,9 +323,12 @@ func _place_camera(view: String) -> void:
 			# Fixed to the starboard quarter, above: does not jump sides in a manoeuvre.
 			offset = Vector3(2.6, 2.6, 2.6)
 	offset /= maxf(_options.get("zoom", "1").to_float(), 0.1)
-	var target: Vector3 = board * middle
 	# Level cameras: the board's heading, not its heel and pitch.
 	var yaw: Basis = Basis(Vector3.UP, board.basis.get_euler().y)
+	var target: Vector3 = board * middle
+	if view == "side" or view == "ahead":
+		# Aimed at a place by the board, not on the body: the body moving must not move the picture.
+		target = board.origin + yaw * middle
 	var eye: Vector3 = target + yaw * offset
 	var up: Vector3 = yaw * Vector3.FORWARD if view == "top" else Vector3.UP
 	_camera.global_transform = Transform3D(Basis.IDENTITY, eye).looking_at(target, up)

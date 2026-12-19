@@ -78,6 +78,10 @@ static var _suit_material: ShaderMaterial = null
 ## Off: the bones are set once a tick only, as they would be without the drawing between ticks (for
 ## Game/dev/figure_interp_check.gd's --bones_once_a_tick, which must then fail).
 static var draw_between_ticks: bool = true
+## On: the time spent in the bones is counted (take_cost_us(), for Game/dev/figure_interp_check.gd). Off in
+## the game: reading the clock twice a tick and twice a frame on every board cost time of its own (the
+## join's review of wave 2).
+static var measure_cost: bool = false
 
 ## The body's skeleton and skinned mesh, and the model's root.
 var skeleton: Skeleton3D
@@ -291,7 +295,7 @@ func hold_lying_pose() -> void:
 ## toward. `unfold_share` below 1 blends it with the pose held in the water (hold_lying_pose()), for
 ## the waterstart's rise.
 func take_pose(s: FigureSkeleton, unfold_share: float = 1.0) -> void:
-	var start_us: int = Time.get_ticks_usec()
+	var start_us: int = Time.get_ticks_usec() if measure_cost else 0
 	var snapped: bool = s.last_step_s < 0.0 or not _has_pose
 	_lay_bones(s, snapped)
 	for i: int in _bone_count:
@@ -307,10 +311,12 @@ func take_pose(s: FigureSkeleton, unfold_share: float = 1.0) -> void:
 		_new_rotation[i] = turn
 		_new_position[i] = place
 	_shift_poses(snapped)
-	if snapped:
+	if snapped or far_away:
+		# A far board's bones are set once a tick, not drawn between ticks (_process is off for it).
 		apply_pose(1.0)
-	_us_ticks += Time.get_ticks_usec() - start_us
-	_ticks_counted += 1
+	if measure_cost:
+		_us_ticks += Time.get_ticks_usec() - start_us
+		_ticks_counted += 1
 
 
 ## The solved poses move on: the new one becomes the one drawn toward, and the one drawn from is the old
@@ -343,11 +349,12 @@ func _shift_poses(snapped: bool) -> void:
 func _process(_delta: float) -> void:
 	if not _has_pose:
 		return
-	var start_us: int = Time.get_ticks_usec()
+	var start_us: int = Time.get_ticks_usec() if measure_cost else 0
 	_frames_since_pose += 1
 	apply_pose(share_now())
-	_us_frames += Time.get_ticks_usec() - start_us
-	_frames_counted += 1
+	if measure_cost:
+		_us_frames += Time.get_ticks_usec() - start_us
+		_frames_counted += 1
 
 
 ## How far the drawn frame is from the previous solved pose to the current one (0 to 1): as far as the
@@ -500,7 +507,7 @@ func _lay_bones(s: FigureSkeleton, snapped: bool) -> void:
 	var neck_point: Vector3 = s.neck * k
 	_set_global(_head, head_turn, s.head * k + head_turn * _head_offset)
 	_lay_neck(neck_point + chest_turn * _neck_offset, chest_turn, head_turn)
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		_set_global(_clavicle[side], chest_turn, neck_point + chest_turn * _clavicle_offset[side])
 		_lay_arm(s, side, chest_turn, snapped)
 		_lay_leg(s, side, pelvis_turn, snapped)

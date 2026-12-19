@@ -143,6 +143,9 @@ func build(sailor_config: SailorConfig) -> void:
 			place = SailorKit.place_of(self)
 			outfit = SailorKit.outfit_for(place)
 			SailorKit.dress(skinned, outfit)
+			# In shoes the feet sit a little less deep in the footstraps (FigureSkeleton.STRAP_FROM_ANKLE_SHOE_M).
+			var shoe: Node3D = skinned.model.find_child("Kit_Shoe_L", true, false) as Node3D
+			skeleton.wears_shoes = shoe != null and shoe.visible
 		else:
 			push_warning("SailorFigure: the detailed sailor could not be loaded (%s); drawing the capsules." % SkinnedSailor.MODEL_PATH)
 			skinned.free()
@@ -223,7 +226,7 @@ func pose_sailing(sim: WindsurferSim, boom_dir: Vector3, grip_offset: Vector3 = 
 		# The harness lines: from the boom to the hook, taut while the sailor hangs in them; the loop
 		# hanging from the boom when not hooked in.
 		_harness_lines[side].visible = true
-		_lay_line(side, s.harness_lines[side])
+		_lay_line(side, s)
 	_last_feet = s.feet_centre
 	if _unfolding:
 		_unfold(raised)
@@ -241,16 +244,24 @@ func tick_without_pose() -> void:
 		skinned.tick_without_pose()
 
 
-## Far from the camera (WindsurferNode.set_far_away): the detailed body does not pose its fingers and toes.
+## Far from the camera (WindsurferNode.set_far_away): the detailed body does not pose its fingers and toes,
+## and sets its bones once a tick instead of every drawn frame (a few pixels tall, the steps do not show).
 func set_far_away(far: bool) -> void:
 	if skinned != null:
 		skinned.far_away = far
+		skinned.set_process(not far)
 
 
 ## The race's colour on the race lycra (the detailed body's; the capsule figure keeps its own colours).
 func set_lycra_colour(colour: Color) -> void:
 	if skinned != null:
 		SailorKit.set_lycra_colour(skinned, colour)
+
+
+## The racer's own look (SailorKit.dress_racer: a race number, the kit's colours, glasses or not), steady
+## for `racer_seed`. What it chose ({} for the capsule figure).
+func dress_racer(racer_seed: int) -> Dictionary:
+	return SailorKit.dress_racer(skinned, racer_seed) if skinned != null else {}
 
 
 ## The capsules on the skeleton's joints.
@@ -381,11 +392,11 @@ func _pose_foot(side: int, s: FigureSkeleton) -> void:
 
 
 ## A harness line through the skeleton's points, one straight piece between each two.
-func _lay_line(side: int, points: PackedVector3Array) -> void:
+func _lay_line(side: int, s: FigureSkeleton) -> void:
 	var pieces: Array = _line_pieces[side]
 	for piece: int in pieces.size():
-		if piece + 1 < points.size():
-			VisualMath.lay_rod(pieces[piece] as MeshInstance3D, points[piece], points[piece + 1])
+		if piece + 1 < FigureSkeleton.LINE_POINTS:
+			VisualMath.lay_rod(pieces[piece] as MeshInstance3D, s.harness_line_point(side, piece), s.harness_line_point(side, piece + 1))
 
 
 ## The foot: the bootie and its sole from the heel to the ball of the foot, and the toes beyond the

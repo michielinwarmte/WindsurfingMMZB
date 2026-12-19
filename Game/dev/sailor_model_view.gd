@@ -23,6 +23,11 @@ extends Node3D
 ## --hands=1 and --feet=1 (task B2.2): the hands' grip (on bars of the boom's grip) and open pose, and
 ## the toes' poses on a deck under a strap-sized band: sailor_hands_<look>.png, sailor_feet_<look>.png.
 ## The warm and cold looks show their outfit's kit parts (sailor_bones.json, kit_parts); clay hides them.
+## --variety=1 (task B3.1): twelve sailors side by side, each with its own colours, skin tone, build
+## and outfit from the bone list's "variety" and "builds" (VARIETY_LOOKS): sailor_variety_front.png and
+## sailor_variety_back.png. --lod=1: the triangles drawn of one sailor in full kit at 5, 15, 40 and 100
+## m through a perspective camera, with Godot's automatic levels of detail on and off (printed, and
+## saved as sailor_lod.txt).
 
 const MODEL: PackedScene = preload("res://assets/models/sailor/sailor.glb")
 const BONES_PATH: String = "res://assets/models/sailor/sailor_bones.json"
@@ -92,6 +97,35 @@ var _outfits: Dictionary = {}
 ## The whole bone list (sailor_bones.json), for the hands'' and the feet'' poses.
 var _bone_list: Dictionary = {}
 
+## The twelve sailors of the variety sheet: [outfit, race number, lycra colour, helmet, lens, accent
+## colour, panels, skin tone, build, shoes, harness] (colours by their names in the list's "variety",
+## the lycra and the accent as colours here: any colour works for those).
+const VARIETY_LOOKS: Array = [
+	["cold", 27, Color(0.95, 0.77, 0.05), "graphite", "blue", Color(0.80, 0.12, 0.10), "mesh grey", "tan", "medium", "black", "black"],
+	["warm", 3, Color(0.80, 0.08, 0.08), "orange", "gold", Color(0.92, 0.92, 0.90), "charcoal", "brown", "lean", "black", "graphite"],
+	["cold", 14, Color(0.10, 0.30, 0.80), "red", "red", Color(0.10, 0.75, 0.85), "navy", "light", "big", "navy", "navy"],
+	["warm", 88, Color(0.20, 0.68, 0.22), "black", "green", Color(0.95, 0.80, 0.10), "mesh grey", "dark", "medium", "black", "black"],
+	["cold", 51, Color(0.92, 0.92, 0.90), "blue", "dark", Color(0.10, 0.30, 0.85), "steel blue", "tan", "lean", "graphite", "navy"],
+	["warm", 9, Color(0.95, 0.50, 0.05), "white", "blue", Color(0.05, 0.05, 0.06), "charcoal", "brown", "big", "black", "black"],
+	["cold", 62, Color(0.85, 0.20, 0.55), "yellow", "gold", Color(0.85, 0.20, 0.55), "mesh grey", "dark", "medium", "black", "graphite"],
+	["warm", 70, Color(0.05, 0.05, 0.06), "lime", "green", Color(0.60, 0.85, 0.12), "charcoal", "light", "medium", "black", "black"],
+	["cold", 33, Color(0.10, 0.70, 0.80), "graphite", "red", Color(0.95, 0.45, 0.05), "navy", "brown", "big", "black", "navy"],
+	["warm", 45, Color(0.45, 0.20, 0.70), "red", "blue", Color(0.45, 0.20, 0.70), "mesh grey", "tan", "lean", "black", "graphite"],
+	["cold", 7, Color(0.70, 0.90, 0.10), "navy", "gold", Color(0.05, 0.08, 0.30), "steel blue", "dark", "lean", "navy", "black"],
+	["warm", 99, Color(0.50, 0.50, 0.52), "orange", "dark", Color(0.95, 0.42, 0.06), "charcoal", "light", "big", "black", "navy"],
+]
+## The variety sheet: the sailors this far apart, four to a picture, turned this far toward the
+## camera's right (a three-quarter view).
+## The racers of the sheet who wear sunglasses (about one in four, as on the water).
+const VARIETY_GLASSES: Array[int] = [1, 5, 10]
+const VARIETY_SPACING_M: float = 0.95
+const VARIETY_TURN_DEG: float = 30.0
+## The level-of-detail table: these distances (metres), a perspective camera of this vertical field
+## of view (the game's chase camera is about 50 to 75 degrees).
+const LOD_DISTANCES_M: Array[float] = [5.0, 15.0, 40.0, 100.0]
+const LOD_FOV_DEG: float = 60.0
+const LOD_TILE: int = 360
+
 
 func _ready() -> void:
 	var options: Dictionary[String, String] = _read_user_args()
@@ -108,6 +142,14 @@ func _ready() -> void:
 	var out_dir: String = screenshot.get_base_dir() if screenshot != "" else "user://"
 	if options.has("poses"):
 		await _capture_poses(options, out_dir, screenshot)
+		get_tree().quit(0)
+		return
+	if options.has("variety"):
+		await _capture_variety(out_dir)
+		get_tree().quit(0)
+		return
+	if options.has("lod"):
+		await _measure_lod(out_dir)
 		get_tree().quit(0)
 		return
 	if options.has("hands") or options.has("feet"):
@@ -144,6 +186,9 @@ func _dress(look: String) -> void:
 		if part == null or part == _body:
 			continue
 		part.visible = look != "clay" and ((kit_parts[part_name] as Dictionary)["outfits"] as Array).has(look)
+		if part_name == "Kit_Glasses" and part is MeshInstance3D:
+			# --glasses=1 shows the sunglasses (the game's default: not worn).
+			(part as MeshInstance3D).set_instance_shader_parameter("glasses_worn", 1.0 if _read_user_args().has("glasses") else 0.0)
 		if part_name == "Kit_Lycra" and part is MeshInstance3D:
 			var lycra: MeshInstance3D = part as MeshInstance3D
 			lycra.set_instance_shader_parameter("lycra_colour", LYCRA_COLOUR)
@@ -160,6 +205,128 @@ func _dress(look: String) -> void:
 	var outfit: Dictionary = _outfits[look]
 	for parameter: String in ["sleeve_to", "leg_to"]:
 		_body.set_instance_shader_parameter(parameter, float(outfit[parameter]))
+
+
+## The variety sheet (--variety=1, B3.1): twelve sailors in a row, each dressed by apply_look(), from
+## the front three-quarter and from behind, four sailors a picture, three pictures side by side.
+func _capture_variety(out_dir: String) -> void:
+	_sailor.visible = false
+	var sailors: Array[Node3D] = []
+	for index: int in VARIETY_LOOKS.size():
+		var sailor: Node3D = MODEL.instantiate() as Node3D
+		add_child(sailor)
+		sailor.position = Vector3((index - 0.5 * (VARIETY_LOOKS.size() - 1)) * VARIETY_SPACING_M, 0.0, 0.0)
+		apply_look(sailor, VARIETY_LOOKS[index] as Array, _bone_list)
+		var glasses: MeshInstance3D = sailor.find_child("Kit_Glasses", true, false) as MeshInstance3D
+		glasses.set_instance_shader_parameter("glasses_worn", 1.0 if VARIETY_GLASSES.has(index) else 0.0)
+		sailors.append(sailor)
+	for side: String in ["front", "back"]:
+		var turn_deg: float = VARIETY_TURN_DEG if side == "front" else 180.0 + VARIETY_TURN_DEG
+		for sailor: Node3D in sailors:
+			sailor.rotation_degrees = Vector3(0.0, turn_deg, 0.0)
+		# The window's picture may be smaller than asked (the screen's scale): take its own size, and
+		# make each picture just wide enough for four sailors.
+		var probe: Image = await _picture(Vector3.FORWARD, Vector3.UP, Vector3.ZERO, 2.0)
+		var size: Vector2i = probe.get_size()
+		var height_m: float = maxf(2.15, 4.0 * VARIETY_SPACING_M * float(size.y) / float(size.x))
+		var sheet: Image = Image.create(size.x * 3, size.y, false, Image.FORMAT_RGBA8)
+		for tile: int in 3:
+			# The camera looks at their fronts (along +Z), so the row runs right to left on the picture.
+			var middle_x: float = -(tile * 4 + 1.5 - 0.5 * (VARIETY_LOOKS.size() - 1)) * VARIETY_SPACING_M
+			var picture: Image = await _picture(Vector3(0.0, -0.08, 1.0).normalized(), Vector3.UP, Vector3(middle_x, 0.97, 0.0), height_m)
+			sheet.blit_rect(picture, Rect2i(Vector2i.ZERO, size), Vector2i(tile * size.x, 0))
+		sheet.save_png(out_dir.path_join("sailor_variety_%s.png" % side))
+	print("sailor_model_view: saved the variety sheets in %s" % out_dir)
+
+
+## Dresses one sailor: the outfit's parts shown, and every per-sailor number of SKELETON.md section 10
+## set from `look` (VARIETY_LOOKS' order) and the bone list's "variety" and "builds".
+static func apply_look(sailor: Node3D, look: Array, bone_list: Dictionary) -> void:
+	var outfit: String = str(look[0])
+	var variety: Dictionary = bone_list["variety"]
+	var build: Dictionary = (bone_list["builds"] as Dictionary)[str(look[8])]
+	var model_height_m: float = float(bone_list["height_m"])
+	sailor.scale = Vector3.ONE * (float(build["height_m"]) / model_height_m)
+	var girth_m: float = float(build["girth_m"])
+	var kit_parts: Dictionary = bone_list["kit_parts"]
+	for part_name: String in kit_parts:
+		var part: MeshInstance3D = sailor.find_child(part_name, true, false) as MeshInstance3D
+		if part == null:
+			continue
+		part.visible = ((kit_parts[part_name] as Dictionary)["outfits"] as Array).has(outfit)
+		if part_name in ["Body", "Kit_Lycra", "Kit_Vest", "Kit_Harness"]:
+			part.set_instance_shader_parameter("girth_m", girth_m)
+	var body: MeshInstance3D = sailor.find_child("Body", true, false) as MeshInstance3D
+	var outfit_numbers: Dictionary = (bone_list["outfits"] as Dictionary)[outfit]
+	body.set_instance_shader_parameter("sleeve_to", float(outfit_numbers["sleeve_to"]))
+	body.set_instance_shader_parameter("leg_to", float(outfit_numbers["leg_to"]))
+	body.set_instance_shader_parameter("skin_colour", _named_colour(variety, "skin_tones", str(look[7])))
+	body.set_instance_shader_parameter("accent_colour", look[5] as Color)
+	body.set_instance_shader_parameter("panel_colour", _named_colour(variety, "panel_colours", str(look[6])))
+	var lycra: MeshInstance3D = sailor.find_child("Kit_Lycra", true, false) as MeshInstance3D
+	lycra.set_instance_shader_parameter("lycra_colour", look[2] as Color)
+	lycra.set_instance_shader_parameter("race_number", int(look[1]))
+	var by_part: Dictionary = {"Kit_Helmet": ["helmet_colour", "helmet_colours", look[3]],
+		"Kit_Glasses": ["lens_colour", "lens_colours", look[4]], "Kit_Shoe_L": ["shoe_colour", "shoe_colours", look[9]],
+		"Kit_Shoe_R": ["shoe_colour", "shoe_colours", look[9]], "Kit_Harness": ["harness_colour", "harness_colours", look[10]]}
+	for part_name: String in by_part:
+		var entry: Array = by_part[part_name]
+		var part: MeshInstance3D = sailor.find_child(part_name, true, false) as MeshInstance3D
+		part.set_instance_shader_parameter(str(entry[0]), _named_colour(variety, str(entry[1]), str(entry[2])))
+
+
+static func _named_colour(variety: Dictionary, table: String, name: String) -> Color:
+	var values: Array = (variety[table] as Dictionary)[name]
+	return Color(float(values[0]), float(values[1]), float(values[2]))
+
+
+## The triangles drawn (--lod=1, B3.1): one sailor in the cold outfit (every part but none hidden
+## that the cold outfit wears), seen from the front-right a little from above through a perspective
+## camera at each distance, with the automatic levels of detail on (the viewport's default threshold)
+## and off (threshold 0: always the full meshes). Prints the table and saves sailor_lod.txt.
+func _measure_lod(out_dir: String) -> void:
+	_dress("cold")
+	_body.set_surface_override_material(0, null)
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = LOD_FOV_DEG
+	camera.near = 0.05
+	camera.far = 400.0
+	add_child(camera)
+	camera.make_current()
+	var lines: PackedStringArray = PackedStringArray(["distance_m,triangles_lod_on,triangles_lod_off,share,height_px"])
+	var aim: Vector3 = Vector3(0.0, 1.0, 0.0)
+	var from_dir: Vector3 = Vector3(0.5, 0.25, -1.0).normalized()
+	var viewport_height: float = float(get_viewport().get_visible_rect().size.y)
+	# A check sheet: the sailor at each distance, levels of detail on (top row) and off (bottom row),
+	# cut round him and enlarged to LOD_TILE pixels high.
+	var sheet: Image = Image.create(LOD_TILE * LOD_DISTANCES_M.size(), LOD_TILE * 2, false, Image.FORMAT_RGBA8)
+	for distance_m: float in LOD_DISTANCES_M:
+		camera.global_transform = Transform3D(Basis.looking_at(-from_dir, Vector3.UP), aim + from_dir * distance_m)
+		var counts: Array[int] = []
+		for threshold: float in [1.0, 0.0]:
+			get_viewport().mesh_lod_threshold = threshold
+			for frame: int in 6:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			counts.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			var picture: Image = get_viewport().get_texture().get_image()
+			picture.convert(Image.FORMAT_RGBA8)
+			# The camera aims at the sailor's middle, so he stands in the middle of the picture.
+			var side_px: int = maxi(8, int(picture.get_height() * 2.1 / (2.0 * distance_m * tan(deg_to_rad(0.5 * LOD_FOV_DEG)))))
+			var centre: Vector2i = picture.get_size() / 2
+			var crop: Image = picture.get_region(Rect2i(centre.x - side_px / 2, centre.y - side_px / 2, side_px, side_px))
+			crop.resize(LOD_TILE, LOD_TILE, Image.INTERPOLATE_NEAREST)
+			var row: int = 0 if threshold > 0.0 else 1
+			sheet.blit_rect(crop, Rect2i(0, 0, LOD_TILE, LOD_TILE), Vector2i(LOD_DISTANCES_M.find(distance_m) * LOD_TILE, row * LOD_TILE))
+		var height_px: float = viewport_height * 1.75 / (2.0 * distance_m * tan(deg_to_rad(0.5 * LOD_FOV_DEG)))
+		lines.append("%.0f,%d,%d,%.3f,%.0f" % [distance_m, counts[0], counts[1], float(counts[0]) / maxf(float(counts[1]), 1.0), height_px])
+	get_viewport().mesh_lod_threshold = 1.0
+	sheet.save_png(out_dir.path_join("sailor_lod.png"))
+	var file: FileAccess = FileAccess.open(out_dir.path_join("sailor_lod.txt"), FileAccess.WRITE)
+	file.store_string("\n".join(lines) + "\n")
+	file.close()
+	for line: String in lines:
+		print("lod: ", line)
 
 
 ## The eight sides in a row, each a strip from the middle of its picture.

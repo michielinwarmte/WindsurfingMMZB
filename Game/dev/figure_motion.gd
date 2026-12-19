@@ -225,6 +225,9 @@ func _make_windsurfer(place: String, wind_kt: float, twa: float) -> WindsurferNo
 	var ws: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	ws.own_config_copies = true
 	ws.effects_wanted = false
+	# The joints are read off the capsule figure's parts (_joints); the detailed body lies on the same
+	# skeleton (figure_interp_check.gd reads its bones).
+	ws.detailed_sailor = false
 	var environment: EnvironmentConfig = (load(ENVIRONMENT_PATH) as EnvironmentConfig).duplicate()
 	environment.start_hour = LAKE_TIME_S / 3600.0
 	ws.environment = environment
