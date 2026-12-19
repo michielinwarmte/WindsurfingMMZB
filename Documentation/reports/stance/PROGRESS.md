@@ -53,7 +53,27 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   3.2 within 0.5 degrees and 2 cm (AI: rake 17.5, lean 21.4, boom 1.17, 23.0 kn; player: 10.9,
   9.3, 1.37, 22.2 kn). The light-air gear (117 l with 7.4, 97 l with 5.7) does not plane at 12 kt
   in the window: those rows are "not planing". The push check: 0 falls at baseline.
-- **P0-c (Opus) launched 14:55: step 7's second pass** on the videos' frames.
+- **P0 step 7, second pass, done (P0-c, Opus, 14:55 to 15:12; commits `a973a8c`, `f0c1a1a`,
+  `d74056b`, pushed).** 14 frames from 5 videos (04, 05, 07, 08, 14), 7 new; the tool
+  `tools/stance/video_stance.py measure` makes them again; overlays in
+  `-graphics-figure/.sim_output/stance/video_overlays_pass2/` (not in git). **The targets**
+  (light / full; the table at the top of [videos_stance.md](videos_stance.md) on the branch):
+  rake 34 to 39 / 22 to 28 (31 +-5 stays); lean 24 stays, +-6 (only from ahead or astern; the
+  mast's bend, the rake and the camera's yaw each move it 5 to 10 degrees); **boom at the hands
+  0.81 to 0.90 m (0.46 to 0.51 of the height), replaces 0.94**; hang in the side picture (front
+  ankle to the centre of mass) 62 to 70 / 58 to 62, new; hips up 0.08 to 0.25 / 0.22 to 0.27 of a
+  leg, out 0.95 to 0.98; trunk 5 to 15 / 0 to 2; hip angle 87 to 108 / 104 to 107; front elbow
+  167 to 175 / 143 to 165; front knee and harness loop confirm section 3.1; back knee and back
+  elbow not readable; mast foot to the front strap 0.4 to 0.65 m (two scales disagree). **Not
+  read:** where the lines sit on the boom (no frame shows the whole boom square with the lines
+  visible): P4 takes it from makers' rigging guides. **Rule 10:** square to the deck, real hands
+  are 5 cm under to 11 cm above the eyes, so "never above the eyes" is wrong for a hung-out
+  sailor; along the trunk they are 10 cm under to 15 cm above, with the arm 98 to 127 degrees
+  from the trunk. The new rule 10: **arm to trunk 95 to 130 degrees and the hands from 12 cm under
+  to 15 cm above the eyes along the trunk**; the number square to the deck is printed, not held.
+- **P0-d (Sonnet) launched 15:14:** the probe and the scoreboard get the videos' three
+  side-picture measures (the hang to the centre of mass, arm to trunk, hands over eyes along the
+  body); the baseline again. Then R-phys and R-pic.
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -96,6 +116,7 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 2026, 14:20 | Max | Granted all of section 9 at the start: agents one at a time and a wake timer after a window's reset (never the week's); branches, commits and pushes of the stance branches; Godot windows for seconds, Blender headless, runs at up to about 80 % CPU; changes under `Game/sim/` and the player's controller as switches off by default; one play folder per candidate |
 | 19 Dec 2026, 14:20 | Max | His start prompt: "nothing new above 80 % of a window" (the plan said 60 %). So: no agent is started above 80 % of a 5-hour window; at 80 % the running agent finishes its step, commits and pushes, and the lead waits for the reset. The week: stop for good at 80 % |
 | 19 Dec 2026, 14:55 | the lead | The arm gap keeps its one definition (P0-b's): the AI boards read +0.19 m, not the "about 0" the plan guessed from the drawn pose; the ruler is not tuned to a number. P3's aim "0 or less" holds for both sailors. R-phys judges the definition (whether 0.818 of the stature to the shoulders is fair for a body with bent knees) |
+| 19 Dec 2026, 15:14 | the lead | Rule 10 is measured along the trunk from now on (P0-c's frames): arm to trunk 95 to 130 degrees, hands 12 cm under to 15 cm above the eyes along the trunk; the height square to the deck is printed and not held. The videos' targets table replaces section 3.1 where it says so (the plan is updated at P0's join) |
 
 ## Numbers from the videos, and Max's own if he gives them
 
@@ -109,4 +130,5 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 14:18 | the lead: permissions, the common brief (`briefs/COMMON.md`), P0-a launched | Opus 5.5 | 1 → 4 % | 11 → 12 % | P0-a (Opus, steps 1 to 3) running on `physics/stance-p0` |
 | 19 Dec 14:18 to 14:42 | P0-a: steps 1 to 3 (230 k tokens, 130 tool calls) | Opus 5.5 | 4 → 16 % | 12 → 14 % | done, pushed `3d49654`; about 6 window points make 1 week point |
 | 19 Dec 14:44 to 14:52 | P0-b: steps 4 to 6 (133 k tokens, 30 tool calls) | Sonnet 5.5 | 16 → 20 % | 14 → 14 % | done, pushed `2cb5721` |
-| 19 Dec 14:55 | P0-c: step 7, second pass | Opus 5.5 | 20 % | 14 % | running |
+| 19 Dec 14:55 to 15:12 | P0-c: step 7, second pass (298 k tokens, 125 tool calls, many frames read) | Opus 5.5 | 20 → 38 % | 14 → 17 % | done, pushed `d74056b`; reading frames is the costly part |
+| 19 Dec 15:14 | P0-d: the probe's video measures | Sonnet 5.5 | 38 % | 17 % | running |
