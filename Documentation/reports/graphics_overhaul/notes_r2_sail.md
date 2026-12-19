@@ -93,3 +93,44 @@ Sheet: `.screenshots/r2_sail/S2b_leech_24kt.jpg` (stern, behind-windward, high b
 v14 at 53 s, v07 at 7 s). Nothing to mend in the picture: the rake is track P's. Not checked in
 this time box: a full gust sequence (only the gust's first moment was captured) and the
 player's controller.
+
+## S3 Every sail looked at: sheet made and opened; one mend kept
+
+**The sheet:** all 36 brand sails from leeward (the rig view's `port` camera, starboard tack,
+18 kt, open water, no waves), `.screenshots/r2_sail/S3_all36_before_part1.jpg` and `_part2.jpg`
+(1920 wide each). It was taken while the mends below were being made: the southsails sails in it
+already carry the first try of the name's move (0.24 m), not the kept one (0.40 m).
+
+**Mended and kept: southsails' name under the sleeve.** `tools/blender/gear_liveries.py`
+(`southsails_sail`): the name now starts `SOUTHSAILS_NAME_CLEAR_M` = 0.40 m behind the luff panel's
+edge at its height (was a fixed 0.25 m from the mast) and keeps clear of the leech; the five
+southsails panel pictures are rebuilt. At 0.24 m the 6.0's first S still hid behind the sleeve's
+leeward side from leeward; at 0.40 m "SOUTHSAILS" reads whole on the 6.0, 8.6 and the freerace
+7.7 from both sides (`S3_southsails_name.jpg`). The name sits a little further aft on all five.
+
+**Tried and not kept: the crisp show-through on an opaque white panel.** gg 8.4's model name is a
+front-only print (code 160) on its white foot (code 200, a print on both faces), and the shader
+treats every front print as lying on film, so from windward the name shows mirrored through the
+white foot. Two shader rules (tell "lies on a code 200 panel" from the picture's smaller copies,
+then show the panel's blurred colour) changed nothing visible (`S3_gg84_foot.jpg`, before and after
+the same; a probe with the rule forced everywhere moved the picture by 0.3 of 255 on average). Not
+kept; the trial is `.sim_output/r2_sail/sail_look_panel_tried.gdshaderinc`. A livery-side mend is
+the next try: give gg's model name on the foot its own code that does not show through, or print
+it on the white foot's back face as well (a code 200 print).
+
+**Left, not mended (for the next round):**
+- The soft bends and small steps in the pocket lines seen at a slant (nielstrots 6.5 and 9.0,
+  gg 5.7, southsails 6.0, savanna 5.5): not visible at the sheet's size from leeward; not touched.
+- s3kauai 6.1's top pocket folding at the corner near the head: not touched.
+- The crisp show-through on gg 8.4's foot (VAPOUR) and in nielstrots 9.0's window (RTRACING): above.
+- New from the 20 never sampled: **savanna freerace 7.0's whole back half reads black from
+  leeward** at 18 kt (`.screenshots/r2_sail/rv_s3all/savanna_freerace_7_0/`); the savanna slalom
+  sails show a smaller dark corner at the clew from the same camera. Not looked into (shading or
+  self-shadow of the back half). s3kauai's "3" in its name is hard to read from leeward at the
+  sheet's size. Nothing else on the sheet looks broken: straight battens, wide heads, number boxes
+  and names in place on all 36.
+
+**Tests:** `gear_models`, `rig_visuals`, `sail_look`, `drawn_rig`, `sailor_figure` pass;
+`tools/check.sh` 650 files, 0 failed (after S1).
+
+## S4 The sleeve from close ahead: not started (time)
