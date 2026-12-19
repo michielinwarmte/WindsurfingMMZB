@@ -15,10 +15,12 @@ For Max and Michiel, 19 December 2026, morning. The map of this folder is [READM
 
 ![Both boots at the straps, fin below](pictures/showcase/m3/07_feet_in_straps.jpg)
 
-Both boots stand on the foot pads with the strap loops around and over them; the fin shows below
-the board. The reviewer passed the feet on both tacks, in shoes and bare (Sotavento). Careful: the
-joiner's note says the feet sit "beside the strap loops" in this picture; the lead looked and reads
-them as under the straps. Look at it yourself.
+Both boots stand on the foot pads with the front of the foot under its strap; the two empty loops
+behind are the other tack's straps. The reviewer passed the feet on both tacks, in shoes and bare
+(Sotavento), from its own close-ups. Still different from a real foot: the strap lies over the
+front of the foot, where a racer's foot goes in a little deeper, to the instep. (The joiner's note
+on this picture says "beside the strap loops"; the lead and the reviewer's close-ups read them as
+under the straps.)
 
 ### "The stance is laughable, we want really good stance"
 
@@ -119,11 +121,19 @@ pictures have none); the 20 brand sails the reviewer did not sample; the 3137 x 
 
 ## How to look at it yourself
 
-There is **no play folder**: C: has about 3.3 GB free and a play folder needs 6. From the folder
-`C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics` (branch `graphics/overhaul-18dec`, game commit
-`4ee465a`): `tools/play.sh res://main.tscn` (open water), `tools/play.sh lake`,
-`tools/play.sh sotavento`. In Settings, switch "Detailed sailor" on (on by default by PLAN rule 5;
-not checked in this build).
+Double-click a launcher in **`C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics`**
+(its `README.txt` says what each does): open water at 18 and 24 kt, the lake, Sotavento, the start
+menu, each on a brand sail, with the push gauge, the body on the mouse and the gamepad on.
+
+It is **not a standalone build**: C: has about 3.2 GB free and a build needs about 6, so each
+launcher starts the installed Godot on the work folder
+`C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics` (branch `graphics/overhaul-18dec`, game
+commit `4ee465a`); it will not run on another PC, and a race with many AI boards is slow this way.
+Four of the five launchers were started once in the night and the game came up without script
+errors; the display was off, so nobody has seen them on the screen yet. "Detailed sailor"
+(Settings) is on by default (the unit test `test_the_detailed_sailor_switch` holds it); switch it
+off to compare with the old figure. (`tools/play.sh` does not find Godot on this PC unless `GODOT`
+is set first, as CLAUDE.md says.)
 
 ## The first pictures (milestone 2, 18 December)
 

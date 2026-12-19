@@ -19,7 +19,9 @@ Open this first. The lead's own account of the latest state is the "State" block
 - Branch `graphics/overhaul-18dec`, pushed. **Nothing is merged to `main`.**
 - The joined game is `4ee465a` (PROGRESS.md; [join_m3.md](join_m3.md), [join_m3_r1.md](join_m3_r1.md),
   [join_m3_r2.md](join_m3_r2.md)). Earlier joins: `02d061e` (milestones 1 and 2), `cea5c87`, `a8b4ce9`.
-- **No play folder was built**: C: has about 3.3 GB free; a play folder needs 6.
+- **No standalone play folder was built**: C: has about 3.2 GB free; a build needs about 6. To look
+  at it anyway there is a launcher folder, `C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics`:
+  each launcher starts the installed Godot on this work folder (its `README.txt` explains).
 - Reviews, in `.screenshots/review/` (not in git): the sail `sail_m3` (fail), `sail_m3_r1` (fail),
   `sail_m3_r2` (ready, in the sail's folder); the sailor `sailor_m3` (fail), `sailor_m3_r1` (ready as
   "the stance on today's rig"), `sailor_m3_r2` (in the figure's folder). The sailor's round 2 pose
@@ -80,7 +82,7 @@ Most important first. No physics file was changed.
 - **How it looks in motion on a person's screen**, and how it feels: not judged. The reviewers took
   still pictures; the tack, gust and chop were not re-shot in the last round; the 3137 x 1263
   window was not tried.
-- **No play folder** (disk). Not judged: glasses on a sailor in the game, a planing fleet at mid
+- **No standalone play folder** (disk; a launcher folder instead, see above). Not judged: glasses on a sailor in the game, a planing fleet at mid
   distance, bare feet on starboard tack, gybes at 12 and 24 kt.
 - **Postponed parts of wave 3**: [briefs/wave3_R.md](briefs/wave3_R.md) (board and fin cues, small
   parts, surfaces); the rest of [briefs/wave3_B.md](briefs/wave3_B.md) (not verified which parts

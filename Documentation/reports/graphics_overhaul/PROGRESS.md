@@ -15,8 +15,14 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   is the physics' rig standing about 15 degrees too upright (PH47, Q55,
   [research/rig_rake_for_the_team.md](research/rig_rake_for_the_team.md)): a decision for Max and
   Michiel. Eleven final pictures are in `pictures/showcase/m3/`. Nothing is merged to `main`. No
-  play folder was built: C: has about 3.3 GB free and one needs 6. No agent is running except
-  the documents agent (the pending lines and the showcase page).
+  standalone play folder was built: C: has about 3.2 GB free and a build needs 6. Instead there
+  is a launcher folder for the team's look, `C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics`
+  (five launchers and a README; each starts the installed Godot on this work folder with the
+  push gauge, the body on the mouse and the gamepad on; launchers 1, 3, 4 and 5 were started
+  once: the game came up, 0 script errors, the log holds only the "no Vulkan surface" line of
+  a display that is off). The page for the team is [SHOWCASE.md](SHOWCASE.md). No agent is
+  running; the documents are written and corrected (`18d570e`, `3a4ba2a`). This folder's import
+  cache is left in place so the launchers start at once.
 - **Before that (19 Dec 00:20):** milestones 1 and 2 are joined and pushed (`02d061e`: the
   detailed sailor in the game, the kit, the sail's twist, mast bend, belly and flip from the
   physics, the load view on F3; check 624 files, 1480 unit tests with the one known red; the
@@ -30,10 +36,9 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 07:20):** the documents agent (Sonnet, resumed, in the lead's folder):
-  the lines it left pending, and SHOWCASE.md rewritten with the final pictures. The usage watch
-  (stops at 5-hour 86 %, week 78 %) and the disk guard run in the background. All five work
-  folders' import caches are removed except the lead's (remove it when no Godot run is needed).
+- **Runs out (19 Dec 07:35):** none. The usage watch and the disk guard were stopped by the lead
+  at the end. The four track folders' import caches are removed; the lead's is kept for the
+  launchers.
 - **The third join (07:17):** `4ee465a`, pushed; report [join_m3_r2.md](join_m3_r2.md). It
   merged only the sail's `8704642` (clean); the forbidden-files diff is empty; import 0 errors;
   check 649 files, 0 failed; 1504 unit tests, 1503 passing (the known red). Eleven final game
