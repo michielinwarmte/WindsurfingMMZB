@@ -63,3 +63,4 @@ The builder's next chat pastes the reviewer's reply in here.)
 | When | Step | Model | 5-hour window before, after | Week before, after | Result |
 |---|---|---|---|---|---|
 | 19 Dec 14:15 | the lead starts (reading the plan) | Opus 5.5 | 1 % (resets 19:10) | 11 % (resets Mon 21 Dec 15:00) | `tools/usage_probe.py` works on this account |
+| 19 Dec 14:18 | the lead: permissions, the common brief (`briefs/COMMON.md`), P0-a launched | Opus 5.5 | 1 → 4 % | 11 → 12 % | P0-a (Opus, steps 1 to 3) running on `physics/stance-p0` |
