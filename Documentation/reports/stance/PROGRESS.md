@@ -38,7 +38,22 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   the 5-hour window and 2 % of the week. So an M package costs well under 40 % of a window: by
   section 8's table, **packages as written, review in the same window while under 60 %** (Max's
   80 % stays the hard line for starting anything).
-- **Next: P0-b (Sonnet): steps 4 to 6** (the arm gap, `tools/stance/scoreboard.py`, the baseline).
+- **P0 steps 4 to 6 done (P0-b, Sonnet, 14:44 to 14:52; commits `59b26eb`, `2cb5721`, pushed;
+  `tools/check.sh` 655 files, 0 failed; nothing under `Game/` changed).** The scoreboard:
+  `python -I tools/stance/scoreboard.py --label=<name> --jobs=12 [--switches="--stance.x=1 --sail.y=40"]`,
+  18 probe cases (3 winds, 2 controllers, 3 gear sets) and 4 push-check rows (18 and 24 kt, TWA
+  100 and 135), about 70 s, deterministic; the table in `.sim_output/stance/scoreboard_<label>/`.
+  The probe prints it with `--score=1 --score_from=15` (median over t = 15 to 40 s). The baseline:
+  [baseline.md](baseline.md) and `baseline.csv` (on the branch; joined at P0's end). **The arm
+  gap** (`_arm_gap()` in `tools/graphics/stance_probe.gd`): shoulders at 0.818 of the stature
+  from the feet's middle along the line to the body point; hands at the physics' grip moved
+  0.285 m out to the wishbone's windward arm; reach 0.62 m (Drillis and Contini 1966). At 18 kt,
+  default gear: **player 1.17 m, gap +0.55 (met: round 2 said about 1.1 m); AI boards 0.81 m,
+  gap +0.19** (the plan guessed about 0 from the drawn pose). The 18 kt rows agree with section
+  3.2 within 0.5 degrees and 2 cm (AI: rake 17.5, lean 21.4, boom 1.17, 23.0 kn; player: 10.9,
+  9.3, 1.37, 22.2 kn). The light-air gear (117 l with 7.4, 97 l with 5.7) does not plane at 12 kt
+  in the window: those rows are "not planing". The push check: 0 falls at baseline.
+- **P0-c (Opus) launched 14:55: step 7's second pass** on the videos' frames.
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -80,6 +95,7 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 2026 | the plan (Max may overturn at P6) | Every board sails the same candidate; weight is drawn at the size the videos show |
 | 19 Dec 2026, 14:20 | Max | Granted all of section 9 at the start: agents one at a time and a wake timer after a window's reset (never the week's); branches, commits and pushes of the stance branches; Godot windows for seconds, Blender headless, runs at up to about 80 % CPU; changes under `Game/sim/` and the player's controller as switches off by default; one play folder per candidate |
 | 19 Dec 2026, 14:20 | Max | His start prompt: "nothing new above 80 % of a window" (the plan said 60 %). So: no agent is started above 80 % of a 5-hour window; at 80 % the running agent finishes its step, commits and pushes, and the lead waits for the reset. The week: stop for good at 80 % |
+| 19 Dec 2026, 14:55 | the lead | The arm gap keeps its one definition (P0-b's): the AI boards read +0.19 m, not the "about 0" the plan guessed from the drawn pose; the ruler is not tuned to a number. P3's aim "0 or less" holds for both sailors. R-phys judges the definition (whether 0.818 of the stature to the shoulders is fair for a body with bent knees) |
 
 ## Numbers from the videos, and Max's own if he gives them
 
@@ -92,3 +108,5 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 14:15 | the lead starts (reading the plan) | Opus 5.5 | 1 % (resets 19:10) | 11 % (resets Mon 21 Dec 15:00) | `tools/usage_probe.py` works on this account |
 | 19 Dec 14:18 | the lead: permissions, the common brief (`briefs/COMMON.md`), P0-a launched | Opus 5.5 | 1 → 4 % | 11 → 12 % | P0-a (Opus, steps 1 to 3) running on `physics/stance-p0` |
 | 19 Dec 14:18 to 14:42 | P0-a: steps 1 to 3 (230 k tokens, 130 tool calls) | Opus 5.5 | 4 → 16 % | 12 → 14 % | done, pushed `3d49654`; about 6 window points make 1 week point |
+| 19 Dec 14:44 to 14:52 | P0-b: steps 4 to 6 (133 k tokens, 30 tool calls) | Sonnet 5.5 | 16 → 20 % | 14 → 14 % | done, pushed `2cb5721` |
+| 19 Dec 14:55 | P0-c: step 7, second pass | Opus 5.5 | 20 % | 14 % | running |
