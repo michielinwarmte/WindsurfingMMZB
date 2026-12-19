@@ -51,3 +51,45 @@ game below, 0.1 s steps), `S1_gybe_side_after.jpg`, `S1_gybe_above_after.jpg` (2
 just after the flip (6.9 to 7.7 s) and comes up again by 7.9 s; that is the physics' mast through
 DrawnRig's mast spring, as in round 1. For the joined look: the hands ride the drawn boom
 through a flip that is now 0.6 to 1.6 s long, and `flipping` (the back hand free) lasts as long.
+
+## S2 Tinted film keeps its colour: checked, nothing changed in the game
+
+**Finding.** Tinted film with a colour already keeps it over the lake and over land: s3kauai 7.6
+(film tinted teal, its brand's primary 0.04, 0.56, 0.63) reads teal at the player's camera on the
+lake, savanna 7.5 (orange, 0.76, 0.35, 0.12) reads orange over the water and the mountains
+(`.screenshots/r2_sail/S2_film_lake.jpg`, next to video 07 at 7.0 s). Round 1's FILM_OWN_LIGHT
+does that. **tripletone 7.7 is not a teal film**: its livery tints the base film in the brand's
+primary, near black (0.086, 0.098, 0.118, `Game/gear/brands/tripletone.tres`; the panel picture's
+film pixels are (22, 25, 30) with alpha 40, "tinted"). It is a smoke film like point9's, and reads
+as one; its teal is the luff panel, the leech tape and the pixel squares. Round 1's reviewer called
+it "light tint" and the plan took that over.
+
+**Tried and not kept:** the film's own light lifted to the whole FILM_OWN_LIGHT for clear film (cap
+2.2 to 4.0) and a sheen (the film's specular raised by 1 / sqrt(alpha), so the blend does not cut
+its sky reflection and glare to a sixth). Before and after are the same to the eye and within 3 to
+5 of 255 in the pixels, on the lake and in the rig view (`S2_film_rigview_A.jpg`,
+`S2_film_rigview_B.jpg`: tripletone, s3kauai, savanna 8.0's glow, point9's smoke). A change nobody
+can see only risks the glow and the prints, so the shader is as round 1 left it. The trial is kept
+at `.sim_output/r2_sail/sail_look_sheen_tried.gdshaderinc` (not tracked).
+
+**For the lead:** if the team wants tripletone to be a teal sail, that is a livery choice, one line
+in `tools/blender/gear_liveries.py` (`paint_sail`: `sail.picture(brand["primary"])` per brand, or a
+tripletone-only tint with `c["secondary"]`) and a rebuild of its five sails. Not done: it changes a
+brand's look, which is the team's call, not a repair.
+
+*Done when:* met for coloured tints (teal, orange) on the lake; tripletone 7.7 reads as what its
+livery is, a smoke film. Smoke film, glow and far-side prints: unchanged (no change made).
+
+## S2b The loose leech from behind: only the upright rig hides it
+
+At 24 kt (savanna 7.5, rig view, open water, `--gust=6`), RigFlex printed a head twist of 17.6
+degrees at an apparent wind of 10 m/s. The drawn head twist is the physics' top-batten twist times
+`RigFlex.head_share` (at least 1, the twist's curve carried up to the head) and is capped only at 40
+degrees, so the picture draws all the twist the physics has, and the top panels fall away along the
+twist's curve (sail_cloth.gdshaderinc). From astern the upright rig shows the sail nearly edge-on,
+so the head's fall-off is hardly visible; from leeward the top panels do turn away. Video 14 at
+53 s sees the face of a rig raked back and leaned to windward, and so the head falling off.
+Sheet: `.screenshots/r2_sail/S2b_leech_24kt.jpg` (stern, behind-windward, high behind, leeward,
+v14 at 53 s, v07 at 7 s). Nothing to mend in the picture: the rake is track P's. Not checked in
+this time box: a full gust sequence (only the gust's first moment was captured) and the
+player's controller.
