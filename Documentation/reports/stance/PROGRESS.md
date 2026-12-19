@@ -67,7 +67,8 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   vertex, worse**; the right strap at 18 kt 2.6 mm as before); tests sailor 61/61, figure 30/30,
   check 655/0, unit 1523/1524. In the picture the forearm's belly is now 0.66 to 0.70 of the face,
   over the plan's 0.65. **R-pic's re-check done 20:27: join, with named limits; V1 joined
-  20:28 (`87b96a5`)**; the join's checks running. **Carried into V2** (R-pic's MINOR): the
+  20:28 (`87b96a5`)**; the join's checks passed (check 655/0; unit 1522 of 1524: the known red
+  and the stopwatch `test_the_weight_costs_little_per_board` under parallel load) and it is pushed. **Carried into V2** (R-pic's MINOR): the
   shoulder cap close from ahead reads as a big shiny stuck-on pad: take its shine off and darken
   it toward the frame's 0.30 to 0.35. **Next: P1** (rake-first steering, Opus) in `-graphics-figure`
   on `physics/stance-p1`, once the join's checks pass. (V1-b: Opus, steps 2
