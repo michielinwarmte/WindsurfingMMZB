@@ -21,8 +21,11 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 - **Runs out (19 Dec 03:25):** two independent looks (Opus, `briefs/REVIEWER.md`) at the JOINED
   game of milestone 3 (`cea5c87`), both in the lead's folder, each writing
   `.screenshots/review/<name>/REVIEW.md` there: `sail_m3` (the sail whole: shape, material, flip)
-  and `sailor_m3` (feet, stance, hands, lines, kit as worn, fleet, moving), since 03:23. No
-  builder is running. The usage watch runs in the background (stops at 5-hour 86 %, week 78 %),
+  and `sailor_m3` (feet, stance, hands, lines, kit as worn, fleet, moving), since 03:23. And
+  since 03:27 the kit's repair round 2 (Opus, the body agent resumed, folder `-body`, branch
+  `graphics/sailor-model`): the re-check's minors (the helmet's stripe, ear covers, dial and
+  vents; the shoes; wrap glasses; more girth). When it reports: merge its commit into the lead's
+  branch and remove the body folder's import cache again to give the disk back. The usage watch runs in the background (stops at 5-hour 86 %, week 78 %),
   and a disk guard (logs to `.logs/usage/disk.csv`, warns under 2.0 GB free).
 - **Milestone 3 is joined (03:22):** `cea5c87`, pushed; report [join_m3.md](join_m3.md). The
   three merges were clean (R `2ca3692`, S `cfd0b70`, F `742fd25` with the kit's `74e255c`); no
