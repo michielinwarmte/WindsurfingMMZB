@@ -958,6 +958,12 @@ func _apply_command_line_options() -> void:
 	_windsurfer.physics_overrides = PhysicsOverrides.pick(options)
 	for line: String in PhysicsOverrides.apply(_windsurfer.sim, _windsurfer.physics_overrides):
 		print("Physics override: ", line)
+	# --stance.<field>=: the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20) for every board, the
+	# player's and the AI boards', and the player's controller. The shared instance read them from the command line
+	# itself before the first board was made (the player's board is made before these options are read); here they
+	# are only written to the log.
+	for line: String in StanceCandidate.command_line_lines():
+		print("Stance switch (every board): ", line)
 	if options.has("pad_fake"):
 		# --pad_fake=<x>,<y>[,<RT>,<LT>]: a pretend gamepad for screenshots and checks (no pad needed): its
 		# buttons along the bottom, the left stick held at x, y (-1 to 1, y down), the triggers pressed so far.

@@ -7,6 +7,10 @@ extends RefCounted
 ##   --sail.<field>=<n>    this board's SailConfig
 ##   --fin.<field>=<n>     this board's FinConfig
 ##   --sailor.<field>=<n>  this board's SailorConfig
+##   --stance.<field>=<n>  this board's own copy of the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md
+##                         17.20). The same option on the command line already reached every board and every
+##                         controller when they were made (StanceCandidate.active() reads it): setting it here
+##                         again changes nothing; it keeps the option on a board made again after a change of gear.
 ## The numbers are set on the simulation's own config objects; the models copy their configs at the start of every
 ## tick, so they act from the next tick (the fin is made again, because its bend is worked out when it is made). The board's own numbers are not offered: the hull's grid is built from
 ## them when the simulation is made, so a changed board needs a new simulation (the dev tools do that).
@@ -14,7 +18,7 @@ extends RefCounted
 ## Careful: a config that boards share (the default sailor, the SimConfig) changes for every board that shares
 ## it. That is wanted for the time step (rule 7: every AI board sails the same steps as the player).
 
-const GROUPS: PackedStringArray = ["sim", "sail", "fin", "sailor"]
+const GROUPS: PackedStringArray = ["sim", "sail", "fin", "sailor", "stance"]
 
 
 ## The options that are physics overrides, out of all the command line's "--key=value" options (the key without
@@ -75,4 +79,6 @@ static func _target(sim: WindsurferSim, group: String) -> Object:
 			return sim.fin_config
 		"sailor":
 			return sim.sailor_config
+		"stance":
+			return sim.stance_candidate
 	return null

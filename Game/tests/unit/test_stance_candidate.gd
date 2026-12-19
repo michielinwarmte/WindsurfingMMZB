@@ -39,8 +39,15 @@ func before_each() -> void:
 	for action: String in ["steer_left", "steer_right", "tack", "sheet_in", "sheet_out"]:
 		if InputMap.has_action(action):
 			Input.action_release(action)
+	# The shared switches from the game's file (and this process's command line, which sets none of them).
+	StanceCandidate.forget_active()
 
 
+func after_each() -> void:
+	StanceCandidate.forget_active()
+
+
+## Every board's simulation and controller made in the runs below carries the game file's switches, all off.
 func test_with_every_switch_off_the_boards_sail_exactly_as_at_0906d09() -> void:
 	var printed: PackedStringArray = PackedStringArray()
 	for wind_kt: float in WINDS_KT:
@@ -59,6 +66,91 @@ func test_with_every_switch_off_the_boards_sail_exactly_as_at_0906d09() -> void:
 	if RECORDED_AT_0906D09.is_empty():
 		print("RECORDED_AT_0906D09:\n%s" % "\n".join(printed))
 		fail_test("the numbers recorded at 0906d09 are not filled in yet")
+
+
+## The game's file holds every switch off (a bool false, a number at the class's own neutral default), and the
+## shared instance made from it has them off too.
+func test_the_game_file_has_every_switch_off() -> void:
+	var file: StanceCandidate = load(StanceCandidate.FILE) as StanceCandidate
+	assert_not_null(file, "Game/config/stance_candidate.tres loads as a StanceCandidate")
+	var neutral: StanceCandidate = StanceCandidate.new()
+	var fields: int = 0
+	for property: Dictionary in neutral.get_property_list():
+		if not (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var field: String = property["name"]
+		fields += 1
+		assert_eq(file.get(field), neutral.get(field), "the file's %s is the class's neutral default" % field)
+		if neutral.get(field) is bool:
+			assert_false(neutral.get(field) as bool, "the switch %s is off by default" % field)
+		assert_eq(StanceCandidate.active().get(field), neutral.get(field), "the shared %s is off" % field)
+	assert_gt(fields, 0, "the class has its switches")
+	assert_false(file.player_rake_first, "P1's switch is off in the game's file")
+
+
+## A switch set on the shared instance (as the command line's --stance.player_rake_first=1 sets it) reaches the
+## player's board, an AI board made as a race makes one, a simulation made as a training race makes one, and the
+## player's controller; each board's copy is its own; with the shared one put back, the next board is off again.
+func test_a_switch_on_the_shared_instance_reaches_every_board_and_the_players_controller() -> void:
+	var candidate: StanceCandidate = StanceCandidate.new()
+	var lines: PackedStringArray = candidate.set_from({"stance.player_rake_first": "1", "sail.max_rake_deg": "40"})
+	assert_eq(lines.size(), 1, "only the stance group is read: %s" % str(lines))
+	assert_true(candidate.player_rake_first, "--stance.player_rake_first=1 turns the switch on")
+	StanceCandidate.use(candidate)
+	# The player's board, as main.tscn makes it (its own config copies, no skipper).
+	var player: WindsurferNode = _board(true, null)
+	assert_true(player.sim.stance_candidate.player_rake_first, "the player's board's simulation has the switch on")
+	assert_true(player.controller.stance_candidate.player_rake_first, "the player's controller has the switch on")
+	# An AI board as RaceRunner makes one (race_runner.gd, the opponents): its own config copies, a persona's gear
+	# (GearChoice.sim_with() makes its simulation again in _ready()), AiHands on its controller.
+	var gear: GearChoice = GearChoice.from_ids("pj_new_sealand_slalom_97", "gg_sails_slalom_5_7", "")
+	var ai: WindsurferNode = _board(true, gear)
+	ai.hands = AiHands.new()
+	ai.controller.hands = ai.hands
+	assert_true(ai.sim.stance_candidate.player_rake_first, "an AI board on a persona's gear has the switch on")
+	assert_true(ai.controller.stance_candidate.player_rake_first, "an AI board's controller has the switch on")
+	# A simulation as a training race makes one (race_env.gd: WindsurferSim.create_for(..., own copies)).
+	var bare: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), true, true)
+	assert_true(bare.stance_candidate.player_rake_first, "a simulation made by create_for() has the switch on")
+	# Each its own copy: boards on threads share no object.
+	assert_ne(player.sim.stance_candidate, candidate, "the board's copy is its own, not the shared instance")
+	assert_ne(player.sim.stance_candidate, ai.sim.stance_candidate, "two boards do not share their copy")
+	assert_ne(player.sim.stance_candidate, player.controller.stance_candidate, "the simulation and the controller do not share it")
+	# The game's file again: a board made now has the switch off.
+	StanceCandidate.forget_active()
+	assert_false(WindsurferSim.create_default().stance_candidate.player_rake_first, "with the file's switches the board is off")
+	assert_false(PlayerController.new().stance_candidate.player_rake_first, "with the file's switches the controller is off")
+
+
+## The command line's words: --stance.<field>=<n> is the group StanceCandidate reads, other groups are left to
+## PhysicsOverrides; PhysicsOverrides knows the group too and sets one board's own copy only.
+func test_the_stance_group_of_the_command_line() -> void:
+	var options: Dictionary[String, String] = {"stance.player_rake_first": "1", "sailor.mass_kg": "80", "wind": "18"}
+	var picked: Dictionary[String, String] = PhysicsOverrides.pick(options)
+	assert_true(picked.has("stance.player_rake_first"), "PhysicsOverrides picks the stance group")
+	var sim: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
+	var other: WindsurferSim = WindsurferSim.create_for(EnvironmentConfig.new(), false, true)
+	var set_lines: PackedStringArray = PhysicsOverrides.apply(sim, {"stance.player_rake_first": "1"})
+	assert_eq(set_lines.size(), 1, "one line for the one switch: %s" % str(set_lines))
+	assert_true(sim.stance_candidate.player_rake_first, "PhysicsOverrides sets this board's own copy")
+	assert_false(other.stance_candidate.player_rake_first, "and no other board's")
+	assert_false(StanceCandidate.active().player_rake_first, "nor the shared instance")
+	var shared_lines: PackedStringArray = StanceCandidate.apply_options(options)
+	assert_eq(shared_lines.size(), 1, "apply_options() sets the shared instance's stance switches only")
+	assert_true(StanceCandidate.active().player_rake_first, "apply_options() turns the shared switch on")
+	assert_true(WindsurferSim.create_default().stance_candidate.player_rake_first, "a board made afterwards has it on")
+
+
+## A windsurfer node as the game makes one, ready (its simulation built in _ready()), not stepped by itself.
+func _board(own_copies: bool, gear: GearChoice) -> WindsurferNode:
+	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
+	node.effects_wanted = false
+	node.detailed_sailor = false
+	node.own_config_copies = own_copies
+	node.gear = gear
+	add_child_autofree(node)
+	node.set_physics_process(false)
+	return node
 
 
 ## One run: a windsurfer node as the game makes it, sailed from rest for RUN_S on a beam reach (starboard tack,
