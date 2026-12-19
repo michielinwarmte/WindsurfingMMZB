@@ -68,3 +68,69 @@ in `skinned_sailor.gd` re-dump the poses.
   and the pictures say "thin", measure the silhouette width from the camera (not the girth) next.
 - Vest and lycra at the armhole (not measured; the vest and lycra kit meshes are skinned too).
 - One frame per pose (20 s), not the whole measuring window.
+
+# V1 steps 2 and 3: the mends (Claude Opus 5.5, 19 Dec 2026)
+
+Commits on `graphics/stance-v1`: `a7a4851` (2a + the picture tool), `bb649e6` (2b), the step-3 commit after it.
+
+## Run it again
+
+As step 1 (re-dump the poses after a change in `skinned_sailor.gd`; rebuild with `tools/blender.sh
+tools/blender/build_sailor.py`, 8 s, bit for bit reproducible here), then:
+
+    tools/blender.sh tools/stance/arm_picture.py "--json=<file>" ["--sheet=<file.jpg>" --close_m=0.55 --centre=upperarm_r] ["--glb=<older glb>"] [--bare]
+
+`arm_picture.py` (new): the arm's **silhouette width across the picture** (the skin cut by the plane that holds the
+line of sight; u50 = the upper arm's middle, f25/f50 the forearm) over the face's width (14.1 cm), from four
+orthographic cameras: `ahead` (from the bow), `side45` (windward, 45 degrees toward the bow, the videos' camera),
+`windward` (square), `follow` (the game's follow camera, `camera_rig.gd` 6 m behind, 2.2 m up); "-" = the bone
+within 30 degrees of the line of sight. The skin is **pushed out as `sailor_suit.gdshader` does** (neoprene 4 mm,
+arm bulk, wrist; girth 0 = the thinnest racer; `--bare` for the mesh alone). Also the **true cross-section** at
+25 and 33 % of the upper arm (whole skin within 8 cm of the bone, narrowest/widest caliper: an oval shows), and
+the **armhole check** (kit vertices within 14 cm of the shoulder that lie under the posed skin: the skin through
+the vest or lycra). The poses: `.sim_output/stance_v1/a/` (with 2a).
+
+## What step 1 missed, measured first
+
+- The arms are **not raised against the trunk** at 18 kt: the upper arm is 14-27 degrees (front, right arm) and
+  40-42 (back, left) from the chest's own down; rest has 39. The trunk leans back; the boom is ahead of the chest.
+  So the plan's cause (arms raised, collarbone left behind) does not happen in this pose.
+- The upper arm's twist bone turns 1-8 degrees: no candy-wrapper there. The forearm's turns 44-47 (a hand roll
+  of about 90 degrees): that is the right forearm's 7-8 % (f50) of step 1's table.
+- Real deformation: the right (front) arm swung *in* toward the trunk flattens on its inside at a third of its
+  length (section u33 narrowest 11.0 -> 9.2 cm, -16 %); the left arm's u25 "loss" (13 %) is mostly the rest cut
+  catching the armpit's fold (its true section does not shrink: 9.0/13.6 -> 9.9/14.0 cm).
+- The skin went through the vest (up to 9 mm) and the lycra (up to 15 mm) at the bottom of the left armhole.
+
+## Mends and their numbers (18 kt, autopilot / player)
+
+| | before | after |
+|---|---|---|
+| girth table, worst cut | u25 L 13.4 / 13.0 % | u25 L 9.5 / 9.5 %; next f50 R 8.4 / 7.4 % (forearm twist) |
+| section u33 R narrowest (rest 11.0 cm) | 9.2 / 9.8 | 11.3 / 11.0 |
+| silhouette u50 / face, all views | 0.78-0.85 / 0.76-0.85 | 0.78-0.85 / 0.75-0.85 |
+| forearm f25 / f50 / face | 0.60-0.64 / 0.51-0.55 | same |
+| skin through vest / lycra, left armhole | 8.4-8.9 / 9.5-15.2 mm | 0 / 0 (right vest 1.3-2.6 mm, as before) |
+
+Bare mesh (no suit push) u50 is 0.68-0.85: the neoprene's push is what brings the arm into 0.75-0.95.
+Windward: the upper arm is end on (autopilot) and the forearm foreshortened (0.40-0.42 is the cut, not the arm).
+
+- **(a)** `skinned_sailor.gd` `_lay_clavicle`: the collarbone turns by a third of the arm's elevation above 30
+  degrees (Inman, Saunders and Abbott 1944, J Bone Joint Surg 26:1-30), less the rest pose's share, about its own
+  head. At 18 kt under 3 degrees: no change in any number. Kept: it acts where the arms rise (upright, light wind).
+- **(b)** `sailor_rig.py`: `smooth_shoulder_weights` (shoulder bones' shares smoothed 7-12 cm round the joint;
+  alone it changed nothing measurable) and `firm_upper_arm_weights` (the trunk's share of the upper arm's own skin
+  moves to the arm from 12 to 32 % of its length, only 0-1.2 cm outside the shoulder joint): this is the mend.
+  Without the outside limit the vest folded at the armpit (sheet `.sim_output/stance_v1/b/after_shoulder_r.jpg`).
+- **(c)** not done: the upper arm barely rolls (1-8 degrees). The forearm's twist loss (8 %) is within the limit.
+- **Step 3** `sailor_kit.py` `ARMHOLE_TILT_DEG = 5`: a second armhole plane, tilted inward below the joint, cuts
+  vest and lycra deeper under the arm. Cost: the armhole's lower rim is a little less tidy at 0.3 m
+  (`.sim_output/stance_v1/b/armpit_l_tilt5.jpg` against `armpit_l.jpg`).
+- **Arm bulk**: no build change. With the suit's push the thinnest racer's upper arm is 0.75-0.85 of the face;
+  the racers' girth (0-2.2 cm, `sailor_kit.gd`) adds up to +0.3, so big builds already pass 0.95.
+
+## Not verified
+
+The game's own close picture (these are Blender pictures of the game's bone pose, with the shader's push
+computed, not rendered by Godot); one frame per pose; 12 and 24 kt; whether Max still finds the arms thin (the
+yellow vest's bulk and the dark sleeves at the follow camera may be what reads as thin: `.sim_output/stance_v1/game/auto_a_t020.0.png`).

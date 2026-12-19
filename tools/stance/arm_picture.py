@@ -200,6 +200,56 @@ def measure_pose(arm, body):
     return out
 
 
+def kit_skin(name):
+    obj = bpy.data.objects.get(name)
+    if obj is None:
+        return None
+    bm = ag.evaluated_verts(obj)
+    bm.normal_update()
+    return bm
+
+
+def armhole_check(arm, body):
+    """Step 3: the vest and the lycra against the posed skin round each armhole (within ARMHOLE_M of the
+    shoulder joint): the depth (mm) the skin pokes through the part (the part's vertex lies under the skin
+    along the skin's normal), and how far the part's armhole rim stands off the skin (the slot one sees
+    into). Returns {part_side: [vertices through, worst mm through, rim's mean gap mm, rim's worst gap mm]}."""
+    from mathutils.kdtree import KDTree
+    skin = posed_skin(body)
+    skin.normal_update()
+    skin.verts.ensure_lookup_table()
+    tree = KDTree(len(skin.verts))
+    for v in skin.verts:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    out = {}
+    for part in ("Kit_Vest", "Kit_Lycra"):
+        bm = kit_skin(part)
+        if bm is None:
+            continue
+        for s in ("l", "r"):
+            joint = arm.matrix_world @ arm.pose.bones["upperarm_" + s].head
+            through, worst, rim = 0, 0.0, []
+            for v in bm.verts:
+                if (v.co - joint).length > ARMHOLE_M:
+                    continue
+                co, index, _ = tree.find(v.co)
+                depth = (v.co - co).dot(skin.verts[index].normal)
+                if depth < -0.001:
+                    through += 1
+                    worst = max(worst, -depth)
+                if v.is_boundary:
+                    rim.append(max(depth, 0.0))
+            out[f"{part}_{s}"] = [through, round(worst * 1000, 1), round(1000 * sum(rim) / max(len(rim), 1), 1),
+                                  round(1000 * max(rim, default=0.0), 1)]
+        bm.free()
+    skin.free()
+    return out
+
+
+ARMHOLE_M = 0.14
+
+
 def setup_render():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
@@ -293,6 +343,7 @@ def main():
     for name, path in [("rest", None)] + poses:
         ag.pose_armature(arm, None if path is None else json.loads(path.read_text()))
         results[name] = measure_pose(arm, body)
+        results[name]["armhole"] = armhole_check(arm, body)
         if cam is not None:
             rows.append(render_views(arm, cam, sheet_path.parent, f"_{sheet_path.stem}_{name}", centre))
     if cam is not None:
@@ -308,6 +359,9 @@ def main():
                 vals = [sil.get(f"{view}_{s}_{lab}") for lab in ("u30", "u50", "f25", "f50")]
                 line.append(s + " " + " ".join("  -  " if v is None else "%.2f" % (v / face_cm) for v in vals))
             print("%-10s %-9s %s" % (name, view, "   ".join(line)))
+        hole = results[name]["armhole"]
+        print("%-10s armhole (skin through: vertices, worst mm | rim off the skin: mean, worst mm): %s" % (
+            name, "  ".join(f"{k} {v[0]}, {v[1]} | {v[2]}, {v[3]}" for k, v in sorted(hole.items()))))
         sec = results[name]["section_cm"]
         print("%-10s section narrowest/widest cm: %s" % (name, "  ".join(f"{k} {v[0]:.1f}/{v[1]:.1f}" for k, v in sorted(sec.items()))))
     if json_path:

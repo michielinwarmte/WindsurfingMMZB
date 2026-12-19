@@ -115,6 +115,12 @@ LYCRA_HEM_BACK_M = 1.08
 VEST_ARMHOLE_INSET_M = 0.008
 LYCRA_ARMHOLE_INSET_M = 0.02
 ARMHOLE_CUT_FROM_M = 1.2
+# Below the shoulder joint each armhole is cut deeper, by a second plane tilted this much from upright
+# (inward as it goes down; above the joint the upright plane cuts): stance V1 step 3, the arm's inside
+# pressed through the vest's and the lycra's armpit by up to 9 and 15 mm with the arm at the boom
+# (tools/stance/arm_picture.py's armhole check). Racing vests are cut deep under the arm; the angle is
+# this step's choice by that check, an estimate.
+ARMHOLE_TILT_DEG = 5.0
 VEST_NECK_UP_THE_NECK = 0.08
 LYCRA_NECK_UP_THE_NECK = -0.3
 # The spreader bar (research/harness.md: bars of 20 to 32 cm by waist size; "a steel bar of about a
@@ -510,6 +516,9 @@ def _armhole_planes(bones, inset_m: float) -> list:
     for side, inward in (("l", 1.0), ("r", -1.0)):
         shoulder = np.array(bones[f"upperarm_{side}"].head_local)
         planes.append((shoulder + np.array([inward * inset_m, 0.0, 0.0]), np.array([inward, 0.0, 0.0]), ARMHOLE_CUT_FROM_M))
+        tilt = math.radians(ARMHOLE_TILT_DEG)
+        planes.append((shoulder + np.array([inward * inset_m, 0.0, 0.0]),
+                       np.array([inward * math.cos(tilt), 0.0, math.sin(tilt)]), ARMHOLE_CUT_FROM_M))
     return planes
 
 

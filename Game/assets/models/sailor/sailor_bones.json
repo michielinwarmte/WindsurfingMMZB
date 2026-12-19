@@ -886,8 +886,8 @@
  },
  "kit": {
   "triangles": {
-   "Kit_Vest": 1896,
-   "Kit_Lycra": 2000,
+   "Kit_Vest": 1920,
+   "Kit_Lycra": 1999,
    "Kit_Harness": 1084,
    "Kit_Shoe_L": 1824,
    "Kit_Shoe_R": 1868,
@@ -895,7 +895,7 @@
    "Kit_Glasses": 516,
    "Kit_Hook": 696
   },
-  "triangles_in_all": 12940,
+  "triangles_in_all": 12963,
   "hook": {
    "bone": "pelvis",
    "mouth": [
