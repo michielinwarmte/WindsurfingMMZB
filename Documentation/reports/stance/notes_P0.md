@@ -278,3 +278,20 @@ the physics' (a getter was not needed, nothing under `Game/` changed). The old 3
 identical to the digit** (checked by script); the new columns sit beside their old ones. "Against the videos" is the block at the
 end of `baseline.md`. At 18 kt every value is outside both the light and full video ranges, on both controllers.
 Not verified: the camera differs (the probe's side camera is 50 degrees off the bow, the frames are near-square side views).
+
+### P0-b repair round (19 December 2026; after two reviewers)
+
+1. **Square side picture.** `stance_probe.gd` now projects the side picture orthographically along the board's sideways
+   axis (`_side_square()`: deck line = fore-and-aft axis). Every `p_*` number is square; the old 50-degree camera's
+   numbers stay as `p_*_cam50`. Elbows and arm to trunk are the skeleton's true 3D angles. New `hands over eyes square to
+   the deck`. At 18 kt autopilot: hang 41 (was 57 cam50), trunk 5 (33 cam50).
+2. **Third controller `fleet`** (`--controller=fleet`; scoreboard default `autopilot,player,fleet`): a node with
+   `own_config_copies`, `AiHands` on its controller, holding TWA 90 by `LearnedSkipper.steer_toward_twa`, push 0.75
+   (estimate), no skipper. Its stance at 18 kt is the player's (rake 12.0, boom 1.37, hang 36, gap +0.52).
+3. **Arm gap** uses `RigVisuals.windward_arm_offset()` (read through the node's `_rig`): autopilot +0.15, player +0.53.
+   The ruler's bias is in baseline.md.
+4. `physics_overrides.gd` comment says the stance group reaches the simulation's copy only; `run_push.gd` prints the stance
+   lines (and `push_check.sh` shows them); baseline.md's 0.897 is tied to Drillis and Contini (0.936 - 0.039); the test's
+   comment and PHYSICS_SPEC 17.20 corrected (comments only, no recorded number touched).
+5. Baseline run again (27 probe cases, 80 s): baseline.md and baseline.csv replaced; `tools/check.sh` 655 files, 0 failed;
+   `test_stance_candidate`: all pass.

@@ -55,7 +55,7 @@ for pid in "${pids[@]}"; do
 done
 
 # One table and one CSV for the run, in the order the cases were listed.
-head -n 2 "$out_dir/log_0.txt"
+grep -E "^(GP0|gear:|stance)" "$out_dir/log_0.txt" | head -n 6; grep -E "^wind TWA" "$out_dir/log_0.txt" | head -n 1
 for ((i = 0; i < jobs; i++)); do
 	grep -E '^ *[0-9]+ +[0-9]+ ' "$out_dir/log_$i.txt" || true
 done

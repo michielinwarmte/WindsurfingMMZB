@@ -8191,7 +8191,7 @@ config. So every switch of that plan lives in one place:
 - **The command line**: `--stance.<field>=` in the game (`main.gd` prints what it set, "Stance switch (every
   board)") and in the dev tools that read the command line (the shared instance reads it itself, before any
   board is made: the player's board is made before `main.gd` reads its options). `PhysicsOverrides` knows the
-  group `stance` too: it sets one board's own copy (`sim.stance_candidate`; not `sim.stance`, the posture), as `--sail.` sets one board's sail.
+  group `stance` too: it sets one board's own copy (`sim.stance_candidate`; not `sim.stance`, the posture), as `--sail.` sets one board's sail; it does not reach the controller's own copy (`apply()` is given the simulation only), the command line's shared instance reaches both.
 - **Not in the travel of a LAN board**: an object does not travel (`BoardSnapshot` sends numbers only), so the
   layout's hash is unchanged. Both PCs must be started with the same `--stance.` options; a switch a package
   copies into the simulation's own fields will travel with them.
@@ -8199,5 +8199,5 @@ config. So every switch of that plan lives in one place:
 No number changes and no formula changes: with every field at its default the game sails as at `0906d09`.
 `test_stance_candidate.gd` holds that against six runs recorded at `0906d09` before this class existed (12, 18 and
 24 kt, the autopilot and the player's controller, the windsurfer node as the game makes and steps it, 8 s from
-rest, 20 numbers each compared bit for bit), and checks that `--stance.` and `use()` reach the player's board, an
+rest, 20 numbers each compared bit for bit), and checks that `StanceCandidate.set_from()` (the reader of the command line's `--stance.` words; the test calls it directly and then `use()`, it does not start the game with the option) reaches the player's board, an
 AI board made as `RaceRunner` makes one (its own config copies, a persona's gear) and the player's controller.

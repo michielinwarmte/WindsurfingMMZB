@@ -3,7 +3,8 @@ extends GutTest
 ## section 5): with every switch of the stance plan off, the game sails bit for bit as at commit 0906d09.
 ##
 ## Six short runs, recorded at 0906d09 before StanceCandidate existed: 12, 18 and 24 kt, each sailed once by
-## the autopilot (the AI boards' steering) and once by the player's controller hands-off (beginner mode, the
+## the autopilot (the steering of the dev tools' boards; the race's AI boards steer through a PlayerController with
+## AiHands, not the autopilot) and once by the player's controller hands-off (beginner mode, the
 ## auto-sheet on, no keys), the windsurfer node made and stepped the way the game makes and steps it
 ## (windsurfer.tscn: its _ready() builds the simulation and its sail(), step_physics() and after_step()
 ## run every 1/60 s), from rest on a beam reach on the game's open water. Each run gives its final state

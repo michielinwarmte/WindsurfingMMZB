@@ -80,5 +80,9 @@ static func _target(sim: WindsurferSim, group: String) -> Object:
 		"sailor":
 			return sim.sailor_config
 		"stance":
+			# Sets this board's simulation copy only: apply() is handed the simulation, not the controller, so the
+			# controller's own copy (PlayerController.stance_candidate) is not reached here. The command line's
+			# --stance.<field>= reaches both (StanceCandidate.active() is read when each is made); this group exists to keep
+			# the simulation's switch through a change of gear.
 			return sim.stance_candidate
 	return null

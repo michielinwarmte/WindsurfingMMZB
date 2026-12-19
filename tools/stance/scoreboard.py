@@ -3,7 +3,7 @@
 
 Plain Python, no installs. Run it as:   python -I tools/stance/scoreboard.py [options]
 
-It runs, for every case of rule 5 (12, 18 and 24 kt; the autopilot, which the AI boards steer by, and the player's
+It runs, for every case of rule 5 (12, 18 and 24 kt; the autopilot, the player's controller and the fleet's (a board built and steered as RaceRunner builds the AI boards: a PlayerController with AiHands) -
 controller hands-off; three gear sets), the stance probe (tools/graphics/stance_probe.gd --score=1: the median of
 each number over 15 s to 40 s of sailing from rest, beam reach, starboard tack, open water, no gusts), and then
 tools/push_check.sh (falls and speed made good in gusts, 18 and 24 kt). It writes one CSV and one Markdown table.
@@ -14,7 +14,7 @@ Options:
   --jobs=12                 Godot processes at once (one per case, separate output; 12 is about 80 % of this PC's 16)
   --label=baseline          names the output folder .sim_output/stance/scoreboard_<label>/ and is in the table's title
   --out=<folder>            another output folder
-  --winds=12,18,24          --controllers=autopilot,player        --gears=default,117_7.4,97_5.7
+  --winds=12,18,24          --controllers=autopilot,player,fleet        --gears=default,117_7.4,97_5.7
   --until=40 --from=15      the probe's window (s)
   --no-push                 skip the push_check rows
   --push-seconds=150        the push_check cases' length (its own default)
@@ -52,15 +52,17 @@ COLUMNS = [
     ("lean_deg", "lean", "%.1f"), ("sim_rig_lean_deg", "lean sim", "%.1f"),
     ("boom_m", "boom m", "%.2f"),
     ("body_out_m", "body out m", "%.2f"), ("body_up_m", "body up m", "%.2f"),
-    ("hang_deg", "hang deg", "%.0f"), ("p_hang_com_deg", "hang deg (side picture)", "%.0f"),
+    ("hang_deg", "hang deg", "%.0f"), ("p_hang_com_deg", "hang deg (square)", "%.0f"),
     ("shoulder_hand_m", "shoulder-hand m", "%.2f"), ("arm_gap_m", "arm gap m", "%+.2f"),
     ("lean_share", "lean share", "%.2f"), ("speed_kt", "speed kt", "%.1f"), ("wet_len_m", "wet len m", "%.2f"),
     ("heel_deg", "heel deg", "%.1f"),
     ("p_hand_over_eyes_m", "hands over eyes m", "%+.2f"),
-    ("p_hands_over_eyes_body_cm", "hands over eyes along body cm", "%+.0f"), ("p_arm_to_trunk_deg", "arm to trunk deg", "%.0f"),
+    ("p_hands_over_eyes_deck_cm", "hands over eyes square to deck cm", "%+.0f"), ("p_hands_over_eyes_body_cm", "hands over eyes along trunk cm", "%+.0f"), ("p_arm_to_trunk_deg", "arm to trunk deg", "%.0f"),
     ("p_hands_over_shoulders_torso", "hands over shoulders (torso)", "%+.2f"),
     ("p_elbow_f", "elbow f", "%.0f"), ("p_elbow_b", "elbow b", "%.0f"),
     ("p_hips_up_leg", "hips up (leg)", "%.2f"), ("p_hips_out_leg", "hips out (leg)", "%.2f"), ("p_trunk", "trunk deg", "%.0f"),
+    ("p_hip_f", "hip f", "%.0f"), ("p_hip_b", "hip b", "%.0f"), ("p_knee_f", "knee f", "%.0f"), ("p_knee_b", "knee b", "%.0f"),
+    ("p_hang_com_deg_cam50", "hang cam50", "%.0f"), ("p_trunk_cam50", "trunk cam50", "%.0f"), ("p_hips_up_leg_cam50", "hips up cam50", "%.2f"), ("p_hips_out_leg_cam50", "hips out cam50", "%.2f"),
     ("hips_off_com_m", "hips off body m", "%.2f"), ("hooked", "hooked", "%.2f"),
 ]
 PUSH_COLUMNS = [("falls", "falls"), ("made_good_ms", "speed made good m/s"), ("vmg_ms", "vmg m/s"),
@@ -69,7 +71,7 @@ PUSH_COLUMNS = [("falls", "falls"), ("made_good_ms", "speed made good m/s"), ("v
 
 
 def parse_args(argv):
-    opts = {"switches": "", "jobs": "12", "label": "run", "winds": "12,18,24", "controllers": "autopilot,player",
+    opts = {"switches": "", "jobs": "12", "label": "run", "winds": "12,18,24", "controllers": "autopilot,player,fleet",
             "gears": ",".join(GEARS), "until": "40", "from": "15", "push-seconds": "", "no-push": "0",
             "out": "", "also-md": "", "also-csv": ""}
     for arg in argv:
@@ -200,10 +202,9 @@ def main():
     elif opts["no-push"] != "1":
         md += ["", "push_check gave no rows (see push_check.log)."]
     md += ["", "Arm gap = |shoulders - hands| - 0.62 m reach; shoulders on the line from the feet through the physics' body point at 0.818 x 1.75 m "
-           "(Drillis and Contini 1966); hands = the physics' grip + the wishbone's windward arm (0.285 m). Positive: further than the arms reach. "
-           "The three video columns (hang deg (side picture), hands over eyes along body cm, arm to trunk deg) are measured in the side picture as "
-           "tools/stance/video_stance.py measures the frames; the game's side-picture hang goes to the physics' body point (its centre of mass), "
-           "projected into the picture. See baseline.md.", ""]
+           "(Drillis and Contini 1966); hands = the physics' grip + the game's windward_arm_offset() of the wishbone (0.285 m out). Positive: further than the arms reach. "
+           "The columns compared with the videos are the ones without cam50: the side picture is square to the board (orthographic along its sideways "
+           "axis), elbows and arm to trunk are true 3D angles; the cam50 columns are the old camera 50 degrees off the bow, kept for reference. See baseline.md.", ""]
     md_path = os.path.join(out_dir, "scoreboard.md")
     with open(md_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(md))
