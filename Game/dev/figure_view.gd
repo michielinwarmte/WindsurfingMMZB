@@ -32,6 +32,10 @@ extends Node3D
 ##                      gets there). From --force_from to --force_until seconds after --start
 ##                      (defaults 1 and 2); --times are then seconds after the start
 ##   --label=<text>     a line of text on every view (what the picture shows)
+##   --controller=player  the player's own controller sails hands-off instead of the autopilot (no key
+##                      pressed it holds its start heading), at main.gd's starting push 0.75: what the player
+##                      sees in res://main.tscn without --autopilot=1 (graphics overhaul round 2, rule 3).
+##                      A key typed while the window is open reaches it: take such a run again
 ##   --single=1         save every view of every moment as its own picture at the window's full size
 ##                      (<prefix>_<view>_<moment>.png), with no text on it: for the sheets that put a
 ##                      real frame beside the game's (tools/figure/real_vs_game.sh). Views made for
@@ -41,6 +45,9 @@ extends Node3D
 ##                      the feet sheets of the research), feet_top and feet_below (under the rail)
 
 const DT: float = 1.0 / 60.0
+## main.gd's starting push for the player (DEFAULT_PUSH_LEVEL), for --controller=player (the manoeuvres keep
+## round 1's way, the push unset, so their pictures stay comparable).
+const PLAYER_PUSH_LEVEL: float = 0.75
 const VIEW_WIDTH: int = 640
 const VIEW_HEIGHT: int = 360
 ## The cameras: name, where the camera is (board axes, metres, "windward" x is flipped to
@@ -66,7 +73,7 @@ func _ready() -> void:
 	# The wind comes from the West (270): starboard tack has it over the right side.
 	_windsurfer.start_heading_deg = 270.0 + twa if port else 270.0 - twa
 	_windsurfer.autopilot_twa_deg = twa
-	_windsurfer.use_autopilot = not _options.has("manoeuvre")
+	_windsurfer.use_autopilot = not _options.has("manoeuvre") and _options.get("controller", "autopilot") != "player"
 	_windsurfer.detailed_sailor = _options.get("body", "detailed") != "capsules"
 	add_child(_windsurfer)
 	_windsurfer.set_physics_process(false)
@@ -75,6 +82,8 @@ func _ready() -> void:
 	sim.wind_config.speed_kt = _options.get("wind", "18").to_float()
 	sim.wind = WindField.new(sim.wind_config)
 	_windsurfer.reset()
+	if _options.get("controller", "autopilot") == "player":
+		_windsurfer.controller.push_level = PLAYER_PUSH_LEVEL
 	_ocean.setup(sim, _camera)
 	_run()
 

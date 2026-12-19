@@ -1,0 +1,256 @@
+extends SceneTree
+## The stance probe: the one ruler for the sailor's stance (graphics overhaul round 2, rule 2). Builder and
+## reviewer measure with this file, so their numbers agree. It began as the round 1 reviewer's probe
+## (.sim_output/review/sailor_m3_r1/probe.gd in the lead's folder).
+##
+## It sails the windsurfer headless the way Game/dev/figure_view.gd does (windsurfer.tscn, its node's
+## sail(), step_physics() and after_step() every 1/60 s, the wind from the West, open water) and prints the
+## figure's joints at chosen moments. Every angle is given twice:
+##   - in space (the skeleton's own joints, board axes), and
+##   - as seen in the side picture: the joints projected through figure_view's "side" camera (from windward
+##     at the water, about 50 degrees off the bow, as video 08 at 3.0 s). The videos' targets were measured
+##     in the picture (research/stance_from_videos.md, line 16), so the targets are judged on these.
+##
+## Run it (from the repo root; no window opens):
+##   tools/godot.sh --headless --no-header --path Game -s res://../tools/graphics/stance_probe.gd -- [options]
+## or with the Godot path:
+##   "$GODOT" --headless --no-header --path Game -s "$(pwd)/tools/graphics/stance_probe.gd" -- [options]
+## Options:
+##   --wind=18                  wind speed (kt at 10 m)
+##   --tack=starboard           or port
+##   --twa=90                   the wind angle the autopilot holds (the player's controller holds its start heading)
+##   --controller=autopilot     or player: the player's own controller sailing hands-off (no key pressed it holds
+##                              its heading, player_controller.gd hold_heading), at main.gd's starting push 0.75,
+##                              as res://main.tscn without --autopilot=1
+##   --times=20                 moments to print (simulation seconds), comma-separated
+##   --table=1                  one short row per moment instead of the long print (the reports' tables)
+##   --seat=round1              the seat of round 1 (the hand-tuned one) instead of the search, for comparison
+##   --manoeuvre=gybe           or tack: the player's controller presses the keys as figure_view does (start 25 s)
+##                              and the probe tracks every tick: each joint's worst move per tick, the hands'
+##                              worst height over the eyes, the hips' worst distance from the physics' body
+##   --gusts=1                  the wind config's gusts on (the reach with gusts)
+##   --cost=1                   also the time the board's picture takes a tick (after_step), averaged over the run
+
+const DT: float = 1.0 / 60.0
+## main.gd's starting push for the player (DEFAULT_PUSH_LEVEL).
+const PLAYER_PUSH_LEVEL: float = 0.75
+## figure_view.gd's "side" view, in the board's level axes ("windward" x flipped to the sailor's side).
+const SIDE_MIDDLE: Vector3 = Vector3(0.6, 0.85, 0.4)
+const SIDE_OFFSET: Vector3 = Vector3(3.6, -0.4, -3.0)
+
+var _ws: WindsurferNode
+var _opts: Dictionary = {}
+var _done: bool = false
+var _cost_usec: int = 0
+var _cost_ticks: int = 0
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and arg.contains("="):
+			var p: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
+			_opts[p[0]] = p[1]
+	var twa: float = float(_opts.get("twa", "90"))
+	var port: bool = _opts.get("tack", "starboard") == "port"
+	FigureSkeleton.seat_from_search = _opts.get("seat", "search") != "round1"
+	var ws: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
+	ws.start_heading_deg = 270.0 + twa if port else 270.0 - twa
+	ws.autopilot_twa_deg = twa
+	ws.use_autopilot = not _opts.has("manoeuvre") and _opts.get("controller", "autopilot") != "player"
+	ws.detailed_sailor = true
+	root.add_child(ws)
+	_ws = ws
+
+
+func _process(_delta: float) -> bool:
+	if _done:
+		return true
+	_done = true
+	var ws: WindsurferNode = _ws
+	ws.set_physics_process(false)
+	var sim: WindsurferSim = ws.sim
+	sim.wind_config = sim.wind_config.duplicate()
+	sim.wind_config.speed_kt = float(_opts.get("wind", "18"))
+	if _opts.get("gusts", "0") == "1":
+		sim.wind_config.gusts_enabled = true
+	sim.wind = WindField.new(sim.wind_config)
+	ws.reset()
+	if _opts.get("controller", "autopilot") == "player":
+		ws.controller.push_level = PLAYER_PUSH_LEVEL
+	if _opts.has("manoeuvre"):
+		_track(String(_opts["manoeuvre"]), _opts.get("tack", "starboard") == "port")
+		quit(0)
+		return true
+	if _opts.get("table", "0") == "1":
+		print(_table_header())
+	for t_text: String in String(_opts.get("times", "20")).split(","):
+		var until_s: float = float(t_text)
+		while sim.time_s < until_s - 0.5 * DT:
+			_tick()
+		if _opts.get("table", "0") == "1":
+			print(_table_row(until_s))
+		else:
+			_print_pose(until_s)
+	if _opts.get("cost", "0") == "1" and _cost_ticks > 0:
+		print("cost: the board's picture (after_step) %.4f ms a tick over %d ticks" % [_cost_usec / 1000.0 / _cost_ticks, _cost_ticks])
+	quit(0)
+	return true
+
+
+## One tick of the game's own loop (WindsurferNode._physics_process), the picture's part timed.
+func _tick() -> void:
+	_ws.sail(DT)
+	_ws.step_physics(DT)
+	var start: int = Time.get_ticks_usec()
+	_ws.after_step()
+	_cost_usec += Time.get_ticks_usec() - start
+	_cost_ticks += 1
+
+
+func _figure() -> FigureSkeleton:
+	return (_ws.find_child("SailorFigure", true, false) as SailorFigure).skeleton
+
+
+## The stance's numbers at this moment: in space and in the side picture.
+func _measure() -> Dictionary:
+	var fig: FigureSkeleton = _figure()
+	var sim: WindsurferSim = _ws.sim
+	var front: int = fig.front_side()
+	var back: int = 1 - front
+	var m: Dictionary = {}
+	var hands_mid: Vector3 = 0.5 * (fig.hands[0] + fig.hands[1])
+	var sh_mid: Vector3 = 0.5 * (fig.shoulders[0] + fig.shoulders[1])
+	var hip_mid: Vector3 = 0.5 * (fig.hips[0] + fig.hips[1])
+	var ank_mid: Vector3 = 0.5 * (fig.ankles[0] + fig.ankles[1])
+	var leg: float = fig.thigh_m + fig.shin_m
+	m["speed_kt"] = sim.telemetry.speed_ms / SimMath.KNOT_MS
+	m["lean"] = sim.lean
+	m["hooked"] = fig.hooked
+	# The ceiling: the higher hand against the eyes (the head's middle), along the true vertical.
+	m["hand_over_eyes_m"] = fig.hands_over_eyes_m()
+	m["hands_mid_minus_head_m"] = hands_mid.y - fig.head.y
+	m["hips_up_leg"] = (hip_mid.y - ank_mid.y) / leg
+	m["hips_out_leg"] = Vector2(hip_mid.x - ank_mid.x, hip_mid.z - ank_mid.z).length() / leg
+	m["trunk_deg"] = rad_to_deg((sh_mid - hip_mid).angle_to(Vector3.UP))
+	m["hip_f"] = _angle_3d(fig.shoulders[front], fig.hips[front], fig.knees[front])
+	m["hip_b"] = _angle_3d(fig.shoulders[back], fig.hips[back], fig.knees[back])
+	m["knee_f"] = _angle_3d(fig.hips[front], fig.knees[front], fig.ankles[front])
+	m["knee_b"] = _angle_3d(fig.hips[back], fig.knees[back], fig.ankles[back])
+	m["elbow_f"] = _angle_3d(fig.shoulders[front], fig.elbows[front], fig.wrists[front])
+	m["elbow_b"] = _angle_3d(fig.shoulders[back], fig.elbows[back], fig.wrists[back])
+	m["loop_m"] = fig.hook.distance_to(0.5 * (fig.harness_line_ends[0] + fig.harness_line_ends[1])) if fig.hooked else 0.0
+	m["hips_off_com_m"] = fig.pelvis_offset_m
+	# The side picture.
+	var at: Callable = _side_projector(fig)
+	var s_sh: Vector2 = 0.5 * ((at.call(fig.shoulders[0]) as Vector2) + (at.call(fig.shoulders[1]) as Vector2))
+	var s_hip: Vector2 = 0.5 * ((at.call(fig.hips[0]) as Vector2) + (at.call(fig.hips[1]) as Vector2))
+	var s_ank: Vector2 = 0.5 * ((at.call(fig.ankles[0]) as Vector2) + (at.call(fig.ankles[1]) as Vector2))
+	var s_wr: Vector2 = 0.5 * ((at.call(fig.wrists[0]) as Vector2) + (at.call(fig.wrists[1]) as Vector2))
+	var s_leg: float = 0.0
+	for side: int in 2:
+		s_leg += 0.5 * ((at.call(fig.hips[side]) as Vector2).distance_to(at.call(fig.knees[side])) + (at.call(fig.knees[side]) as Vector2).distance_to(at.call(fig.ankles[side])))
+	var trunk: Vector2 = s_sh - s_hip
+	m["p_trunk"] = rad_to_deg(atan2(absf(trunk.x), trunk.y))
+	m["p_hips_up_leg"] = (s_hip.y - s_ank.y) / s_leg
+	m["p_hips_out_leg"] = absf(s_hip.x - s_ank.x) / s_leg
+	m["p_hip_f"] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.hips[front]), at.call(fig.knees[front]))
+	m["p_hip_b"] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.hips[back]), at.call(fig.knees[back]))
+	m["p_knee_f"] = _angle_2d(at.call(fig.hips[front]), at.call(fig.knees[front]), at.call(fig.ankles[front]))
+	m["p_knee_b"] = _angle_2d(at.call(fig.hips[back]), at.call(fig.knees[back]), at.call(fig.ankles[back]))
+	m["p_elbow_f"] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.elbows[front]), at.call(fig.wrists[front]))
+	m["p_elbow_b"] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.elbows[back]), at.call(fig.wrists[back]))
+	m["p_hands_over_shoulders_torso"] = (s_wr.y - s_sh.y) / maxf(trunk.length(), 1e-4)
+	return m
+
+
+## A point of the skeleton (board axes) to the side picture (image plane, y up): through figure_view's
+## "side" camera, which is level (the board's heading only) and aimed at a fixed place by the board.
+func _side_projector(fig: FigureSkeleton) -> Callable:
+	var board: Transform3D = _ws.global_transform
+	var windward: float = -signf(fig.facing_side) if fig.facing_side != 0.0 else 1.0
+	var middle: Vector3 = Vector3(SIDE_MIDDLE.x * windward, SIDE_MIDDLE.y, SIDE_MIDDLE.z)
+	var offset: Vector3 = Vector3(SIDE_OFFSET.x * windward, SIDE_OFFSET.y, SIDE_OFFSET.z)
+	var yaw: Basis = Basis(Vector3.UP, board.basis.get_euler().y)
+	var target: Vector3 = board.origin + yaw * middle
+	var eye: Vector3 = target + yaw * offset
+	var camera: Transform3D = Transform3D(Basis.IDENTITY, eye).looking_at(target, Vector3.UP)
+	var to_camera: Transform3D = camera.affine_inverse()
+	return func(p: Vector3) -> Vector2:
+		var c: Vector3 = to_camera * (board * p)
+		var depth: float = maxf(-c.z, 1e-3)
+		return Vector2(c.x / depth, c.y / depth)
+
+
+static func _angle_3d(a: Vector3, middle: Vector3, b: Vector3) -> float:
+	return rad_to_deg((a - middle).angle_to(b - middle))
+
+
+static func _angle_2d(a: Vector2, middle: Vector2, b: Vector2) -> float:
+	return rad_to_deg(absf((a - middle).angle_to(b - middle))) if a != middle and b != middle else 0.0
+
+
+func _table_header() -> String:
+	return "| case | t s | kt | hand over eyes m | hips off com m | space: trunk, hip f/b, knee f/b, elbow f/b, hips up/out leg | side picture: trunk, hip f/b, knee f/b, elbow f/b, hips up/out leg, hands over shoulders torso | loop m |"
+
+
+func _table_row(t: float) -> String:
+	var m: Dictionary = _measure()
+	var case_name: String = "%s kt %s %s%s" % [_opts.get("wind", "18"), _opts.get("tack", "starboard"), _opts.get("controller", "autopilot"), " round1" if _opts.get("seat", "") == "round1" else ""]
+	return "| %s | %.1f | %.1f | %+.2f | %.2f | %.0f, %.0f/%.0f, %.0f/%.0f, %.0f/%.0f, %.2f/%.2f | %.0f, %.0f/%.0f, %.0f/%.0f, %.0f/%.0f, %.2f/%.2f, %+.2f | %.2f |" % [
+		case_name, t, m["speed_kt"], m["hand_over_eyes_m"], m["hips_off_com_m"],
+		m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"],
+		m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"],
+		m["p_hands_over_shoulders_torso"], m["loop_m"]]
+
+
+func _print_pose(t: float) -> void:
+	var m: Dictionary = _measure()
+	var fig: FigureSkeleton = _figure()
+	var sim: WindsurferSim = _ws.sim
+	print("t %.1f wind %d speed %.1f kt lean %.2f stance %.2f hooked %s harness %.0f N controller %s" % [t, int(sim.wind_config.speed_kt), m["speed_kt"], sim.lean, sim.stance, fig.hooked, sim.harness_tension_n, _opts.get("controller", "autopilot")])
+	print("  the higher hand over the eyes %+.2f m (the ceiling: <= 0); hands' middle minus head centre (board y) %+.2f m; hips %.2f m off the physics' body" % [m["hand_over_eyes_m"], m["hands_mid_minus_head_m"], m["hips_off_com_m"]])
+	print("  space: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out" % [m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"]])
+	print("  side picture: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out; hands %+.2f torso over the shoulders" % [m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"], m["p_hands_over_shoulders_torso"]])
+	print("  harness loop %.2f m below the boom; hook height %.2f m" % [m["loop_m"], fig.hook.y])
+
+
+## Per-tick tracking through a manoeuvre: the keys as figure_view presses them (start 25 s), every joint's
+## worst move per tick, the hands' worst height over the eyes and the hips' worst distance from the
+## physics' body.
+func _track(manoeuvre: String, port: bool) -> void:
+	var sim: WindsurferSim = _ws.sim
+	var fig: FigureSkeleton = _figure()
+	var start_s: float = float(_opts.get("start", "25"))
+	var last: Dictionary = {}
+	var worst: Dictionary = {}
+	var worst_hand: Array = [-INF, 0.0]
+	var worst_off: Array = [0.0, 0.0]
+	while sim.time_s < start_s + 12.0:
+		var now: float = sim.time_s
+		var space_s: float = start_s if manoeuvre == "tack" else start_s + 2.0
+		if manoeuvre == "gybe":
+			if now >= start_s and now < start_s + 0.6:
+				Input.action_press("steer_right" if port else "steer_left")
+			else:
+				Input.action_release("steer_left")
+				Input.action_release("steer_right")
+		if now >= space_s and now < space_s + 0.1:
+			Input.action_press("tack")
+		else:
+			Input.action_release("tack")
+		_tick()
+		var joints: Dictionary = {"pelvis": fig.pelvis, "head": fig.head, "hand0": fig.hands[0], "hand1": fig.hands[1], "knee0": fig.knees[0], "knee1": fig.knees[1], "elbow0": fig.elbows[0], "elbow1": fig.elbows[1]}
+		if now >= start_s - 1.0:
+			if fig.hands_over_eyes_m() > float(worst_hand[0]):
+				worst_hand = [fig.hands_over_eyes_m(), now]
+			if fig.pelvis_offset_m > float(worst_off[0]):
+				worst_off = [fig.pelvis_offset_m, now]
+			for k: String in joints:
+				if last.has(k):
+					var d: float = (joints[k] as Vector3).distance_to(last[k])
+					if d > float(worst.get(k, [0.0, 0.0])[0]):
+						worst[k] = [d, now]
+		last = joints
+	print("%s %s kt %s: the higher hand over the eyes at worst %+.3f m at t %.2f; hips at worst %.2f m off the physics' body at t %.2f" % [manoeuvre, _opts.get("wind", "18"), "port" if port else "starboard", worst_hand[0], worst_hand[1], worst_off[0], worst_off[1]])
+	for k: String in worst:
+		print("  worst %s %.3f m/tick at t %.2f" % [k, worst[k][0], worst[k][1]])

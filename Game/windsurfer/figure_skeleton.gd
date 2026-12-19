@@ -496,6 +496,10 @@ var _hang_share: float = 1.0
 var _hang: Spring = Spring.new()
 ## From the board's axes to its level frame, this tick.
 var _to_level: Basis = Basis.IDENTITY
+## The seat of round 2 (worked out from the boom by a small search, _search_seat) or round 1's hand-tuned
+## one: a switch for the stance probe's comparison (tools/graphics/stance_probe.gd --seat=round1), the same
+## for every board. The game always runs with the search.
+static var seat_from_search: bool = true
 ## The neck's place from the hips in the level frame and its velocity (_steady_torso), and the
 ## shoulder line's way (_update_chest_right).
 var _neck_level: Vector3 = Vector3.UP
@@ -692,6 +696,14 @@ func stance_values() -> Dictionary[String, float]:
 		"back_leg_reach": hips[back].distance_to(ankles[back]) / leg_m,
 		"target_front_leg_reach": (_seated_target + pelvis_basis.x * (hip_half_m * (1.0 if front == RIGHT else -1.0))).distance_to(ankles[front]) / leg_m,
 	}
+
+
+## The ceiling of round 2 (PLAN_ROUND2.md rule 6): how far the higher hand is above the eyes, along the
+## water's vertical (m; at or below zero is right). The eyes are at the head's middle (Winter 2009, figure
+## 4.1: the eye line at 0.936 H, the head's middle here at 0.818 + 0.115 = 0.933 H).
+func hands_over_eyes_m() -> float:
+	var eyes_y: float = (_to_level * head).y
+	return maxf((_to_level * hands[LEFT]).y, (_to_level * hands[RIGHT]).y) - eyes_y
 
 
 ## The distance between two points seen from above (in the water's level frame), m.
