@@ -84,7 +84,11 @@ def main() -> None:
         sheet.paste(picture, (x, LABEL_PX))
         draw.text((x + 6, 6), label, fill=(0, 0, 0))
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    sheet.save(out_path)
+    # JPG (quality 88) when the name says so: the sheets of a full disk.
+    if out_path.lower().endswith(".jpg"):
+        sheet.save(out_path, quality=88)
+    else:
+        sheet.save(out_path)
     print(f"Wrote {out_path} ({sheet.width}x{sheet.height})")
 
 
