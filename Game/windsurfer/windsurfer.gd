@@ -443,7 +443,8 @@ func _copy_state_to_visuals() -> void:
 	# (SailConfig.boom_square_to_mast), so the hands stay on it.
 	var boom_dir: Vector3 = rig_to_board * sim.sail.boom_direction_local
 	# Drawn smoothed, and swung across round the mast when the sail changes sides (DrawnRig).
-	_drawn_rig.update(mast_dir, boom_dir, body.basis, sim.time_s - _drawn_time_s if _drawn_time_s >= 0.0 else -1.0)
+	_drawn_rig.update(mast_dir, boom_dir, body.basis, sim.time_s - _drawn_time_s if _drawn_time_s >= 0.0 else -1.0,
+			sim.telemetry.speed_ms)
 	_drawn_time_s = sim.time_s
 	mast_dir = _drawn_rig.mast_dir
 	boom_dir = _drawn_rig.boom_dir

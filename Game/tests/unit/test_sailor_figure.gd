@@ -507,22 +507,23 @@ func test_straps_are_read_from_the_board_model() -> void:
 
 
 ## The rig as drawn: the physics turns the boom over to the other side in one tick when the sail
-## changes sides; the drawn boom swings across round the mast instead, a little each tick, and ends
-## where the physics has it.
+## changes sides; the drawn boom swings across round the mast instead, a little each tick, in the
+## videos' 0.6 s on the plane (DrawnRig.FLIP_PLANING_S; round 2, S1), and ends where the physics has
+## it. The flip's times on both tacks, off the plane and at tick gaps: test_drawn_rig.gd.
 func test_drawn_boom_swings_across_instead_of_jumping() -> void:
 	var rig: DrawnRig = DrawnRig.new()
 	var port: Vector3 = Vector3(-0.9, 0.0, 0.44).normalized()
 	var starboard: Vector3 = Vector3(0.9, 0.0, 0.44).normalized()
-	rig.update(Vector3.UP, port, Basis.IDENTITY, -1.0)
+	rig.update(Vector3.UP, port, Basis.IDENTITY, -1.0, 10.0)
 	assert_almost_eq(rig.boom_dir.distance_to(port), 0.0, 1e-4, "starts where the physics has it")
 	var largest_step_rad: float = 0.0
-	var saw_flipping: bool = false
+	var flipping_ticks: int = 0
 	for i: int in 90:
 		var before: Vector3 = rig.boom_dir
-		rig.update(Vector3.UP, starboard, Basis.IDENTITY, DT)
-		saw_flipping = saw_flipping or rig.flipping
+		rig.update(Vector3.UP, starboard, Basis.IDENTITY, DT, 10.0)
+		flipping_ticks += 1 if rig.flipping else 0
 		largest_step_rad = maxf(largest_step_rad, before.angle_to(rig.boom_dir))
-	assert_true(saw_flipping, "it swings across")
+	assert_almost_eq(flipping_ticks * DT, DrawnRig.FLIP_PLANING_S, 2.0 * DT, "it swings across in the videos' 0.6 s on the plane")
 	assert_lt(largest_step_rad, 0.2, "never more than about 11 degrees in a tick")
 	assert_almost_eq(rig.boom_dir.distance_to(starboard), 0.0, 0.01, "and ends where the physics has it")
 
