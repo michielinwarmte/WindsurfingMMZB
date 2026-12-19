@@ -404,6 +404,26 @@ joiner rebuilds them once after the merge (`--only=sails`, with pictures, from t
   Frames on the run before the flip and in the tack's backwind hold change little: the physics
   holds the rig there. The batten-by-batten order is not readable in any real frame (too small).
 
+### Wave 3's cost and what is left
+
+- **Cost (rule 8): not measured.** The rig view printed "GPU 0.00 ms" in every run of this night
+  (also at 1280 x 720 without `--resolution`), with "Couldn't get Vulkan surface capabilities" in the
+  log: the screen was most likely locked, so the timing query had nothing to read (the pictures were
+  fine). What changed, counted from the glb files: the default sail 4 369 -> 7 065 vertices and
+  8 274 -> 13 602 triangles (the sleeve 2 002 -> 4 290, the battens 3 040 new), point9_slalom_7_8
+  4 700 -> 8 780 triangles; one more surface (a draw call) per sail, the battens'. With 21 boards
+  about 110 000 triangles and 21 draw calls more. The vertex shader adds a few multiplies (the nose's
+  and the tip's run-on, the twist's cubic, the opened leech's smoothstep and hollow). To do when
+  the screen is on: the rig view's GPU time before (2873121) and after with the same cap, and the 21
+  boards on the release build; if it is over 1 ms, hide the battens' surface on far boards.
+- **Next**: the brief's other wave 3 items wait (`wave3_R.md`: the board's and fin's cues, the small
+  parts, the surfaces). For this sail: the cost above; the head's fall-off against video 07 (the
+  real head shows much more of its face: more twist than the strip sail's, or the camera; a decision
+  for the team with Michiel, as the amount is the physics'); a battens LOD; the joiner rebuilds the
+  sails' models once after merging R and S (`--only=sails`, with pictures, from the merged builder).
+- **Not verified**: how any of it looks in motion on a person's screen (the soft flip, the opened
+  leech coming and going in gusts); the GPU cost.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
@@ -463,7 +483,8 @@ gap), skipped on far boards, with the `boom` close-up.
 
 ## Next
 
-Wave 2 done except R2.3 (above). Left open: the gap with video 07 at 1.8 m above the boom (R2.0);
+Wave 3 (the sail's shape): points 1 to 5 done, see "Wave 3's cost and what is left" above. Wave 2
+done except R2.3 (above). Left open: the gap with video 07 at 1.8 m above the boom (R2.0);
 the belly's shape is one batten's measurement (P7); the luff's hollow and the stall's tremble are
 look numbers; the flip's timing is an estimate inside the videos' 0.6 to 0.75 s.
 
