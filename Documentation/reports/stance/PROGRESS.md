@@ -12,6 +12,33 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   P0-a (Opus: steps 1 to 3, the switches' home and the tools' options), then P0-b (Sonnet: steps
   4 to 6, the arm gap, the scoreboard, the baseline), then P0-c (Opus: step 7's second pass),
   then the reviewers R-phys and R-pic. Usage at the start: 5-hour window 1 %, week 11 %.
+- **P0 steps 1 to 3 done (P0-a, Opus, 14:18 to 14:42; commits `9fbb058`, `0c43f96`, `3d49654`,
+  pushed; the lead checked the branch and read the diffs under `Game/sim/` and the controller).**
+  Before any change: `tools/check.sh` 652 files, 0 failed; unit 1519 of 1520 (the known red).
+  **The switches' home:** class `StanceCandidate` (`Game/sim/config/stance_candidate.gd`), resource
+  `Game/config/stance_candidate.tres`, one field so far, `player_rake_first` (false, read by
+  nothing until P1); override group `--stance.<field>=`; the shared instance
+  `StanceCandidate.active()` reads the `.tres` and the command line itself (the player's board is
+  made before `main.gd` reads its options); every `WindsurferSim` and every `PlayerController`
+  takes its own copy when made (field `stance_candidate`); `main.gd` logs "Stance switch (every
+  board)". No file in `Game/race/` or `Game/net/` changed. Spec: `PHYSICS_SPEC.md` 17.20.
+  **The test "all off is 0906d09":** `test_with_every_switch_off_the_boards_sail_exactly_as_at_0906d09`
+  (`Game/tests/unit/test_stance_candidate.gd`): 12, 18, 24 kt, autopilot and player's controller,
+  8 s from rest, 20 numbers per run compared bit for bit, recorded twice before any code changed;
+  three more tests show the switch reaches the player's board, an AI board built as `RaceRunner`
+  builds it, and both controllers. Validation 40 of 50 before and after, the same 8 reds
+  (`test_polar_sweep` 4, `test_living_skipper_fleet`, `test_push_warning`, `test_skipper`,
+  `test_waves`); unit after step 3: 1523 of 1524 (the known red; a `test_rig_flex` timing test
+  failed once under parallel load at 0.0504 against 0.05 ms and passes alone). **The tools:**
+  `figure_stance.gd` and the stance probe take `--gear_board=`, `--gear_sail=`, the physics
+  overrides and `--stance.`. For P1: AI boards also steer through `PlayerController`, so the
+  rake-first switch is read only when `hands == null`; a switch read in the substeps is copied in
+  `_copy_configs()`. Notes: `notes_P0.md` on the branch.
+- **Calibration (P0 step 8):** P0-a, about one L package (230 k tokens, 24 minutes), cost 12 % of
+  the 5-hour window and 2 % of the week. So an M package costs well under 40 % of a window: by
+  section 8's table, **packages as written, review in the same window while under 60 %** (Max's
+  80 % stays the hard line for starting anything).
+- **Next: P0-b (Sonnet): steps 4 to 6** (the arm gap, `tools/stance/scoreboard.py`, the baseline).
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -64,3 +91,4 @@ The builder's next chat pastes the reviewer's reply in here.)
 |---|---|---|---|---|---|
 | 19 Dec 14:15 | the lead starts (reading the plan) | Opus 5.5 | 1 % (resets 19:10) | 11 % (resets Mon 21 Dec 15:00) | `tools/usage_probe.py` works on this account |
 | 19 Dec 14:18 | the lead: permissions, the common brief (`briefs/COMMON.md`), P0-a launched | Opus 5.5 | 1 → 4 % | 11 → 12 % | P0-a (Opus, steps 1 to 3) running on `physics/stance-p0` |
+| 19 Dec 14:18 to 14:42 | P0-a: steps 1 to 3 (230 k tokens, 130 tool calls) | Opus 5.5 | 4 → 16 % | 12 → 14 % | done, pushed `3d49654`; about 6 window points make 1 week point |
