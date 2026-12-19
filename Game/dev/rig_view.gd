@@ -300,8 +300,8 @@ func _print_flex(label: String) -> void:
 	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
 	var flex: RigFlex = rig.flex()
 	var sail: SailModel = _windsurfer.sim.sail
-	print("rig_flex: %s  head twist %.1f deg, mast to leeward %.3f m, leech slack %.2f | aws %.1f m/s, alpha %.1f deg, lift %.0f N" % [
-		label, rad_to_deg(flex.head_twist_rad), flex.mast_lee_m, rig.cloth_value("leech_slack"),
+	print("rig_flex: %s  head twist %.1f deg, mast to leeward %.3f m, leech open %.2f, slack %.2f | aws %.1f m/s, alpha %.1f deg, lift %.0f N" % [
+		label, rad_to_deg(flex.head_twist_rad), flex.mast_lee_m, rig.cloth_value("leech_open"), rig.cloth_value("leech_slack"),
 		sail.aws_ms, rad_to_deg(sail.alpha_rad), sail.lift_n])
 
 

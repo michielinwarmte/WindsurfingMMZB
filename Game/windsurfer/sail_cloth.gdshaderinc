@@ -28,9 +28,11 @@
 //   the mast as one piece: none below `twist_start_v` of the luff (above the boom, so the boom's
 //   chord and the foot stay where the sheet holds them), then growing on a straight line up the
 //   luff to `twist_head_rad` at the head;
-// - the loose leech (`leech_slack`, 0 to 1, RigFlex): the upper leech's cloth between the battens
-//   trembles by centimetres when the head has twisted off or the sail is eased, most at the free
-//   edge, none on a batten line (where the battens hold it) and none on a loaded sail.
+// - the loose leech (wave 3: the twist and the loose leech are one thing): the top panels fall away
+//   to leeward with the twist's curve, steepest at the top; when the head has twisted off
+//   (`leech_open`, RigFlex) the loose cloth between the top battens falls away a little further toward
+//   the free edge, still; the leech trembles by centimetres only when the sail is eased toward
+//   luffing (`leech_slack`), most at the free edge, none on a batten line.
 // - the flip (R2.2): while the sail goes over, each batten's belly is on its own side
 //   (`batten_side`, RigVisuals: the lowest batten first, each with a snap), the cloth between two
 //   battens in between.
@@ -62,6 +64,10 @@ instance uniform float luff_hollow : instance_index(10) = 0.0;
 instance uniform float stall_low : instance_index(11) = 0.0;
 instance uniform float stall_mid : instance_index(12) = 0.0;
 instance uniform float stall_high : instance_index(13) = 0.0;
+// How far the upper leech has opened (RigFlex.leech_open, 0 to 1): the head twisted further than the
+// sail meets the wind, the loose cloth of the top panels falls away to leeward between the battens.
+// Still: a loaded sail does not tremble (wave 3).
+instance uniform float leech_open : instance_index(14) = 0.0;
 
 // The sail's colours, for sail_cloth.gdshader and sail_window.gdshader: the panel picture
 // (sail_panels.png) and a race's sail colour. The picture's alpha says what each part is:
@@ -90,6 +96,13 @@ uniform float head_depth_share = 0.5;
 // Where the twist starts, as a share v of the luff from the tack to the head: the strip sail's
 // SailConfig.strip_twist_start (0.31), its clew, a little above the boom (whose v is about 0.26).
 uniform float twist_start_v = 0.31;
+// The twist's shape above twist_start_v (RigFlex.twist_shape): at a share s of the way to the head,
+// (1 - w) s + w s^3 of the head's twist, w = twist_top_weight: it steepens over the top panels.
+uniform float twist_top_weight = 0.8;
+// The opened leech's extra turn at the head at full opening, rad, from open_twist_from_v up on a
+// smoothstep (RigFlex.LEECH_OPEN_TWIST_DEG, LEECH_OPEN_FROM_V).
+uniform float open_twist_rad = 0.14;
+uniform float open_twist_from_v = 0.6;
 // The heights of the luff's tack and head in the model's axes, m (the drawn luff, along which v
 // runs; RigVisuals sets them). The boom's height is no longer used by the twist (kept for the
 // gear view, which sets it).
@@ -117,6 +130,10 @@ uniform float leech_reach_m = 0.35;
 uniform float leech_from_v = 0.6;
 uniform float leech_full_v = 0.82;
 uniform float leech_wavelength_m = 0.4;
+// The opened leech (leech_open): how far the free edge falls away to leeward half way between two
+// battens at full opening, m (a look number: "light soft folds only between battens", research/
+// sail_from_videos.md); from leech_from_v to full at leech_full_v up the luff, over leech_reach_m in.
+uniform float leech_open_m = 0.05;
 // The full battens' lines, as v from the top batten down (RigVisuals.BATTEN_V): the cloth is held
 // there and, at the leech, by the short batten half way between two of the upper six.
 uniform float batten_v[7];
@@ -240,6 +257,18 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	offset += size * sin(phase);
 	slope += size_slope / max(chord, 0.05) * sin(phase) + size * k * cos(phase);
 
+	// The opened leech (wave 3): between the battens of the top panels the loose cloth falls away to
+	// leeward toward the free edge, still; a smooth hollow from leech_reach_m in out to the edge.
+	if (leech_open > 0.0) {
+		float open_reach = leech_reach_m * 1.6;
+		float open_t = clamp((1.0 - u) * chord / open_reach, 0.0, 1.0);
+		float open_edge = (1.0 - open_t) * (1.0 - open_t);
+		float open_edge_slope = 2.0 * (1.0 - open_t) / open_reach;
+		float open_size = side_here * leech_open_m * leech_open * smoothstep(leech_from_v, leech_full_v, v) * between_battens(v);
+		offset += open_size * open_edge;
+		slope += open_size * open_edge_slope;
+	}
+
 	// The loose leech, and the leech where the flow has let go: a tremble running out to the free
 	// edge, most there, none `reach` in (further in where the flow has let go). `edge_slope` is how
 	// fast the edge's share grows per metre along the batten line.
@@ -276,11 +305,21 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	// none below twist_start_v, then in a straight line up the luff to the full twist at the head.
 	// `angle_per_m` is how fast it grows per metre up the luff (for the normal).
 	float twist_span = max(1.0 - twist_start_v, 0.05);
-	float twist_share = max(v - twist_start_v, 0.0) / twist_span;
+	float twist_s = clamp(max(v - twist_start_v, 0.0) / twist_span, 0.0, 1.0);
+	float twist_share = (1.0 - twist_top_weight) * twist_s + twist_top_weight * twist_s * twist_s * twist_s;
 	float angle = side_here * twist_head_rad * twist_share;
+	float luff_len = max(head_height_m - tack_height_m, 0.5);
 	float angle_per_m = 0.0;
 	if (v > twist_start_v) {
-		angle_per_m = side_here * twist_head_rad / (twist_span * max(head_height_m - tack_height_m, 0.5));
+		float share_slope = (1.0 - twist_top_weight) + 3.0 * twist_top_weight * twist_s * twist_s;
+		angle_per_m = side_here * twist_head_rad * share_slope / (twist_span * luff_len);
+	}
+	// The opened leech: the top panels turn off a little further as one piece with their battens.
+	if (leech_open > 0.0 && v > open_twist_from_v) {
+		float open_span = max(1.0 - open_twist_from_v, 0.05);
+		float open_s = clamp((v - open_twist_from_v) / open_span, 0.0, 1.0);
+		angle += side_here * leech_open * open_twist_rad * open_s * open_s * (3.0 - 2.0 * open_s);
+		angle_per_m += side_here * leech_open * open_twist_rad * 6.0 * open_s * (1.0 - open_s) / (open_span * luff_len);
 	}
 	float c = cos(angle);
 	float s = sin(angle);

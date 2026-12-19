@@ -184,6 +184,8 @@ var _batten_sides: PackedFloat32Array = PackedFloat32Array()
 var _leech_v: PackedFloat32Array = PackedFloat32Array()
 var _leech_xy: PackedVector2Array = PackedVector2Array()
 var _battens_were_flipping: bool = false
+# The mast's sideways bend at the masthead last given to the tube, m (toward the mast's +z).
+var _mast_bend_across_m: float = 0.0
 
 
 ## Loads the models and puts the board and fin in place. `gear` (the gear page's choice, or null
@@ -451,7 +453,7 @@ func _read_leech() -> void:
 ## belly is nothing at the leech. The loose leech's tremble is left out. For the load view's tufts.
 func leech_point(v: float) -> Vector3:
 	var flat: Vector2 = _leech_at(v)
-	var angle: float = _belly_side * _flex.head_twist_rad * _twist_share(v)
+	var angle: float = _belly_side * _drawn_twist_rad(v)
 	var turned: Vector3 = Vector3(flat.x * cos(angle), flat.y, flat.x * sin(angle))
 	return _sail.transform * (turned + _mast_bend_in_model(flat.y))
 
@@ -459,18 +461,21 @@ func leech_point(v: float) -> Vector3:
 ## The way the flow leaves the drawn leech at the share `v` (the rig's axes, a unit vector): along the
 ## batten line's last piece, turned by the twist (the same slope as the cloth's shader at u = 1).
 func leech_stream(v: float) -> Vector3:
-	var angle: float = _belly_side * _flex.head_twist_rad * _twist_share(v)
+	var angle: float = _belly_side * _drawn_twist_rad(v)
 	var depth_ratio: float = cloth_value("camber") * depth_share_at(v) if not is_nan(cloth_value("camber")) else 0.0
 	var slope: float = _belly_side * depth_ratio * -EXIT_POWER / (1.0 - DRAFT_POSITION)
 	var along: Vector3 = Vector3(cos(angle) - slope * sin(angle), 0.0, sin(angle) + slope * cos(angle))
 	return (_sail.transform.basis * along).normalized()
 
 
-## The twist's share at the share `v` of the luff: none below SailConfig.strip_twist_start, then
-## straight up to the head (as the cloth's shader).
-func _twist_share(v: float) -> float:
+## The twist drawn at the share `v` of the luff (rad, its size), as the cloth's shader: none below
+## SailConfig.strip_twist_start, then up to the head on RigFlex.twist_shape(), and the opened leech's
+## extra turn of the top panels.
+func _drawn_twist_rad(v: float) -> float:
 	var start: float = _sail_config.strip_twist_start
-	return maxf(v - start, 0.0) / maxf(1.0 - start, 0.05)
+	var twist: float = _flex.head_twist_rad * RigFlex.twist_shape(maxf(v - start, 0.0) / maxf(1.0 - start, 0.05))
+	var open_s: float = clampf((v - RigFlex.LEECH_OPEN_FROM_V) / (1.0 - RigFlex.LEECH_OPEN_FROM_V), 0.0, 1.0)
+	return twist + _flex.leech_open * deg_to_rad(RigFlex.LEECH_OPEN_TWIST_DEG) * smoothstep(0.0, 1.0, open_s)
 
 
 ## The flat leech's x and y at the share `v`, straight between its rows.
@@ -495,6 +500,13 @@ func _mast_bend_in_model(y: float) -> Vector3:
 	var across: float = cloth_value("mast_bend_across_m") if not is_nan(cloth_value("mast_bend_across_m")) else 0.0
 	var aft: float = cloth_value("mast_bend_aft_m") if not is_nan(cloth_value("mast_bend_aft_m")) else 0.0
 	return Vector3(aft * s * s, 0.0, across * RigFlex.mast_bend_share(y - foot, boom - foot, top - foot))
+
+
+## Where the drawn masthead is, in this node's axes (the board's): the mast's top bent back by the
+## luff curve and to leeward by the load, as mast.gdshader draws it. The streamer of the F3 view hangs
+## there (WindsurferEffects), so it stays on the mast's tip (wave 3, point 4).
+func masthead_point() -> Vector3:
+	return _mast.transform * Vector3(MAST_BEND_AFT_M, _sail_config.mast_m / _mast_stretch, _mast_bend_across_m)
 
 
 ## How the rig gives under load (the twist), for tests and dev views.
@@ -535,6 +547,7 @@ func pose_fallen(eased: float, side: float, swim: float = 0.0, windward: float =
 	# lie still in the water.
 	var mast_lee_m: float = lerpf(_flex.mast_lee_m, RigFlex.MAST_SET_M, eased)
 	_flex.leech_slack = 0.0
+	_flex.leech_open = 0.0
 	_flex.luff_ripple = 0.0
 	_flex.luff_hollow = 0.0
 	_flex.stall_bands = Vector3.ZERO
@@ -626,7 +639,7 @@ func sail_cloth() -> MeshInstance3D:
 
 
 ## A value last given to the cloth's shader ("belly_side", "camber", "twist_head_rad",
-## "flutter", "flutter_phase_rad", "mast_bend_aft_m", "mast_bend_across_m", "leech_slack",
+## "flutter", "flutter_phase_rad", "mast_bend_aft_m", "mast_bend_across_m", "leech_slack", "leech_open",
 ## "leech_phase_rad", "luff_ripple", "luff_hollow", "stall_low", "stall_mid", "stall_high"), for
 ## tests and dev views.
 func cloth_value(parameter: String) -> float:
@@ -763,6 +776,9 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 	material.set_shader_parameter("head_height_m", _sail_height(sail_config.mast_m - SAIL_HEAD_BELOW_MAST_TOP_M))
 	material.set_shader_parameter("tack_height_m", SAIL_TACK_IN_MODEL_M)
 	material.set_shader_parameter("twist_start_v", sail_config.strip_twist_start)
+	material.set_shader_parameter("twist_top_weight", RigFlex.TWIST_TOP_WEIGHT)
+	material.set_shader_parameter("open_twist_rad", deg_to_rad(RigFlex.LEECH_OPEN_TWIST_DEG))
+	material.set_shader_parameter("open_twist_from_v", RigFlex.LEECH_OPEN_FROM_V)
 	material.set_shader_parameter("batten_v", PackedFloat32Array(BATTEN_V))
 	material.set_shader_parameter("draft_position", DRAFT_POSITION)
 	material.set_shader_parameter("entry_power", ENTRY_POWER)
@@ -782,7 +798,7 @@ func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter
 		"belly_side": belly_side, "camber": camber, "twist_head_rad": twist_head_rad,
 		"flutter": flutter, "flutter_phase_rad": _flutter_phase_rad,
 		"mast_bend_aft_m": MAST_BEND_AFT_M / _sail_stretch.x, "mast_bend_across_m": bend_across_m / _sail_stretch.x,
-		"leech_slack": _flex.leech_slack, "leech_phase_rad": _flex.leech_phase_rad,
+		"leech_slack": _flex.leech_slack, "leech_phase_rad": _flex.leech_phase_rad, "leech_open": _flex.leech_open,
 		"luff_ripple": _flex.luff_ripple, "luff_hollow": _flex.luff_hollow,
 		"stall_low": _flex.stall_bands.x, "stall_mid": _flex.stall_bands.y, "stall_high": _flex.stall_bands.z,
 	}
@@ -791,6 +807,7 @@ func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter
 	_send_batten_sides()
 	_mast_tube.set_instance_shader_parameter("mast_bend_aft_m", MAST_BEND_AFT_M)
 	_mast_tube.set_instance_shader_parameter("mast_bend_across_m", bend_across_m)
+	_mast_bend_across_m = bend_across_m
 
 
 ## The battens' sides to the cloth's materials while they go over (the board's own materials: a

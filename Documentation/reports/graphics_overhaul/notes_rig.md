@@ -311,6 +311,42 @@ joiner rebuilds them once after the merge (`--only=sails`, with pictures, from t
   tinted film make the wing read; the game's flat-coloured cloth does not (track S). The head's
   fall-off is point 3.
 
+### Point 3: the twist and the loose leech as one curve (done)
+
+- **The twist's shape** (`RigFlex.twist_shape`, `TWIST_TOP_WEIGHT` 0.8; shader `twist_top_weight`):
+  the amount is still the physics' (the top batten keeps the strip sail's twist or the table's), the
+  shape is the frames': from strip_twist_start, (1 - w) s + w s^3 of the head's, so the middle of the
+  sail twists about a fifth of the head's (the straight line gave a half) and the top two or three
+  panels take most of it, as one smooth curve. `head_share` is now 1 / twist_shape(top batten's
+  share): 1.12 (was 1.045), so the head reads 20.1 degrees on the 18 kt reach where q is 110 to 150
+  Pa (was 18.8; video 07: 16 to 26).
+- **The leech opens, still** (`RigFlex.leech_open`, `leech_open_for`; instance uniform 14
+  `leech_open`): the old "twisted off" driver (the head's twist past the angle of attack) no longer
+  trembles anything. It turns the top panels a little further off, as one piece with their battens
+  (`LEECH_OPEN_TWIST_DEG` 8 at the head from v 0.6, a smoothstep), and lets the loose cloth between
+  the top battens fall away toward the free edge by up to 5 cm half way between two battens
+  (`leech_open_m`), still.
+- **The tremble only when eased** (`leech_slack_for(alpha, luff_deg, aws, flutter)`): from 6 degrees
+  of attack down to where the physics luffs (2), not from the load coefficient any more: in strong
+  wind the physics' twist lowers the load coefficient of a sail that is still fully loaded (the 24 kt
+  reach has 0.55 at 14 degrees of attack), and wave 1 trembled it there. Rule 12 (`rig_ranges.gd`,
+  new column "leech open"): leech slack 0 on every reach (was 0.46 middle at 18 kt, 0.96 at 24 kt),
+  up to 0.53 in the tack and the gybe; leech open 18 kt 0.27 / 0.68 / 0.85, 24 kt 0.76 / 0.91 /
+  0.95, chop 0.01 / 0.47 / 0.79, strips on 0.08 / 0.36 / 0.63, tack up to 0.92, gybe up to 0.87.
+- Tests: `test_the_twist_steepens_over_the_top_panels`, `test_leech_opens_still_when_the_head_twists_off`,
+  `test_leech_trembles_only_when_eased_and_the_flutter_takes_over` (with the 24 kt reach still),
+  `test_leech_opens_in_a_gust_and_closes_after` (no tremble all through the gust). 52/52.
+- Sheets: `real_vs_game/3_twist_ahead.png` (video 07 at 7.0 s against the default at 18 and 24 kt
+  and tripletone 6.7 at 24 kt), `3_twist_behind.png` (video 14 at 54.5 s), `3_leech_gust_18+8kt.png`
+  (the leech view through a gust of 8 kt: 0, 1, 2 s). **What still differs**: the head does turn off
+  and the upper leech lies in soft still waves between the battens, but from ahead the real head
+  shows much more of its face than the game's: either the real sail twists more than the strip sail
+  says (25 degrees at 57 % of the luff in video 07 against the boom's 15, the head's reading
+  uncertain), or the drone sat further to windward than the view; I kept the physics' amount and did
+  not move the camera to make it look right. The default sail's head is narrow (the iQFOiL's
+  outline); the slalom sails in the frames have wide heads that fall off like a flag. The real rigs
+  lean much further to windward (the physics' pose).
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
