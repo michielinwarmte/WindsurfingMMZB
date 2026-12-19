@@ -7141,6 +7141,7 @@ How to add a row: date, session, the config file and field (or the section and f
 
 | Date | Session | Where | Old | New | Motivated by | Why this value | Fudge ID |
 |---|---|---|---|---|---|---|---|
+| 19 Dec 2026 | The stance plan, P0 step 2 (`physics/stance-p0`) | section 17.20 (new); `stance_candidate.gd` (new config class) and `Game/config/stance_candidate.tres`; `windsurfer_sim.gd`: `stance_candidate`; `player_controller.gd`: `stance_candidate`; `physics_overrides.gd`: the group `stance` | none: the stance plan's switches had no home | one home, every field off; the only field, `player_rake_first` false, is read by nothing yet (P1) | Documentation/reports/stance/PLAN.md, rule 1: every switch of the plan off by default, reaching every board, the player's and the AI boards' | No number changes. `test_stance_candidate.gd`: six runs recorded at `0906d09` sail bit for bit the same | |
 | 14 Dec 2026 | NEXT_PLAN.md step 3e (`physics/realism-on`) | section 7.5, "An option, off: the rig's pitch held by the arms"; `sailor_config.gd`: `rig_pitch_with_deck` 1; `windsurfer_sim.gd` (`_hold_the_rig`) | the rig takes the hull's pitch | a switch, off (1: bit for bit as before; the replay of a phase S3 race at 1 gives the same trace byte for byte) | The AI's start falls: boards standing up on their tails at a near standstill, and a stopped board tipped 30 degrees nose up that kept climbing | Geometry, not a fit: the sailor upright to gravity holds the boom, the mast foot is a joint. `test_rig_pitch_with_deck.gd` | |
 | 14 Dec 2026 | NEXT_PLAN.md step 3e (`physics/realism-on`) | section 7.5, "An option, off: the rig's pitch share while the nose dives"; `sailor_config.gd`: `rig_pitch_with_deck_nose_down` -1; `windsurfer_sim.gd` (`_hold_the_rig`) | the rig's share is `rig_pitch_with_deck` at every pitch | a switch, off (-1: the same share as before, bit for bit) | With the rig held (`rig_pitch_with_deck` below 1) the board pitchpoles from rest at 24 kt at 135 and 170 degrees (`test_planing_wet_area`) where the welded rig comes back | A choice by measurement (`broad_from_rest.gd`, the AI's starts, the wave rides), not a measured rig. `test_rig_pitch_with_deck.gd` | |
 | 14 Dec 2026 | NEXT_PLAN.md step 3e (`physics/realism-on`) | section 7.5, "An option, off: the pitch the rig follows before the arms hold it"; `sailor_config.gd`: `rig_pitch_hold_from_deg` 0; `windsurfer_sim.gd` (`_hold_the_rig`) | the arms hold the rig's pitch from level | a switch, off (0: held from level, bit for bit) | With the rig held from level the board close-hauled at 18 kt on the edge of planing made 3 to 16 % less speed (40 to 50 degrees); a band of 4 degrees gives it back | A choice by measurement (`polar_band.txt`), not a measured rig. `test_rig_pitch_with_deck.gd` (4 new tests) | |
@@ -8163,3 +8164,40 @@ more goes on without him. The porpoise at 42 kn is in 17.18's game too and is op
 momentum before and after is the same, also joined in two halves; yaw and roll untouched; a rider who lets go leaves
 the hull its rate and takes it along; the rider's turning follows the hull's in 0.2 s; both switches are off by
 default and off means the hull's rate is untouched; with rule 2 the kit's 60 kg m2 joins in roll.
+
+### 17.20 19 December 2026: the stance plan's switches have one home (`StanceCandidate`; nothing sails differently)
+
+The stance plan (`Documentation/reports/stance/PLAN.md`, package P0, step 2) changes how the rig and the sailor
+stand, as switches that are all **off by default**. Before it a switch could not reach every board: the
+`--sail.`/`--sailor.` overrides of `main.gd` reach the player's board only, and the player's controller has no
+config. So every switch of that plan lives in one place:
+
+- **`StanceCandidate`** (`Game/sim/config/stance_candidate.gd`, a `Resource` like the other configs), its numbers
+  in **`Game/config/stance_candidate.tres`**, every field off or neutral. Its one field so far is
+  `player_rake_first` (bool, false): for package P1 (the player's helm takes the rake first, as the autopilot's
+  `Helm.hold_rake_first` does); **read by nothing yet**, so it changes nothing.
+- **One shared instance**, `StanceCandidate.active()`, made the first time it is asked for: the `.tres` file's
+  numbers, then the command line's `--stance.<field>=<n>` (a bool is on for any number but 0). `use()` puts
+  another in its place (tests, tools), `forget_active()` makes the next `active()` read the file and the command
+  line again.
+- **Every board takes its own copy when it is made**: `WindsurferSim._init()` sets `stance_candidate` to a copy of
+  `active()` (so the player's board, every AI board of a race, the LAN puppets, a board made again after a change
+  of gear, and every tool's and test's board), and every `PlayerController` does the same in its own `stance_candidate`
+  when it is made (the player's board and the AI boards, which steer through one with `AiHands`). Each copy is
+  the board's own, so boards stepped side by side on threads share no object ("Boards on threads" at the top of
+  `windsurfer_sim.gd`; `CLAUDE.md`'s threading note: a static is read without a lock, a field of another object
+  is not). A package that reads a switch inside the substeps copies it into the simulation's own
+  fields in `_copy_configs()`, as every config is copied, and reads it there.
+- **The command line**: `--stance.<field>=` in the game (`main.gd` prints what it set, "Stance switch (every
+  board)") and in the dev tools that read the command line (the shared instance reads it itself, before any
+  board is made: the player's board is made before `main.gd` reads its options). `PhysicsOverrides` knows the
+  group `stance` too: it sets one board's own copy (`sim.stance_candidate`; not `sim.stance`, the posture), as `--sail.` sets one board's sail; it does not reach the controller's own copy (`apply()` is given the simulation only), the command line's shared instance reaches both.
+- **Not in the travel of a LAN board**: an object does not travel (`BoardSnapshot` sends numbers only), so the
+  layout's hash is unchanged. Both PCs must be started with the same `--stance.` options; a switch a package
+  copies into the simulation's own fields will travel with them.
+
+No number changes and no formula changes: with every field at its default the game sails as at `0906d09`.
+`test_stance_candidate.gd` holds that against six runs recorded at `0906d09` before this class existed (12, 18 and
+24 kt, the autopilot and the player's controller, the windsurfer node as the game makes and steps it, 8 s from
+rest, 20 numbers each compared bit for bit), and checks that `StanceCandidate.set_from()` (the reader of the command line's `--stance.` words; the test calls it directly and then `use()`, it does not start the game with the option) reaches the player's board, an
+AI board made as `RaceRunner` makes one (its own config copies, a persona's gear) and the player's controller.

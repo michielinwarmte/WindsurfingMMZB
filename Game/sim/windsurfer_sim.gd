@@ -51,6 +51,12 @@ var wave_set_config: WaveSetConfig = null
 var environment: EnvironmentConfig = null
 var wind_config: WindConfig
 var sim_config: SimConfig
+## The stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20): this board's own copy of the shared
+## instance (StanceCandidate.active()), taken when the simulation is made, so every board gets the same switches
+## and boards stepped side by side on threads share no object. Every field is off by default; nothing reads them
+## yet (package P0). A package that reads one in the substeps copies it in _copy_configs(), as the configs are.
+## (Not `stance`: that is the sailor's posture, below.)
+var stance_candidate: StanceCandidate = null
 
 ## The hull.
 var body: SimRigidBody = SimRigidBody.new()
@@ -428,6 +434,7 @@ func _init(board: BoardConfig, sail_cfg: SailConfig, fin_cfg: FinConfig, sailor_
 	wind_config = wind_cfg
 	sim_config = sim_cfg
 	wave_set_config = wave_set
+	stance_candidate = StanceCandidate.active().board_copy()
 	mass_model = MassModel.new(board_config, sail_config, sailor_config)
 	buoyancy = BuoyancyModel.new(board_config, water_config)
 	hull = HullModel.new(board_config, water_config)

@@ -19,7 +19,8 @@ extends SceneTree
 ##   --wind=18                  wind speed (kt at 10 m)
 ##   --tack=starboard           or port
 ##   --twa=90                   the wind angle the autopilot holds (the player's controller holds its start heading)
-##   --controller=autopilot     or player: the player's own controller sailing hands-off (no key pressed it holds
+##   --controller=autopilot     or fleet: a board built and steered as the race's AI boards are (RaceRunner: own config
+##                              copies, a PlayerController with AiHands that hold --twa); or player: the player's own controller sailing hands-off (no key pressed it holds
 ##                              its heading, player_controller.gd hold_heading), at main.gd's starting push 0.75,
 ##                              as res://main.tscn without --autopilot=1
 ##   --times=20                 moments to print (simulation seconds), comma-separated
@@ -36,6 +37,27 @@ extends SceneTree
 ##   --sail.<field>=<n>         physics numbers set from the command line as main.tscn takes them (PhysicsOverrides:
 ##                              --sim., --sail., --fin., --sailor.), for example the raked rig of track P's study:
 ##                              --sail.strip_sail=1 --sail.max_rake_deg=40. The game's defaults do not change
+##   --gear_board=<id> --gear_sail=<id> --gear_fin=<id>
+##                              a gear page item as the game builds it (the node's gear: GearChoice.sim_with() in its
+##                              _ready(), as main.gd sets the player's gear and RaceRunner a persona's; as
+##                              Game/dev/yaw_budget.gd takes them); an unknown or missing id gives that kind's default;
+##                              the --sail. and --fin. overrides then change that gear's sail and fin
+##   --score=1                  the scoreboard's line (tools/stance/scoreboard.py): "SCORE key=value ..." with the MEDIAN of
+##                              each number over every tick from --score_from (15 s) to the last of --times: the
+##                              side-picture numbers of _measure() plus the physics' numbers (rake, lean, the body
+##                              point, the hang angle, the arm gap, speed, wet length, heel). The arm gap's definition
+##                              is _arm_gap() and Documentation/reports/stance/baseline.md
+##   --view_yaw=40,55           the side picture again at the videos' own camera angle(s): degrees off square toward the bow
+##                              (the videos' side frames were not filmed square: 08 about 40, 05 about 55, lower bounds,
+##                              videos_stance.md). Every number of the square side picture is then also given with the suffix
+##                              _y<deg> (p_hang_com_deg_y40 ...), plus the boom as a share of the sailor's height
+##                              (p_boom_share_y40) and the hips out from the front ankle (p_hips_out_front_y40). The elbows and the
+##                              arm to trunk of those pictures are PICTURE angles (the videos' are); the 3D ones stay as
+##                              p_elbow_f and p_arm_to_trunk_deg. Without it nothing is added
+##   --view_side=windward       the camera's side: windward (as the frames show it) or leeward
+##   --stance.<field>=<n>       the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20), as in the game: on
+##                              every board and the player's controller (StanceCandidate.active() reads the command
+##                              line when the first board is made)
 
 const DT: float = 1.0 / 60.0
 ## main.gd's starting push for the player (DEFAULT_PUSH_LEVEL).
@@ -49,6 +71,34 @@ var _opts: Dictionary = {}
 var _done: bool = false
 var _cost_usec: int = 0
 var _cost_ticks: int = 0
+## The fleet controller's hands (--controller=fleet): they hold the wind angle --twa as an AI skipper's hands do
+## (LearnedSkipper.steer_toward_twa, the stick RaceSkipper's scripted and learned skippers use), the sheet left to the
+## controller's auto-sheet, the push at main.gd's 0.75 (estimate: a skipper's own push varies).
+var _hands: AiHands = null
+var _tack: float = 1.0
+var _twa: float = 90.0
+## The scoreboard's samples (--score=1): each key's value of every tick from --score_from.
+var _score: Dictionary = {}
+
+## The arm gap's definition (the same words in Documentation/reports/stance/baseline.md). Drillis and Contini 1966
+## (Biomechanics of human body segments, the standard segment table): shoulder (acromion) height 0.818 of the
+## stature, upper arm 0.186, forearm 0.146, hand 0.108. For the sailor's height (SailorConfig.height_m, 1.75 m):
+## the shoulders' middle is 1.43 m up the line from the feet's middle through the physics' body point; the arm
+## to the wrist is 0.58 m, to the fingertips 0.68 m; ARM_REACH_M 0.62 m is the arm to the grip on the boom
+## (the wrist and 0.04 m of the hand: the boom is gripped at the fingers' base). The gap is the distance from the
+## shoulders' middle to the hands' middle (the grip on the boom: hand_grip_m along it at boom_height_m, the
+## physics' own point sim.hand_grip_body, moved onto the wishbone's windward arm, where the hands hold it: the game's
+## own RigVisuals.windward_arm_offset(), 0.285 m out, lean- and sail-side-aware) minus the reach: positive = the hands are further than
+## the arms reach. Without the arm's 0.285 m the player's gap reads +0.79 m instead of +0.56 m.
+const SHOULDER_HEIGHT_SHARE: float = 0.818
+const ARM_REACH_M: float = 0.62
+## The video measure's height scale: the ankle-knee-hip-shoulder-eye path is 0.897 of the stature (video_stance.py).
+## Source: Drillis and Contini 1966 shares of stature: eye height 0.936 minus ankle height 0.039 = 0.897 (the chain
+## taken as straight; video_stance.py uses the same number, so the cm of both are alike).
+const EYE_CHAIN_SHARE: float = 0.897
+## The numbers a --view_yaw picture adds to the score line (each with its _y<deg> suffix).
+const VIEW_KEYS: Array[String] = ["p_hang_com_deg", "p_trunk", "p_hip_f", "p_hip_b", "p_knee_f", "p_knee_b", "p_hips_up_leg", "p_hips_out_leg", "p_hips_out_front",
+		"p_elbow_f", "p_elbow_b", "p_arm_to_trunk_deg", "p_hands_over_eyes_deck_cm", "p_hands_over_eyes_body_cm", "p_hands_over_shoulders_torso", "p_boom_share"]
 
 
 func _initialize() -> void:
@@ -67,9 +117,27 @@ func _initialize() -> void:
 	# A manoeuvre is sailed by the player's controller (the keys); --manoeuvre=reach presses none and keeps
 	# --controller's choice (the reach tracked tick by tick, with --gusts=1 the gusts).
 	var manoeuvre_keys: bool = _opts.has("manoeuvre") and _opts["manoeuvre"] != "reach"
-	ws.use_autopilot = not manoeuvre_keys and _opts.get("controller", "autopilot") != "player"
+	var controller_name: String = _opts.get("controller", "autopilot")
+	ws.use_autopilot = not manoeuvre_keys and controller_name == "autopilot"
+	if controller_name == "fleet":
+		# A board built as RaceRunner builds an AI board (race_runner.gd, the opponents): its own config copies, the
+		# controller with AiHands on it (steered below by _tick), no autopilot.
+		ws.own_config_copies = true
+		ws.stepped_by_runner = true
 	ws.detailed_sailor = true
+	ws.gear = _gear()
+	if ws.gear != null:
+		print("gear: " + ws.gear.names_line())
+	for line: String in StanceCandidate.command_line_lines():
+		print("stance (every board): ", line)
 	root.add_child(ws)
+	if controller_name == "fleet":
+		_hands = AiHands.new()
+		_hands.push = PLAYER_PUSH_LEVEL
+		ws.hands = _hands
+		ws.controller.hands = _hands
+		_tack = -1.0 if port else 1.0
+		_twa = twa
 	_ws = ws
 
 
@@ -105,18 +173,35 @@ func _process(_delta: float) -> bool:
 		var until_s: float = float(t_text)
 		while sim.time_s < until_s - 0.5 * DT:
 			_tick()
+			if _opts.get("score", "0") == "1" and sim.time_s >= float(_opts.get("score_from", "15")):
+				_collect_score()
 		if _opts.get("table", "0") == "1":
 			print(_table_row(until_s))
 		else:
 			_print_pose(until_s)
+	if _opts.get("score", "0") == "1":
+		_print_score()
 	if _opts.get("cost", "0") == "1" and _cost_ticks > 0:
 		print("cost: the board's picture (after_step) %.4f ms a tick over %d ticks" % [_cost_usec / 1000.0 / _cost_ticks, _cost_ticks])
 	quit(0)
 	return true
 
 
+## The gear of --gear_board=, --gear_sail= and --gear_fin= (GearChoice.from_ids(): a missing id gives that kind's
+## default); null without any of them: the default gear of Game/config/, as the AI fleet's boards sail.
+func _gear() -> GearChoice:
+	var board_id: String = String(_opts.get("gear_board", ""))
+	var sail_id: String = String(_opts.get("gear_sail", ""))
+	var fin_id: String = String(_opts.get("gear_fin", ""))
+	if board_id == "" and sail_id == "" and fin_id == "":
+		return null
+	return GearChoice.from_ids(board_id, sail_id, fin_id)
+
+
 ## One tick of the game's own loop (WindsurferNode._physics_process), the picture's part timed.
 func _tick() -> void:
+	if _hands != null:
+		_hands.steer = LearnedSkipper.steer_toward_twa(_ws.sim.telemetry.twa_deg, _tack, _twa)
 	_ws.sail(DT)
 	_ws.step_physics(DT)
 	var start: int = Time.get_ticks_usec()
@@ -164,8 +249,42 @@ func _measure() -> Dictionary:
 	m["rake_deg"] = sv["mast_rake_deg"]
 	m["lean_deg"] = sv["mast_lean_deg"]
 	m["boom_m"] = sv["boom_above_deck_m"]
-	# The side picture.
-	var at: Callable = _side_projector(fig)
+	# The square picture (what the videos' side frames show) and, for reference, the old camera's.
+	_picture_numbers(m, fig, sim, _side_square(), "")
+	_picture_numbers(m, fig, sim, _side_projector(fig), "_cam50")
+	for yaw_text: String in String(_opts.get("view_yaw", "")).split(",", false):
+		_picture_numbers(m, fig, sim, _side_yawed(fig, float(yaw_text)), _yaw_suffix(yaw_text))
+	return m
+
+
+## The suffix of a --view_yaw picture's keys: "40" gives "_y40", "37.5" gives "_y37.5".
+static func _yaw_suffix(yaw_text: String) -> String:
+	return "_y" + ("%.2f" % float(yaw_text)).rstrip("0").rstrip(".")
+
+
+func _view_yaws() -> PackedStringArray:
+	return String(_opts.get("view_yaw", "")).split(",", false)
+
+
+## The side picture at the videos' camera angle: orthographic, the camera `yaw` degrees off square toward the bow, on the
+## windward side (or leeward with --view_side=leeward), level. The picture's horizontal is aft x cos(yaw) + the camera's
+## side x sin(yaw) (videos_stance.md, "The side frames' camera angle"); aft is the board's +z, windward the side the
+## sailor hangs to (-facing_side), as _side_projector takes it. yaw 0 is _side_square().
+func _side_yawed(fig: FigureSkeleton, yaw_deg: float) -> Callable:
+	var windward: float = -signf(fig.facing_side) if fig.facing_side != 0.0 else 1.0
+	var camera_side: float = windward if _opts.get("view_side", "windward") != "leeward" else -windward
+	var c: float = cos(deg_to_rad(yaw_deg))
+	var s: float = sin(deg_to_rad(yaw_deg))
+	return func(p: Vector3) -> Vector2:
+		return Vector2(p.z * c + camera_side * p.x * s, p.y)
+
+
+## The picture numbers through one projector: `at` maps a board-axes point to the image plane (y up); `suffix` is
+## "" for the square picture (compared with the videos) and "_cam50" for the old camera's. The elbows and the arm to
+## the trunk are the skeleton's true 3D angles in the square picture (a picture foreshortens them).
+func _picture_numbers(m: Dictionary, fig: FigureSkeleton, sim: WindsurferSim, at: Callable, suffix: String) -> void:
+	var front: int = fig.front_side()
+	var back: int = 1 - front
 	var s_sh: Vector2 = 0.5 * ((at.call(fig.shoulders[0]) as Vector2) + (at.call(fig.shoulders[1]) as Vector2))
 	var s_hip: Vector2 = 0.5 * ((at.call(fig.hips[0]) as Vector2) + (at.call(fig.hips[1]) as Vector2))
 	var s_ank: Vector2 = 0.5 * ((at.call(fig.ankles[0]) as Vector2) + (at.call(fig.ankles[1]) as Vector2))
@@ -174,20 +293,65 @@ func _measure() -> Dictionary:
 	for side: int in 2:
 		s_leg += 0.5 * ((at.call(fig.hips[side]) as Vector2).distance_to(at.call(fig.knees[side])) + (at.call(fig.knees[side]) as Vector2).distance_to(at.call(fig.ankles[side])))
 	var trunk: Vector2 = s_sh - s_hip
-	m["p_trunk"] = rad_to_deg(atan2(absf(trunk.x), trunk.y))
-	m["p_hips_up_leg"] = (s_hip.y - s_ank.y) / s_leg
-	m["p_hips_out_leg"] = absf(s_hip.x - s_ank.x) / s_leg
-	m["p_hip_f"] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.hips[front]), at.call(fig.knees[front]))
-	m["p_hip_b"] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.hips[back]), at.call(fig.knees[back]))
-	m["p_knee_f"] = _angle_2d(at.call(fig.hips[front]), at.call(fig.knees[front]), at.call(fig.ankles[front]))
-	m["p_knee_b"] = _angle_2d(at.call(fig.hips[back]), at.call(fig.knees[back]), at.call(fig.ankles[back]))
-	m["p_elbow_f"] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.elbows[front]), at.call(fig.wrists[front]))
-	m["p_elbow_b"] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.elbows[back]), at.call(fig.wrists[back]))
-	m["p_hands_over_shoulders_torso"] = (s_wr.y - s_sh.y) / maxf(trunk.length(), 1e-4)
-	return m
+	m["p_trunk" + suffix] = rad_to_deg(atan2(absf(trunk.x), trunk.y))
+	m["p_hips_up_leg" + suffix] = (s_hip.y - s_ank.y) / s_leg
+	m["p_hips_out_leg" + suffix] = absf(s_hip.x - s_ank.x) / s_leg
+	m["p_hip_f" + suffix] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.hips[front]), at.call(fig.knees[front]))
+	m["p_hip_b" + suffix] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.hips[back]), at.call(fig.knees[back]))
+	m["p_knee_f" + suffix] = _angle_2d(at.call(fig.hips[front]), at.call(fig.knees[front]), at.call(fig.ankles[front]))
+	m["p_knee_b" + suffix] = _angle_2d(at.call(fig.hips[back]), at.call(fig.knees[back]), at.call(fig.ankles[back]))
+	m["p_elbow_f" + suffix] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.elbows[front]), at.call(fig.wrists[front]))
+	m["p_elbow_b" + suffix] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.elbows[back]), at.call(fig.wrists[back]))
+	m["p_hands_over_shoulders_torso" + suffix] = (s_wr.y - s_sh.y) / maxf(trunk.length(), 1e-4)
+	# The three columns measured as tools/stance/video_stance.py measures the video frames (Documentation/reports/stance/
+	# videos_stance.md): the deck's line is the board's aft axis through the front ankle, seen in the picture.
+	var s_ank_f: Vector2 = at.call(fig.ankles[front])
+	var s_knee_f: Vector2 = at.call(fig.knees[front])
+	var s_hip_f: Vector2 = at.call(fig.hips[front])
+	var s_hands: Vector2 = 0.5 * ((at.call(fig.hands[0]) as Vector2) + (at.call(fig.hands[1]) as Vector2))
+	var s_eye: Vector2 = at.call(fig.head)
+	var deck_t: Vector2 = ((at.call(fig.ankles[front] + Vector3(0.0, 0.0, 1.0)) as Vector2) - s_ank_f).normalized()
+	if deck_t.dot(s_sh - s_ank_f) < 0.0:
+		deck_t = -deck_t
+	var deck_n: Vector2 = Vector2(-deck_t.y, deck_t.x)
+	if deck_n.y < 0.0:
+		deck_n = -deck_n
+	# (1) the hang in the side picture: the front ankle to the body's centre of mass (the physics' body point, in the
+	# picture), from the deck's normal, + toward the sailor's side.
+	var com_body: Vector3 = SimMath.to_body(sim.body.basis, sim.sailor.position - sim.body.origin_world())
+	var s_com: Vector2 = at.call(com_body)
+	var to_com: Vector2 = s_com - s_ank_f
+	m["p_hang_com_deg" + suffix] = rad_to_deg(atan2(to_com.dot(deck_t), to_com.dot(deck_n)))
+	# (2) the arm to the trunk: the angle at the shoulders' middle, hips' middle to hands' middle.
+	m["p_arm_to_trunk_deg" + suffix] = _angle_2d(s_hip, s_sh, s_hands)
+	# (3) the hands over the eyes along the trunk's axis (hips to shoulders), in cm at 1.75 m: the height in the picture
+	# is the front leg's ankle-knee-hip path plus hips to shoulders plus shoulders to the head, divided by 0.897.
+	var path: float = s_ank_f.distance_to(s_knee_f) + s_knee_f.distance_to(s_hip_f) + s_hip_f.distance_to(s_sh) + s_sh.distance_to(s_eye)
+	var cm_per_unit: float = 100.0 * 1.75 / (path / EYE_CHAIN_SHARE)
+	var axis: Vector2 = trunk.normalized()
+	m["p_hands_over_eyes_deck_cm" + suffix] = (deck_n.dot(s_hands) - deck_n.dot(s_eye)) * cm_per_unit
+	m["p_hands_over_eyes_body_cm" + suffix] = (axis.dot(s_hands - s_sh) - axis.dot(s_eye - s_sh)) * cm_per_unit
+	# The boom's height over the deck (the hands' middle above the deck line at the front ankle, as the videos' deck mark) as a
+	# share of the sailor's height in the picture, and the hips out from the FRONT ankle over the front leg's length (the
+	# videos' own "hips out (leg)").
+	m["p_boom_share" + suffix] = deck_n.dot(s_hands - s_ank_f) / (path / EYE_CHAIN_SHARE)
+	var front_leg: float = s_ank_f.distance_to(s_knee_f) + s_knee_f.distance_to(s_hip_f)
+	m["p_hips_out_front" + suffix] = absf(deck_t.dot(s_hip - s_ank_f)) / front_leg
+	if suffix == "":
+		m["p_elbow_f"] = m["elbow_f"]
+		m["p_elbow_b"] = m["elbow_b"]
+		var sh3: Vector3 = 0.5 * (fig.shoulders[0] + fig.shoulders[1])
+		m["p_arm_to_trunk_deg"] = _angle_3d(0.5 * (fig.hips[0] + fig.hips[1]), sh3, 0.5 * (fig.hands[0] + fig.hands[1]))
 
 
-## A point of the skeleton (board axes) to the side picture (image plane, y up): through figure_view's
+## The square side picture: orthographic along the board's own sideways axis (x), the deck line the board's fore-and-aft
+## axis (z) running across the picture, up (y) up. Points are in board axes, as the skeleton's are.
+func _side_square() -> Callable:
+	return func(p: Vector3) -> Vector2:
+		return Vector2(p.z, p.y)
+
+
+## The old picture, "cam50": a point of the skeleton (board axes) to the side picture (image plane, y up), through figure_view's
 ## "side" camera, which is level (the board's heading only) and aimed at a fixed place by the board.
 func _side_projector(fig: FigureSkeleton) -> Callable:
 	var board: Transform3D = _ws.global_transform
@@ -235,6 +399,13 @@ func _print_pose(t: float) -> void:
 	print("  the higher hand over the eyes %+.2f m (the ceiling: <= 0); hands' middle minus head centre (board y) %+.2f m; hips %.2f m off the physics' body" % [m["hand_over_eyes_m"], m["hands_mid_minus_head_m"], m["hips_off_com_m"]])
 	print("  space: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out" % [m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"]])
 	print("  side picture: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out; hands %+.2f torso over the shoulders" % [m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"], m["p_hands_over_shoulders_torso"]])
+	print("  as the videos were measured: hang %.0f (front ankle to the physics' body point, from the deck's normal); arm to trunk %.0f; hands over the eyes along the trunk %+.0f cm" % [m["p_hang_com_deg"], m["p_arm_to_trunk_deg"], m["p_hands_over_eyes_body_cm"]])
+	for yaw_text: String in _view_yaws():
+		var y: String = _yaw_suffix(yaw_text)
+		print("  at the videos' camera, %s degrees off square (%s): hang %.0f; trunk %.0f; hip f/b %.0f/%.0f; knee f/b %.0f/%.0f; hips %.2f up, %.2f out (both ankles), %.2f out (front ankle); elbow f %.0f (picture; 3D %.0f); arm to trunk %.0f (picture; 3D %.0f); hands over the eyes %+.0f cm (deck) %+.0f cm (trunk); boom %.2f of the height" % [
+			yaw_text, _opts.get("view_side", "windward"), m["p_hang_com_deg" + y], m["p_trunk" + y], m["p_hip_f" + y], m["p_hip_b" + y], m["p_knee_f" + y], m["p_knee_b" + y],
+			m["p_hips_up_leg" + y], m["p_hips_out_leg" + y], m["p_hips_out_front" + y], m["p_elbow_f" + y], m["p_elbow_f"], m["p_arm_to_trunk_deg" + y], m["p_arm_to_trunk_deg"],
+			m["p_hands_over_eyes_deck_cm" + y], m["p_hands_over_eyes_body_cm" + y], m["p_boom_share" + y]])
 	print("  harness loop %.2f m below the boom; hook height %.2f m" % [m["loop_m"], fig.hook.y])
 	print("  the rig as drawn: rake %.0f, lean %.0f degrees; the boom at the hands %.2f m over the deck" % [m["rake_deg"], m["lean_deg"], m["boom_m"]])
 	# Where things are, board axes as (outboard to windward, up, aft), m: the physics' body point (its centre of
@@ -297,3 +468,61 @@ func _free_hand_text(fig: FigureSkeleton) -> String:
 		if fig.grips.holds[side] == FigureHands.Hold.FREE or (fig.grips.is_reaching(side) and fig.grips.holds[side] == FigureHands.Hold.FREE):
 			return "%d at %.2f m (the flip %.2f s)" % [side, fig.hands[side].y, fig.rig_flip_time_s]
 	return "none"
+
+
+## The shoulders' middle, the hands' middle and the arm gap in the board's body axes (see ARM_REACH_M's note).
+func _arm_gap() -> Dictionary:
+	var sim: WindsurferSim = _ws.sim
+	var com: Vector3 = SimMath.to_body(sim.body.basis, sim.sailor.position - sim.body.origin_world())
+	var feet: Vector3 = sim.feet_body
+	var along: Vector3 = (com - feet).normalized()
+	var shoulders: Vector3 = feet + along * SHOULDER_HEIGHT_SHARE * sim.sailor_config.height_m
+	# The simulation's grip is on the boom's centre line; the hands hold the wishbone's windward arm (the game's own
+	# RigVisuals.windward_arm_offset(), as WindsurferNode hands it to the figure).
+	var hands: Vector3 = sim.hand_grip_body + (_ws.get("_rig") as RigVisuals).windward_arm_offset()
+	var d: float = shoulders.distance_to(hands)
+	return {"com": com, "feet": feet, "shoulders": shoulders, "hands": hands, "shoulder_hand_m": d, "gap_m": d - ARM_REACH_M * sim.sailor_config.height_m / 1.75}
+
+
+## One tick's numbers for the scoreboard: _measure() (the picture) and the physics' own.
+func _collect_score() -> void:
+	var m: Dictionary = _measure()
+	var sim: WindsurferSim = _ws.sim
+	var g: Dictionary = _arm_gap()
+	var out_sign: float = signf(sim.lean) if sim.lean != 0.0 else 1.0
+	var com: Vector3 = g["com"]
+	var feet_w: Vector3 = sim.body.point_world(g["feet"])
+	var com_w: Vector3 = sim.body.point_world(com)
+	var row: Dictionary = {
+		"rake_deg": m["rake_deg"], "lean_deg": m["lean_deg"], "boom_m": m["boom_m"],
+		"sim_rake_deg": sim.telemetry.rake * sim.sail_config.max_rake_deg, "sim_rig_lean_deg": absf(sim.telemetry.rig_lean_deg),
+		"body_out_m": com.x * out_sign, "body_up_m": com.y, "body_aft_m": com.z,
+		"hang_deg": rad_to_deg((com_w - feet_w).angle_to(Vector3.UP)),
+		"shoulder_hand_m": g["shoulder_hand_m"], "arm_gap_m": g["gap_m"],
+		"lean_share": absf(sim.lean), "speed_kt": m["speed_kt"], "wet_len_m": sim.telemetry.wetted_length_m, "heel_deg": absf(sim.telemetry.heel_deg),
+		"harness_n": sim.harness_tension_n,
+		"p_hand_over_eyes_m": m["hand_over_eyes_m"], "p_hands_mid_minus_head_m": m["hands_mid_minus_head_m"],
+		"p_elbow_f": m["p_elbow_f"], "p_elbow_b": m["p_elbow_b"], "p_hips_up_leg": m["p_hips_up_leg"], "p_hips_out_leg": m["p_hips_out_leg"],
+		"p_trunk": m["p_trunk"], "p_hands_over_shoulders_torso": m["p_hands_over_shoulders_torso"],
+		"p_hang_com_deg_cam50": m["p_hang_com_deg_cam50"], "p_trunk_cam50": m["p_trunk_cam50"], "p_hips_up_leg_cam50": m["p_hips_up_leg_cam50"], "p_hips_out_leg_cam50": m["p_hips_out_leg_cam50"], "p_hands_over_eyes_deck_cm": m["p_hands_over_eyes_deck_cm"], "p_hip_f": m["p_hip_f"], "p_hip_b": m["p_hip_b"], "p_knee_f": m["p_knee_f"], "p_knee_b": m["p_knee_b"], "p_hang_com_deg": m["p_hang_com_deg"], "p_arm_to_trunk_deg": m["p_arm_to_trunk_deg"], "p_hands_over_eyes_body_cm": m["p_hands_over_eyes_body_cm"],
+		"hooked": 1.0 if m["hooked"] else 0.0, "hips_off_com_m": m["hips_off_com_m"],
+	}
+	for yaw_text: String in _view_yaws():
+		var y: String = _yaw_suffix(yaw_text)
+		for k: String in VIEW_KEYS:
+			row[k + y] = m[k + y]
+	for k: String in row:
+		var list: PackedFloat64Array = _score.get(k, PackedFloat64Array())
+		list.append(float(row[k]))
+		_score[k] = list
+
+
+func _print_score() -> void:
+	var parts: PackedStringArray = PackedStringArray()
+	var n: int = 0
+	for k: String in _score:
+		var sorted: PackedFloat64Array = (_score[k] as PackedFloat64Array).duplicate()
+		n = sorted.size()
+		sorted.sort()
+		parts.append("%s=%.4f" % [k, sorted[n / 2]])
+	print("SCORE ticks=%d %s" % [n, " ".join(parts)])

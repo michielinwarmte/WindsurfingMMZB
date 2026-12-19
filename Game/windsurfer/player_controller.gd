@@ -34,6 +34,10 @@ enum Manoeuvre { NONE, TACK_HEADING_UP, TACK_BEARING_AWAY, GYBE_BEARING_AWAY, GY
 var mode: Mode = Mode.BEGINNER
 var auto_sheet: bool = true
 var manoeuvre: Manoeuvre = Manoeuvre.NONE
+## The stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20): this controller's own copy of the shared
+## instance, taken when the controller is made (the player's board and the AI boards, which steer through a
+## controller with AiHands, alike). Every field is off by default; nothing here reads them yet (package P0).
+var stance_candidate: StanceCandidate = StanceCandidate.active().board_copy()
 ## The sheet the player (or the auto-sheet) asks for, before the overpower ease, and how
 ## far the boom is pushed across the centreline beyond it (W held past fully sheeted).
 var wanted_sheet: float = 0.0

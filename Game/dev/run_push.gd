@@ -146,6 +146,8 @@ func _initialize() -> void:
 	var gear: GearChoice = _gear()
 	if gear != null:
 		print("gear: " + gear.names_line())
+	for line: String in StanceCandidate.command_line_lines():
+		print("stance (every board): ", line)
 	print("wind TWA  sweep                         made  vmg   sail%  falls  speed  heelMax finMax finP95 stall%  slipMax slipP95  pitchSD trim  heel  alpha lean  plan% front eased%  push  finN  finUp slip  back  sheet railAim trimAim toes backFoot")
 	for i: int in cases.size():
 		if i % slice_count != slice_index:
