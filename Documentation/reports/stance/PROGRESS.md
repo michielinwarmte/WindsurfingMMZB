@@ -75,7 +75,31 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   (steps 0 to 3 and 5: the "all off" guard extended with a fleet, a port-tack and another-gear
   run first; the helm split; the switch reaching the fleet too; the scoreboard; the 97 l / 5.7
   case; the pictures against the videos); then P1-b (Sonnet, step 4: the matrix and the push
-  check), R-phys, the join and the play folder. (V1-b: Opus, steps 2
+  check), R-phys, the join and the play folder.
+- **P1-a done 20:59** (commits `cbe48aa` step 0 alone, `11ea1ff`, `75a3200`, `f792c65`, pushed;
+  notes `notes_P1.md`, table `p1_on.md`). **Step 0:** the "all off" guard also sails four runs
+  recorded at `fa54a89` (the fleet at 18 kt, the player on port tack, the player on 97 l / 5.7 at
+  24 kt, the fleet on 97 l / 5.7 on port tack): bit for bit. **The switch** (`--stance.player_rake_first=1`,
+  and `--stance.player_rake_first_share=<0..1>`, 1 when on): `PlayerController._steer_at_rate`
+  feeds a slow trim (up to 2) and the quick part into `Helm.hold_rake_first`; off, the old code
+  runs unchanged (the lead read the diff); it reaches the fleet (doc comment, PHYSICS_SPEC
+  17.21); `helm.gd`, `Game/race`, `Game/net` unchanged. **Done-when (player / fleet, 18 and 24 kt,
+  share 1):** lean 20 or more: **met** on the default gear (20.4 to 21.7) and 117 l / 7.4 (20.0 to
+  21.7; the fleet at 24 kt 19.96), **not met on 97 l / 5.7** (14 to 17); arm gap 0.1 or less:
+  **met only** on 117 at 18 kt (+0.09) and 97 at 18 kt (+0.02 / +0.03), elsewhere +0.10 to +0.20
+  (was about +0.55); speed not lower: **met** on the default and 117 (+0.0 to +0.8 kn) and 97 at
+  18 kt (+5.0 / +7.7), **not met on 97 at 24 kt (-5.3 / -2.4 kn)**; validation with it off 40 of
+  50 before and after (the same 8 reds); unit 1523 of 1525 (the known red and the stopwatch).
+  **Why 97 l / 5.7 at 24 kt:** the rake sits at its 25 degree stop, so every correction goes into
+  the tilt; at 20.75 s it heels 28 degrees to leeward, the reflex eases the sheet, the sailor comes
+  in, the trim winds up to 1.5 and the board stays slow (no fall); the yaw budget: the leaned
+  rig's forward drive (+27 → +113 N m); a 35 degree stop (a test only) ends it: **P2's rake stop**.
+  Shares 0.75 and 0.5 cost 4 to 8 degrees of lean everywhere, so share 1 is kept (the plan's
+  "Decide"). In waves: faster, heel 4 → 11. At 12 kt the default player loses 1.9 kn (outside the
+  done-when lines). Pictures (`-graphics-figure/.sim_output/p1/pictures/sheets/`): the rig leans
+  over the sailor with a lower boom; at the videos' angles the trunk, hips and hands move away
+  from the targets (the drawn seat: V2). **P1-b (Sonnet) running since 21:00:** the matrix and the
+  push check, off and on. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -463,4 +487,5 @@ does not yet answer Max's "too thin".**
 | 19 Dec 20:09 to 20:24 | V1 repair (V1-b's agent resumed; 374 k tokens) | Opus 5.5 | 36 → 49 % | 32 → 34 % | done, pushed `ae74abf` |
 | 19 Dec 20:25 to 20:27 | R-pic's re-check of V1 (resumed; 185 k tokens) | Opus 5.5 | 49 → 54 % | 34 → 35 % | done; V1 joined `87b96a5` |
 | **V1 in all** | 3 builder runs, 1 repair, 1 review, 1 re-check | Sonnet and Opus | 4 → 54 % | 27 → 35 % | about 8 week points |
-| 19 Dec 20:32 | P1-a: rake-first steering | Opus 5.5 | 56 % | 35 % | running |
+| 19 Dec 20:32 to 20:59 | P1-a: rake-first steering (282 k tokens, 130 tool calls) | Opus 5.5 | 56 → 71 % | 35 → 38 % | done, pushed `f792c65` |
+| 19 Dec 21:00 | P1-b: the handling runs | Sonnet 5.5 | 71 % | 38 % | running |
