@@ -14,9 +14,34 @@ Merged at the start: `origin/graphics/overhaul-18dec` (the join of milestone 2) 
 | Section | State |
 |---|---|
 | 1. The rig measured | done. `Game/dev/figure_stance.gd` (headless) reads the stance and the rig off the skeleton in real sailing (`FigureSkeleton.stance_values()`). The rig stands 15 to 20 degrees more upright than in the videos: rake 18.4 to 18.6 degrees at 18 and 24 kt against 33 to 41, lean 22 to 23 against about 28, the boom at the hands 1.13 to 1.16 m above the deck against about 0.94 m for the videos' stance. Written as FQ9 in `physics_requests_figure.md` |
-| 2. The feet in the straps | next |
-| 3. The seated stance | after 2 |
-| 4. The elbow, the numbers, the cost | after 3 |
+| 2. The feet in the straps | built: `Game/windsurfer/figure_straps.gd` reads the four straps off the board's `Footstraps` mesh (middle, pad height, the strap's line; checked on `board.glb`); each foot goes under its windward strap, the strap's middle 0.110 m (bare) / 0.120 m (shoes) from the ankle along the foot (track B's `kit.strap`), the front foot turned 15 degrees further toward the bow than square to its strap, the sole tilted down to the rail about the ball (front 19, back 10 degrees), the toes curled onto the pad. Tests: `test_feet_go_under_their_straps`, `test_straps_are_read_from_the_board_model` (test_sailor_figure.gd), the soles' test rewritten (test_skinned_sailor.gd) |
+| 3. The seated stance | built: the hips from the hands (`_seated_hips`, `_seated_neck`): the shoulders a comfortable arm's reach from the boom with the hands at the videos' upper end (0.245 m above the shoulder line), the trunk leaning back 22 degrees (10 when the hands work), the front leg kept long, the back leg softer, the legs' reach correcting the hips level; settled into over about 1.5 s in the straps, left at once in a turn. Test: `test_planing_the_sailor_sits_in_the_harness`; wave 1's mapping tests rewritten where they pinned the flat foot (the strap's tilt is the rest now) |
+| 4. The elbow, the numbers, the cost | built: the elbow swings round its arm at most 1.8 m/s (`_limit_elbow_swing`); each board's own race number, kit colours, skin, girth and glasses on about one racer in four from its name label or sail colour (`SailorKit.dress_racer`, `WindsurferNode._racer_seed`); a far board sets its bones once a tick and skips `_process`; the bone timers only with `SkinnedSailor.measure_cost`; no new arrays per tick in `_lay_bones` and the harness lines (`harness_points`); one listener for the settings (`WindsurferNode.BOARDS_GROUP`). Test: `test_each_racer_has_a_look_of_its_own` |
+
+Sections 2 and 3 were built together in `figure_skeleton.gd` (the feet in the straps move where the hips
+can hang, and the first seated pictures were needed to place the feet's camera): one commit for both.
+
+### Choices made (wave 3, where I would have asked)
+
+1. **The hands at the top of the videos' range** (0.49 of a trunk above the shoulders, about eye level)
+   instead of the median (0.25, between chin and nose): with this rig's boom 0.2 m higher than the videos'
+   (FQ9), the median left the hips 0.54 of a leg up with the arms bent to 95 degrees, or (for straight
+   arms) the trunk leaning 44 degrees, the plank again. At the top the hips come down to about 0.46 of a
+   leg, the trunk 23 to 28 degrees, the arms nearly straight.
+2. **The front foot 15 degrees past square to its strap**: the board's front strap is turned only 10
+   degrees (track R's builder); the front foot of a slalom sailor points more toward the bow (video 08
+   shows it in profile from ahead of the beam; the research's own estimate 30 to 45). 25 degrees in all
+   is still well inside the strap's 17 cm span.
+3. **Shoes sit 1 cm less deep**: the board's strap is 5.2 cm high inside at its middle; the bare instep
+   under it is 5.6 cm (4 mm into the strap's padding), the shoe's 6.7 cm. 1 cm back toward the toes the
+   shoe's top is as high as the bare foot's under the strap (track B's `foot_top_behind_ball_m`).
+4. **The seat settles over 1.5 s and only in the straps**: a seat share that followed the lean tick by
+   tick shook the hips (figure_motion, gybe18 hips' spike p99 1.4 -> 6.5 cm).
+5. **The harness lines stay long** (2.6 to 2.8 forearms, 53 to 60 degrees below level; the videos 1.2
+   forearms, 25 to 30): the hook rides with the hips, which this boom holds 0.74 m below the hands.
+   Shortening them would pull the hips up toward the boom and the hands over the head again.
+6. **The feet stay 0.59 m apart** (0.68 of a leg; the videos: close together): the board's straps are that
+   far apart (BoardConfig, the builders); the feet are in the straps.
 
 Before any change (`.sim_output/stance/before.txt`, the CSV next to it): hips 0.50 to 0.58 of a leg above
 the ankles at 18 and 24 kt (target 0.2 to 0.43), the hip's angle 129 to 144 (100 to 125), the trunk 47 to

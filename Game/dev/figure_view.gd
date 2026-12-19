@@ -104,7 +104,9 @@ func _save_moments(times: PackedFloat64Array, start_s: float, relative: bool, ou
 		if _options.get("single", "0") == "1":
 			for view_name: String in views:
 				var picture: Image = await _render_view(view_name, moment_s, true)
-				_save(picture, "%s_%s_%s.png" % [out_prefix, view_name, _moment_name(moment_s, start_s, relative)], first)
+				var path: String = "%s_%s_%s.png" % [out_prefix, view_name, _moment_name(moment_s, start_s, relative)]
+				_save(picture, path)
+				_write_image_angles(path.get_basename() + "_angles.txt", view_name)
 				first = false
 			continue
 		var sheet: Image = _new_sheet(views.size())
@@ -127,7 +129,45 @@ func _save_sequence(times: PackedFloat64Array, start_s: float, relative: bool, o
 	_save(sheet, "%s_%s.png" % [out_prefix, view_name], true)
 
 
-func _save(sheet: Image, path: String, first: bool) -> void:
+## The stance's angles in the picture (the image plane, as research/stance_from_videos.md measured the
+## videos with a body tracker: .sim_output/stance_ref_angles.py in the lead's folder), from the
+## skeleton's joints seen through this view's camera, written next to the picture and printed.
+func _write_image_angles(path: String, view_name: String) -> void:
+	var figure: FigureSkeleton = (_windsurfer.find_child("SailorFigure", true, false) as SailorFigure).skeleton
+	var board: Transform3D = _windsurfer.global_transform
+	var at: Callable = func(p: Vector3) -> Vector2: return _camera.unproject_position(board * p)
+	var shoulders: Vector2 = 0.5 * (at.call(figure.shoulders[0]) + at.call(figure.shoulders[1]))
+	var hips: Vector2 = 0.5 * (at.call(figure.hips[0]) + at.call(figure.hips[1]))
+	var ankles: Vector2 = 0.5 * (at.call(figure.ankles[0]) + at.call(figure.ankles[1]))
+	var wrists: Vector2 = 0.5 * (at.call(figure.wrists[0]) + at.call(figure.wrists[1]))
+	var trunk: Vector2 = shoulders - hips
+	var leg_px: float = 0.0
+	for side: int in 2:
+		leg_px += 0.5 * ((at.call(figure.hips[side]) as Vector2).distance_to(at.call(figure.knees[side])) + (at.call(figure.knees[side]) as Vector2).distance_to(at.call(figure.ankles[side])))
+	var front: int = figure.front_side()
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("view %s (image plane, the research's measures)" % view_name)
+	lines.append("trunk from vertical %.0f, body line ankles->shoulders to horizontal %.0f" % [
+		rad_to_deg(atan2(absf(trunk.x), -trunk.y)), rad_to_deg(atan2(absf((shoulders - ankles).y), absf((shoulders - ankles).x)))])
+	lines.append("hip height over ankles %.2f leg, hip to mid ankle across %.2f leg" % [(ankles.y - hips.y) / leg_px, absf(hips.x - ankles.x) / leg_px])
+	for side: int in [front, 1 - front]:
+		var name_of: String = "front" if side == front else "back"
+		lines.append("%s: hip %.0f knee %.0f elbow %.0f" % [name_of,
+			_angle_2d(at.call(figure.shoulders[side]), at.call(figure.hips[side]), at.call(figure.knees[side])),
+			_angle_2d(at.call(figure.hips[side]), at.call(figure.knees[side]), at.call(figure.ankles[side])),
+			_angle_2d(at.call(figure.shoulders[side]), at.call(figure.elbows[side]), at.call(figure.wrists[side]))])
+	lines.append("hands mid above shoulder-mid by %.2f torso" % ((shoulders.y - wrists.y) / trunk.length()))
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file != null:
+		file.store_string("\n".join(lines) + "\n")
+	print("  ", " | ".join(lines))
+
+
+static func _angle_2d(a: Vector2, middle: Vector2, b: Vector2) -> float:
+	return rad_to_deg(absf((a - middle).angle_to(b - middle))) if a != middle and b != middle else 0.0
+
+
+func _save(sheet: Image, path: String, first: bool = false) -> void:
 	sheet.save_png(path)
 	print("Saved ", path)
 	if first and _options.has("screenshot"):
@@ -246,14 +286,17 @@ func _place_camera(view: String) -> void:
 		# a drone ahead of the bow, a little to leeward and about head high; the feet sheets close by
 		# the front foot, low.
 		"side":
-			middle = Vector3(0.55 * windward, 1.35, 0.25)
-			offset = Vector3(6.2 * windward, -1.0, -0.4)
+			# Video 08 comes toward the camera and passes it to windward: at 3.0 s it is about 50 degrees
+			# off the bow on the windward side (the sheet of the whole clip, research sheet08.png).
+			middle = Vector3(0.6 * windward, 0.85, 0.4)
+			offset = Vector3(3.6 * windward, -0.4, -3.0)
 		"ahead":
-			middle = Vector3(0.45 * windward, 0.95, 0.2)
-			offset = Vector3(-0.9 * windward, 0.75, -4.6)
+			middle = Vector3(0.45 * windward, 0.8, 0.2)
+			offset = Vector3(-0.8 * windward, 0.4, -3.8)
 		"feet_side":
 			middle = figure.foot_grounds[front].lerp(figure.foot_grounds[1 - front], 0.35) + Vector3.UP * 0.1
-			offset = Vector3(1.25 * windward, 0.1, -0.1)
+			# From windward ahead of the beam, as video 08 sees the front foot in profile.
+			offset = Vector3(0.95 * windward, 0.12, -0.8)
 		"feet_ahead":
 			middle = figure.foot_grounds[front] + Vector3.UP * 0.06
 			offset = Vector3(-0.25 * windward, 0.22, -1.2)

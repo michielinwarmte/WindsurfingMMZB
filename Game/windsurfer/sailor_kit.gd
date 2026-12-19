@@ -79,6 +79,69 @@ static func is_worn(body: SkinnedSailor, part_name: String) -> bool:
 	return part != null and part.is_visible_in_tree()
 
 
+## Each racer's own look (wave 3, 19 December 2026; the join's review: "every lycra shows the number 7"):
+## a race number, the kit's colours from track B's tables (sailor_bones.json "variety": helmet, lens, shoe,
+## harness, the suit's panels, the skin), the girth, and sunglasses on about one racer in four (track B, SKELETON.md
+## repair round 1: most race without them). Drawn by a random generator seeded with a number steady for
+## the board (WindsurferNode._racer_seed: its name above the mast or its sail's colour), so a board keeps
+## its look all race long and on every PC.
+const GLASSES_SHARE: float = 0.25
+const RACE_NUMBER_MAX: int = 99
+## The kit's colours: the shader number on each part, and the table in "variety" it is drawn from.
+const COLOUR_PARTS: Array[Array] = [
+	["Kit_Helmet", "helmet_colour", "helmet_colours"],
+	["Kit_Glasses", "lens_colour", "lens_colours"],
+	["Kit_Shoe_L", "shoe_colour", "shoe_colours"],
+	["Kit_Shoe_R", "shoe_colour", "shoe_colours"],
+	["Kit_Harness", "harness_colour", "harness_colours"],
+	["Body", "panel_colour", "panel_colours"],
+	["Body", "skin_colour", "skin_tones"],
+]
+## The parts the girth widens (SKELETON.md section 11: the same number on all four).
+const GIRTH_PARTS: Array[String] = ["Body", "Kit_Lycra", "Kit_Vest", "Kit_Harness"]
+
+
+## Dresses the detailed body as the racer `racer_seed` (see GLASSES_SHARE above). Returns what it chose (for the
+## tests and the pictures): "race_number", "glasses", "girth_m" and each colour table's pick by name.
+static func dress_racer(body: SkinnedSailor, racer_seed: int) -> Dictionary:
+	var variety: Dictionary = SkinnedSailor.bone_list().get("variety", {})
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = racer_seed
+	var chosen: Dictionary = {}
+	var race_number: int = 1 + posmod(racer_seed, RACE_NUMBER_MAX)
+	_set_on(body, LYCRA_PART, "race_number", race_number)
+	chosen["race_number"] = race_number
+	var picks: Dictionary = {}
+	for entry: Array in COLOUR_PARTS:
+		var table_name: String = entry[2]
+		var table: Dictionary = variety.get(table_name, {})
+		if table.is_empty():
+			continue
+		if not picks.has(table_name):
+			var names: Array = table.keys()
+			names.sort()
+			picks[table_name] = names[rng.randi_range(0, names.size() - 1)]
+		var rgb: Array = table[picks[table_name]]
+		_set_on(body, entry[0], entry[1], Color(float(rgb[0]), float(rgb[1]), float(rgb[2])))
+	chosen.merge(picks)
+	var glasses: bool = rng.randf() < GLASSES_SHARE
+	_set_on(body, "Kit_Glasses", "glasses_worn", 1.0 if glasses else 0.0)
+	chosen["glasses"] = glasses
+	var girth_range: Array = variety.get("girth_m_range", [0.0, 0.0])
+	var girth_m: float = rng.randf_range(float(girth_range[0]), float(girth_range[1]))
+	for part_name: String in GIRTH_PARTS:
+		_set_on(body, part_name, "girth_m", girth_m)
+	chosen["girth_m"] = girth_m
+	return chosen
+
+
+## Sets an instance shader number on a part of the model, when the part is there.
+static func _set_on(body: SkinnedSailor, part_name: String, uniform: String, value: Variant) -> void:
+	var part: GeometryInstance3D = body.model.find_child(part_name, true, false) as GeometryInstance3D
+	if part != null:
+		part.set_instance_shader_parameter(uniform, value)
+
+
 ## The race lycra in a colour (the race's colour of this board's sail: WindsurferNode.set_sail_colour);
 ## nothing when the model has no lycra.
 static func set_lycra_colour(body: SkinnedSailor, colour: Color) -> void:
