@@ -17,15 +17,14 @@ Open this first. The lead's own account of the latest state is the "State" block
 ## Where it stands
 
 - Branch `graphics/overhaul-18dec`, pushed. **Nothing is merged to `main`.**
-- Last joined commit (PROGRESS.md): `a8b4ce9`, repair round 1 ([join_m3_r1.md](join_m3_r1.md)).
-  Before it: `02d061e` (milestones 1 and 2) and `cea5c87` (milestone 3).
-- Repair round 2 reported but not joined when this was written: the sail's `8704642` on
-  `graphics/sail-look`; the sailor's round was still running. A third small join follows.
-- **No play folder was built**: C: is nearly full (about 3 GB free; a play folder needs 6).
-- Reviews, in `.screenshots/review/` (not in git): `sail_m3`, `sail_m3_r1`, `sailor_m3`,
-  `sailor_m3_r1`. The sailor passed its re-check as "the stance on today's rig". The sail's
-  re-check failed (the battens of the default sail, savanna 8.0); round 2 repaired that, and its
-  last review is pending.
+- The joined game is `4ee465a` (PROGRESS.md; [join_m3.md](join_m3.md), [join_m3_r1.md](join_m3_r1.md),
+  [join_m3_r2.md](join_m3_r2.md)). Earlier joins: `02d061e` (milestones 1 and 2), `cea5c87`, `a8b4ce9`.
+- **No play folder was built**: C: has about 3.3 GB free; a play folder needs 6.
+- Reviews, in `.screenshots/review/` (not in git): the sail `sail_m3` (fail), `sail_m3_r1` (fail),
+  `sail_m3_r2` (ready, in the sail's folder); the sailor `sailor_m3` (fail), `sailor_m3_r1` (ready as
+  "the stance on today's rig"), `sailor_m3_r2` (in the figure's folder). The sailor's round 2 pose
+  (`78e00c1`) fails at 24 kt and is **not** in the joined game; it stays on `graphics/sailor-figure`.
+- Final pictures and their story: [SHOWCASE.md](SHOWCASE.md).
 
 ## The documents here
 
@@ -33,8 +32,8 @@ Open this first. The lead's own account of the latest state is the "State" block
 |---|---|
 | [PLAN.md](PLAN.md) | The plan: the team's decisions D1 to D9, the tracks, the rules, the milestones |
 | [PROGRESS.md](PROGRESS.md) | The lead's running account: State block, token ledger, log. Continue from here |
-| [SHOWCASE.md](SHOWCASE.md) | The first pictures for Michiel (19 December, 00:15); files in `pictures/showcase/` |
-| [join_m1.md](join_m1.md), [join_m2.md](join_m2.md), [join_m3.md](join_m3.md), [join_m3_r1.md](join_m3_r1.md) | The joiner's reports: merges, checks, tests, pictures, code review (and [baseline.md](baseline.md), the preflight before any change) |
+| [SHOWCASE.md](SHOWCASE.md) | What the night gave, for Max and Michiel; final pictures in `pictures/showcase/m3/`, the first ones in `pictures/showcase/` |
+| [join_m1.md](join_m1.md), [join_m2.md](join_m2.md), [join_m3.md](join_m3.md), [join_m3_r1.md](join_m3_r1.md), [join_m3_r2.md](join_m3_r2.md) | The joiner's reports: merges, checks, tests, pictures, code review (and [baseline.md](baseline.md), the preflight before any change) |
 | [briefs/](briefs/) | What each agent was told: `COMMON.md`, `REVIEWER.md`, `wave1_*` to `wave3_*` per track |
 | [notes_rig.md](notes_rig.md), [notes_sail.md](notes_sail.md), [notes_figure.md](notes_figure.md), [notes_body.md](notes_body.md) | Each track's notes: done, choices, failed, what still differs |
 | [sources_rig.md](sources_rig.md), [sources_sail.md](sources_sail.md), [sources_figure.md](sources_figure.md), [sources_body.md](sources_body.md) | Each drawn thing, its physics field, where its numbers come from |
