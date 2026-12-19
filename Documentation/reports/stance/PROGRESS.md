@@ -20,8 +20,27 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   0.56. Tools: `tools/stance/dump_arm_pose.gd`, `tools/stance/arm_girth.py` (notes_V1.md has the
   commands). **V1-b (Opus) running since 19:20**: it measures the arm's width in the pictures
   first (the done-when line is a picture measure, and Max's complaint is what he sees), then
-  mends in the plan's order; (Opus, steps 2 and 3: the collarbone, the skin's weights, the
-  twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
+  mends in the plan's order. **V1-b done 19:51** (commits `a7a4851`, `bb649e6`, `efad0f3`,
+  `ee00015`, pushed): at 18 kt the arms are *not* raised against the trunk (14 to 42 degrees from
+  the chest's down; rest is 39; the trunk leans back), so the plan's cause does not occur there.
+  The real faults: the front arm, swung in, flattened on its inside (narrowest 11.0 → 9.2 cm at a
+  third down); the left 25 % cut's 13 % mostly the rest cut catching the armpit's fold; skin
+  through the left armpit (vest 9 mm, lycra 15 mm). Mends: (a) the collarbone lifts a third of the
+  arm's lift above 30 degrees (Inman, Saunders and Abbott 1944; under 3 degrees at 18 kt, about 9
+  at 12 kt; kept); (b) the upper arm's own skin past the armhole weighted fully to the arm (the
+  mend that counts); (c) not done (the upper arm twists only 1 to 8 degrees); step 3: the
+  armholes cut 5 degrees deeper (pokes now 0; the lower rim a little less tidy at 0.3 m). **The
+  worst girth cut 13.4 / 13.0 % → 9.5 / 9.5 %** (autopilot / player; next the right forearm's
+  middle, 8.4 / 7.4 %). **The picture widths (share of the face, ahead, 45 degrees, the follow
+  camera) were already in range and stay: upper arm 0.78 to 0.85 / 0.75 to 0.85, forearm 0.51 to
+  0.65** (from windward the arm is end-on: not measurable). Tests: sailor 61/61, figure 30/30,
+  check 655/0, unit 1523/1524 (the known red). Open: at 12 kt the left elbow end and the left 25 %
+  lose 11 %; at 24 kt the autopilot's right arm lies across the chest (a stance matter for P1
+  and V2). **So the plan's own picture line cannot explain Max's "way too thin"**; V1-b's guess:
+  the vest's wide padded shoulders. **V1-c (Sonnet) running since 19:52:** the pictures next to
+  the real frames, and the real riders' arm width against their face, shoulders and chest
+  measured the same way as the game's. Then R-pic; then the join and P1. (V1-b: Opus, steps 2
+  and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
 - **Earlier (19 December 16:16): P0 is joined into `stance/candidate` (`c02941c`); paused at 90 %
@@ -358,4 +377,5 @@ the validation suite and the camera-angle columns.
 | 19 Dec 16:13 to 16:14 | R-phys's re-check (resumed; 212 k tokens, 6 tool calls) | Opus 5.5 | 85 → 90 % | 25 → 26 % | done; P0 joined `c02941c`; the window at 90 %: paused until 19:10 |
 | **P0 in all** | 4 builder runs, 2 repairs, 2 reviews, 2 re-checks, the lead | Opus and Sonnet | 1 → 90 % of one window | 11 → 26 % | about 15 week points; resuming an agent costs about its whole context again (a re-check of 7 tool calls cost 5 window points) |
 | 19 Dec 19:14 to 19:19 | V1-a: the arm's girth (97 k tokens) | Sonnet 5.5 | 4 → 7 % (resets 20 Dec 00:10) | 27 → 27 % | done, pushed `35ac73a` |
-| 19 Dec 19:20 | V1-b: the shoulder's mend | Opus 5.5 | 7 % | 27 % | running |
+| 19 Dec 19:20 to 19:51 | V1-b: the shoulder's mend (310 k tokens, 137 tool calls) | Opus 5.5 | 7 → 25 % | 27 → 30 % | done, pushed `ee00015` |
+| 19 Dec 19:52 | V1-c: the pictures and the real arms measured | Sonnet 5.5 | 25 % | 30 % | running |
