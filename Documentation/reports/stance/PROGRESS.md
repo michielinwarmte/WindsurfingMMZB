@@ -6,7 +6,13 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 ## State (update after every step)
 
-- **Not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
+- **19 December 2026, 14:20: the lead started on the new account** (a chat on Opus 5.5 in the
+  home folder). Max granted all of PLAN.md section 9's permissions. **P0 runs now:** branch
+  `physics/stance-p0` from `stance/candidate`, in the worktree `-graphics-figure`; first agent
+  P0-a (Opus: steps 1 to 3, the switches' home and the tools' options), then P0-b (Sonnet: steps
+  4 to 6, the arm gap, the scoreboard, the baseline), then P0-c (Opus: step 7's second pass),
+  then the reviewers R-phys and R-pic. Usage at the start: 5-hour window 1 %, week 11 %.
+- **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
   between packages for him to test. The branch `stance/candidate` exists (made from
@@ -45,6 +51,8 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 2026 | Max | "p1-p6 is all yours. please use video's to verify and know how to stance"; asked what he meant: "there is no stops in between to test for me. you dont stop working." So no package waits for a play-test; the videos and the reviewers are the judge; his decision comes at P6 |
 | 19 Dec 2026 | Max | For later: the mast bending under the sailor hanging on the boom, with inertia; the battens as carbon tubes that make the airfoil, so the flapping and the looseness differ (look at the real videos first) |
 | 19 Dec 2026 | the plan (Max may overturn at P6) | Every board sails the same candidate; weight is drawn at the size the videos show |
+| 19 Dec 2026, 14:20 | Max | Granted all of section 9 at the start: agents one at a time and a wake timer after a window's reset (never the week's); branches, commits and pushes of the stance branches; Godot windows for seconds, Blender headless, runs at up to about 80 % CPU; changes under `Game/sim/` and the player's controller as switches off by default; one play folder per candidate |
+| 19 Dec 2026, 14:20 | Max | His start prompt: "nothing new above 80 % of a window" (the plan said 60 %). So: no agent is started above 80 % of a 5-hour window; at 80 % the running agent finishes its step, commits and pushes, and the lead waits for the reset. The week: stop for good at 80 % |
 
 ## Numbers from the videos, and Max's own if he gives them
 
@@ -54,3 +62,4 @@ The builder's next chat pastes the reviewer's reply in here.)
 
 | When | Step | Model | 5-hour window before, after | Week before, after | Result |
 |---|---|---|---|---|---|
+| 19 Dec 14:15 | the lead starts (reading the plan) | Opus 5.5 | 1 % (resets 19:10) | 11 % (resets Mon 21 Dec 15:00) | `tools/usage_probe.py` works on this account |
