@@ -133,6 +133,78 @@ const LUFF_RATE: float = 3.0
 const STALL_DRAW_FROM: float = 0.2
 const STALL_DRAW_FULL: float = 0.7
 
+# --- Weight (round 3, track I: Max, 19 December 2026, "mast and loose leech should also move when
+# mass inertia, so when you hit waves the sail moves accordingly") -------------------------------
+# Springs of the picture's own, driven by how the physics' rig accelerates (RigFrame.foot_velocity
+# and angular_velocity, the hull's own yaw and pitch, differenced over sim.time_s) and by how fast
+# the sail's lift changes (SailModel.lift_n). They bend the mast's top, twist the head and shake the
+# leech; they never move the rig's direction, the boom or the hands (plan round 3, rule 4). Still
+# sailing gives exactly zero. Sources: sources_r3_weight.md.
+## The masthead's lag per m/s2 of the rig's acceleration across the mast, m per m/s2: ESTIMATE
+## (.sim_output/inertia/INVESTIGATION.md item 1 in -graphics-rig): the mast above the boom as a
+## cantilever loaded by its own mass, 1.5 kg/m x L^4 / (8 EI) with L = 3.2 m and EI 3700 N m2.
+const WHIP_M_PER_MS2: float = 0.005
+## The most the whip bends the masthead, m: a soft cap (tanh) so a one-tick spike of the
+## differenced acceleration cannot throw it further than a mast bends under a hard landing. ESTIMATE.
+const WHIP_CAP_M: float = 0.25
+## The head's shake: a spring on the head's twist, Hz and damping ratio: ESTIMATES (the top panels'
+## cloth and battens against the leech's tension; the investigation's first guess).
+const SHAKE_HZ: float = 3.0
+const SHAKE_DAMPING: float = 0.3
+## How far the head twists per unit of the lift's relative rate (the lift's change per second over
+## the lift), degrees per (1/s): a load that rises fast throws the head off, one that falls lets it
+## close, and the spring overshoots and settles. A LOOK NUMBER (no measurement exists).
+const SHAKE_DEG_PER_LIFT_RATE: float = 0.6
+## How far the head twists per m/s2 of the masthead's acceleration across the sail (the head's cloth
+## lags its mast), degrees per m/s2. A LOOK NUMBER.
+const SHAKE_DEG_PER_MS2: float = 0.2
+## The most extra twist the shake draws, degrees (soft cap).
+const SHAKE_CAP_DEG: float = 6.0
+## Below this lift the relative rate is taken over this, N (a slack sail has no leech to shake).
+const SHAKE_LIFT_FLOOR_N: float = 150.0
+## The leech's tremble after a shake: full at this much head shake, degrees, and fading with this
+## time constant, s (so it dies in about 0.3 s): LOOK NUMBERS. The tremble is today's (leech_slack's
+## phase at the Strouhal rate), only its size is lent.
+const LEECH_SHAKE_FULL_DEG: float = 4.0
+const LEECH_SHAKE_MAX: float = 0.6
+const LEECH_SHAKE_FADE_S: float = 0.1
+# The same in radians and radians per second, worked out once (21 boards a tick).
+const WHIP_OMEGA: float = TAU * MAST_SPRING_HZ
+const SHAKE_OMEGA: float = TAU * SHAKE_HZ
+const SHAKE_RAD_PER_LIFT_RATE: float = SHAKE_DEG_PER_LIFT_RATE * PI / 180.0
+const SHAKE_RAD_PER_MS2: float = SHAKE_DEG_PER_MS2 * PI / 180.0
+const SHAKE_CAP_RAD: float = SHAKE_CAP_DEG * PI / 180.0
+const LEECH_SHAKE_FULL_RAD: float = LEECH_SHAKE_FULL_DEG * PI / 180.0
+## The weight's springs are stepped in pieces no longer than this, s: one physics tick. Stable and
+## close (omega x step 0.31 at SHAKE_HZ, under the 2 where the step method goes unstable), and half
+## the cost of SPRING_SUBSTEP_S for 21 boards.
+const WEIGHT_SUBSTEP_S: float = 1.0 / 60.0
+## Below these the weight's springs are at rest (exactly zero): m, rad and the tremble's share.
+const REST_WHIP_M: float = 1e-4
+const REST_SHAKE_RAD: float = 2e-4
+const REST_LEECH: float = 1e-3
+
+## The weight on (the game) or off: `--weight=0` after `--` on the command line draws the rig as
+## before round 3, for before-and-after pictures of the same run (tools/screenshot.sh passes it on).
+static var weight_on: bool = not OS.get_cmdline_user_args().has("--weight=0")
+
+## The weight's state (weigh()): the masthead's whip, m, along the drawn mast's aft axis (x, toward
+## the clew) and across the sail (y, along the sail's normal, the cloth's +z), and its rate, m/s.
+var mast_whip_m: Vector2 = Vector2.ZERO
+var mast_whip_rate_ms: Vector2 = Vector2.ZERO
+## The masthead's acceleration across the mast the physics' rig gives it, m/s2 (x aft, y across),
+## last tick, for tests and the run's ranges.
+var rig_accel_ms2: Vector2 = Vector2.ZERO
+## The head's extra twist from the shake, rad (to leeward positive, as head_twist_rad), its rate,
+## and the leech's tremble lent by it (0 to LEECH_SHAKE_MAX).
+var head_shake_rad: float = 0.0
+var head_shake_rate: float = 0.0
+var leech_shake: float = 0.0
+var _weight_time_s: float = NAN
+var _last_head_velocity: Vector3 = Vector3.ZERO
+var _last_lift_n: float = 0.0
+
+
 ## What update() worked out, for RigVisuals and the tests.
 ## The top batten's twist (rad): the strip sail's own, or the table's eased by the lag.
 var top_twist_rad: float = 0.0
@@ -180,6 +252,98 @@ func update(sail: SailModel, air_density_kg_m3: float, dt: float, flutter: float
 	_update_belly(sail, air_density_kg_m3, dt, snap)
 	_update_luff(sail, dt, snap)
 	_update_stall(sail, air_density_kg_m3, dt, snap)
+
+
+## One tick of the weight (round 3, track I), from RigVisuals._set_cloth. `holder` is the node that
+## holds the rig (the windsurfer, whose `sim` is read as RigVisuals._air_density() does; none, or a
+## sailor who has fallen: everything at rest), `mast` the drawn mast (its world axes: x toward the
+## clew square to the mast, y up the mast, z along the sail's normal), `belly_side` the leeward side
+## along that normal, `mast_m` the masthead's height above the foot, `quiet` true while the sail
+## flips or is slack (the lift jumps there in one tick: no kick to the head). Eased by sim.time_s;
+## a gap of SNAP_FROM_S or more, or the clock going back, puts everything at rest.
+func weigh(holder: Node, mast: Node3D, belly_side: float, mast_m: float, quiet: bool) -> void:
+	var sim: WindsurferSim = holder.get("sim") as WindsurferSim if holder != null else null
+	if sim == null or not weight_on or sim.sailor_state == WindsurferSim.SailorState.FALLEN:
+		_rest_weight(NAN)
+		return
+	# The drawn mast's axes in the world: the holder stands on the board (WindsurferNode puts it at
+	# the body's place each tick) and the rig at its origin, so the board's basis times the mast's
+	# own (cheaper than global_transform, which the moving board makes dirty every tick).
+	var axes: Basis = sim.body.basis * mast.transform.basis
+	var mast_up: Vector3 = axes.y.normalized()
+	var head_velocity: Vector3 = sim.rig.foot_velocity + sim.rig.angular_velocity.cross(mast_up * mast_m)
+	var lift_n: float = absf(sim.sail.lift_n)
+	var dt: float = sim.time_s - _weight_time_s
+	if is_nan(_weight_time_s) or dt < 0.0 or dt >= SNAP_FROM_S:
+		_rest_weight(sim.time_s)
+	elif dt > 0.0:
+		var accel: Vector3 = (head_velocity - _last_head_velocity) / dt
+		# The mast's x and z are unit vectors (RigVisuals._pose_rig); only its y is stretched.
+		rig_accel_ms2 = Vector2(accel.dot(axes.x), accel.dot(axes.z))
+		var lift_rate: float = (lift_n - _last_lift_n) / dt / maxf(lift_n, SHAKE_LIFT_FLOOR_N)
+		# The springs over `dt`: the whip toward the lag the acceleration asks for, the head's shake
+		# toward the twist the lift's rate and the masthead's sideways acceleration ask for (none while
+		# `quiet`), the leech's tremble lent by the shake (written out here: one call less per board).
+		var whip_omega: float = WHIP_OMEGA
+		var shake_omega: float = SHAKE_OMEGA
+		var whip_target: Vector2 = -WHIP_M_PER_MS2 * rig_accel_ms2
+		# (A tick of exactly one substep is one, not two by rounding.)
+		var steps: int = maxi(1, ceili(dt / WEIGHT_SUBSTEP_S - 1e-6))
+		var h: float = dt / steps
+		# The head's cloth lags its masthead: the masthead thrown to leeward leaves the head to windward.
+		# The masthead's own whip is taken from the step before (one substep late: invisible).
+		var side: float = signf(belly_side)
+		var lift_twist: float = 0.0 if quiet else SHAKE_RAD_PER_LIFT_RATE * lift_rate
+		var accel_twist: float = 0.0 if quiet else -SHAKE_RAD_PER_MS2 * side
+		var whip_accel: Vector2 = Vector2.ZERO
+		for i: int in steps:
+			var shake_target: float = lift_twist + accel_twist * (rig_accel_ms2.y + whip_accel.y)
+			whip_accel = whip_omega * whip_omega * (whip_target - mast_whip_m) - 2.0 * MAST_SPRING_DAMPING * whip_omega * mast_whip_rate_ms
+			mast_whip_rate_ms += whip_accel * h
+			mast_whip_m += mast_whip_rate_ms * h
+			var shake_accel: float = shake_omega * shake_omega * (shake_target - head_shake_rad) - 2.0 * SHAKE_DAMPING * shake_omega * head_shake_rate
+			head_shake_rate += shake_accel * h
+			head_shake_rad += head_shake_rate * h
+		var whip_bound: float = 2.0 * WHIP_CAP_M
+		mast_whip_m = mast_whip_m.clamp(Vector2(-whip_bound, -whip_bound), Vector2(whip_bound, whip_bound))
+		head_shake_rad = clampf(head_shake_rad, -2.0 * SHAKE_CAP_RAD, 2.0 * SHAKE_CAP_RAD)
+		var tremble: float = minf(absf(head_shake_rad) / LEECH_SHAKE_FULL_RAD, 1.0) * LEECH_SHAKE_MAX
+		leech_shake = maxf(tremble, leech_shake * exp(-dt / LEECH_SHAKE_FADE_S))
+		# At rest is exactly at rest: below a tenth of a millimetre and a hundredth of a degree the
+		# springs stop (an exponential fade never reaches zero by itself).
+		if mast_whip_m.length() < REST_WHIP_M and mast_whip_rate_ms.length() < REST_WHIP_M * whip_omega:
+			mast_whip_m = Vector2.ZERO
+			mast_whip_rate_ms = Vector2.ZERO
+		if absf(head_shake_rad) < REST_SHAKE_RAD and absf(head_shake_rate) < REST_SHAKE_RAD * shake_omega:
+			head_shake_rad = 0.0
+			head_shake_rate = 0.0
+		if leech_shake < REST_LEECH:
+			leech_shake = 0.0
+	_weight_time_s = sim.time_s
+	_last_head_velocity = head_velocity
+	_last_lift_n = lift_n
+
+
+## Everything of the weight at rest (a fall, a reset, a gap), the clock at `time_s`.
+func _rest_weight(time_s: float) -> void:
+	mast_whip_m = Vector2.ZERO
+	mast_whip_rate_ms = Vector2.ZERO
+	rig_accel_ms2 = Vector2.ZERO
+	head_shake_rad = 0.0
+	head_shake_rate = 0.0
+	leech_shake = 0.0
+	_weight_time_s = time_s
+
+
+## The masthead's whip as drawn, m (x aft, y across along the sail's normal): the state under a soft
+## cap of WHIP_CAP_M.
+func whip_drawn_m() -> Vector2:
+	return Vector2(WHIP_CAP_M * tanh(mast_whip_m.x / WHIP_CAP_M), WHIP_CAP_M * tanh(mast_whip_m.y / WHIP_CAP_M))
+
+
+## The head's extra twist as drawn, rad: the shake under a soft cap of SHAKE_CAP_DEG.
+func head_shake_drawn_rad() -> float:
+	return SHAKE_CAP_RAD * tanh(head_shake_rad / SHAKE_CAP_RAD)
 
 
 func _update_belly(sail: SailModel, air_density_kg_m3: float, dt: float, snap: bool) -> void:
