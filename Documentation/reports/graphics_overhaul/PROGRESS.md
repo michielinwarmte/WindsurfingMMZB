@@ -18,16 +18,34 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 06:00):** repair round 2, the last (Opus, the same agents resumed, each
-  merging the joined `a8b4ce9` line first). The sail, one agent for shape and look (track S's
-  agent, folder `-sail`, since 05:50): every batten one straight line on all 37 sails (the root
-  of the kinked pocket prints on the new outline), the prints' places on every brand, tinted
-  film keeping its colour over dark water; this round it commits the rebuilt sail models and
-  pictures itself. The sailor (track F's agent, folder `-figure`, since 05:59, capped at 40
-  minutes): the seat grows with the power and the arms stay long (elbows at least about 135
-  degrees; at full power seated and tucked with the hands up to the top of the head, never a
-  plank), the squat after the gybe's flip, the folded arms at 12 kt. The lead's import cache is
-  removed; the usage watch and the disk guard run in the background.
+- **Runs out (19 Dec 06:40):** track F's repair round 2, the last (Opus, the same agent, folder
+  `-figure`; started 05:59, paused by the lead 06:10 to 06:33 to stay under the 5-hour limit,
+  capped at 40 minutes from 06:33): the seat grows with the power and the arms stay long (elbows
+  at least about 135 degrees; at full power seated and tucked with the hands up to the top of the
+  head, never a plank), the squat after the gybe's flip, the folded arms at 12 kt; if it cannot
+  be done well in the time, round 1's pose stays. And the documents (Sonnet, in the lead's
+  folder, since 06:36, 30 minutes): a README for this folder, ROADMAP's GR items, the backlog's
+  stories, `Documentation/PROGRESS_LOG.md`; it does not touch PROGRESS, PLAN or SHOWCASE. The
+  usage watch (stops at 5-hour 86 %, week 78 %) and the disk guard run in the background.
+- **The sail's repair round 2 reported at 06:11:** `8704642` on `graphics/sail-look`, pushed (it
+  holds the joined `a8b4ce9` line; its five test files green, check 649 files). The kinked
+  battens had two roots: the printed pocket did not lie on the batten's own row of the cloth (the
+  shader moves the cloth between battens, so the print bent in steps and the tip left it), and
+  the belly's measured profile had a sharp corner at the draft (now rounded, `DRAFT_ROUND` 0.12,
+  in the shader and `RigVisuals` alike, with a test). Every pocket now lies on its batten's line
+  on all 37 sails; savanna's name and number boxes have their own panels and its head is wider;
+  coloured film is lit like 62 % of an opaque cloth of its colour, so it keeps its colour over
+  dark water. Left, by its own word: black smoke film still reads as dark glass over bright
+  mountains; in the gear view four savanna sizes show the name mirrored and faint (not looked at
+  in the game's own view); the sleeve close from ahead not done. It committed the six savanna
+  models and all 37 pictures. Sheets in the sail folder's `.screenshots/sail/real_vs_game/`
+  (`r2_player_cam.jpg`, `sails_large_1.jpg` to `_4.jpg`). The sail folder's cache is removed.
+- **Next:** when F reports and the documents are committed: the third join (Sonnet, as
+  `join_m3_r1.md`: merge `8704642` and F's commit; the sails need no rebuild this time, S
+  committed them; check, all unit tests, six pictures), then the reviewers' last word on the
+  joined game (`sail_m3_r2`, and a light `sailor_m3_r2` only if F changed the pose); what fails
+  then is reported to the team as failing. Then the showcase page with the final pictures, the
+  lines the documents agent left for the lead, and the summary for the team.
 - **The re-check of the sail (`sail_m3_r1`, 05:47): still NOT ready.** Findings in
   `.screenshots/review/sail_m3_r1/REVIEW.md`. FAIL: the battens on savanna 8.0 (the player's
   default sail by the reviewer's word): the printed pockets zig-zag with three or four kinks, and
@@ -89,12 +107,6 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   filter (an orange film over the bright sky turns lilac). Sheets in the sail folder's
   `.screenshots/sail/real_vs_game/r1_*.jpg`. The lead's look: the backlit glow and the
   see-through now read like the real frames. The sail folder's cache is removed again.
-- **Next:** when the two re-checks report: what still fails goes back to its track for a second
-  and last repair round (each track folder needs its import cache again: about 450 MB and 2
-  minutes; remove it when the agent is done), then a third small join and the reviewers' last
-  word; what fails after that is reported to the team as failing. Then the documents (L5: ROADMAP
-  GR items, the backlog's stories, `Documentation/PROGRESS_LOG.md`), the showcase page with the
-  new pictures, and the summary for the team. No play folder until C: has 6 GB free.
 - **The independent look at the sailor, joined game (`sailor_m3`, 03:58): NOT ready to show as
   "really good stance".** Findings in `.screenshots/review/sailor_m3/REVIEW.md` (sheets beside
   it). PASS: the feet (in the straps, both tacks, shoes and bare), the hands on the boom, the
@@ -248,7 +260,7 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
     41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
     sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
     measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
-- **Usage at the last probe:** 19 Dec 05:48: 5-hour 76 % (resets 06:30), week 61 % (resets Mon
+- **Usage at the last probe:** 19 Dec 06:32: 5-hour 0 % (new window, resets 11:30; the last one ended at about 88 %), week 63 % (resets Mon
   21 Dec 16:00), top model's week 18 %. Tonight about 4 points of the 5-hour window cost 1 of the week. About 5 points of the 5-hour window cost 1 point of the
   week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
@@ -272,6 +284,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 19 Dec 01:32-02:58 | Wave 3: S (73 min), R (85 min), F (86 min); the kit's re-check | Opus xhigh x4 | 0.50 M + 0.60 M + 0.68 M | 30 (0 to 30); the week 49 to 53 | The sail's look `cfd0b70`, the sail's shape `2ca3692`, feet and stance `742fd25` |
 | 19 Dec 02:54-03:22 | Three per-track looks started and stopped for the disk (3 to 8 min each); the join of milestone 3 (13 min); the rake research (2 min) | Opus xhigh x3 (stopped), Sonnet x2 | join 0.09 M, research 0.13 M | 7 (30 to 37); the week 53 to 54 | `cea5c87`, join_m3.md; research/rig_rake_for_the_team.md |
 | 19 Dec 03:23-05:37 | Two independent looks at the joined game (17 and 34 min); repair round 1: R (22 min), S (41 min), F (79 min), the kit's rounds 2 and 3 (12 and 6 min); the second join (18 min) | Opus xhigh x7 runs, Sonnet x1 | looks 0.21 M + 0.30 M; the join 0.09 M; the builders' counts are running totals | 35 (37 to 72); the week 54 to 60 | Both looks said not ready; `a8b4ce9`, join_m3_r1.md |
+| 19 Dec 05:38-06:30 | The two re-checks (9 and 18 min), the sail's repair round 2 (23 min), F's round 2 started and paused | Opus xhigh x4 | re-checks 0.05 M + 0.09 M more; the sail 0.10 M more | 14 (72 to 86 at 06:08, about 88 at the reset); the week 60 to 63 | The sailor passes; the sail `8704642` |
 
 ## Log
 
