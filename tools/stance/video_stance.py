@@ -89,10 +89,12 @@ F = {
                       mf=(70, 465), mt=(330, 0), deck=((100, 475), (200, 478)),
                       eye=(298, 338), sh=(295, 365), hip=(305, 445), kn=(230, 452), an=(175, 470), el=(255, 350),
                       ha=(220, 318)),
-    "v07_t3.0": dict(video="07", t=3.0, view="ahead", power="light", q="f",
-                     mf=(770, 1390), mt=(590, 800),
-                     eye=(165, 985), sh=(150, 1080), hip=(180, 1240), kn=(420, 1330), an=(590, 1440), el=(330, 1040),
-                     ha=(430, 990)),
+    # 07 at 3.0: the first pass's body marks sat about 90 px left of the body (on its back edge; seen on a
+    # gridded crop in the second pass): replaced by sailor_forces.FRONT's, and its mast line by the second pass's
+    "v07_t3.0": dict(video="07", t=3.0, view="ahead", power="light", q="f", top_cut=True,
+                     mf=(776, 1319), ml=(579, 800), mt=(419, 0), hor=((0, 800), (1080, 798)),
+                     eye=(240, 975), sh=(235, 1060), hip=(262, 1245), kn=(470, 1330), an=(712, 1415),
+                     ha=(519, 1043)),
 }
 
 # Quantities of a first-pass frame its own table called poor (p): left out of the numbers.
@@ -102,17 +104,19 @@ F["v05_t10.5"]["poor"] = ["knee"]
 # --- second pass (19 Dec). 07's body marks are sailor_forces.FRONT's (26 Nov, checked against the body tracker);
 # the mast's top is the highest point of the luff in the frame (the head is above the frame). 14 is an FPV drone
 # behind the board (a wide lens; the sailors are near the picture's middle, where it bends lines least).
+# 07's mast foot is hidden behind the board's nose: 'mf' is the lowest visible point of the luff sleeve, 'ml' the
+# luff where it crosses the shore line (about the boom's height), 'mt' the luff at the frame's top edge.
 NEW = {
     "v08_t2.6": dict(video="08", t=2.6, view="side", power="light", q="g",
                      mf=(150, 384), mt=(300, 99), deck=((120, 384), (200, 388)), hor=((0, 268), (360, 266)),
                      eye=(287, 307), sh=(293, 326), hip=(283, 364), kn=(233, 366), an=(197, 382), el=(268, 317),
                      ha=(243, 305)),
     "v07_t1.0": dict(video="07", t=1.0, view="ahead", power="light", q="f", top_cut=True,
-                     mf=(833, 1300), mt=(350, 0), hor=((0, 800), (1080, 798)),
+                     mf=(769, 1232), ml=(522, 800), mt=(350, 0), hor=((0, 800), (1080, 798)),
                      eye=(233, 972), sh=(228, 1060), hip=(252, 1215), kn=(480, 1300), an=(683, 1368),
                      ha=(516, 988)),
     "v07_t5.0": dict(video="07", t=5.0, view="ahead", power="light", q="f", top_cut=True,
-                     mf=(660, 1280), mt=(250, 0), hor=((0, 800), (1080, 800)),
+                     mf=(561, 1250), ml=(305, 800), mt=(250, 0), hor=((0, 800), (1080, 800)),
                      eye=(70, 938), sh=(60, 1038), hip=(93, 1205), kn=(310, 1280), an=(468, 1367),
                      ha=(360, 971)),
     "v14_t52": dict(video="14", t=52, view="astern", power="full", q="f",
@@ -208,6 +212,21 @@ def from_horizon_normal(m, a, b):
     return math.degrees(math.atan2(x, -y))
 
 
+def lerp(a, b, f):
+    return (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
+
+
+def centre_of_mass(m):
+    """The body's centre of mass from the marks (Winter 2009, table 4.1, as tools/video/sailor_forces.py):
+    head and neck 8.1 % (at the eye), trunk 49.7 % (half way, hips to shoulders), both arms 10.0 % (47 % from the
+    shoulder to the hands), both thighs 20.0 % (43.3 % from the hip), both shanks 9.3 % (43.3 % from the knee), both
+    feet 2.9 % (at the ankle). Both legs are taken as the front leg (the back leg is hidden): an estimate."""
+    parts = [(0.081, m["eye"]), (0.497, mid(m["hip"], m["sh"])), (0.100, lerp(m["sh"], m["ha"], 0.47)),
+             (0.200, lerp(m["hip"], m["kn"], 0.433)), (0.093, lerp(m["kn"], m["an"], 0.433)), (0.029, m["an"])]
+    total = sum(w for w, _ in parts)
+    return (sum(w * p[0] for w, p in parts) / total, sum(w * p[1] for w, p in parts) / total)
+
+
 def stature_px(m):
     path = dist(m["an"], m["kn"]) + dist(m["kn"], m["hip"]) + dist(m["hip"], m["sh"]) + dist(m["sh"], m["eye"])
     return path / EYE_CHAIN_SHARE
@@ -255,6 +274,8 @@ def measure_side(m):
         r["boom_share"] = deck.up(m["ha"]) / H
         r["boom_m"] = r["boom_share"] * STATURE_M
     r["hang"] = deck.from_normal(m["an"], mid(m["hip"], m["sh"]))
+    # the game's hang is to the body's centre of mass: the same here, with the front leg's marks for both legs
+    r["hang_com"] = deck.from_normal(m["an"], centre_of_mass(m))
     r["hips_up_leg"] = (deck.up(m["hip"]) - deck.up(m["an"])) / leg
     r["hips_out_leg"] = (deck.along(m["hip"]) - deck.along(m["an"])) / leg
     r["trunk"] = deck.from_normal(m["hip"], m["sh"])
@@ -284,6 +305,8 @@ def measure_ahead(m):
     # positive toward the sailor's (windward) side: the picture's left when he stands left of the mast foot
     sign = -1.0 if m["sh"][0] < m["mf"][0] else 1.0
     r["lean"] = sign * from_horizon_normal(m, m["mf"], m["mt"])
+    if m.get("ml"):  # the lower mast alone (round 1's front_view.py fitted the luff sleeve: this part)
+        r["lean_lower"] = sign * from_horizon_normal(m, m["mf"], m["ml"])
     if m.get("an") and m.get("hip"):
         r["hang_img"] = sign * from_horizon_normal(m, m["an"], mid(m["hip"], m["sh"]))
     if m.get("hip"):
@@ -322,13 +345,19 @@ def measure(m):
     for part in m.get("poor", []):
         for key in POOR_KEYS[part]:
             r.pop(key, None)
+    if m["view"] in ("ahead", "astern"):  # joints seen from ahead are foreshortened: kept apart, not in the targets
+        for key in ("knee_front", "hip_angle", "elbow_front"):
+            if key in r:
+                r[key + "_img"] = r.pop(key)
     return {k: round(v, 3) for k, v in r.items()}
 
 
 # The Markdown table: one row per frame, the scoreboard's names where it has them
 COLUMNS = [
-    ("rake", "rake", "%.0f"), ("lean", "lean (as seen)", "%.0f"), ("boom_m", "boom m", "%.2f"),
-    ("boom_share", "boom / height", "%.2f"), ("hang", "hang deg", "%.0f"), ("hang_img", "hang (as seen)", "%.0f"),
+    ("rake", "rake", "%.0f"), ("lean", "lean (as seen)", "%.0f"), ("lean_lower", "lean, lower mast (as seen)", "%.0f"),
+    ("boom_m", "boom m", "%.2f"),
+    ("boom_share", "boom / height", "%.2f"), ("hang", "hang deg (ankle to mid-trunk)", "%.0f"),
+    ("hang_com", "hang deg (ankle to centre of mass)", "%.0f"), ("hang_img", "hang (as seen)", "%.0f"),
     ("hands_over_eyes_cm", "hands over eyes cm (deck)", "%+.0f"),
     ("hands_over_eyes_body_cm", "hands over eyes cm (body)", "%+.0f"),
     ("hands_over_shoulders_torso", "hands over shoulders (torso)", "%+.2f"),
@@ -339,6 +368,25 @@ COLUMNS = [
     ("mastfoot_to_front_ankle_cm", "mast foot to front ankle cm", "%.0f"),
     ("mastfoot_to_front_foot_board", "mast foot to front foot (board lengths)", "%.2f"),
 ]
+
+
+def ranges(res):
+    """Per quantity and power: the range, the median and the frames it comes from (a Markdown table)."""
+    lines = ["| quantity | lightly powered: range (median, n) | frames | fully powered: range (median, n) | frames |",
+             "|---|---|---|---|---|"]
+    for key, label, fmt in COLUMNS:
+        cells = [label]
+        for power in ("light", "full"):
+            vals = sorted((r[key], n) for n, r in res.items() if key in r and r["power"] == power)
+            if not vals:
+                cells += ["-", "-"]
+                continue
+            nums = [v for v, _ in vals]
+            med = nums[len(nums) // 2] if len(nums) % 2 else 0.5 * (nums[len(nums) // 2 - 1] + nums[len(nums) // 2])
+            cells.append("%s to %s (%s, %d)" % (fmt % nums[0], fmt % nums[-1], fmt % med, len(nums)))
+            cells.append(", ".join(n for _, n in vals))
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
 
 
 def table(res):
@@ -402,7 +450,7 @@ def overlay(name, m, r):
         dr.line([m["sh"], m["el"], m["ha"]], fill=(255, 0, 255), width=2 * s)
     if m.get("bf") and m.get("bb"):
         dr.line([m["bf"], m["bb"]], fill=(255, 128, 0), width=s)
-    for k in ("eye", "sh", "hip", "kn", "an", "el", "ha", "hook", "mf", "mt", "ff", "nose", "tail", "bf", "bb", "l1", "l2"):
+    for k in ("eye", "sh", "hip", "kn", "an", "el", "ha", "hook", "mf", "ml", "mt", "ff", "nose", "tail", "bf", "bb", "l1", "l2"):
         if m.get(k):
             x, y = m[k]
             dr.ellipse([x - 3 * s, y - 3 * s, x + 3 * s, y + 3 * s], outline=(255, 255, 0), width=s)
@@ -457,8 +505,9 @@ def main():
     with open(os.path.join(OUT, "video_stance.json"), "w") as f:
         json.dump(res, f, indent=1)
     with open(os.path.join(OUT, "video_stance.md"), "w") as f:
-        f.write(table(res))
+        f.write(table(res) + "\n" + ranges(res))
     print(table(res))
+    print(ranges(res))
 
 
 if __name__ == "__main__":

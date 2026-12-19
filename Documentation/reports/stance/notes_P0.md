@@ -234,3 +234,33 @@ taken as defined; I did not tune the definition to hit 0.
   from section 3.2 by 0.9 degrees (a different window). Tool runs side by side in one project folder worked (12 at once).
 - Not verified: the 3-minute full `tools/test_parallel.sh unit` after this step (only a tool and docs changed; no code
   under `Game/`).
+
+## P0-c (step 7, the second pass; Claude Opus 5.5, the plan's "A" model; 19 December 2026)
+
+The result and the targets are in [videos_stance.md](videos_stance.md); the script is `tools/stance/video_stance.py`
+(`frames`, `grid`, `measure`). Choices I made, each with its reason:
+
+- **Frames pulled from the videos by the script** (ffmpeg, `-ss` before `-i`), so the table can be made again; checked
+  identical to the overhaul's `stance_ref` frames on 08 2.8, 07 3.0 and 05 9.5 (difference 0).
+- **The first pass's marks copied, two sets replaced**: 08's hips re-marked (they sat on the shorts' seam), 07 at 3.0
+  re-marked (its body marks were about 90 px off the body; `sailor_forces.FRONT`'s are used, with the mast to the
+  frame's top). The first pass's own "p" readings (05 36.0 boom, hands, trunk, hip angle; 05 10.5 knee) are left out
+  of the numbers.
+- **Video 14 added** (PWA training, 1280x720, an FPV drone behind the boards) for the lean from astern; only 52 s is
+  kept: at 153 s the mast foot cannot be found, at 177 s the camera's yaw turns the mast's picture to leeward.
+- **Video 04 used for the rig only** (the sailor is behind the sail's film): its rake, and the front foot against the
+  mast foot as a share of the board's length (a ratio along one line, which foreshortening does not change).
+- **05 at 34.5 used for the upper body only** (the caption hides the legs), scaled by the trunk (0.288 of stature).
+- **The lean is not replaced** (24 +-6 stays): the views cannot give it better (the mast's bend, the rake and the
+  camera's yaw each move it by 5 to 10 degrees; written out in videos_stance.md).
+- **Rule 10's proposal**: the arm 95 to 130 degrees from the trunk and the hands within 12 cm below to 15 cm above the
+  eyes along the trunk; the deck measure printed, not held.
+- **Not used**: the body tracker (its model and outputs are not on this PC).
+
+For the lead and the next packages: the probe should print, in its side picture, the hang from the front ankle to
+the centre of mass, the arm-to-trunk angle and the hands over the eyes along the trunk, and take the boom's share of
+the height the way the frames do (the ankle-to-eye path / 0.897), so the targets compare like with like (rule 11).
+The scoreboard's own `hang deg` (3D, the feet's middle to the body point) is not the videos' hang.
+
+Not verified: how the frames' side views stand against the probe's square side camera (08 is a fly-by, 04 from a
+boat); the board length of video 04 (2.35 m is an estimate); everything about how it feels to sail.
