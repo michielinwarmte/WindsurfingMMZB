@@ -25,7 +25,8 @@ func test_the_shader_has_the_same_numbers() -> void:
 	var wanted: Dictionary[String, float] = {
 		"CLEAR_FILM_OPACITY": SailLook.CLEAR_FILM_OPACITY, "TINTED_FILM_OPACITY": SailLook.TINTED_FILM_OPACITY,
 		"FILM_PRINT_OPACITY": SailLook.FILM_PRINT_OPACITY, "FILM_REFLECTANCE": SailLook.FILM_REFLECTANCE,
-		"DARK_FILM_OPACITY": SailLook.DARK_FILM_OPACITY,
+		"DARK_FILM_OPACITY": SailLook.DARK_FILM_OPACITY, "LIGHT_TINT_FROM": SailLook.LIGHT_TINT_FROM,
+		"PRINT_THROUGH_CONTRAST": SailLook.PRINT_THROUGH_CONTRAST,
 	}
 	for name: String in wanted:
 		var found: RegExMatch = RegEx.create_from_string("const float %s = ([0-9.]+);" % name).search(text)
@@ -38,13 +39,17 @@ func test_the_shader_has_the_same_numbers() -> void:
 
 
 func test_the_builders_paint_the_same_steps() -> void:
-	var steps: String = ", ".join(SailLook.STEPS.map(func(s: int) -> String: return str(s)))
+	var main_steps: Array[int] = [SailLook.CLEAR_FILM, SailLook.TINTED_FILM, SailLook.FILM_PRINT, SailLook.BACK_PRINT,
+		SailLook.FRONT_PRINT, SailLook.PRINT, SailLook.CLOTH]
+	var steps: String = ", ".join(main_steps.map(func(s: int) -> String: return str(s)))
 	var liveries: String = FileAccess.get_file_as_string(LIVERIES)
 	assert_true(liveries.contains("FILM, TINTED, FILM_PRINT, BACK_PRINT, FRONT_PRINT, PRINT, OWN = " + steps),
 		"gear_liveries.py has the steps %s" % steps)
 	var rig_models: String = FileAccess.get_file_as_string(RIG_MODELS)
 	assert_true(rig_models.contains("CLEAR_FILM, TINTED_FILM, FILM_PRINT, BACK, FRONT, SOLID, CLOTH = " + steps),
 		"build_rig_models.py's draw_sail_panels has the steps %s" % steps)
+	assert_true(liveries.contains("CLOTH_PRINT = %d" % SailLook.CLOTH_PRINT), "gear_liveries.py's print on cloth")
+	assert_true(rig_models.contains("ON_CLOTH = %d" % SailLook.CLOTH_PRINT), "draw_sail_panels' print on cloth")
 
 
 func test_more_opaque_up_the_steps() -> void:
@@ -56,7 +61,7 @@ func test_more_opaque_up_the_steps() -> void:
 	assert_almost_eq(SailLook.opacity_of(SailLook.CLEAR_FILM), SailLook.CLEAR_FILM_OPACITY, 1e-6)
 	assert_almost_eq(SailLook.opacity_of(SailLook.TINTED_FILM), SailLook.TINTED_FILM_OPACITY, 1e-6)
 	assert_almost_eq(SailLook.opacity_of(SailLook.FILM_PRINT), SailLook.FILM_PRINT_OPACITY, 1e-6)
-	for step: int in [SailLook.BACK_PRINT, SailLook.FRONT_PRINT, SailLook.PRINT, SailLook.CLOTH]:
+	for step: int in [SailLook.BACK_PRINT, SailLook.FRONT_PRINT, SailLook.PRINT, SailLook.CLOTH_PRINT, SailLook.CLOTH]:
 		assert_eq(SailLook.opacity_of(step), 1.0, "step %d is opaque" % step)
 		assert_false(SailLook.is_film(step), "step %d is not film" % step)
 	for step: int in [SailLook.CLEAR_FILM, SailLook.TINTED_FILM, SailLook.FILM_PRINT]:
@@ -70,9 +75,11 @@ func test_film_is_more_see_through_square_on_than_glancing() -> void:
 		var at_60: float = SailLook.transmission(opacity, 0.5)
 		var glancing: float = SailLook.transmission(opacity, 0.15)
 		assert_true(square_on > at_60 and at_60 > glancing, "step %d: %.2f > %.2f > %.2f" % [step, square_on, at_60, glancing])
-	# The sailor shows through the film square on: well through clear film, dimmed through tinted.
+	# The sailor shows through the film square on (video 14 at 53 s, the repair round of 19 December
+	# 2026): well through clear film, 55 to 65 % through a light tint, about a third through smoke.
 	assert_gt(SailLook.transmission(SailLook.CLEAR_FILM_OPACITY, 1.0), 0.75, "clear film")
-	assert_between(SailLook.transmission(SailLook.TINTED_FILM_OPACITY, 1.0), 0.2, 0.5, "tinted film")
+	assert_between(SailLook.transmission(SailLook.TINTED_FILM_OPACITY, 1.0), 0.55, 0.65, "a light tint")
+	assert_between(SailLook.transmission(SailLook.DARK_FILM_OPACITY, 1.0), 0.28, 0.36, "smoke film")
 	assert_eq(SailLook.transmission(1.0, 1.0), 0.0, "cloth hides what is behind")
 
 
@@ -133,5 +140,8 @@ func test_a_darker_tint_stops_more_light() -> void:
 		var opacity: float = SailLook.tinted_film_opacity(i / 10.0)
 		assert_true(opacity <= previous, "brighter, more see-through (%.1f)" % (i / 10.0))
 		previous = opacity
-	# Smoke film still shows the sailor and the horizon through it, square on.
-	assert_gt(SailLook.transmission(SailLook.DARK_FILM_OPACITY, 1.0), 0.08, "smoke film")
+	# An orange and a pink film count as light tints (linear brightness 0.19 and 0.5).
+	assert_lt(SailLook.tinted_film_opacity(0.19), 0.42, "orange")
+	assert_almost_eq(SailLook.tinted_film_opacity(0.5), SailLook.TINTED_FILM_OPACITY, 1e-6, "pink")
+	# A print seen through the film keeps a quarter to a third of its contrast.
+	assert_between(SailLook.PRINT_THROUGH_CONTRAST, 0.25, 0.34, "a print from behind")

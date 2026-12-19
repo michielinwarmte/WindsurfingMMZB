@@ -15,25 +15,29 @@
 // is something in between:
 //     0  clear film
 //    40  film tinted in the sail's own colour (a race's or a gear item's colour replaces it)
-//    80  a print on the film: keeps its colours and lets some light through
+//    80  a print on the film's front: keeps its colours, lets some light through, faint from behind
 //   120  a print on the back (starboard) side only: seen from the front, faintly and mirrored
-//   160  a print on the front (port) side only
-//   200  an opaque print or patch that keeps its colours (tapes, pockets, patches, number boxes)
+//   160  an opaque print on the front (port) side only (numbers, names, logos)
+//   200  an opaque print or patch on both sides that keeps its colours (tapes, pockets, patches)
+//   228  a print on the front of opaque cloth (a name up the luff panel): nothing shows from behind
 //   255  woven cloth in the sail's own colour (tinted as the tinted film)
 // The same steps are in tools/blender/gear_liveries.py (CLEAR ... CLOTH) and tested by
 // test_sail_look.gd.
 
 // How much light each kind stops when looked at square on (the rest shows what is behind):
 // clear monofilm lets about 85 % through (polyester film, two faces of about 6 % reflection
-// each, a light grey tint: estimate); a tinted film about 40 % (the videos' pink and red film
-// show the sky and the sailor's arm through them, dimmed: estimate); a print on film about 15 %.
+// each, a light grey tint: estimate); a light tinted film about 60 % (video 14 at 53 s: the sailor,
+// the boom and the sea show through the lower panels, the sky through the tinted upper ones; video
+// 07: the sailor's arm through the pink film: estimate); a print on film (screen-printed ink) about
+// 40 %.
 const float CLEAR_FILM_OPACITY = 0.16;
-const float TINTED_FILM_OPACITY = 0.6;
-const float FILM_PRINT_OPACITY = 0.85;
+const float TINTED_FILM_OPACITY = 0.4;
+const float FILM_PRINT_OPACITY = 0.62;
 // A darker dye stops more light: a tinted film's opacity rises from TINTED_FILM_OPACITY (a light
-// tint) toward DARK_FILM_OPACITY (black smoke film) with its colour's darkness, 1 - sqrt(brightness)
-// in linear light (estimate: smoke films show the sky through them dark, pink and orange ones bright).
-const float DARK_FILM_OPACITY = 0.9;
+// tint: brightness over 0.2 in linear light, pink, orange, aqua) to DARK_FILM_OPACITY (black or
+// navy smoke film, about a third through) as its colour darkens (estimate).
+const float DARK_FILM_OPACITY = 0.68;
+const float LIGHT_TINT_FROM = 0.2;
 // The film's reflection straight on (Schlick's R0 for polyester, refractive index about 1.64).
 const float FILM_REFLECTANCE = 0.06;
 // The x-ply's threads (research: a criss-cross of polyester or aramid threads between two film
@@ -60,14 +64,28 @@ const float CLOTH_ROUGHNESS = 0.8;
 const float FILM_SPECULAR = 0.5;
 const float PRINT_SPECULAR = 0.25;
 const float CLOTH_SPECULAR = 0.25;
-// How much of the light on the other side shines through and lights the material itself (Godot's
-// BACKLIGHT): a tinted film glows in its colour with the sun behind it (video 07), cloth a little,
-// clear film hardly (the light goes straight through it).
-const float FILM_GLOW = 0.75;
-const float CLOTH_GLOW = 0.3;
-const float CLEAR_GLOW = 0.1;
-// A one-sided print seen from the other side: how much of the film's colour lies over it.
-const float PRINT_THROUGH_FILM = 0.55;
+// The sun behind the sail (sail_light): the light that comes through the film lights it up in its
+// own colour (video 07 at 7 s: the pink film glows, the luff panel and the pockets stay dark). How
+// much of the light coming through is scattered toward the eye, per kind: a tinted film or a print
+// on film glows, clear film a little (most of the light goes straight through it), cloth and opaque
+// prints hardly (they let little through). Look numbers, held against video 07 at 7 s.
+const float FILM_GLOW = 2.2;
+const float CLEAR_GLOW = 0.5;
+const float CLOTH_GLOW = 0.08;
+// A print on one side seen from the other side, through the film: how much of the near side's
+// contrast is left (about a quarter to a third: the far side's number on video 14 at 53 s), and how
+// soft it is (the picture's smaller copy, `PRINT_THROUGH_BLUR` steps down: a few centimetres);
+// a print on cloth does not show through (what it lies on: `PRINT_UNDER_BLUR` steps down, some 20 cm).
+const float PRINT_THROUGH_CONTRAST = 0.3;
+const float PRINT_THROUGH_BLUR = 4.0;
+const float PRINT_UNDER_BLUR = 6.5;
+// The luff sleeve is a band of dark woven cloth on every sail (video 07 at 16.5 s: navy): its
+// colour is the model's, darkened to at most this brightness (linear light), keeping its hue.
+const float SLEEVE_MAX_BRIGHTNESS = 0.035;
+
+// The surface's reflectance straight on for the sun's glare in sail_light: the shaders' fragment()
+// sets it from SPECULAR as the engine does (0.16 x specular^2; a varying may only be set there).
+varying float look_f0;
 
 
 // The material of a pixel, decoded from the picture's alpha (0 to 1).
@@ -78,7 +96,8 @@ struct SailMaterial {
 	float film;         // how much of it is film (glossy, threads)
 	float clear;        // how much of it is clear film
 	float back_only;    // a print on the back side only
-	float front_only;   // a print on the front side only
+	float front_only;   // a print on the front side only (also every print on the film)
+	float cloth_print;  // a print on the front of opaque cloth
 };
 
 
@@ -101,10 +120,14 @@ SailMaterial sail_material(float alpha) {
 	}
 	m.clear = near_code(code, 0.0, 20.0);
 	m.film = 1.0 - smoothstep(60.0, 100.0, code);
-	m.cloth = smoothstep(228.0, 245.0, code);
+	m.cloth = smoothstep(238.0, 250.0, code);
+	// A print on the cloth's front, also where it blends with the cloth far away (between 228
+	// and 255): it shows from the front only.
+	m.cloth_print = smoothstep(208.0, 222.0, code) * (1.0 - smoothstep(242.0, 254.0, code));
 	m.own = max(near_code(code, 40.0, 20.0), m.cloth);
 	m.back_only = near_code(code, 120.0, 20.0);
-	m.front_only = near_code(code, 160.0, 20.0);
+	// The front's prints: the one-side opaque prints and the prints on the film (graphics, names).
+	m.front_only = max(near_code(code, 160.0, 20.0), near_code(code, 80.0, 20.0));
 	return m;
 }
 
@@ -117,7 +140,7 @@ float luma(vec3 c) {
 
 // How much light a film tinted in a colour of this brightness (linear, 0 to 1) stops square on.
 float tinted_film_opacity(float brightness) {
-	return mix(TINTED_FILM_OPACITY, DARK_FILM_OPACITY, 1.0 - sqrt(clamp(brightness, 0.0, 1.0)));
+	return mix(DARK_FILM_OPACITY, TINTED_FILM_OPACITY, smoothstep(0.0, LIGHT_TINT_FROM, brightness));
 }
 
 
@@ -182,12 +205,37 @@ float sail_transmission(float opacity, float cos_view) {
 // `front_facing` whether the eye sees the mesh's front (+z, the sail's port side).
 void sail_look(vec4 picture, vec2 uv, vec2 uv2, vec3 normal, vec3 view, bool front_facing,
 		out vec3 albedo, out float alpha, out float roughness, out float specular, out vec3 backlight) {
+	// A smaller copy of the picture here: what is a few centimetres around (for a print seen from
+	// behind). Read for every point, so the picture's sizes are chosen the same way everywhere.
+	vec4 soft_picture = texture(panel_texture, uv, PRINT_THROUGH_BLUR);
+	// What a print lies on, from a still smaller copy (some 20 cm around): cloth or film.
+	vec4 under_picture = texture(panel_texture, uv, PRINT_UNDER_BLUR);
 	SailMaterial m = sail_material(picture.a);
-	vec3 colour = mix(picture.rgb, own_colour(picture.rgb), m.own);
-	// A print on one side only, seen from the other: the film's colour over it (the box is opaque,
-	// so it still blocks the light; its letters read mirrored).
+	// A print seen from the side it is not printed on is seen through the film it is printed on:
+	// the sail's own tinted film over it, the print soft (the smaller copy) and a third of its
+	// contrast; as see-through as that film.
 	float other_side = front_facing ? m.back_only : m.front_only;
-	colour = mix(colour, mix(colour, own_colour(main_colour), PRINT_THROUGH_FILM), other_side);
+	if (other_side > 0.0) {
+		vec3 film_colour = own_colour(main_colour);
+		vec3 through = mix(film_colour, soft_picture.rgb, PRINT_THROUGH_CONTRAST);
+		float through_opacity = mix(tinted_film_opacity(luma(film_colour)), m.opacity, PRINT_THROUGH_CONTRAST);
+		// On opaque cloth nothing shows through: the cloth's own colour, opaque.
+		float on_cloth = smoothstep(200.0, 235.0, under_picture.a * 255.0);
+		through = mix(through, film_colour, on_cloth);
+		through_opacity = mix(through_opacity, 1.0, on_cloth);
+		picture.rgb = mix(picture.rgb, through, other_side);
+		m.opacity = mix(m.opacity, through_opacity, other_side);
+		m.film = mix(m.film, 1.0 - on_cloth, other_side);
+		m.cloth = mix(m.cloth, on_cloth, other_side);
+		m.own = mix(m.own, 0.0, other_side);
+	}
+	// A print on the front of opaque cloth, seen from behind: only the cloth.
+	if (!front_facing && m.cloth_print > 0.0) {
+		picture.rgb = mix(picture.rgb, main_colour, m.cloth_print);
+		m.own = max(m.own, m.cloth_print);
+		m.cloth = max(m.cloth, m.cloth_print);
+	}
+	vec3 colour = mix(picture.rgb, own_colour(picture.rgb), m.own);
 
 	// Where the point is on the cloth, m: along the batten line and up the luff.
 	float s = clamp(uv.x, 0.0, 1.0) * max(uv2.x, 0.0);
@@ -207,19 +255,51 @@ void sail_look(vec4 picture, vec2 uv, vec2 uv2, vec3 normal, vec3 view, bool fro
 	float print = clamp(1.0 - m.film - m.cloth, 0.0, 1.0);
 	roughness = m.film * FILM_ROUGHNESS + print * PRINT_ROUGHNESS + m.cloth * CLOTH_ROUGHNESS + 0.15 * threads;
 	specular = m.film * FILM_SPECULAR + print * PRINT_SPECULAR + m.cloth * CLOTH_SPECULAR;
-	float glow = mix(mix(FILM_GLOW, CLEAR_GLOW, m.clear), CLOTH_GLOW, smoothstep(0.9, 1.0, m.opacity));
-	backlight = colour * glow;
+	// The glow with the sun behind (sail_light): as much as comes through (1 - opacity square on),
+	// scattered toward the eye by kind; divided by the alpha the blend multiplies it with, so a more
+	// see-through film does not glow less for being blended.
+	float glow = mix(mix(FILM_GLOW, CLEAR_GLOW, m.clear), CLOTH_GLOW, smoothstep(0.9, 1.0, opacity));
+	backlight = vec3(glow * (1.0 - opacity * 0.85) / max(alpha, 0.15));
 }
 
 
-// The luff sleeve: woven cloth in one colour (the model's), its ripstop by the sleeve's own (u, v).
+// The sun and the other lights on the sail (called from light() of both sail shaders): diffuse
+// light from the front (Lambert) and the light that comes through the film from behind (the glow,
+// `backlight` from sail_look: the engine's own backlight would also brighten a front-lit film at a
+// slant); the sun's glare on the film (GGX, the engine's model, with the film's reflectance). The
+// engine multiplies the diffuse light by the albedo afterwards, so the glow is in the film's colour.
+void sail_light(vec3 normal, vec3 light_dir, vec3 view, vec3 light_colour, float attenuation, float roughness,
+		vec3 backlight, float specular_amount, inout vec3 diffuse_light, inout vec3 specular_light) {
+	float n_dot_l = dot(normal, light_dir);
+	vec3 light_rgb = light_colour * attenuation;
+	diffuse_light += light_rgb * max(n_dot_l, 0.0) / PI;
+	diffuse_light += light_rgb * max(-n_dot_l, 0.0) / PI * backlight;
+	if (n_dot_l > 0.0) {
+		vec3 half_dir = normalize(light_dir + view);
+		float n_dot_h = max(dot(normal, half_dir), 0.0);
+		float n_dot_v = max(dot(normal, view), 0.001);
+		float a = max(roughness * roughness, 0.002);
+		float a2 = a * a;
+		float d_term = n_dot_h * n_dot_h * (a2 - 1.0) + 1.0;
+		float distribution = a2 / (PI * d_term * d_term);
+		float visibility = 0.5 / (n_dot_l * (n_dot_v * (1.0 - a) + a) + n_dot_v * (n_dot_l * (1.0 - a) + a));
+		float fresnel = look_f0 + (1.0 - look_f0) * pow(1.0 - clamp(dot(half_dir, view), 0.0, 1.0), 5.0);
+		specular_light += light_rgb * n_dot_l * distribution * visibility * fresnel * specular_amount;
+	}
+}
+
+
+// The luff sleeve (and the battens' rods, which the rig gives the same material): dark woven
+// cloth in the model's colour, its ripstop by the sleeve's own (u, v).
 void sleeve_look(vec3 sleeve_colour, vec2 uv, vec2 uv2, out vec3 albedo, out float roughness, out float specular,
 		out vec3 backlight) {
 	float t = (1.0 - uv.y) * max(head_height_m - tack_height_m, 0.5);
 	float s = clamp(uv.x, 0.0, 1.0) * max(uv2.x, 0.0);
-	vec3 colour = own_colour(sleeve_colour) * (1.0 - RIPSTOP_CONTRAST * ripstop_cover(s, t));
+	vec3 colour = own_colour(sleeve_colour);
+	colour *= min(1.0, SLEEVE_MAX_BRIGHTNESS / max(luma(colour), 0.0001));
+	colour *= 1.0 - RIPSTOP_CONTRAST * ripstop_cover(s, t);
 	albedo = colour;
 	roughness = CLOTH_ROUGHNESS;
 	specular = CLOTH_SPECULAR;
-	backlight = colour * CLOTH_GLOW;
+	backlight = vec3(CLOTH_GLOW);
 }
