@@ -124,3 +124,15 @@ What still differs, per angle (worst first):
   view and the 8-AI sailing scene before and after on Max's screen.
 - The sun's glare: comes from the engine's light (roughness 0.13 on the film); seen as streaks on
   the head in `behind_lee`; not checked in motion.
+
+## State at the end of the run (19 December 2026, about 03:00)
+
+- Commits on `graphics/sail-look`: S1 3fddc9a (film and cloth, brand sails repainted), S2-S4 96c602a
+  (dark dyes, matt prints, far threads), S5 b7ea93a (the capture set's brand sails), this notes
+  commit. All pushed.
+- Checks: `tools/check.sh` 628 files, 0 failed; test_sail_look 6/6, test_gear_models 8/8,
+  test_rig_visuals 48/48, test_gear 29/29, test_effects 19/19; `capture.sh <label> --only=rig,luff
+  --quick` complete with the brand sail.
+- Left uncommitted on purpose: the 36 rebuilt sail `.glb` files (4 bytes differ, same mesh; track R
+  owns the meshes) and `gear_set.json` (only its line endings changed).
+- Not measured: the GPU cost (no Vulkan surface tonight). Not seen: any of it in motion.
