@@ -6,7 +6,15 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 ## State (update after every step)
 
-- **NOW (19 December 16:16): P0 is joined into `stance/candidate` (`c02941c`); paused at 90 %
+- **NOW (19 December 19:16): V1 runs** after the window's reset (window 4 %, week 27 %; the
+  watch probes every 2 minutes, stops at 90 % of the window or 80 % of the week). Branch
+  `graphics/stance-v1` from `stance/candidate` (`7a9e5ec`), in the worktree `-graphics-body`.
+  **V1-a (Sonnet, step 1: where the arm's girth goes, `tools/stance/arm_girth.py` and a pose dump)
+  running since 19:16**; then V1-b (Opus, steps 2 and 3: the collarbone, the skin's weights, the
+  twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
+  the join and P1.
+
+- **Earlier (19 December 16:16): P0 is joined into `stance/candidate` (`c02941c`); paused at 90 %
   of the window** (Max's line since about 16:00), week 26 %; the window resets at 19:10 and a
   wake-up is set for 19:14. The join's checks passed and the join is pushed: `tools/check.sh` 655
   files, 0 failed; unit 1522 of 1524 (the known red, and `test_rig_flex`'s stopwatch under the
@@ -339,3 +347,4 @@ the validation suite and the camera-angle columns.
 | 19 Dec 16:07 to 16:12 | P0-e: the probe at the videos' camera angles (Max moved the line to 90 %; 114 k tokens) | Sonnet 5.5 | 81 → 85 % | 24 → 25 % | done, pushed `4ff4fdb` |
 | 19 Dec 16:13 to 16:14 | R-phys's re-check (resumed; 212 k tokens, 6 tool calls) | Opus 5.5 | 85 → 90 % | 25 → 26 % | done; P0 joined `c02941c`; the window at 90 %: paused until 19:10 |
 | **P0 in all** | 4 builder runs, 2 repairs, 2 reviews, 2 re-checks, the lead | Opus and Sonnet | 1 → 90 % of one window | 11 → 26 % | about 15 week points; resuming an agent costs about its whole context again (a re-check of 7 tool calls cost 5 window points) |
+| 19 Dec 19:14 | the window reset; V1-a launched | Sonnet 5.5 | 4 % (resets 20 Dec 00:10) | 27 % | running |
