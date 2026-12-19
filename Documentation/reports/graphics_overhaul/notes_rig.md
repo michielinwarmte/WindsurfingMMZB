@@ -279,6 +279,38 @@ joiner rebuilds them once after the merge (`--only=sails`, with pictures, from t
   sleeve from the mast (hidden): starting it at the seam would change which cells exist, and the
   seam's 8 degrees keeps the two apart without flicker.
 
+### Point 2: the profile, and the battens as rods (done)
+
+- **Depth up the sail** (`RigVisuals.drawn_camber`, `depth_share_at`; shader uniforms `deep_to_v`,
+  `head_depth_share`): the drawn belly is the flying shape's, not the physics' one number: 1.4 x
+  `SailConfig.camber` where the battens have cams (9.8 % on the 8.0), the same up to v 0.3, then
+  flatter on a smoothstep to half of it at the head (4.9 %). Taken between the tunnel's iQFOiL batten
+  just above the boom (6.3 to 7.6 %, drawn 9.5 % there) and the frames of fin slalom race sails read
+  by eye (12 to 15 % low down): an estimate. At 1.15 (8 %) the battens still read straight from
+  behind and above. The chord-wise profile stays the tunnel's (deepest at 0.26, a straight run aft).
+  The load's few per cent and the flutter's loss multiply it as before.
+- **Battens as rods** (`build_rig_models.py sail_battens`, `uv_of`, `default_batten_segments`; new
+  surface `sail_batten`, dark): flat ovals 22 x 10 mm round each batten's line, half in front of the
+  cloth and half behind, from inside the sleeve (6 cm behind the mast) to 4.5 cm past the leech; the
+  default sail's seven full and five short leech battens, the brands' full ones (six or seven). Each
+  ring carries its centre's (u, v) and chord, so the shader bends it with the cloth; past the leech
+  (u over 1) the shader runs the tip on straight at the cloth's exit angle. `RigVisuals` gives the
+  surface the cloth shader as one colour with its own round normal (`is_sleeve`; no fragment code
+  changed). `_read_leech` (the tufts) reads only the cloth and the film now.
+- Tests: `test_the_belly_is_deepest_low_down_and_flatter_toward_the_head`,
+  `test_the_battens_are_rods_with_their_tips_past_the_leech`; the camber tests read `drawn_camber`;
+  `test_gear_models` measures the clew on the cloth (the tips stand past it) and wants the batten
+  surface on every sail. test_rig_visuals 51/51, test_gear_models 8/8, test_load_view 4/4,
+  test_effects 19/19, test_sailor_figure 9/9.
+- Sheets: `real_vs_game/2_profile_behind.png` (video 14 at 53 s), `2_profile_above.png` (video 01
+  at 12.6 s, cut from the gybe sheet), `2_profile_ahead.png` (video 07 at 7.0 s); new view `ref_above`.
+  **What still differs**: the battens show as dark lines with their tips past the leech, as in the
+  frames, but they still look nearly straight from behind and above: the real sail's front third
+  curves more visibly (the whole real rig is also raked and leaned much further to windward, which
+  shows the curve against the sky; the physics' pose). The real slalom sails' dark luff panel and
+  tinted film make the wing read; the game's flat-coloured cloth does not (track S). The head's
+  fall-off is point 3.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one

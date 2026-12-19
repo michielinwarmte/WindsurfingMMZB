@@ -95,16 +95,28 @@ func test_the_sails_are_built_to_their_numbers() -> void:
 		var cloth: MeshInstance3D = model.find_child("SailCloth", true, false) as MeshInstance3D
 		var box: AABB = cloth.get_aabb()
 		# The head just under the mast top (RigVisuals.SAIL_HEAD_BELOW_MAST_TOP_M), the clew at the
-		# end of the boom: the aftmost point of the cloth.
+		# end of the boom: the aftmost point of the cloth (the battens' tips stand a little past it).
 		assert_almost_eq(box.end.y, float(config["mast_m"]) - RigVisuals.SAIL_HEAD_BELOW_MAST_TOP_M, 0.03,
 			str(entry["id"]) + ": the head is just under the mast top")
-		assert_almost_eq(box.end.x, float(config["boom_m"]), 0.03, str(entry["id"]) + ": the clew is at the boom's end")
+		assert_almost_eq(_aftmost_x(cloth, ["sail_cloth", "sail_window"]), float(config["boom_m"]), 0.03,
+			str(entry["id"]) + ": the clew is at the boom's end")
 		var ring: MeshInstance3D = model.find_child("SailClewRing", true, false) as MeshInstance3D
 		assert_almost_eq(ring.get_aabb().get_center().y, float(config["boom_height_m"]), 0.01,
 			str(entry["id"]) + ": the clew is at the boom's height")
 		var surfaces: PackedStringArray = _surface_names(cloth)
-		for surface: String in ["sail_cloth", "sail_window", "sail_sleeve"]:
+		for surface: String in ["sail_cloth", "sail_window", "sail_sleeve", "sail_batten"]:
 			assert_true(surface in surfaces, "%s: the cloth has the %s material" % [entry["id"], surface])
+
+
+## The aftmost x of some surfaces of a mesh (the cloth without the battens' tips), m.
+func _aftmost_x(node: MeshInstance3D, materials: Array[String]) -> float:
+	var aftmost: float = -INF
+	for surface: int in node.mesh.get_surface_count():
+		if not materials.has(node.mesh.surface_get_material(surface).resource_name):
+			continue
+		for vertex: Vector3 in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			aftmost = maxf(aftmost, vertex.x)
+	return aftmost
 
 
 func test_the_fins_are_as_deep_as_their_numbers() -> void:

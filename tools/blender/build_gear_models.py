@@ -744,6 +744,8 @@ def build_sail_cloth(geometry: SailGeometry) -> bpy.types.Object:
                 b.face([rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k]], material)
     b.face_toward(0, len(b.faces), rig.vec(0, 0, 1))
     build_sleeve(b, geometry)
+    # The full battens as rods with their tips past the leech (build_rig_models.py sail_battens).
+    rig.sail_battens(b, [(start + np.array([rig.BATTEN_START_M, 0.0]), end) for start, end in geometry.battens])
     area, _, centre_y = rig.polygon_area_centroid(rig.sail_outline())
     print(f"Sail {geometry.item['id']}: outline area {area:.2f} m2 (config {rig.SAIL['area_m2']:.2f}), "
           f"{len(rig.ROW_VS)} rows x {rig.COLUMNS} columns, area centre {centre_y / rig.SAIL['luff_m']:.2f} of the luff up")

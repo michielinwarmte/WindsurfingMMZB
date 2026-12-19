@@ -82,6 +82,11 @@ uniform vec3 main_colour : source_color = vec3(0.769, 0.071, 0.094);
 uniform float draft_position = 0.26;
 uniform float entry_power = 1.45;
 uniform float exit_power = 1.15;
+// The belly's depth up the sail (RigVisuals.depth_share_at): `camber` (the deepest, round the boom
+// where the battens have cams) up to the share `deep_to_v` of the luff, then flatter on a smooth
+// curve to `head_depth_share` of it at the head.
+uniform float deep_to_v = 0.3;
+uniform float head_depth_share = 0.5;
 // Where the twist starts, as a share v of the luff from the tack to the head: the strip sail's
 // SailConfig.strip_twist_start (0.31), its clew, a little above the boom (whose v is about 0.26).
 uniform float twist_start_v = 0.31;
@@ -205,10 +210,10 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	float v = 1.0 - uv.y;
 	float chord = max(uv2.x, 0.0);
 
-	// The belly, a little flatter toward the head as real sails are cut. `slope` is how
+	// The belly, deepest low down and flatter toward the head as real sails are cut. `slope` is how
 	// fast the offset grows along the batten line, per metre (u grows by 1 / chord per m).
 	float side_here = side_at(v);
-	float depth_ratio = camber * (1.0 - 0.35 * smoothstep(0.6, 1.0, v));
+	float depth_ratio = camber * (1.0 - (1.0 - head_depth_share) * smoothstep(deep_to_v, 1.0, v));
 	// A luffing sail's front is pushed in: the profile turns over to windward behind the mast
 	// (`turn` 1 - 2 x the hollow's share there), the rest of the belly stays.
 	float in_hollow = clamp(u / luff_hollow_reach, 0.0, 1.0);
@@ -261,6 +266,10 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 	// and more on the sides).
 	if (vertex.x < 0.0) {
 		offset += slope * vertex.x;
+	}
+	// Past the leech (a batten's tip, u over 1) the batten runs on straight at the cloth's exit angle.
+	if (uv.x > 1.0) {
+		offset += slope * (uv.x - 1.0) * chord;
 	}
 
 	// Twist about the mast (the y axis): each batten line (a row of constant v) turns as one piece,

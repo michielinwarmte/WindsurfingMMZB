@@ -147,6 +147,9 @@ MATERIALS = {
     "sail_cloth": (srgb(196, 18, 24), 0.5, 0.0),
     "sail_window": ((0.85, 0.90, 0.95), 0.1, 0.0),
     "sail_sleeve": (srgb(212, 28, 34), 0.55, 0.0),
+    # The battens in their pockets and their tips past the leech (sail_battens()): dark rods, as
+    # in video 07 (four dark batten ends along the leech at 2.0 s) and video 14.
+    "sail_batten": (srgb(28, 28, 32), 0.45, 0.0),
     "fairing": ((0.04, 0.04, 0.045), 0.6, 0.0),
 }
 
@@ -1340,6 +1343,7 @@ def build_sail_cloth() -> bpy.types.Object:
     # Front face toward +z (it is drawn from both sides, but keep it tidy).
     b.face_toward(0, len(b.faces), vec(0, 0, 1))
     build_sleeve(b)
+    sail_battens(b, default_batten_segments())
     area, centre_x, centre_y = polygon_area_centroid(sail_outline())
     print(f"Sail: {len(ROW_VS)} rows x {COLUMNS} columns, {windows} cells of clear film")
     print(f"Sail: outline area {area:.2f} m2 (config {SAIL['area_m2']:.2f}); head's corner {HEAD_X:.2f} m "
@@ -1425,6 +1429,101 @@ def sleeve_rings(b: MeshBuilder, depth_at) -> None:
         rings.append(ring)
     loft(b, rings, "sail_sleeve")
     point_cap(b, rings[-1], vec(0.0, TOP_Y + 0.012, 0.0), "sail_sleeve", tip_uv=(0.0, 1.0))
+
+
+# The battens (graphics overhaul wave 3, track R, point 2): stiff rods in pockets that hold the
+# profile, seen on both faces as dark lines with the belly's curve, their tips standing a little
+# past the leech (video 07 at 2.0 s: four dark batten ends along the leech; video 14 at 53 s).
+# A rod is drawn as a flat oval round the batten's line, half in front of the cloth and half
+# behind it, from where the pocket starts behind the sleeve to BATTEN_TIP_M past the leech. Sizes
+# are ESTIMATES: a race batten is a rod of 8 to 12 mm in a pocket of 2 to 3 cm.
+BATTEN_HALF_WIDTH_M = 0.011     # in the cloth's plane, across the batten
+BATTEN_HALF_HEIGHT_M = 0.005    # out of the cloth's plane
+BATTEN_TIP_M = 0.045            # past the leech
+BATTEN_START_M = 0.06           # from the mast's centre, as the painted pockets (inside the sleeve)
+BATTEN_SIDES = 8
+BATTEN_STEP_M = 0.08            # between the rings along a batten
+
+
+def uv_of(x: float, y: float) -> tuple:
+    """The (u, v) of a point of the flat sail: the row of the grid through it (rows are straight
+    from luff_point(v) to outer_point(v) and do not cross) and its share along that row."""
+    p = np.array([x, y])
+
+    def side(v: float) -> float:
+        a, e = luff_point(v), outer_point(v)
+        d = e - a
+        return float(d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0]))
+
+    low, high = 1e-4, 1.0
+    for _ in range(50):
+        middle = 0.5 * (low + high)
+        if (side(middle) > 0.0) == (side(low) > 0.0):
+            low = middle
+        else:
+            high = middle
+    v = 0.5 * (low + high)
+    a, e = luff_point(v), outer_point(v)
+    d = e - a
+    return float(np.dot(p - a, d) / max(np.dot(d, d), 1e-9)), v
+
+
+def sail_battens(b: MeshBuilder, segments: list) -> None:
+    """The battens as rods, one per (start, end) segment in the flat sail's metres (x back from the
+    mast, y up), `end` on the leech: each runs on BATTEN_TIP_M past it. Every ring of a rod has the
+    (u, v) and chord of its centre on the batten's line, so the cloth's shader bends a rod as one
+    piece with the cloth round it (u past 1 on the tip: the shader runs it on straight)."""
+    for start, end in segments:
+        start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
+        direction = normalized(end - start)
+        across = np.array([-direction[1], direction[0]])
+        length = float(np.linalg.norm(end - start)) + BATTEN_TIP_M
+        u_end, v = uv_of(float(end[0]), float(end[1]))
+        chord = float(np.linalg.norm(outer_point(v) - luff_point(v)))
+        rings = []
+        for s in np.linspace(0.0, length, max(3, int(math.ceil(length / BATTEN_STEP_M)) + 1)):
+            centre = start + direction * s
+            past_m = max(0.0, s - (length - BATTEN_TIP_M))
+            if past_m > 0.0:
+                u, v_here = 1.0 + past_m / max(chord, 0.01), v
+            else:
+                u, v_here = uv_of(float(centre[0]), float(centre[1]))
+            row_chord = float(np.linalg.norm(outer_point(v_here) - luff_point(v_here)))
+            ring = []
+            for k in range(BATTEN_SIDES):
+                a = 2 * math.pi * k / BATTEN_SIDES
+                xy = centre + across * BATTEN_HALF_WIDTH_M * math.cos(a)
+                ring.append(b.vertex(vec(float(xy[0]), float(xy[1]), BATTEN_HALF_HEIGHT_M * math.sin(a)),
+                                     (u, v_here), (row_chord, 0.0)))
+            rings.append(ring)
+        loft(b, rings, "sail_batten")
+        # The ends, each a fan to a point on the batten's line with its ring's (u, v) and chord, so
+        # the shader moves it with the ring.
+        for ring, outward in ((rings[0], -direction), (rings[-1], direction)):
+            centre = np.mean([b.verts[i] for i in ring], axis=0) + vec(float(outward[0]), float(outward[1]), 0.0) * 0.004
+            tip = b.vertex(centre, b.uv[ring[0]], b.uv2[ring[0]])
+            first = len(b.faces)
+            for k in range(len(ring)):
+                b.face([tip, ring[k], ring[(k + 1) % len(ring)]], "sail_batten")
+            if np.dot(b.face_normal(first), vec(float(outward[0]), float(outward[1]), 0.0)) < 0.0:
+                b.flip(first, len(b.faces))
+
+
+def default_batten_segments() -> list:
+    """The default sail's battens: the seven full ones from behind the sleeve to the leech, and
+    the five short leech battens between the upper six (as the painted pockets, draw_sail_panels)."""
+    segments = []
+    for i in range(len(FULL_BATTENS)):
+        a, b_end = batten_line(i)
+        segments.append((a + np.array([BATTEN_START_M, 0.0]), b_end))
+    for i in range(5):
+        _, upper = batten_line(i)
+        _, lower = batten_line(i + 1)
+        end = outer_at(p_at_height(0.5 * (upper[1] + lower[1])))
+        direction = (upper - batten_line(i)[0]) + (lower - batten_line(i + 1)[0])
+        direction = direction / np.linalg.norm(direction)
+        segments.append((end - SHORT_BATTEN_M * direction, end))
+    return segments
 
 
 def build_clew_ring() -> bpy.types.Object:

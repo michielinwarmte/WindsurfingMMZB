@@ -77,7 +77,10 @@ const VIEWS: Dictionary[String, Array] = {
 	"ref_luff": [Vector3(-1.0, 1.2, -2.4), Vector3(0.2, 2.4, 0.2), 55.0],
 	# Video 14 at 53.0 s: an FPV drone behind the board and to leeward, above the boom: the whole
 	# wing from behind, the leech and the head falling off.
-	"ref_behind": [Vector3(-2.8, 3.1, 7.2), Vector3(-0.4, 2.6, 0.2), 42.0],
+	"ref_behind": [Vector3(-6.0, 3.3, 3.6), Vector3(-0.6, 2.6, 0.5), 44.0],
+	# Video 01 at 12.6 s: a drone high on the windward side, a little ahead, looking down on the
+	# windward face: the belly's curve along the battens, the head turned off.
+	"ref_above": [Vector3(8.5, 8.0, -2.5), Vector3(-0.3, 2.0, 0.6), 40.0],
 }
 ## The angle of attack of each cloth state (--states), degrees: sheeted in (a powered reach), eased
 ## until the luff goes soft, luffing (under SailConfig.alpha_luff_deg) and stalled (past the strips'
@@ -180,7 +183,7 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 		# The ripple behind the mast that the small flutter values showed before R2.1 (now from the
 		# angle of attack, RigFlex.luff_ripple), so --flutter=0.3 still shows it.
 		cloth.set_instance_shader_parameter("luff_ripple", smoothstep(0.0, 0.35, flutter))
-		cloth.set_instance_shader_parameter("camber", _windsurfer.sim.sail_config.camber * (1.0 - 0.6 * flutter))
+		cloth.set_instance_shader_parameter("camber", RigVisuals.drawn_camber(_windsurfer.sim.sail_config) * (1.0 - 0.6 * flutter))
 	for view: String in views:
 		if not VIEWS.has(view):
 			push_warning("rig_view: no view called '%s'." % view)
