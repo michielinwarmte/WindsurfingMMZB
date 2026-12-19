@@ -74,6 +74,16 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 - **P0-d (Sonnet) launched 15:14:** the probe and the scoreboard get the videos' three
   side-picture measures (the hang to the centre of mass, arm to trunk, hands over eyes along the
   body); the baseline again. Then R-phys and R-pic.
+- **P0-d done (Sonnet, 15:14 to 15:17; commit `08481a6`, pushed):** the three columns are in the
+  probe (`--score=1`) and the scoreboard; the old columns unchanged (all 18 rows compared, 0
+  differences). **Against the videos at 18 kt, default gear (autopilot / player; videos light,
+  full):** hang in the side picture 57 / 55 (62 to 70, 58 to 62); arm to trunk 67 / 93 degrees
+  (98 to 121, 103 to 127); hands over eyes along the body -34 / -18 cm (-10 to +7, -5 to +15).
+  All outside: the game's sailor hangs less, and his hands are far under his eyes along his body
+  (the arms fold down). At 24 kt only the autopilot's hang (61) is inside a range. Open: the
+  probe's side camera is 50 degrees off the bow, the videos' side frames nearly square (R-pic
+  judges whether the two compare).
+- **R-phys (Opus) launched 15:16** on P0 steps 1 to 6 and the probe's columns.
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -131,4 +141,5 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 14:18 to 14:42 | P0-a: steps 1 to 3 (230 k tokens, 130 tool calls) | Opus 5.5 | 4 → 16 % | 12 → 14 % | done, pushed `3d49654`; about 6 window points make 1 week point |
 | 19 Dec 14:44 to 14:52 | P0-b: steps 4 to 6 (133 k tokens, 30 tool calls) | Sonnet 5.5 | 16 → 20 % | 14 → 14 % | done, pushed `2cb5721` |
 | 19 Dec 14:55 to 15:12 | P0-c: step 7, second pass (298 k tokens, 125 tool calls, many frames read) | Opus 5.5 | 20 → 38 % | 14 → 17 % | done, pushed `d74056b`; reading frames is the costly part |
-| 19 Dec 15:14 | P0-d: the probe's video measures | Sonnet 5.5 | 38 % | 17 % | running |
+| 19 Dec 15:14 to 15:17 | P0-d: the probe's video measures (106 k tokens) | Sonnet 5.5 | 38 → 41 % | 17 → 18 % | done, pushed `08481a6` |
+| 19 Dec 15:16 | R-phys of P0 | Opus 5.5 | 41 % | 18 % | running |
