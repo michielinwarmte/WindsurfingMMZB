@@ -1,8 +1,29 @@
 # Track F notes: the sailor figure shows the physics' body
 
-Graphics overhaul, wave 1 and wave 2, 18 December 2026. Branch `graphics/sailor-figure`, folder
-`WindsurfingMMZB-graphics-figure`. The briefs: `briefs/wave1_F.md` and `briefs/wave2_F.md` in the
-lead's folder. Updated at every commit, so a stopped run can be picked up.
+Graphics overhaul, wave 1 and wave 2, 18 December 2026; wave 3, 19 December 2026. Branch
+`graphics/sailor-figure`, folder `WindsurfingMMZB-graphics-figure`. The briefs: `briefs/wave1_F.md`,
+`briefs/wave2_F.md` and `briefs/wave3_F_stance.md` in the lead's folder. Updated at every commit, so a
+stopped run can be picked up.
+
+## Wave 3 state (the rig measured, the feet in the straps, the seated stance)
+
+Merged at the start: `origin/graphics/overhaul-18dec` (the join of milestone 2) and track B's `74e255c`
+(glasses off by default, the helmet, the strap's place on the foot in `kit.strap`, the variety tables).
+`tools/check.sh` green after the merges (643 files).
+
+| Section | State |
+|---|---|
+| 1. The rig measured | done. `Game/dev/figure_stance.gd` (headless) reads the stance and the rig off the skeleton in real sailing (`FigureSkeleton.stance_values()`). The rig stands 15 to 20 degrees more upright than in the videos: rake 18.4 to 18.6 degrees at 18 and 24 kt against 33 to 41, lean 22 to 23 against about 28, the boom at the hands 1.13 to 1.16 m above the deck against about 0.94 m for the videos' stance. Written as FQ9 in `physics_requests_figure.md` |
+| 2. The feet in the straps | next |
+| 3. The seated stance | after 2 |
+| 4. The elbow, the numbers, the cost | after 3 |
+
+Before any change (`.sim_output/stance/before.txt`, the CSV next to it): hips 0.50 to 0.58 of a leg above
+the ankles at 18 and 24 kt (target 0.2 to 0.43), the hip's angle 129 to 144 (100 to 125), the trunk 47 to
+59 degrees from the vertical (5 to 27), the front knee 142 to 153 (154 to 173), the hands 0.56 to 0.63 of
+a trunk above the shoulders (0.03 to 0.49), i.e. 3 to 3.6 times the chin-to-nose span above the chin, the
+harness line 1.9 to 2.2 forearms long (about 1.2) and 53 to 63 degrees below level (25 to 30), the feet
+0.70 of a leg apart (the straps' own distance, 0.59 m).
 
 ## Wave 2 state (F2.1 the skinned sailor, F2.2 the kit)
 

@@ -32,6 +32,13 @@ extends Node3D
 ##                      gets there). From --force_from to --force_until seconds after --start
 ##                      (defaults 1 and 2); --times are then seconds after the start
 ##   --label=<text>     a line of text on every view (what the picture shows)
+##   --single=1         save every view of every moment as its own picture at the window's full size
+##                      (<prefix>_<view>_<moment>.png), with no text on it: for the sheets that put a
+##                      real frame beside the game's (tools/figure/real_vs_game.sh). Views made for
+##                      those (wave 3 of track F, 19 December 2026): side (from windward at the
+##                      water, as video 08 at 3.0 s), ahead (from ahead, a little to leeward, about
+##                      head high, as video 07 at 3.0 s), feet_side, feet_ahead (the feet close, as
+##                      the feet sheets of the research), feet_top and feet_below (under the rail)
 
 const DT: float = 1.0 / 60.0
 const VIEW_WIDTH: int = 640
@@ -94,6 +101,12 @@ func _save_moments(times: PackedFloat64Array, start_s: float, relative: bool, ou
 	for moment_s: float in times:
 		_sail_until(moment_s, start_s)
 		var views: PackedStringArray = _options.get("views", ",".join(VIEWS)).split(",")
+		if _options.get("single", "0") == "1":
+			for view_name: String in views:
+				var picture: Image = await _render_view(view_name, moment_s, true)
+				_save(picture, "%s_%s_%s.png" % [out_prefix, view_name, _moment_name(moment_s, start_s, relative)], first)
+				first = false
+			continue
 		var sheet: Image = _new_sheet(views.size())
 		for index: int in views.size():
 			var view: Image = await _render_view(views[index], moment_s)
@@ -181,10 +194,11 @@ func _put_on_sheet(sheet: Image, view: Image, index: int) -> void:
 	sheet.blit_rect(view, Rect2i(0, 0, VIEW_WIDTH, VIEW_HEIGHT), Vector2i((index % 2) * VIEW_WIDTH, (index / 2) * VIEW_HEIGHT))
 
 
-## Renders one view, with its name and the state of the simulation written on it.
-func _render_view(view: String, moment_s: float) -> Image:
+## Renders one view, with its name and the state of the simulation written on it (`full_size`: at the
+## window's size, without the text).
+func _render_view(view: String, moment_s: float, full_size: bool = false) -> Image:
 	_place_camera(view)
-	_label.text = "%s   %s" % [view, _status_line(moment_s)]
+	_label.text = "" if full_size else "%s   %s" % [view, _status_line(moment_s)]
 	var sail: GeometryInstance3D = _windsurfer.find_child("Sail", true, false) as GeometryInstance3D
 	if sail != null:
 		sail.transparency = 0.85 if view == "leeward" else 0.0
@@ -193,7 +207,8 @@ func _render_view(view: String, moment_s: float) -> Image:
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
 	image.convert(Image.FORMAT_RGBA8)
-	image.resize(VIEW_WIDTH, VIEW_HEIGHT, Image.INTERPOLATE_LANCZOS)
+	if not full_size:
+		image.resize(VIEW_WIDTH, VIEW_HEIGHT, Image.INTERPOLATE_LANCZOS)
 	return image
 
 
@@ -226,6 +241,28 @@ func _place_camera(view: String) -> void:
 		"shoulders":
 			middle = figure.neck
 			offset = Vector3(0.9 * windward, 0.35, 0.7)
+		# The views of the real frames (wave 3): video 08 at 3.0 s is filmed from windward at the
+		# water's level, square to the board, the whole lower rig in the picture; video 07 at 3.0 s from
+		# a drone ahead of the bow, a little to leeward and about head high; the feet sheets close by
+		# the front foot, low.
+		"side":
+			middle = Vector3(0.55 * windward, 1.35, 0.25)
+			offset = Vector3(6.2 * windward, -1.0, -0.4)
+		"ahead":
+			middle = Vector3(0.45 * windward, 0.95, 0.2)
+			offset = Vector3(-0.9 * windward, 0.75, -4.6)
+		"feet_side":
+			middle = figure.foot_grounds[front].lerp(figure.foot_grounds[1 - front], 0.35) + Vector3.UP * 0.1
+			offset = Vector3(1.25 * windward, 0.1, -0.1)
+		"feet_ahead":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.06
+			offset = Vector3(-0.25 * windward, 0.22, -1.2)
+		"feet_top":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.05
+			offset = Vector3(0.15 * windward, 0.75, 0.05)
+		"feet_below":
+			middle = figure.foot_grounds[front] + Vector3.UP * 0.03
+			offset = Vector3(0.75 * windward, -0.14, -0.25)
 	match view:
 		"bow":
 			offset = Vector3(0.6 * windward, 0.5, -4.2)
@@ -243,9 +280,12 @@ func _place_camera(view: String) -> void:
 			# Fixed to the starboard quarter, above: does not jump sides in a manoeuvre.
 			offset = Vector3(2.6, 2.6, 2.6)
 	offset /= maxf(_options.get("zoom", "1").to_float(), 0.1)
-	var target: Vector3 = board * middle
 	# Level cameras: the board's heading, not its heel and pitch.
 	var yaw: Basis = Basis(Vector3.UP, board.basis.get_euler().y)
+	var target: Vector3 = board * middle
+	if view == "side" or view == "ahead":
+		# Aimed at a place by the board, not on the body: the body moving must not move the picture.
+		target = board.origin + yaw * middle
 	var eye: Vector3 = target + yaw * offset
 	var up: Vector3 = yaw * Vector3.FORWARD if view == "top" else Vector3.UP
 	_camera.global_transform = Transform3D(Basis.IDENTITY, eye).looking_at(target, up)

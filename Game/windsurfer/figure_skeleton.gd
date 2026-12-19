@@ -492,6 +492,65 @@ func drawn_values() -> Dictionary[String, float]:
 	}
 
 
+## Where the chin and the tip of the nose are above the shoulder joints, as shares of the height
+## (Winter 2009, figure 4.1: the chin at 0.870 H, the shoulder joints at 0.818 H; the nose's tip at
+## about 0.914 H, the same figure's eye line 0.936 H less the nose's length): the boom sits between
+## the two in the videos (research/stance_from_videos.md).
+const CHIN_ABOVE_SHOULDERS_RATIO: float = 0.052
+const NOSE_ABOVE_SHOULDERS_RATIO: float = 0.096
+
+
+## The stance as the videos measure it (research/stance_from_videos.md, the brief's table of wave 3),
+## read off this skeleton after solve(), with the rig as drawn: for the dev runner
+## Game/dev/figure_stance.gd and the tests. Angles in degrees, the joint angles as the inside angle
+## (180 = straight), lengths as shares of a leg, a torso, a forearm or the shoulders' width. "front"
+## is the leg and arm toward the bow. Vertical means the water's (the board's level frame).
+func stance_values() -> Dictionary[String, float]:
+	var front: int = front_side()
+	var back: int = 1 - front
+	var leg_m: float = leg_length_m()
+	var ankles_middle: Vector3 = 0.5 * (ankles[LEFT] + ankles[RIGHT])
+	var hands_middle: Vector3 = 0.5 * (hands[LEFT] + hands[RIGHT])
+	var hips_up: Vector3 = _to_level * (pelvis - ankles_middle)
+	var mast: Vector3 = _to_level * grips.mast_dir
+	var windward: float = windward_side()
+	var head_up: Vector3 = (head - neck).normalized() if head.distance_to(neck) > 1e-4 else Vector3.UP
+	var height_m: float = neck_m / NECK_RATIO
+	var chin_y: float = (_to_level * (neck + head_up * (CHIN_ABOVE_SHOULDERS_RATIO * height_m))).y
+	var nose_y: float = (_to_level * (neck + head_up * (NOSE_ABOVE_SHOULDERS_RATIO * height_m))).y
+	var hands_y: float = (_to_level * hands_middle).y
+	var line_end: Vector3 = 0.5 * (harness_line_ends[0] + harness_line_ends[1])
+	var line: Vector3 = _to_level * (hook - line_end)
+	return {
+		"mast_rake_deg": rad_to_deg(atan2(mast.z, mast.y)),
+		"mast_lean_deg": rad_to_deg(atan2(mast.x * windward, mast.y)),
+		"boom_above_deck_m": hands_middle.y - feet_centre.y,
+		"hip_height_legs": hips_up.y / leg_m,
+		"hip_to_feet_legs": hips_up.length() / leg_m,
+		"leg_line_deg": _rise_deg(hips[front] - ankles[front]),
+		"thigh_front_deg": _rise_deg(hips[front] - knees[front]),
+		"hip_angle_front_deg": rad_to_deg((neck - hips[front]).angle_to(knees[front] - hips[front])),
+		"hip_angle_back_deg": rad_to_deg((neck - hips[back]).angle_to(knees[back] - hips[back])),
+		"trunk_from_vertical_deg": rad_to_deg((_to_level * (neck - pelvis)).angle_to(Vector3.UP)),
+		"knee_front_deg": 180.0 - knee_bend_deg(front),
+		"knee_back_deg": 180.0 - knee_bend_deg(back),
+		"elbow_front_deg": 180.0 - elbow_bend_deg(front),
+		"elbow_back_deg": 180.0 - elbow_bend_deg(back),
+		"hands_above_shoulders_torsos": (hands_y - (_to_level * neck).y) / torso_m,
+		"boom_chin_to_nose": (hands_y - chin_y) / maxf(nose_y - chin_y, 1e-4),
+		"hands_apart_shoulders": hands[LEFT].distance_to(hands[RIGHT]) / (2.0 * shoulder_half_m),
+		"line_forearms": line.length() / forearm_m,
+		"line_below_level_deg": rad_to_deg(asin(clampf(-line.normalized().y, -1.0, 1.0))) if line.length() > 1e-4 else 0.0,
+		"feet_apart_legs": ankles[LEFT].distance_to(ankles[RIGHT]) / leg_m,
+	}
+
+
+## How far a line rises above the water's level (degrees), from its lower end to its upper.
+func _rise_deg(line: Vector3) -> float:
+	var level: Vector3 = _to_level * line
+	return rad_to_deg(asin(clampf(level.normalized().y, -1.0, 1.0))) if level.length() > 1e-5 else 0.0
+
+
 ## Where the hands really hold: the physics puts the grip on the boom's centre line, but a
 ## wishbone boom has two arms and the sailor holds the windward one, about 0.28 m to
 ## windward of that line. The figure sets this from the rig (RigVisuals.windward_arm_offset);
