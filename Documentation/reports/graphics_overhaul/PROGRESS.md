@@ -5,8 +5,25 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Round 2, read this first: the bullets below run in time order; the newest state is the one
-  that starts "Round 2 is joined".**
+- **Round 3 (19 Dec 12:36), read this first.** Max played round 2's build (the play folder
+  `WindsurfingMMZB-play-19dec2026-graphics-r2`, `5e1d349`) and named six things (PLAN_ROUND3
+  D18). Four investigations measured them (PLAN_ROUND3 section 2); Max then answered: leave the
+  stance for now (D15), the gybe's fault is the sail going through the sailor (D16), keep the
+  stop at 80 % (D17). The plan is [PLAN_ROUND3.md](PLAN_ROUND3.md); its independent check is
+  answered in its section 8. Before it started, round 2's last repair was joined: `1097b61`
+  (F6, `f616383`: the free hand stays at the chest through the flip and takes the boom as it
+  arrives; figure 30, sailor 61, sailor_figure 14, drawn_rig 5 tests; check 651 files, 0 failed)
+  and `1a3501d` (track M's cost page and tools). **Runs out (launched 12:36):** track G (the
+  gybe and the tack, Opus, `-graphics-figure`, `graphics/r3-gybe`, 60 min), track I (weight,
+  Opus, `-graphics-sail`, `graphics/r3-weight`, 45 min), track A (the arms, Sonnet,
+  `-graphics-body`, `graphics/r3-arms`, 40 min). **Next:** the join in this folder, one
+  independent look at the joined game against the build Max played
+  ([briefs/r3_REVIEW.md](briefs/r3_REVIEW.md); "before" is `-graphics-rig` on `graphics/r2-play`),
+  a new play folder `...-graphics-r3` if the week is under 78 % by then. No repair round.
+  Usage 12:22: week 73 %; builders wrap up at 76 %; the closing steps never past 80 %. C: 7.3 GB.
+  Still to do by the lead on a quiet PC: the frame rate with 21 boards.
+- **Round 2, in time order below; its last state is the bullet "The independent look at the
+  joined game" and the two after it in time (track M, then F6 above).**
 - **Round 2 started (19 Dec 10:13):** Max asked for a second plan on 19 December
   (09:50): mend what is still not what the team wants, with independent looks, and start by
   itself. The plan is [PLAN_ROUND2.md](PLAN_ROUND2.md); its independent review is answered in its
