@@ -206,3 +206,35 @@ the yaw budget are one run each.
 instance (the command line), not through `PhysicsOverrides`. `tools/matrix.sh` prints "No field
 'stance.player_rake_first' to override" from its own reader (harmless; the switch is on). The 97_5.7 loss at 24 kt
 points at P2 (the rake's stop).
+
+## Step 4: the handling runs, switch off against on (Claude Sonnet 5.5, "B", 19 December 2026)
+
+Commands: `tools/matrix.sh [--waves=1] [--stance.player_rake_first=1]` (27 cases each, four runs); `tools/push_check.sh
+--jobs=6 --winds=18,24 --twas=100,135 --gusts=1 --waves=1 [--stance.player_rake_first=1]` (150 s). Logs and per-case CSVs
+(git-ignored): `.sim_output/p1m/{off,on}_{flat,waves}.txt` and `..._csv/`, push: `.sim_output/push/p1m_{off,on}/`.
+
+**The "No field 'stance.player_rake_first'" error** comes from `Game/dev/run_matrix.gd` `_apply_overrides` (line 428): it
+knows only the groups pilot, controller, sailor, sail, board, wave1..4. Harmless. Proof that the switch takes effect: the
+on runs differ from off in 24 of 27 flat and 22 of 27 wave cases (the controller reads the shared instance from the command
+line), e.g. straight 18 kt flat 13.17 -> 13.55 m/s, 24 kt 14.80 -> 15.23. The matrix prints no "Stance switch" line
+(push_check does: "stance (every board): player_rake_first false -> true"); no tool change made.
+
+**Matrix, manoeuvres completed (done) and falls**: off 27/27 cases done (24 manoeuvres) in both flat and waves.
+Falls: flat off 2 (gybe_broad 24, gybe_beam_key 24), flat on 4 (those two + **gybe_beam 24 at 26.3 s**, **run_left 18 at
+38.5 s, after the run was done at 27.0 s**); waves off 0, waves on 0.
+**Completes off but not on: gybe_broad 12 kt in waves** (`on_waves_csv/gybe_broad_12.csv`; off done 34.8 s; on: no crossing,
+ends at TWA 128). Flat: none.
+Time to turn (done, s), off -> on, typical: tacks 31.6-33.5 -> 32.3-34.0 (+0.4 to +1.1); gybes 33-36 -> 34-38
+(+0.6 to +3; waves gybe_beam_key 12 kt +6.8); run_left 26.9-28.5 -> 27.0-28.4 (same); irons 3.6-4.9 -> 4.3-4.8.
+Settle is later with it on (tack 24 kt flat 33.0 -> 39.8; tack_held 18 flat and waves, gybe_beam_key 24 flat: no settle).
+Mean speed over the window lower on gybes at 18/24 kt (gybe_beam 24 flat 11.45 -> 8.78) and run_left 18 (3.20 -> 0.41 flat,
+4.33 -> 0.42 waves: the board is slow after the run turn), higher on tacks at 18/24 kt.
+
+**push_check** (player, gusts + waves, 0 falls in all eight): speed made good off -> on, 18 kt TWA 100 12.36 -> 12.92,
+TWA 135 8.37 -> 8.37; 24 kt TWA 100 13.82 -> 14.48, TWA 135 15.04 -> 14.93. 24 kt TWA 135: heelMax 3.9 -> 9.4, pitchSD
+1.60 -> 1.91.
+
+**"Just go"** (beginner hands off, matrix straight, `hdg` = heading range in the window, off -> on): flat 12/18/24 kt
+0.5/0.2/0.1 -> 0.8/0.7/0.2 deg, end TWA 90.0 -> 90.0/90.0/90.1, no fall, speed 7.19/13.55/15.23 m/s. Waves 2.0/2.5/4.0
+deg (off 1.7/2.2/2.1), end TWA 89.7/89.9/89.6; waves 24 kt on: yaw 27.7 against 15.7, heel 9.0 against 4.6, sheet reversals
+12 (off 0). The course is held, but the 24 kt wave run is less calm.
