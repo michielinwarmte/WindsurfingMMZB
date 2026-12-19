@@ -65,6 +65,52 @@ COLUMNS = [
     ("p_hang_com_deg_cam50", "hang cam50", "%.0f"), ("p_trunk_cam50", "trunk cam50", "%.0f"), ("p_hips_up_leg_cam50", "hips up cam50", "%.2f"), ("p_hips_out_leg_cam50", "hips out cam50", "%.2f"),
     ("hips_off_com_m", "hips off body m", "%.2f"), ("hooked", "hooked", "%.2f"),
 ]
+# The videos' own camera angles (degrees off square toward the bow, windward side; Documentation/reports/stance/videos_stance.md,
+# "The side frames' camera angle": lower bounds) and each rider's ranges from its table of targets ("Per rider"). The probe gives
+# every number in a picture at that angle (--view_yaw, keys with _y<deg>); the game is compared with each video in ITS camera.
+# (key, heading, low, high, format). Boom share = the boom's metres / 1.75 m. The hips' "out" appears twice: the probe's
+# definition (both ankles' middle; the back ankle is an estimate in the video) and the videos' own (front ankle).
+VIEW_KEYS = ["p_hang_com_deg", "p_trunk", "p_hip_f", "p_hip_b", "p_knee_f", "p_knee_b", "p_hips_up_leg", "p_hips_out_leg", "p_hips_out_front",
+             "p_elbow_f", "p_elbow_b", "p_arm_to_trunk_deg", "p_hands_over_eyes_deck_cm", "p_hands_over_eyes_body_cm",
+             "p_hands_over_shoulders_torso", "p_boom_share"]
+VIDEOS = {
+    "08": (40.0, [
+        ("p_hang_com_deg", "hang (front ankle to the body's centre of mass, deg)", 62, 70, "%.0f"),
+        ("p_trunk", "trunk (deg from the deck's normal)", 0, 12, "%.0f"),
+        ("p_hip_f", "hip angle (front)", 83, 107, "%.0f"),
+        ("p_knee_f", "front knee", 157, 166, "%.0f"),
+        ("p_hips_up_leg", "hips up (leg)", 0.09, 0.25, "%.2f"),
+        ("p_hips_out_leg", "hips out (leg), the probe's definition", 0.71, 0.76, "%.2f"),
+        ("p_hips_out_front", "hips out (leg), from the front ankle", 0.95, 0.97, "%.2f"),
+        ("p_elbow_f", "front elbow, picture angle", 167, 175, "%.0f"),
+        ("p_arm_to_trunk_deg", "arm to trunk, picture angle", 98, 128, "%.0f"),
+        ("p_hands_over_eyes_deck_cm", "hands over the eyes, square to the deck (cm)", 0, 19, "%+.0f"),
+        ("p_hands_over_eyes_body_cm", "hands over the eyes, along the trunk (cm)", -10, 18, "%+.0f"),
+        ("p_hands_over_shoulders_torso", "hands over the shoulders (torso)", 0.47, 0.81, "%+.2f"),
+        ("p_boom_share", "boom as a share of the height", 0.81 / 1.75, 0.90 / 1.75, "%.2f"),
+    ]),
+    "05": (55.0, [
+        ("p_hang_com_deg", "hang (front ankle to the body's centre of mass, deg)", 55, 62, "%.0f"),
+        ("p_trunk", "trunk (deg from the deck's normal)", -4, 2, "%.0f"),
+        ("p_hip_f", "hip angle (front)", 104, 107, "%.0f"),
+        ("p_knee_f", "front knee", 167, 176, "%.0f"),
+        ("p_hips_up_leg", "hips up (leg)", 0.22, 0.35, "%.2f"),
+        ("p_hips_out_leg", "hips out (leg), the probe's definition", 0.76, 0.80, "%.2f"),
+        ("p_hips_out_front", "hips out (leg), from the front ankle", 0.94, 0.97, "%.2f"),
+        ("p_elbow_f", "front elbow, picture angle", 143, 165, "%.0f"),
+        ("p_arm_to_trunk_deg", "arm to trunk, picture angle", 103, 117, "%.0f"),
+        ("p_hands_over_eyes_deck_cm", "hands over the eyes, square to the deck (cm)", -5, 5, "%+.0f"),
+        ("p_hands_over_eyes_body_cm", "hands over the eyes, along the trunk (cm)", -2, 16, "%+.0f"),
+        ("p_hands_over_shoulders_torso", "hands over the shoulders (torso)", 0.17, 0.50, "%+.2f"),
+        ("p_boom_share", "boom as a share of the height", 0.88 / 1.75, 0.95 / 1.75, "%.2f"),
+    ]),
+}
+
+
+def yaw_key(key, yaw):
+    return "%s_y%s" % (key, ("%.2f" % yaw).rstrip("0").rstrip("."))
+
+
 PUSH_COLUMNS = [("falls", "falls"), ("made_good_ms", "speed made good m/s"), ("vmg_ms", "vmg m/s"),
                 ("sailing_share", "sailing share"), ("speed_sailing_ms", "speed sailing m/s"), ("heel_leeward_max_deg", "heel lee max deg"),
                 ("lean_mean", "lean mean")]
@@ -73,7 +119,7 @@ PUSH_COLUMNS = [("falls", "falls"), ("made_good_ms", "speed made good m/s"), ("v
 def parse_args(argv):
     opts = {"switches": "", "jobs": "12", "label": "run", "winds": "12,18,24", "controllers": "autopilot,player,fleet",
             "gears": ",".join(GEARS), "until": "40", "from": "15", "push-seconds": "", "no-push": "0",
-            "out": "", "also-md": "", "also-csv": ""}
+            "out": "", "also-md": "", "also-csv": "", "view-yaw": ",".join(str(int(v[0])) for v in VIDEOS.values())}
     for arg in argv:
         if not arg.startswith("--"):
             sys.exit("unknown argument " + arg)
@@ -91,10 +137,12 @@ def switch_args(text):
     return out
 
 
-def run_probe(godot, case, switches, until, from_s, out_dir):
+def run_probe(godot, case, switches, until, from_s, out_dir, view_yaw=""):
     wind, controller, gear = case
     args = [godot, "--headless", "--no-header", "--path", GAME, "-s", PROBE, "--",
             "--wind=%s" % wind, "--controller=%s" % controller, "--times=%s" % until, "--score=1", "--score_from=%s" % from_s]
+    if view_yaw:
+        args.append("--view_yaw=" + view_yaw)
     args += GEARS[gear] + switches
     name = "probe_%skt_%s_%s" % (wind, controller, gear)
     log = os.path.join(out_dir, name + ".log")
@@ -134,6 +182,37 @@ def run_push(godot, switches, out_dir, seconds, winds_for_push="18,24"):
     return rows
 
 
+def compare_blocks(rows):
+    """One block per video: the game's default-gear numbers at 18 and 24 kt, for each controller, in the picture taken at that
+    video's own camera angle, against that rider's ranges. Cell: the median, then in / out (by how much)."""
+    out = []
+    by = {(r["wind_kt"], r["controller"], r["gear"]): r for r in rows}
+    cases = [(w, c) for w in ("18", "24") for c in ("player", "fleet", "autopilot")]
+    cases = [(w, c) for w, c in cases if (w, c, "default") in by]
+    for vid, (yaw, spec) in VIDEOS.items():
+        if not cases or yaw_key("p_trunk", yaw) not in by[(cases[0][0], cases[0][1], "default")]:
+            continue
+        out += ["", "## Against video %s, in its camera (%g degrees off square toward the bow, windward side)" % (vid, yaw), "",
+                "The game's median over t = 15 to 40 s, default gear, in a picture taken at the video's own angle (`--view_yaw=%g`), against video %s's own "
+                "ranges (`videos_stance.md`, \"Per rider\"). Elbow and arm to trunk are PICTURE angles here, as in the videos. in / out(+- distance to the range)." % (yaw, vid), "",
+                "| column | video %s | " % vid + " | ".join("%s kt %s" % (w, c) for w, c in cases) + " |", "|" + "|".join(["---"] * (len(cases) + 2)) + "|"]
+        for key, head, lo, hi, fmt in spec:
+            cells = []
+            for w, c in cases:
+                v = by[(w, c, "default")].get(yaw_key(key, yaw))
+                if v is None:
+                    cells.append("n/a")
+                    continue
+                if lo <= v <= hi:
+                    verdict = "in"
+                else:
+                    verdict = "out " + (fmt % (v - hi if v > hi else v - lo)).replace("+", "+")
+                    verdict = "out (%s)" % (fmt % (v - hi if v > hi else v - lo))
+                cells.append("%s %s" % (fmt % v, verdict))
+            out.append("| %s | %s to %s | %s |" % (head, fmt % lo, fmt % hi, " | ".join(cells)))
+    return out
+
+
 def main():
     opts = parse_args(sys.argv[1:])
     started = time.time()
@@ -156,14 +235,16 @@ def main():
             push_future = pool.submit(run_push, godot, switches, out_dir, opts["push-seconds"])
         probe_slots = max(1, int(opts["jobs"]) - (2 if push_future else 0))
         with concurrent.futures.ThreadPoolExecutor(max_workers=probe_slots) as probes:
-            futures = [probes.submit(run_probe, godot, c, switches, opts["until"], opts["from"], out_dir) for c in cases]
+            futures = [probes.submit(run_probe, godot, c, switches, opts["until"], opts["from"], out_dir, opts["view-yaw"]) for c in cases]
             rows = [f.result() for f in futures]
         if push_future:
             push_rows = push_future.result()
     elapsed = time.time() - started
 
     # CSV
-    keys = ["wind_kt", "controller", "gear"] + [k for k, _, _ in COLUMNS] + ["ticks", "errors", "ok"]
+    yaws = [float(y) for y in opts["view-yaw"].split(",") if y]
+    view_cols = [yaw_key(k, y) for y in yaws for k in VIEW_KEYS]
+    keys = ["wind_kt", "controller", "gear"] + [k for k, _, _ in COLUMNS] + ["ticks", "errors", "ok"] + view_cols
     csv_path = os.path.join(out_dir, "scoreboard.csv")
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -191,6 +272,7 @@ def main():
         for k, _, fmt in COLUMNS:
             cells.append(fmt % r[k] if k in r else "FAILED")
         md.append("| " + " | ".join(cells) + " |")
+    md += compare_blocks(rows)
     bad = [r for r in rows if not r["ok"] or r["errors"]]
     if bad:
         md += ["", "**Cases with a failed run or engine errors:** " + ", ".join("%s kt %s %s (%d errors)" % (r["wind_kt"], r["controller"], r["gear"], r["errors"]) for r in bad)]

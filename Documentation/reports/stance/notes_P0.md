@@ -306,3 +306,21 @@ with a line per rider; the side frames' yaw (40 and 55 degrees off square, lower
 foot length against the game's 72 cm board; the probe's `_cam50` picture (40 degrees) is named as the one to compare
 with; the probe's hips definition is given with the back ankle taken 0.59 m aft (the game's straps, an estimate).
 I did not edit the probe or the baseline (another agent's, e755a36).
+
+## P0-e (the probe at the videos' own camera angle; Claude Sonnet 5.5, 19 December 2026)
+
+`tools/graphics/stance_probe.gd` takes `--view_yaw=40,55` (degrees off square toward the bow; a list) and `--view_side=windward|leeward`
+(default windward). For each yaw `_side_yawed()` makes an orthographic, level picture (horizontal = aft x cos(yaw) + camera side x sin(yaw))
+and `_picture_numbers()` gives in it every number of the videos' table with the suffix `_y<deg>`: hang, trunk, hip f/b, knee f/b, hips up
+and out (the probe's both-ankle definition and the videos' front-ankle one), elbow f/b and arm to trunk as picture angles (the 3D ones stay
+as `p_elbow_f`, `p_arm_to_trunk_deg`), hands over the eyes (deck, trunk), hands over the shoulders, and `p_boom_share` (hands above the
+deck line through the front ankle / (path / 0.897)). `--view_yaw=0` reproduces the square numbers. Every old column is unchanged
+(checked by script against the old `baseline.csv`: 34 of 34 rows identical in the old 41 columns; the new 32 columns are appended).
+`tools/stance/scoreboard.py` runs the probe with `--view_yaw=40,55` (option `--view-yaw`), and writes two blocks (video 08 at 40, video
+05 at 55; player, fleet, autopilot; 18 and 24 kt; default gear) with each rider's ranges from `videos_stance.md` and in/out. `baseline.md`
+and `baseline.csv` replaced; baseline.md says the square picture is no longer compared with the videos.
+
+Choices: the camera side is **windward** (videos_stance.md; and in v05 at 10.5 s the sailor stands on the camera's side of the rig); the
+angles are 40 and 55, the estimated lower bounds, so the "game outside the range" verdicts are not helped by a larger yaw (a larger yaw
+would move the hang toward the 3D value). Boom share on the video side = boom m / 1.75. Not verified: the true angles (lower bounds), how
+well an orthographic picture matches a lens; the game's board heels 2 to 3 degrees and the picture ignores it.

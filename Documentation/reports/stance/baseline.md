@@ -17,13 +17,14 @@ probe cases and 4 push_check rows; the CSV is [baseline.csv](baseline.csv)); a c
 
 ## Which columns are compared with the videos
 
-The picture is **square to the board**: each skeleton point is projected orthographically along the board's own sideways
-axis, the deck line the board's fore-and-aft axis (as the videos' side frames are nearly square). Compared with the
-videos: `rake`, `boom m`, `hang deg (square)`, `hands over eyes square to deck cm`, `hands over eyes along trunk cm`,
-`arm to trunk deg`, `elbow f`, `hip f/b`, `knee f/b`, `trunk deg`, `hips up/out (leg)`, `hands over shoulders`. The
-elbows and the arm to trunk are the skeleton's true 3D angles (a picture foreshortens them). The columns ending `cam50`
-are the old side camera (50 degrees off the bow, kept for reference only; at 18 kt autopilot its hang read 57 and its
-trunk 33 against 41 and 5 square): do not compare them with the videos.
+The old picture is **square to the board**: each skeleton point is projected orthographically along the board's own sideways
+axis, the deck line the board's fore-and-aft axis. **It is no longer compared with the videos** (their side frames were filmed 40 and
+55 degrees or more off square: see "Against the videos: each in its own camera" below). The square columns (`hang deg (square)`,
+`trunk deg`, `hips up/out (leg)`, `hip f/b`, `knee f/b`, `hands over eyes ...`, `hands over shoulders`) stay for the other tests and for
+reference; `elbow f` and `arm to trunk deg` are the skeleton's true 3D angles. The columns ending `cam50` are the old side camera (50
+degrees off the bow; at 18 kt autopilot its hang read 57 and its trunk 33 against 41 and 5 square). The comparison with the videos is
+the `_y40` and `_y55` columns at the end of `baseline.csv`. `rake` and `lean` (the rig as drawn) are not compared at the videos' angle:
+the yaw mixes the lean into the rake (`videos_stance.md`).
 
 ## The arm gap (defined once; the code is `_arm_gap()` in `tools/graphics/stance_probe.gd`)
 
@@ -70,29 +71,60 @@ were measured. The hands-over-eyes columns convert the picture's lengths to cm a
 Drillis and Contini eye height 0.936 minus ankle height 0.039 (the chain taken as straight; the same share as
 `tools/stance/video_stance.py`). The window is t = 15 to 40 s from rest, the median.
 
-## Against the videos
+## Against the videos: each in its own camera
 
-18 and 24 kt, default gear, this baseline's medians, against the videos' ranges (`videos_stance.md`, "The targets",
-as they stand now: another agent is re-marking them after this table; the in/out verdicts are against the present
-ones). Each cell: the game's number, then (in the light-power range / in the full-power range). Light = 08 (2.6 to 3.2 s)
-and 07; full = 05 (9.5, 10.5, 34.5 s). Not compared: hips up/out (leg), the video definition differs from the probe's.
+**The square picture is no longer compared with the videos** (changed 19 December 2026, P0-e). The videos' side frames were not filmed
+square to the board: video 08 stands about 40 degrees off square toward the bow, video 05 about 55 degrees or more, both on the windward
+side (`videos_stance.md`, "The side frames' camera angle"; both lower bounds). So the probe takes `--view_yaw=40,55` (the camera's side
+`--view_side=windward`, as the frames show it) and gives every number the videos were measured on in a picture taken from that angle
+(orthographic, level; the picture's horizontal is aft x cos(yaw) + windward x sin(yaw)); the scoreboard compares video 08's per-rider ranges
+with the game at 40 degrees and video 05's with the game at 55. The old columns (`hang deg (square)`, `trunk deg`, `hips up/out (leg)`, ... and the
+`cam50` ones) are unchanged and stay in the full table below for reference and for the other tests, but **they are not a comparison with
+the videos**. The new columns end each row of `baseline.csv` (`..._y40`, `..._y55`). In these pictures the elbow and the arm to trunk are
+PICTURE angles (the videos' are, of a foreshortened arm); the 3D ones are still `elbow f` and `arm to trunk deg`. The boom is the hands' middle
+above the deck line through the front ankle as a share of the sailor's height in the picture (the ankle-knee-hip-shoulder-head path / 0.897);
+the video side's share is the boom's metres / 1.75 m. Hips out is given twice: the probe's definition (hips against both ankles' middle, the videos' value is an estimate with the back
+ankle 0.59 m aft) and the videos' own (from the front ankle). Default gear, 18 and 24 kt, the medians of t = 15 to 40 s.
 
-| column | video light | video full | 18 kt autopilot | 18 kt player | 18 kt fleet | 24 kt autopilot | 24 kt player | 24 kt fleet |
-|---|---|---|---|---|---|---|---|---|
-| rake (drawn, deg) | 25 to 39 | 22 to 28 | 18 (out/out) | 12 (out/out) | 12 (out/out) | 18 (out/out) | 12 (out/out) | 12 (out/out) |
-| boom at the hands (m) | 0.81 to 0.9 | 0.88 to 0.89 | 1.17 (out/out) | 1.37 (out/out) | 1.37 (out/out) | 1.18 (out/out) | 1.38 (out/out) | 1.39 (out/out) |
-| hang, square (deg) | 62 to 70 | 58 to 62 | 41 (out/out) | 36 (out/out) | 36 (out/out) | 50 (out/out) | 40 (out/out) | 39 (out/out) |
-| hands over eyes, square to the deck (cm) | 0 to 11 | -5 to 5 | -6 (out/out) | -6 (out/out) | -6 (out/out) | -7 (out/out) | -5 (out/in) | -5 (out/in) |
-| hands over eyes along the trunk (cm) | -10 to 7 | -5 to 15 | -6 (in/out) | -6 (in/out) | -6 (in/out) | -10 (out/out) | -5 (in/in) | -4 (in/in) |
-| arm to trunk (deg) | 98 to 121 | 103 to 127 | 63 (out/out) | 87 (out/out) | 87 (out/out) | 66 (out/out) | 84 (out/out) | 84 (out/out) |
-| elbow f (deg, 3D) | 167 to 175 | 143 to 165 | 107 (out/out) | 90 (out/out) | 90 (out/out) | 97 (out/out) | 106 (out/out) | 105 (out/out) |
-| hip f (deg) | 87 to 108 | 104 to 107 | 136 (out/out) | 134 (out/out) | 135 (out/out) | 162 (out/out) | 138 (out/out) | 138 (out/out) |
-| knee f (deg) | 154 to 166 | 167 to 176 | 165 (in/out) | 168 (out/in) | 169 (out/in) | 171 (out/in) | 169 (out/in) | 169 (out/in) |
-| trunk (deg from the deck's normal) | 5 to 15 | 0 to 2 | 5 (in/out) | 7 (in/out) | 6 (in/out) | 26 (out/out) | 3 (out/out) | 3 (out/out) |
+## Against video 08, in its camera (40 degrees off square toward the bow, windward side)
 
-The side picture is square to the board for the game and nearly square in the videos: like with like in method and in camera.
-The sailor of the videos hangs further and the body is straighter; the 3D elbows and arm to trunk are the game's true angles
-against the videos' picture angles (a small foreshortening in the videos).
+The game's median over t = 15 to 40 s, default gear, in a picture taken at the video's own angle (`--view_yaw=40`), against video 08's own ranges (`videos_stance.md`, "Per rider"). Elbow and arm to trunk are PICTURE angles here, as in the videos. in / out(+- distance to the range).
+
+| column | video 08 | 18 kt player | 18 kt fleet | 18 kt autopilot | 24 kt player | 24 kt fleet | 24 kt autopilot |
+|---|---|---|---|---|---|---|---|
+| hang (front ankle to the body's centre of mass, deg) | 62 to 70 | 53 out (-9) | 53 out (-9) | 55 out (-7) | 55 out (-7) | 54 out (-8) | 60 out (-2) |
+| trunk (deg from the deck's normal) | 0 to 12 | 8 in | 9 in | 33 out (21) | 14 out (2) | 13 out (1) | 42 out (30) |
+| hip angle (front) | 83 to 107 | 137 out (30) | 139 out (32) | 151 out (44) | 146 out (39) | 145 out (38) | 169 out (62) |
+| front knee | 157 to 166 | 159 in | 160 in | 159 in | 161 in | 161 in | 165 in |
+| hips up (leg) | 0.09 to 0.25 | 0.89 out (0.64) | 0.90 out (0.65) | 0.79 out (0.54) | 0.90 out (0.65) | 0.90 out (0.65) | 0.83 out (0.58) |
+| hips out (leg), the probe's definition | 0.71 to 0.76 | 0.38 out (-0.33) | 0.37 out (-0.34) | 0.55 out (-0.16) | 0.36 out (-0.35) | 0.36 out (-0.35) | 0.48 out (-0.23) |
+| hips out (leg), from the front ankle | 0.95 to 0.97 | 0.58 out (-0.37) | 0.57 out (-0.38) | 0.73 out (-0.22) | 0.57 out (-0.38) | 0.56 out (-0.39) | 0.67 out (-0.28) |
+| front elbow, picture angle | 167 to 175 | 75 out (-92) | 75 out (-92) | 88 out (-79) | 94 out (-73) | 93 out (-74) | 86 out (-81) |
+| arm to trunk, picture angle | 98 to 128 | 107 in | 105 in | 81 out (-17) | 99 in | 100 in | 68 out (-30) |
+| hands over the eyes, square to the deck (cm) | +0 to +19 | -6 out (-6) | -6 out (-6) | -5 out (-5) | -5 out (-5) | -4 out (-4) | -6 out (-6) |
+| hands over the eyes, along the trunk (cm) | -10 to +18 | -10 out (-0) | -11 out (-1) | -25 out (-15) | -13 out (-3) | -13 out (-3) | -32 out (-22) |
+| hands over the shoulders (torso) | +0.47 to +0.81 | +0.13 out (-0.34) | +0.12 out (-0.35) | +0.17 out (-0.30) | +0.17 out (-0.30) | +0.17 out (-0.30) | +0.12 out (-0.35) |
+| boom as a share of the height | 0.46 to 0.51 | 0.77 out (0.26) | 0.77 out (0.26) | 0.67 out (0.15) | 0.78 out (0.26) | 0.78 out (0.26) | 0.66 out (0.14) |
+
+## Against video 05, in its camera (55 degrees off square toward the bow, windward side)
+
+The game's median over t = 15 to 40 s, default gear, in a picture taken at the video's own angle (`--view_yaw=55`), against video 05's own ranges (`videos_stance.md`, "Per rider"). Elbow and arm to trunk are PICTURE angles here, as in the videos. in / out(+- distance to the range).
+
+| column | video 05 | 18 kt player | 18 kt fleet | 18 kt autopilot | 24 kt player | 24 kt fleet | 24 kt autopilot |
+|---|---|---|---|---|---|---|---|
+| hang (front ankle to the body's centre of mass, deg) | 55 to 62 | 55 out (-0) | 55 out (-0) | 56 in | 56 in | 55 out (-0) | 60 in |
+| trunk (deg from the deck's normal) | -4 to 2 | 14 out (12) | 14 out (12) | 38 out (36) | 18 out (16) | 18 out (16) | 43 out (41) |
+| hip angle (front) | 104 to 107 | 144 out (37) | 145 out (38) | 157 out (50) | 152 out (45) | 152 out (45) | 172 out (65) |
+| front knee | 167 to 176 | 157 out (-10) | 159 out (-8) | 158 out (-9) | 159 out (-8) | 159 out (-8) | 164 out (-3) |
+| hips up (leg) | 0.22 to 0.35 | 0.88 out (0.53) | 0.88 out (0.53) | 0.76 out (0.41) | 0.89 out (0.54) | 0.89 out (0.54) | 0.80 out (0.45) |
+| hips out (leg), the probe's definition | 0.76 to 0.80 | 0.42 out (-0.34) | 0.42 out (-0.34) | 0.61 out (-0.15) | 0.41 out (-0.35) | 0.41 out (-0.35) | 0.54 out (-0.22) |
+| hips out (leg), from the front ankle | 0.94 to 0.97 | 0.56 out (-0.38) | 0.55 out (-0.39) | 0.72 out (-0.21) | 0.54 out (-0.40) | 0.54 out (-0.40) | 0.66 out (-0.28) |
+| front elbow, picture angle | 143 to 165 | 86 out (-57) | 86 out (-57) | 100 out (-43) | 104 out (-39) | 103 out (-40) | 96 out (-47) |
+| arm to trunk, picture angle | 103 to 117 | 97 out (-6) | 96 out (-7) | 70 out (-33) | 91 out (-12) | 92 out (-11) | 64 out (-39) |
+| hands over the eyes, square to the deck (cm) | -5 to +5 | -6 out (-1) | -6 out (-1) | -5 in | -5 in | -4 in | -6 out (-1) |
+| hands over the eyes, along the trunk (cm) | -2 to +16 | -15 out (-13) | -16 out (-14) | -33 out (-31) | -19 out (-17) | -19 out (-17) | -38 out (-36) |
+| hands over the shoulders (torso) | +0.17 to +0.50 | +0.12 out (-0.05) | +0.12 out (-0.05) | +0.16 out (-0.01) | +0.16 out (-0.01) | +0.17 out (-0.00) | +0.12 out (-0.05) |
+| boom as a share of the height | 0.50 to 0.54 | 0.77 out (0.22) | 0.77 out (0.23) | 0.65 out (0.11) | 0.77 out (0.23) | 0.78 out (0.23) | 0.65 out (0.11) |
 
 ## The full table
 
@@ -100,7 +132,7 @@ Switches: `none (everything off)`
 
 Command: `python -I tools/stance/scoreboard.py --label=baseline --jobs=12`
 
-Probe cases: median over t = 15 s to 40 s from rest, beam reach, starboard tack, open water, no gusts; `sim` columns are the physics' own numbers, the others as drawn / in the side picture (tools/graphics/stance_probe.gd --score=1). Full run took 80 s.
+Probe cases: median over t = 15 s to 40 s from rest, beam reach, starboard tack, open water, no gusts; `sim` columns are the physics' own numbers, the others as drawn / in the side picture (tools/graphics/stance_probe.gd --score=1). Full run took 83 s.
 
 | gear | kt | controller | rake | rake sim | lean | lean sim | boom m | body out m | body up m | hang deg | hang deg (square) | shoulder-hand m | arm gap m | lean share | speed kt | wet len m | heel deg | hands over eyes m | hands over eyes square to deck cm | hands over eyes along trunk cm | arm to trunk deg | hands over shoulders (torso) | elbow f | elbow b | hips up (leg) | hips out (leg) | trunk deg | hip f | hip b | knee f | knee b | hang cam50 | trunk cam50 | hips up cam50 | hips out cam50 | hips off body m | hooked |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|

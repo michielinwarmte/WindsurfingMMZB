@@ -47,6 +47,14 @@ extends SceneTree
 ##                              side-picture numbers of _measure() plus the physics' numbers (rake, lean, the body
 ##                              point, the hang angle, the arm gap, speed, wet length, heel). The arm gap's definition
 ##                              is _arm_gap() and Documentation/reports/stance/baseline.md
+##   --view_yaw=40,55           the side picture again at the videos' own camera angle(s): degrees off square toward the bow
+##                              (the videos' side frames were not filmed square: 08 about 40, 05 about 55, lower bounds,
+##                              videos_stance.md). Every number of the square side picture is then also given with the suffix
+##                              _y<deg> (p_hang_com_deg_y40 ...), plus the boom as a share of the sailor's height
+##                              (p_boom_share_y40) and the hips out from the front ankle (p_hips_out_front_y40). The elbows and the
+##                              arm to trunk of those pictures are PICTURE angles (the videos' are); the 3D ones stay as
+##                              p_elbow_f and p_arm_to_trunk_deg. Without it nothing is added
+##   --view_side=windward       the camera's side: windward (as the frames show it) or leeward
 ##   --stance.<field>=<n>       the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20), as in the game: on
 ##                              every board and the player's controller (StanceCandidate.active() reads the command
 ##                              line when the first board is made)
@@ -88,6 +96,9 @@ const ARM_REACH_M: float = 0.62
 ## Source: Drillis and Contini 1966 shares of stature: eye height 0.936 minus ankle height 0.039 = 0.897 (the chain
 ## taken as straight; video_stance.py uses the same number, so the cm of both are alike).
 const EYE_CHAIN_SHARE: float = 0.897
+## The numbers a --view_yaw picture adds to the score line (each with its _y<deg> suffix).
+const VIEW_KEYS: Array[String] = ["p_hang_com_deg", "p_trunk", "p_hip_f", "p_hip_b", "p_knee_f", "p_knee_b", "p_hips_up_leg", "p_hips_out_leg", "p_hips_out_front",
+		"p_elbow_f", "p_elbow_b", "p_arm_to_trunk_deg", "p_hands_over_eyes_deck_cm", "p_hands_over_eyes_body_cm", "p_hands_over_shoulders_torso", "p_boom_share"]
 
 
 func _initialize() -> void:
@@ -241,7 +252,31 @@ func _measure() -> Dictionary:
 	# The square picture (what the videos' side frames show) and, for reference, the old camera's.
 	_picture_numbers(m, fig, sim, _side_square(), "")
 	_picture_numbers(m, fig, sim, _side_projector(fig), "_cam50")
+	for yaw_text: String in String(_opts.get("view_yaw", "")).split(",", false):
+		_picture_numbers(m, fig, sim, _side_yawed(fig, float(yaw_text)), _yaw_suffix(yaw_text))
 	return m
+
+
+## The suffix of a --view_yaw picture's keys: "40" gives "_y40", "37.5" gives "_y37.5".
+static func _yaw_suffix(yaw_text: String) -> String:
+	return "_y" + ("%.2f" % float(yaw_text)).rstrip("0").rstrip(".")
+
+
+func _view_yaws() -> PackedStringArray:
+	return String(_opts.get("view_yaw", "")).split(",", false)
+
+
+## The side picture at the videos' camera angle: orthographic, the camera `yaw` degrees off square toward the bow, on the
+## windward side (or leeward with --view_side=leeward), level. The picture's horizontal is aft x cos(yaw) + the camera's
+## side x sin(yaw) (videos_stance.md, "The side frames' camera angle"); aft is the board's +z, windward the side the
+## sailor hangs to (-facing_side), as _side_projector takes it. yaw 0 is _side_square().
+func _side_yawed(fig: FigureSkeleton, yaw_deg: float) -> Callable:
+	var windward: float = -signf(fig.facing_side) if fig.facing_side != 0.0 else 1.0
+	var camera_side: float = windward if _opts.get("view_side", "windward") != "leeward" else -windward
+	var c: float = cos(deg_to_rad(yaw_deg))
+	var s: float = sin(deg_to_rad(yaw_deg))
+	return func(p: Vector3) -> Vector2:
+		return Vector2(p.z * c + camera_side * p.x * s, p.y)
 
 
 ## The picture numbers through one projector: `at` maps a board-axes point to the image plane (y up); `suffix` is
@@ -296,6 +331,12 @@ func _picture_numbers(m: Dictionary, fig: FigureSkeleton, sim: WindsurferSim, at
 	var axis: Vector2 = trunk.normalized()
 	m["p_hands_over_eyes_deck_cm" + suffix] = (deck_n.dot(s_hands) - deck_n.dot(s_eye)) * cm_per_unit
 	m["p_hands_over_eyes_body_cm" + suffix] = (axis.dot(s_hands - s_sh) - axis.dot(s_eye - s_sh)) * cm_per_unit
+	# The boom's height over the deck (the hands' middle above the deck line at the front ankle, as the videos' deck mark) as a
+	# share of the sailor's height in the picture, and the hips out from the FRONT ankle over the front leg's length (the
+	# videos' own "hips out (leg)").
+	m["p_boom_share" + suffix] = deck_n.dot(s_hands - s_ank_f) / (path / EYE_CHAIN_SHARE)
+	var front_leg: float = s_ank_f.distance_to(s_knee_f) + s_knee_f.distance_to(s_hip_f)
+	m["p_hips_out_front" + suffix] = absf(deck_t.dot(s_hip - s_ank_f)) / front_leg
 	if suffix == "":
 		m["p_elbow_f"] = m["elbow_f"]
 		m["p_elbow_b"] = m["elbow_b"]
@@ -359,6 +400,12 @@ func _print_pose(t: float) -> void:
 	print("  space: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out" % [m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"]])
 	print("  side picture: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out; hands %+.2f torso over the shoulders" % [m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"], m["p_hands_over_shoulders_torso"]])
 	print("  as the videos were measured: hang %.0f (front ankle to the physics' body point, from the deck's normal); arm to trunk %.0f; hands over the eyes along the trunk %+.0f cm" % [m["p_hang_com_deg"], m["p_arm_to_trunk_deg"], m["p_hands_over_eyes_body_cm"]])
+	for yaw_text: String in _view_yaws():
+		var y: String = _yaw_suffix(yaw_text)
+		print("  at the videos' camera, %s degrees off square (%s): hang %.0f; trunk %.0f; hip f/b %.0f/%.0f; knee f/b %.0f/%.0f; hips %.2f up, %.2f out (both ankles), %.2f out (front ankle); elbow f %.0f (picture; 3D %.0f); arm to trunk %.0f (picture; 3D %.0f); hands over the eyes %+.0f cm (deck) %+.0f cm (trunk); boom %.2f of the height" % [
+			yaw_text, _opts.get("view_side", "windward"), m["p_hang_com_deg" + y], m["p_trunk" + y], m["p_hip_f" + y], m["p_hip_b" + y], m["p_knee_f" + y], m["p_knee_b" + y],
+			m["p_hips_up_leg" + y], m["p_hips_out_leg" + y], m["p_hips_out_front" + y], m["p_elbow_f" + y], m["p_elbow_f"], m["p_arm_to_trunk_deg" + y], m["p_arm_to_trunk_deg"],
+			m["p_hands_over_eyes_deck_cm" + y], m["p_hands_over_eyes_body_cm" + y], m["p_boom_share" + y]])
 	print("  harness loop %.2f m below the boom; hook height %.2f m" % [m["loop_m"], fig.hook.y])
 	print("  the rig as drawn: rake %.0f, lean %.0f degrees; the boom at the hands %.2f m over the deck" % [m["rake_deg"], m["lean_deg"], m["boom_m"]])
 	# Where things are, board axes as (outboard to windward, up, aft), m: the physics' body point (its centre of
@@ -460,6 +507,10 @@ func _collect_score() -> void:
 		"p_hang_com_deg_cam50": m["p_hang_com_deg_cam50"], "p_trunk_cam50": m["p_trunk_cam50"], "p_hips_up_leg_cam50": m["p_hips_up_leg_cam50"], "p_hips_out_leg_cam50": m["p_hips_out_leg_cam50"], "p_hands_over_eyes_deck_cm": m["p_hands_over_eyes_deck_cm"], "p_hip_f": m["p_hip_f"], "p_hip_b": m["p_hip_b"], "p_knee_f": m["p_knee_f"], "p_knee_b": m["p_knee_b"], "p_hang_com_deg": m["p_hang_com_deg"], "p_arm_to_trunk_deg": m["p_arm_to_trunk_deg"], "p_hands_over_eyes_body_cm": m["p_hands_over_eyes_body_cm"],
 		"hooked": 1.0 if m["hooked"] else 0.0, "hips_off_com_m": m["hips_off_com_m"],
 	}
+	for yaw_text: String in _view_yaws():
+		var y: String = _yaw_suffix(yaw_text)
+		for k: String in VIEW_KEYS:
+			row[k + y] = m[k + y]
 	for k: String in row:
 		var list: PackedFloat64Array = _score.get(k, PackedFloat64Array())
 		list.append(float(row[k]))
