@@ -150,3 +150,59 @@ player and fleet, `--label=p1_share_<s>`):
 degrees of lean on every gear set and still loses on that gear's fleet board; the loss at 1.0 comes from the rake's
 stop on one gear set, which is the plan's next package (P2, "a rake stop that is not in the way"), and the 35-degree
 diagnosis shows the stop is the first cause. The share stays as a field for P2 and P6 to use if needed.
+
+## Step 5: against the videos
+
+**Numbers at the videos' own camera angles** (not the square picture): step 2 above and the two blocks at the end of
+[p1_on.md](p1_on.md) (video 08 at 40 degrees, video 05 at 55; player, fleet, autopilot; 18 and 24 kt). In short:
+the rig's numbers move toward the videos (the boom's share of the height 0.77 -> 0.63 to 0.67 against 0.46 to 0.54;
+the hang from the front ankle 53 to 55 -> 54 to 57, now inside video 05's range at 18 kt; the front elbow 75 to 94
+-> 93 to 117, nearer 143 to 175); the figure's trunk, hip and hands move away (trunk 8 to 18 -> 36 to 42 against
+-4 to 12; hip 137 to 152 -> 148 to 163 against 83 to 107; hands over the eyes along the trunk -10 to -19 -> -24 to
+-37 cm against -10 to +18): the figure's seat leans the trunk back to reach the lower, leaned boom, as it already
+does on the autopilot's rig. That is V2's work (the seat that draws the physics' body), not a steering matter.
+
+**Pictures** (Godot's own renders, t = 20 s, starboard tack, default gear; JPG, 1920 wide, git-ignored), each with
+the real frame on the left:
+
+- `.sim_output/p1/pictures/sheets/side_18kt.jpg`, `side_24kt.jpg`: real video 08 at 3.0 s (mirrored) | player off |
+  player on | fleet off | fleet on (`Game/dev/figure_view.gd --single=1 --views=side,ahead --controller=player|fleet`);
+- `ahead_18kt.jpg`, `ahead_24kt.jpg`: real video 07 at 3.0 s | the same four;
+- `follow_18kt.jpg`, `follow_24kt.jpg`: real video 08 (the nearest real view; no real frame from behind exists) | the
+  player's follow camera in `main.tscn` (`tools/screenshot.sh res://main.tscn ... 1200 --settings=<18 or 24 kt>`,
+  cropped), off | on. The game's log said "Stance switch (every board): player_rake_first false -> true" for the
+  on run.
+
+What they show (opened, by eye): with the switch on the rig leans over the sailor and the boom comes down toward
+his chest on both the player's and the fleet's board, at both winds, from the side and from ahead; the arms open a
+little. The real riders hang far lower and further out (hips near the deck, the body nearly straight from the
+ankles); the game's sailor still stands with the knees under him and the trunk leaned back. From behind the change is
+small: the mast top leans over him; the debug text of the screenshot covers the sail's top. The pictures' scripts:
+`.sim_output/p1/pictures.sh`, `.sim_output/p1/sheets.py`. `Game/dev/figure_view.gd` got `--controller=fleet` (a board
+built and steered as the race builds one, as `stance_probe.gd`'s), for these pictures.
+
+**Suites before the report:** `tools/check.sh` 655 files, 0 failed; `tools/test_parallel.sh unit --jobs=10`: Tests
+1525, passing 1523, failing 2: the known red (`test_left_in_the_middle_the_board_sails_exactly_as_before`) and the
+stopwatch `test_the_weight_costs_little_per_board` (0.087 ms under the parallel load; alone `tools/test.sh unit
+-gselect=test_rig_flex`: 9 of 9 pass), as at P0's and V1's joins.
+
+## The done-when lines (P1), with the switch on (share 1.0)
+
+| Line | Result |
+|---|---|
+| Lean 20 or more, player's board, 18 and 24 kt, all three gear sets | **met on default and 117_7.4** (20.4 to 21.7); **not met on 97_5.7** (16.9 at 18 kt, 14.1 at 24 kt). The fleet the same (117_7.4 at 24 kt 19.96) |
+| Arm gap 0.1 m or less | **met only on 117_7.4 at 18 kt (+0.09) and 97_5.7 at 18 kt (+0.03, +0.02)**; elsewhere +0.10 to +0.20 (was +0.52 to +0.59; the autopilot's own +0.11 to +0.28) |
+| Speed not lower than off | **met on default and 117_7.4** (+0.0 to +0.8 kn) and 97_5.7 at 18 kt (+5.0 player, +7.7 fleet); **not met on 97_5.7 at 24 kt** (-5.3 player, -2.4 fleet: the rake at its stop, step 3) |
+| No matrix manoeuvre that completed off fails on | step 4 (another agent's) |
+| The validation suite as green as before with it off | **met**: 40 of 50, the same 8 reds |
+
+**Not verified:** how it feels to sail (Max's play-test, the launcher is step 6's); manoeuvres (step 4); the 12 kt
+row of the default gear for the player (10.5 against 12.4 kn) is outside the done-when lines but is a finding; the
+fleet's numbers are from a skipper-less board holding TWA 90 (a real skipper's sheet and push vary); the trace and
+the yaw budget are one run each.
+
+**For the next agents:** the switch for the launcher is `--stance.player_rake_first=1` (and, if wanted,
+`--stance.player_rake_first_share=<0..1>`); it reaches the player's board and every fleet board through the shared
+instance (the command line), not through `PhysicsOverrides`. `tools/matrix.sh` prints "No field
+'stance.player_rake_first' to override" from its own reader (harmless; the switch is on). The 97_5.7 loss at 24 kt
+points at P2 (the rake's stop).
