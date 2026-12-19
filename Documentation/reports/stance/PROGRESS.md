@@ -8,8 +8,9 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 - **NOW (19 December 16:16): P0 is joined into `stance/candidate` (`c02941c`); paused at 90 %
   of the window** (Max's line since about 16:00), week 26 %; the window resets at 19:10 and a
-  wake-up is set for 19:14. The join's checks (`tools/check.sh`, the whole unit suite) run on
-  the joined branch now; the push follows when they pass. **Next, after the reset: V1** (the
+  wake-up is set for 19:14. The join's checks passed and the join is pushed: `tools/check.sh` 655
+  files, 0 failed; unit 1522 of 1524 (the known red, and `test_rig_flex`'s stopwatch under the
+  parallel load, 0.0585 against 0.05 ms, which passes alone). **Next, after the reset: V1** (the
   shoulder; Blender; A for its step 2, B for steps 1 and 4; in `-graphics-body` on
   `graphics/stance-v1`) **and P1** (rake-first steering; A; its switch must reach the fleet,
   which steers through `Helm.steer` like the player; **its first step adds a fleet (`AiHands`)
