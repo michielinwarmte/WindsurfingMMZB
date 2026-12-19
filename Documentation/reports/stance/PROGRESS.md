@@ -96,6 +96,23 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   the 3D skeleton, a fleet row (`AiHands`), the arm gap with `windward_arm_offset()`, the minor
   points; the baseline again; (2) the frames, by P0-c's agent: the four frames re-marked, the
   ranges pooled, each video's camera angle; (3) the re-checks by the same reviewers.
+- **Repair (1), the tools, done (P0-b's agent, Sonnet, 15:38 to 15:43; commit `e755a36`,
+  pushed; `tools/check.sh` 655, 0 failed; `test_stance_candidate` passes, no recorded number
+  touched; under `Game/` only comments and one print line in `run_push.gd`).** The probe's side
+  numbers are now square to the board (the old camera's kept as `*_cam50`); the elbows and arm
+  to trunk are true 3D angles; a third controller **`fleet`** (a board built as `RaceRunner`
+  builds one, `PlayerController` with `AiHands` holding TWA 90 through `steer_toward_twa`, push
+  0.75: an estimate, it has no skipper); the arm gap with the game's `windward_arm_offset()`;
+  push_check prints the stance switches; the 0.897 tied to Drillis and Contini (eye 0.936 minus
+  ankle 0.039); the spec's and the test's wording corrected. The baseline again (27 probe cases
+  and 4 push-check rows, 80 s). **18 kt, default gear (rake, lean, boom, hang square, trunk, arm
+  to trunk, hands over eyes along the trunk, arm gap, speed):** autopilot 18.4, 22.5, 1.17 m, 41,
+  5, 63, -5.9 cm, +0.15, 23.0 kn; player 12.1, 9.5, 1.37 m, 36, 7, 87, -5.7 cm, +0.53, 22.2 kn;
+  **fleet 12.0, 9.7, 1.37 m, 36, 6, 87, -5.8 cm, +0.52, 22.2 kn: the race fleet stands as Max's
+  board does, not as the autopilot.** Seen square, the game's sailor hangs 36 to 41 degrees out
+  where the videos show 58 to 70. Open: the probe's "hips up / out (leg)" are defined unlike the
+  videos' (the frames' repair gives them in the probe's definition).
+- **Repair (2), the frames, sent to P0-c's agent (Opus) 15:44.**
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -217,3 +234,5 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 15:14 to 15:17 | P0-d: the probe's video measures (106 k tokens) | Sonnet 5.5 | 38 → 41 % | 17 → 18 % | done, pushed `08481a6` |
 | 19 Dec 15:16 to 15:24 | R-phys of P0 (200 k tokens) | Opus 5.5 | 41 → 49 % | 18 → 19 % | done |
 | 19 Dec 15:25 to 15:37 | R-pic of P0 (step 7; 192 k tokens) | Opus 5.5 | 49 → 60 % | 19 → 21 % | done |
+| 19 Dec 15:38 to 15:43 | P0 repair (1), the tools (P0-b's agent resumed; 195 k tokens) | Sonnet 5.5 | 60 → 64 % | 21 → 22 % | done, pushed `e755a36` |
+| 19 Dec 15:44 | P0 repair (2), the frames (P0-c's agent resumed) | Opus 5.5 | 64 % | 22 % | running |
