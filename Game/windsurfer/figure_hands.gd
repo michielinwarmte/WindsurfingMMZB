@@ -64,7 +64,7 @@ var _has_pose: bool = false
 
 ## Both hands where they should hold at once (the first pose, after a reset or a fall).
 func snap(wanted_holds: PackedInt32Array, wanted_along: PackedFloat64Array) -> void:
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		holds[side] = wanted_holds[side]
 		along_m[side] = wanted_along[side]
 		_progress[side] = -1.0
@@ -81,7 +81,7 @@ func update(wanted_holds: PackedInt32Array, wanted_along: PackedFloat64Array, fi
 		return
 	# Regrips under way carry on; a hand that arrives takes hold.
 	var reaching: int = -1
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		if _progress[side] < 0.0:
 			continue
 		# A hand reaching for a hold it should no longer take turns to the new one.
@@ -97,7 +97,7 @@ func update(wanted_holds: PackedInt32Array, wanted_along: PackedFloat64Array, fi
 		else:
 			reaching = side
 	# Letting go is at once (the rig flipping): it does not wait for the other hand.
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		if _progress[side] < 0.0 and wanted_holds[side] == Hold.FREE and holds[side] != Hold.FREE:
 			_start_reach(side, Hold.FREE, 0.0)
 	# A new regrip with both hands holding: the hand that should move first, then the other.
@@ -109,10 +109,10 @@ func update(wanted_holds: PackedInt32Array, wanted_along: PackedFloat64Array, fi
 				_start_reach(side, wanted_holds[side], wanted_along[side])
 				break
 	# Holding hands slide along toward where they should hold.
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		if _progress[side] < 0.0 and holds[side] == wanted_holds[side] and holds[side] != Hold.FREE:
 			along_m[side] = move_toward(along_m[side], wanted_along[side], SLIDE_RATE_MS * dt)
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		positions[side] = _place(side)
 
 

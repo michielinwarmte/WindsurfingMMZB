@@ -51,7 +51,7 @@ var _has_pose: bool = false
 
 ## Puts both feet where they should stand at once (the first pose, after a reset or a fall).
 func snap(wanted: PackedVector3Array, wanted_dirs: PackedVector3Array) -> void:
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		_planted[side] = wanted[side]
 		_planted_dirs[side] = wanted_dirs[side]
 		_progress[side] = -1.0
@@ -70,7 +70,7 @@ func update(wanted: PackedVector3Array, wanted_dirs: PackedVector3Array, dt: flo
 		return
 	# A step under way carries on to where it goes, and lands there.
 	var stepping: int = -1
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		if _progress[side] < 0.0:
 			continue
 		_progress[side] = minf(_progress[side] + dt / STEP_TIME_S, 1.0)
@@ -84,7 +84,7 @@ func update(wanted: PackedVector3Array, wanted_dirs: PackedVector3Array, dt: flo
 	# foot first when both are as far.
 	if stepping < 0:
 		var gaps: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
-		for side: int in [LEFT, RIGHT]:
+		for side: int in 2:
 			var turn: float = _planted_dirs[side].angle_to(wanted_dirs[side])
 			gaps[side] = _planted[side].distance_to(wanted[side]) + (1.0 if turn > STEP_TURN_RAD else 0.0)
 		var first: int = front if gaps[front] >= gaps[1 - front] - 0.02 else 1 - front
@@ -92,7 +92,7 @@ func update(wanted: PackedVector3Array, wanted_dirs: PackedVector3Array, dt: flo
 			_start_step(first, wanted[first], wanted_dirs[first])
 			stepping = first
 	# The feet that stand turn on the spot toward the way they should point.
-	for side: int in [LEFT, RIGHT]:
+	for side: int in 2:
 		if _progress[side] < 0.0:
 			_planted_dirs[side] = _turn_toward(_planted_dirs[side], wanted_dirs[side], PIVOT_RATE_RAD_S * dt)
 			ground[side] = _planted[side]

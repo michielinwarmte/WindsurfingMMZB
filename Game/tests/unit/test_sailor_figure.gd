@@ -413,27 +413,23 @@ func test_feet_go_under_their_straps() -> void:
 			assert_lt(absf(heel.x), s.straps.rail_out_m[strap] + 0.1, "and not far past it, " + where)
 
 
-## The seated stance (wave 3, 19 December 2026; the team: "the stance of this character is laughable"):
-## planing hooked in at 18 kt on both tacks the figure sits in the harness as the videos show
-## (research/stance_from_videos.md; FigureSkeleton.stance_values() measured over a second): the trunk fairly
-## upright (videos 5 to 27 degrees from the vertical; here up to 36; before wave 3 the figure leaned 47
-## to 59, a stiff plank), the hip broken (100 to 125; here up to 145), the front leg nearly straight (154
-## to 173; from 145), the back leg softer (130 to 155; from 115), the front arm nearly straight (145 to
-## 169; from 130). This setup (the simulation alone, flat water, 20 s) sits a little more open than the
-## game's own run (Game/dev/figure_stance.gd: trunk 23 to 28, hip 125 to 138 at 18 and 24 kt). Where the ranges are
-## wider than the videos', the game's boom is the cause: it stands 0.2 m higher than in the videos (FQ9 in
-## physics_requests_figure.md), which lifts the hips (videos 0.2 to 0.43 of a leg; here up to 0.55) and puts
-## the hands higher by the face (videos 0.03 to 0.49 of a trunk above the shoulders; here up to 0.7).
-func test_planing_the_sailor_sits_in_the_harness() -> void:
+## The stance follows the boom (wave 3's repair round, 19 December 2026; the lead's decision after the
+## independent look: "the stance follows the boom the physics gives"): planing hooked in at 18 kt on both
+## tacks the hands are by the face (in this setup, the simulation alone on flat water, up to 0.45 of a
+## trunk above the shoulder line; in the game's own run 0.25 to 0.28, Game/dev/figure_stance.gd; the
+## review measured 0.64, the hands over the head), the front leg nearly straight (knee 155 to 178), the
+## back leg a little softer (140 to 165), the body near one line from the feet to the shoulders under this
+## high boom (hip 145 to 180), hanging on the harness lines (the hook within 0.6 m of their middle on the
+## boom here, 0.47 to 0.52 in the game's run; the review: 0.68 to 0.73 m). Measured over a second
+## (FigureSkeleton.stance_values()).
+func test_planing_the_stance_follows_the_boom() -> void:
 	var ranges: Dictionary[String, Vector2] = {
-		"trunk_from_vertical_deg": Vector2(10.0, 36.0),
-		"hip_angle_front_deg": Vector2(100.0, 145.0),
-		"knee_front_deg": Vector2(145.0, 175.0),
-		"knee_back_deg": Vector2(115.0, 160.0),
-		"elbow_front_deg": Vector2(130.0, 178.5),
-		"hip_height_legs": Vector2(0.25, 0.55),
-		"hip_to_feet_legs": Vector2(0.85, 0.97),
-		"hands_above_shoulders_torsos": Vector2(0.25, 0.7),
+		"hands_above_shoulders_torsos": Vector2(0.1, 0.45),
+		"knee_front_deg": Vector2(155.0, 178.0),
+		"knee_back_deg": Vector2(140.0, 165.0),
+		"hip_angle_front_deg": Vector2(145.0, 180.0),
+		"hook_from_boom_m": Vector2(0.2, 0.6),
+		"hip_to_feet_legs": Vector2(0.85, 0.99),
 	}
 	for detailed: bool in BODIES:
 		for heading: float in [180.0, 0.0]:
@@ -441,19 +437,45 @@ func test_planing_the_sailor_sits_in_the_harness() -> void:
 			# Long enough for the steady hiked reach the game's pictures show (lean about 0.85).
 			var sim: WindsurferSim = _sail(18.0, heading, 20.0)
 			assert_gt(absf(sim.lean), 0.75, "hanging out, " + where)
-			var figure: SailorFigure = _figure(sim, detailed)
-			var sums: Dictionary[String, float] = {}
-			var ticks: int = 60
-			for i: int in ticks:
-				sim.time_s += DT
-				var values: Dictionary[String, float] = _pose(sim, figure).stance_values()
-				for key: String in ranges:
-					sums[key] = sums.get(key, 0.0) + values[key] / float(ticks)
-			assert_true(figure.skeleton.hooked and figure.skeleton.in_straps, "hooked in, in the straps, " + where)
+			var means: Dictionary[String, float] = _stance_over_a_second(sim, figure_for(sim, detailed), Vector3.ZERO)
 			for key: String in ranges:
-				assert_between(sums[key], ranges[key].x, ranges[key].y, "%s, %s" % [key, where])
-			_assert_bones_keep_length(figure.skeleton, where)
-			_assert_hands_on_boom(sim, figure.skeleton, where)
+				assert_between(means[key], ranges[key].x, ranges[key].y, "%s, %s" % [key, where])
+
+
+## The same rule under a lower boom (the mast raked back 35 degrees and leaned 28 to windward, as in the
+## videos, instead of the physics' 18 and 22): the same rule, no hip height fixed, sits the body lower and
+## breaks it more at the hips by itself (here only a few centimetres and degrees: the drawn mast alone moves,
+## the boom's direction stays the physics'; the videos' full seat needs the physics' own rake, FQ9).
+func test_under_a_lower_boom_the_same_rule_sits_low() -> void:
+	var sim: WindsurferSim = _sail(18.0, 180.0, 20.0)
+	var high: Dictionary[String, float] = _stance_over_a_second(sim, figure_for(sim, false), Vector3.ZERO)
+	var windward: float = signf(sim.lean)
+	var raked: Vector3 = Vector3(tan(deg_to_rad(28.0)) * windward, 1.0, tan(deg_to_rad(35.0))).normalized()
+	var low: Dictionary[String, float] = _stance_over_a_second(sim, figure_for(sim, false), raked)
+	assert_lt(low["boom_above_deck_m"], high["boom_above_deck_m"] - 0.1, "the raked rig's boom is lower")
+	assert_lt(low["hip_height_legs"], high["hip_height_legs"] - 0.01, "the hips sit lower")
+	assert_lt(low["hip_angle_front_deg"], high["hip_angle_front_deg"] - 1.0, "more broken at the hips")
+	assert_between(low["hands_above_shoulders_torsos"], 0.1, 0.45, "the hands still by the face")
+
+
+func figure_for(sim: WindsurferSim, detailed: bool) -> SailorFigure:
+	return _figure(sim, detailed)
+
+
+## The stance's measures averaged over a second of posing (the simulation held), with the mast drawn along
+## `mast_dir` (zero: the physics' own).
+func _stance_over_a_second(sim: WindsurferSim, figure: SailorFigure, mast_dir: Vector3) -> Dictionary[String, float]:
+	var sums: Dictionary[String, float] = {}
+	var ticks: int = 60
+	for i: int in ticks:
+		sim.time_s += DT
+		figure.pose_sailing(sim, _boom_dir(sim), _grip_offset(sim), mast_dir)
+		var values: Dictionary[String, float] = figure.skeleton.stance_values()
+		for key: String in values:
+			sums[key] = sums.get(key, 0.0) + values[key] / float(ticks)
+	assert_true(figure.skeleton.hooked and figure.skeleton.in_straps, "hooked in, in the straps")
+	_assert_bones_keep_length(figure.skeleton, "the stance")
+	return sums
 
 
 ## The board's straps as its model has them (FigureStraps.from_model on board.glb): each strap's middle
