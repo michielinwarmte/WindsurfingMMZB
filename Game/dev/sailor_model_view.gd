@@ -254,7 +254,7 @@ static func apply_look(sailor: Node3D, look: Array, bone_list: Dictionary) -> vo
 		if part == null:
 			continue
 		part.visible = ((kit_parts[part_name] as Dictionary)["outfits"] as Array).has(outfit)
-		if part_name in ["Body", "Kit_Lycra", "Kit_Vest", "Kit_Harness"]:
+		if part_name in ["Body", "Kit_Lycra", "Kit_Vest", "Kit_Harness", "Kit_Hook"]:
 			part.set_instance_shader_parameter("girth_m", girth_m)
 	var body: MeshInstance3D = sailor.find_child("Body", true, false) as MeshInstance3D
 	var outfit_numbers: Dictionary = (bone_list["outfits"] as Dictionary)[outfit]

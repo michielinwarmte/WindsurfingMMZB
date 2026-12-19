@@ -11,8 +11,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 // Per sailor (instance uniforms, one material for the whole fleet). Set each on the part that wears
 // it: helmet_colour on Kit_Helmet, lens_colour on Kit_Glasses, shoe_colour on Kit_Shoe_L and _R,
-// vest_colour on Kit_Vest, harness_colour on Kit_Harness, girth_m on Kit_Vest and Kit_Harness (the
-// same number as on Body and Kit_Lycra). Sensible ranges in SKELETON.md, section 10.
+// vest_colour on Kit_Vest, harness_colour on Kit_Harness, girth_m on Kit_Vest, Kit_Harness and
+// Kit_Hook (the same number as on Body and Kit_Lycra). Sensible ranges in SKELETON.md, section 10.
 instance uniform vec4 helmet_colour : source_color, instance_index(0) = vec4(0.12, 0.13, 0.14, 1.0);
 instance uniform vec4 lens_colour : source_color, instance_index(1) = vec4(0.02, 0.03, 0.05, 1.0);
 instance uniform vec4 shoe_colour : source_color, instance_index(2) = vec4(0.022, 0.023, 0.026, 1.0);
@@ -38,6 +38,10 @@ uniform float specular : hint_range(0.0, 1.0) = 0.5;
 // the vest and the harness, which lie on the trunk).
 uniform float clearcoat : hint_range(0.0, 1.0) = 0.0;
 uniform float girth_share : hint_range(0.0, 1.0) = 0.0;
+// The spreader bar and the hook are rigid on the pelvis: they move as a whole with the belly, along
+// this direction of their mesh (its own space is the model's: (0, 0, -1) is forward), instead of
+// swelling along their normals (repair round 2: the big build's belly would swallow them).
+uniform vec3 girth_direction = vec3(0.0);
 // A mirror lens: the colour shows in the reflection, the lens itself stays dark (sports glasses),
 // darker at the top (a gradient lens; UV.y runs from the lens's top 0 to its bottom 1).
 uniform bool mirror_lens = false;
@@ -49,7 +53,8 @@ varying float lens_down;
 
 
 void vertex() {
-	VERTEX += NORMAL * girth_m * girth_share;
+	vec3 push = length(girth_direction) > 0.5 ? girth_direction : NORMAL;
+	VERTEX += push * girth_m * girth_share;
 	lens_down = UV.y;
 	if (hide_unless_worn && glasses_worn < 0.5) {
 		VERTEX = vec3(0.0);
