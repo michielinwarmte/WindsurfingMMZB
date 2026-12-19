@@ -264,3 +264,17 @@ The scoreboard's own `hang deg` (3D, the feet's middle to the body point) is not
 
 Not verified: how the frames' side views stand against the probe's square side camera (08 is a fly-by, 04 from a
 boat); the board length of video 04 (2.35 m is an estimate); everything about how it feels to sail.
+
+## P0-d (step 8: the probe measures the game as the videos were measured; Claude Sonnet 5.5, 19 December 2026)
+
+`tools/graphics/stance_probe.gd` (`_measure()`, printed by `_print_pose()` and `--score=1`) and `tools/stance/scoreboard.py` got
+three columns, with the formulas of `tools/stance/video_stance.py`: `p_hang_com_deg` ("hang deg (side picture)": front ankle to the
+physics' body point projected into the side picture, from the deck's normal), `p_arm_to_trunk_deg` (angle at the shoulders' middle,
+hips' middle to hands' middle) and `p_hands_over_eyes_body_cm` (hands' middle minus the head's centre on the trunk's axis, cm at 1.75 m;
+picture height = front ankle-knee-hip + hips-shoulders + shoulders-head path / 0.897). Choices: the deck's line in the picture is the
+board's aft axis through the front ankle (the videos' deck mark); hands = `fig.hands` middle, eye = `fig.head`; the body point is
+the physics' (a getter was not needed, nothing under `Game/` changed). The old 3D `hang deg` and `hands over eyes m` stay.
+`baseline.md` and `baseline.csv` were run again (`--label=baseline`): **all 18 old rows' old columns and the push_check rows are
+identical to the digit** (checked by script); the new columns sit beside their old ones. "Against the videos" is the block at the
+end of `baseline.md`. At 18 kt every value is outside both the light and full video ranges, on both controllers.
+Not verified: the camera differs (the probe's side camera is 50 degrees off the bow, the frames are near-square side views).

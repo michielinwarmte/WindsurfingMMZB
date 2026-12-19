@@ -77,6 +77,8 @@ var _score: Dictionary = {}
 ## the arms reach. Without the arm's 0.285 m the player's gap reads +0.79 m instead of +0.56 m.
 const SHOULDER_HEIGHT_SHARE: float = 0.818
 const ARM_REACH_M: float = 0.62
+## The video measure's height scale: the ankle-knee-hip-shoulder-eye path is 0.897 of the stature (video_stance.py).
+const EYE_CHAIN_SHARE: float = 0.897
 
 
 func _initialize() -> void:
@@ -232,6 +234,33 @@ func _measure() -> Dictionary:
 	m["p_elbow_f"] = _angle_2d(at.call(fig.shoulders[front]), at.call(fig.elbows[front]), at.call(fig.wrists[front]))
 	m["p_elbow_b"] = _angle_2d(at.call(fig.shoulders[back]), at.call(fig.elbows[back]), at.call(fig.wrists[back]))
 	m["p_hands_over_shoulders_torso"] = (s_wr.y - s_sh.y) / maxf(trunk.length(), 1e-4)
+	# The three columns measured as tools/stance/video_stance.py measures the video frames (Documentation/reports/stance/
+	# videos_stance.md): the deck's line is the board's aft axis through the front ankle, seen in the picture.
+	var s_ank_f: Vector2 = at.call(fig.ankles[front])
+	var s_knee_f: Vector2 = at.call(fig.knees[front])
+	var s_hip_f: Vector2 = at.call(fig.hips[front])
+	var s_hands: Vector2 = 0.5 * ((at.call(fig.hands[0]) as Vector2) + (at.call(fig.hands[1]) as Vector2))
+	var s_eye: Vector2 = at.call(fig.head)
+	var deck_t: Vector2 = ((at.call(fig.ankles[front] + Vector3(0.0, 0.0, 1.0)) as Vector2) - s_ank_f).normalized()
+	if deck_t.dot(s_sh - s_ank_f) < 0.0:
+		deck_t = -deck_t
+	var deck_n: Vector2 = Vector2(-deck_t.y, deck_t.x)
+	if deck_n.y < 0.0:
+		deck_n = -deck_n
+	# (1) the hang in the side picture: the front ankle to the body's centre of mass (the physics' body point, in the
+	# picture), from the deck's normal, + toward the sailor's side.
+	var com_body: Vector3 = SimMath.to_body(sim.body.basis, sim.sailor.position - sim.body.origin_world())
+	var s_com: Vector2 = at.call(com_body)
+	var to_com: Vector2 = s_com - s_ank_f
+	m["p_hang_com_deg"] = rad_to_deg(atan2(to_com.dot(deck_t), to_com.dot(deck_n)))
+	# (2) the arm to the trunk: the angle at the shoulders' middle, hips' middle to hands' middle.
+	m["p_arm_to_trunk_deg"] = _angle_2d(s_hip, s_sh, s_hands)
+	# (3) the hands over the eyes along the trunk's axis (hips to shoulders), in cm at 1.75 m: the height in the picture
+	# is the front leg's ankle-knee-hip path plus hips to shoulders plus shoulders to the head, divided by 0.897.
+	var path: float = s_ank_f.distance_to(s_knee_f) + s_knee_f.distance_to(s_hip_f) + s_hip_f.distance_to(s_sh) + s_sh.distance_to(s_eye)
+	var cm_per_unit: float = 100.0 * 1.75 / (path / EYE_CHAIN_SHARE)
+	var axis: Vector2 = trunk.normalized()
+	m["p_hands_over_eyes_body_cm"] = (axis.dot(s_hands - s_sh) - axis.dot(s_eye - s_sh)) * cm_per_unit
 	return m
 
 
@@ -283,6 +312,7 @@ func _print_pose(t: float) -> void:
 	print("  the higher hand over the eyes %+.2f m (the ceiling: <= 0); hands' middle minus head centre (board y) %+.2f m; hips %.2f m off the physics' body" % [m["hand_over_eyes_m"], m["hands_mid_minus_head_m"], m["hips_off_com_m"]])
 	print("  space: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out" % [m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"]])
 	print("  side picture: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out; hands %+.2f torso over the shoulders" % [m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"], m["p_hands_over_shoulders_torso"]])
+	print("  as the videos were measured: hang %.0f (front ankle to the physics' body point, from the deck's normal); arm to trunk %.0f; hands over the eyes along the trunk %+.0f cm" % [m["p_hang_com_deg"], m["p_arm_to_trunk_deg"], m["p_hands_over_eyes_body_cm"]])
 	print("  harness loop %.2f m below the boom; hook height %.2f m" % [m["loop_m"], fig.hook.y])
 	print("  the rig as drawn: rake %.0f, lean %.0f degrees; the boom at the hands %.2f m over the deck" % [m["rake_deg"], m["lean_deg"], m["boom_m"]])
 	# Where things are, board axes as (outboard to windward, up, aft), m: the physics' body point (its centre of
@@ -381,6 +411,7 @@ func _collect_score() -> void:
 		"p_hand_over_eyes_m": m["hand_over_eyes_m"], "p_hands_mid_minus_head_m": m["hands_mid_minus_head_m"],
 		"p_elbow_f": m["p_elbow_f"], "p_elbow_b": m["p_elbow_b"], "p_hips_up_leg": m["p_hips_up_leg"], "p_hips_out_leg": m["p_hips_out_leg"],
 		"p_trunk": m["p_trunk"], "p_hands_over_shoulders_torso": m["p_hands_over_shoulders_torso"],
+		"p_hang_com_deg": m["p_hang_com_deg"], "p_arm_to_trunk_deg": m["p_arm_to_trunk_deg"], "p_hands_over_eyes_body_cm": m["p_hands_over_eyes_body_cm"],
 		"hooked": 1.0 if m["hooked"] else 0.0, "hips_off_com_m": m["hips_off_com_m"],
 	}
 	for k: String in row:

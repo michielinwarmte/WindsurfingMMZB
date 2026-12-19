@@ -52,11 +52,13 @@ COLUMNS = [
     ("lean_deg", "lean", "%.1f"), ("sim_rig_lean_deg", "lean sim", "%.1f"),
     ("boom_m", "boom m", "%.2f"),
     ("body_out_m", "body out m", "%.2f"), ("body_up_m", "body up m", "%.2f"),
-    ("hang_deg", "hang deg", "%.0f"),
+    ("hang_deg", "hang deg", "%.0f"), ("p_hang_com_deg", "hang deg (side picture)", "%.0f"),
     ("shoulder_hand_m", "shoulder-hand m", "%.2f"), ("arm_gap_m", "arm gap m", "%+.2f"),
     ("lean_share", "lean share", "%.2f"), ("speed_kt", "speed kt", "%.1f"), ("wet_len_m", "wet len m", "%.2f"),
     ("heel_deg", "heel deg", "%.1f"),
-    ("p_hand_over_eyes_m", "hands over eyes m", "%+.2f"), ("p_hands_over_shoulders_torso", "hands over shoulders (torso)", "%+.2f"),
+    ("p_hand_over_eyes_m", "hands over eyes m", "%+.2f"),
+    ("p_hands_over_eyes_body_cm", "hands over eyes along body cm", "%+.0f"), ("p_arm_to_trunk_deg", "arm to trunk deg", "%.0f"),
+    ("p_hands_over_shoulders_torso", "hands over shoulders (torso)", "%+.2f"),
     ("p_elbow_f", "elbow f", "%.0f"), ("p_elbow_b", "elbow b", "%.0f"),
     ("p_hips_up_leg", "hips up (leg)", "%.2f"), ("p_hips_out_leg", "hips out (leg)", "%.2f"), ("p_trunk", "trunk deg", "%.0f"),
     ("hips_off_com_m", "hips off body m", "%.2f"), ("hooked", "hooked", "%.2f"),
@@ -199,7 +201,9 @@ def main():
         md += ["", "push_check gave no rows (see push_check.log)."]
     md += ["", "Arm gap = |shoulders - hands| - 0.62 m reach; shoulders on the line from the feet through the physics' body point at 0.818 x 1.75 m "
            "(Drillis and Contini 1966); hands = the physics' grip + the wishbone's windward arm (0.285 m). Positive: further than the arms reach. "
-           "See baseline.md.", ""]
+           "The three video columns (hang deg (side picture), hands over eyes along body cm, arm to trunk deg) are measured in the side picture as "
+           "tools/stance/video_stance.py measures the frames; the game's side-picture hang goes to the physics' body point (its centre of mass), "
+           "projected into the picture. See baseline.md.", ""]
     md_path = os.path.join(out_dir, "scoreboard.md")
     with open(md_path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(md))
