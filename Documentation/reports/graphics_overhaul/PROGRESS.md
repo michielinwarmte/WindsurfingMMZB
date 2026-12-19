@@ -5,7 +5,9 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Round 2 (19 Dec 10:13), read this first:** Max asked for a second plan on 19 December
+- **Round 2, read this first: the bullets below run in time order; the newest state is the one
+  that starts "Round 2 is joined".**
+- **Round 2 started (19 Dec 10:13):** Max asked for a second plan on 19 December
   (09:50): mend what is still not what the team wants, with independent looks, and start by
   itself. The plan is [PLAN_ROUND2.md](PLAN_ROUND2.md); its independent review is answered in its
   section 12. **Runs out:** track F (the stance, folder `-graphics-figure`, branch
@@ -52,10 +54,21 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   **Running (11:05): F4**, the same agent: the seat search on the raked rig that track P found
   (the existing strip sail on by command line only), as tables and one sheet for the team's
   decision. Track S is still out. Usage 11:01: 5-hour 46 %, week 70 %.
-- **The builders are done (19 Dec 11:33). Running: the join** (Sonnet, in this folder: the rake
-  study `91e0326`, the sail `61c8972`, the figure `e19d656`). **Next:** one independent look at
-  the joined game ([briefs/r2_REVIEW.md](briefs/r2_REVIEW.md), D13), then track M (the play
-  folder, clips, cost) in `-graphics-body`. Max's answer on D14 (the steering switch) is open.
+- **Round 2 is joined (19 Dec 11:30): `5e1d349`** on `graphics/overhaul-18dec`, pushed; report
+  [join_r2.md](join_r2.md). Three clean merges (the rake study `91e0326`, the sail `61c8972`,
+  the figure `e19d656`); no file under `Game/sim`, `race`, `net`, `maps` or `config` differs
+  from `main`; import 0 errors; check 651 files, 0 failed; 1509 unit tests, 1508 passing (the
+  one known red). Four pictures in `pictures/showcase/r2/`; the joiner's own word on them: 02
+  (the player's controller) shows the board luffing head to wind, because the sailing scene
+  does not sail a reach hands-off, and 04 is not a proven mid-flip. **Running (11:31):** the
+  independent look at the joined game (Opus, name `joined_r2`, in this folder, "before" in
+  `-graphics-body`; [briefs/r2_REVIEW.md](briefs/r2_REVIEW.md), D13) and track M (Sonnet, in
+  `-graphics-rig` on a new branch `graphics/r2-play`: the play folder
+  `WindsurfingMMZB-play-19dec2026-graphics-r2`, clips, the cost last). **Next:** the reviewer's
+  word decides whether the flip and the head stay; then the documents and the summary. Max's
+  answer on D14 (the steering switch) is open. Usage 11:31: 5-hour 1 % (new window, resets
+  16:30), week 71 %; C: 9.3 GB free. (The times of the two reports below were written a few
+  minutes ahead: S's last stretch came in at about 11:22 and F5 at about 11:20.)
 - **S's last stretch reported (19 Dec 11:31, 27 minutes): no code changed.** `61c8972` on
   `graphics/r2-sail`, pushed (notes and sheets only). (1) The mast lying back through the flip
   is the physics': at the boom's swap its rake goes from -25 to +25 degrees in one tick, and the
