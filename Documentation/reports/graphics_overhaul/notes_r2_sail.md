@@ -124,7 +124,7 @@ it on the white foot's back face as well (a code 200 print).
 - s3kauai 6.1's top pocket folding at the corner near the head: not touched.
 - The crisp show-through on gg 8.4's foot (VAPOUR) and in nielstrots 9.0's window (RTRACING): above.
 - New from the 20 never sampled: **savanna freerace 7.0's whole back half reads black from
-  leeward** at 18 kt (`.screenshots/r2_sail/rv_s3all/savanna_freerace_7_0/`); the savanna slalom
+  leeward** at 18 kt (`.screenshots/r2_sail/S3_savanna_freerace70_leeward.jpg`); the savanna slalom
   sails show a smaller dark corner at the clew from the same camera. Not looked into (shading or
   self-shadow of the back half). s3kauai's "3" in its name is hard to read from leeward at the
   sheet's size. Nothing else on the sheet looks broken: straight battens, wide heads, number boxes
@@ -134,3 +134,5 @@ it on the white foot's back face as well (a code 200 print).
 `tools/check.sh` 650 files, 0 failed (after S1).
 
 ## S4 The sleeve from close ahead: not started (time)
+
+Raw screenshots deleted after the sheets were made; the sheets (JPG) are in `.screenshots/r2_sail/`.
