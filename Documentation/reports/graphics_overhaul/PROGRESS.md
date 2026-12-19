@@ -52,6 +52,35 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   **Running (11:05): F4**, the same agent: the seat search on the raked rig that track P found
   (the existing strip sail on by command line only), as tables and one sheet for the team's
   decision. Track S is still out. Usage 11:01: 5-hour 46 %, week 70 %.
+- **The builders are done (19 Dec 11:33). Running: the join** (Sonnet, in this folder: the rake
+  study `91e0326`, the sail `61c8972`, the figure `e19d656`). **Next:** one independent look at
+  the joined game ([briefs/r2_REVIEW.md](briefs/r2_REVIEW.md), D13), then track M (the play
+  folder, clips, cost) in `-graphics-body`. Max's answer on D14 (the steering switch) is open.
+- **S's last stretch reported (19 Dec 11:31, 27 minutes): no code changed.** `61c8972` on
+  `graphics/r2-sail`, pushed (notes and sheets only). (1) The mast lying back through the flip
+  is the physics': at the boom's swap its rake goes from -25 to +25 degrees in one tick, and the
+  mast stays 38 to 43 degrees off upright for about 1.2 s; the drawn mast catches up in 0.3 s and
+  then follows within 1 to 2 degrees. The drawn rig adds nothing, so nothing was changed; a
+  physics request is written. (2) savanna freerace 7.0's black back half is round 1's; cause not
+  found (ruled out: the panel picture, the materials, camber, stall; its sail stands at a wider
+  angle to the board, so the back half may be seen from its shaded side). (3) s3kauai 6.1's top
+  pocket: not reached. (4) The pocket bends on five sails: cause not found (the pockets do lie
+  on the mesh's batten rows). Left for a next round: these, the slalom savannas' dark clew
+  corner, show-through on two sails, the sleeve from close ahead.
+- **F5 reported (19 Dec 11:29, 17 minutes): the body anchored to the physics stays off.**
+  `e19d656` on `graphics/r2-figure`, pushed; no test changed; figure 29 and sailor 60 tests pass
+  with it off. On the player's controller at 18 kt the physics' body point is 0.98 m outboard
+  and 0.57 m up; the figure's hips are 0.64 m out and 0.82 m up (0.27 to 0.34 m inboard of the
+  point, 0.25 m higher); the hands are 0.33 to 0.44 m out and 1.39 to 1.45 m up; the eyes at
+  1.50 m. Hips at that point with the trunk in line would leave the shoulders about 1.1 m from
+  the hands; the arms reach 0.62 m. **So on the player's board the physics' body and its boom
+  cannot be joined by a person** (on the autopilot the hips are only 0.09 to 0.18 m inboard).
+  The trial: elbows 123 to 141 only with the hands 1 to 5 cm over the eyes; with a 7 cm margin
+  elbows 84 to 105 on the player's board (the game now: 69 to 79) but 80 to 94 on the autopilot
+  (now 101 to 112): worse there, so off. In the pictures the game now and the trial look almost
+  the same. **The stance work of round 2 ends here:** the seat search, the ceiling and the
+  anchored seat are in `figure_skeleton.gd` behind switches that are off; the game's sailor
+  differs from round 1 only by the head held nearly upright.
 - **F4 reported (19 Dec 11:12, 6 minutes): the raked rig alone does not give the stance.**
   `6bdb5da` on `graphics/r2-figure`, pushed; the probe and the figure view now take
   `--sail.<field>=` through the shared `Game/dev/physics_overrides.gd`; nothing under `Game/sim`
