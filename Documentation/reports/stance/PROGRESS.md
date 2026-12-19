@@ -6,7 +6,14 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 ## State (update after every step)
 
-- **NOW (19 December 19:16): V1 runs** after the window's reset (window 4 %, week 27 %; the
+- **NOW (19 December 21:50): the window reached 90 %** (Max's line); R-phys of P1 was told to
+  finish the check it is on and report, marking what it could not finish "cannot tell"; nothing
+  new starts until the reset at 00:10 (a wake-up is set for 00:14). Week 40 %. **Next after the
+  reset:** R-phys's unfinished points of P1 (if any), P1's one repair if its verdict asks for one,
+  the join of P1 (check, the unit suite, push), P1's play folder and checklist (a Sonnet agent),
+  then V2 (the seat; it carries R-pic's V1 item: the shoulder cap matte and darker, 0.30 to 0.35).
+
+- **Earlier (19 December 19:16): V1 runs** after the window's reset (window 4 %, week 27 %; the
   watch probes every 2 minutes, stops at 90 % of the window or 80 % of the week). Branch
   `graphics/stance-v1` from `stance/candidate` (`7a9e5ec`), in the worktree `-graphics-body`.
   **V1-a (Sonnet, step 1: where the arm's girth goes, `tools/stance/arm_girth.py` and a pose dump)
