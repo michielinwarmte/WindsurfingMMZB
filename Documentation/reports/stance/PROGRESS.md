@@ -36,8 +36,8 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   `_copy_configs()`. Notes: `notes_P0.md` on the branch.
 - **Calibration (P0 step 8):** P0-a, about one L package (230 k tokens, 24 minutes), cost 12 % of
   the 5-hour window and 2 % of the week. So an M package costs well under 40 % of a window: by
-  section 8's table, **packages as written, review in the same window while under 60 %** (Max's
-  80 % stays the hard line for starting anything).
+  section 8's table, **packages as written, reviews in the same window; 80 % of a window is the
+  only line** (Max, 15:30: "80% not 60%").
 - **P0 steps 4 to 6 done (P0-b, Sonnet, 14:44 to 14:52; commits `59b26eb`, `2cb5721`, pushed;
   `tools/check.sh` 655 files, 0 failed; nothing under `Game/` changed).** The scoreboard:
   `python -I tools/stance/scoreboard.py --label=<name> --jobs=12 [--switches="--stance.x=1 --sail.y=40"]`,
@@ -165,6 +165,7 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 2026, 14:20 | Max | His start prompt: "nothing new above 80 % of a window" (the plan said 60 %). So: no agent is started above 80 % of a 5-hour window; at 80 % the running agent finishes its step, commits and pushes, and the lead waits for the reset. The week: stop for good at 80 % |
 | 19 Dec 2026, 14:55 | the lead | The arm gap keeps its one definition (P0-b's): the AI boards read +0.19 m, not the "about 0" the plan guessed from the drawn pose; the ruler is not tuned to a number. P3's aim "0 or less" holds for both sailors. R-phys judges the definition (whether 0.818 of the stature to the shoulders is fair for a body with bent knees) |
 | 19 Dec 2026, 15:14 | the lead | Rule 10 is measured along the trunk from now on (P0-c's frames): arm to trunk 95 to 130 degrees, hands 12 cm under to 15 cm above the eyes along the trunk; the height square to the deck is printed and not held. The videos' targets table replaces section 3.1 where it says so (the plan is updated at P0's join) |
+| 19 Dec 2026, 15:30 | Max | "80% not 60%": 80 % of a window is the only line, for builders and reviewers alike; the plan's 60 % rules (section 8's table and rules, section 14's prompt) are changed to 80 % |
 
 ## Numbers from the videos, and Max's own if he gives them
 

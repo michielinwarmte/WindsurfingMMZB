@@ -756,14 +756,14 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 
 | If an M package costs | Do |
 |---|---|
-| under 40 % of a window | work as the packages are written, one a window, review in the same window when under 60 % |
+| under 40 % of a window | work as the packages are written, one a window, review in the same window when under 80 % (Max, 19 December: "80% not 60%") |
 | 40 to 80 % | one package a window; the review in the next window |
 | over 80 % | split every package at its numbered steps: one or two steps a window, and use the next smaller model for measuring and tables |
 
 **Rules.**
 
 - Probe before and after every step; the ledger in `PROGRESS.md` gets a row per step.
-- **Start no agent above 60 % of a window. At 80 %: the running agent is told to finish its
+- **Start no agent above 80 % of a window** (Max, 19 December: "80% not 60%"). **At 80 %: the running agent is told to finish its
   step, commit and push; the lead writes the state block and stops launching.** It then sets one
   timer for a few minutes after the window's reset and goes on by itself when it fires. (The
   chat must stay open for that; if it was closed, Max pastes section 14's prompt again.)
@@ -965,7 +965,7 @@ Paste this as the first message of a new chat, opened in the folder
 > plan's section 9. Then run the plan yourself, as its section 10 says: start one agent at a time
 > (the builder of the next package, then its independent reviewer), read their reports, join what
 > passes, keep PROGRESS.md, and go on to the next package without asking me. This is a Pro plan:
-> obey the usage rules of section 8 (one agent at a time, nothing new above 60 % of a window,
+> obey the usage rules of section 8 (one agent at a time, nothing new above 80 % of a window,
 > wake yourself after a window's reset, stop for good at 80 % of the week). Do not stop between
 > packages for me to test: the videos and the reviewers are the judge. Stop only at P6's decision.
 
