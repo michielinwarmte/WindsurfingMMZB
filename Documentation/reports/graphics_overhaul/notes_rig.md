@@ -369,6 +369,41 @@ joiner rebuilds them once after the merge (`--only=sails`, with pictures, from t
   the streamer flies down the apparent wind from the drawn tip (from ahead it points away from the
   camera and is hard to see).
 
+### Point 5: the flip in a real tack and gybe (done)
+
+- **A real manoeuvre in the rig view** (`rig_view.gd --manoeuvre=tack|gybe --start=20
+  --frames_from=<s> --frame_count=<n> --frame_every=0.1`): the windsurfer stepped tick by tick as the
+  game does (`sail`, `step_physics`, `after_step`) with the player's keys (as `figure_view.gd` and
+  `tools/matrix.sh`), so DrawnRig swings the boom (round the tail in a tack, round the nose in a
+  gybe); new view `high_behind` (video 01's drone: high behind the board, fixed to it). Each frame
+  prints the sail's side, the boom, the battens' sides and the cloth (`rig_flip:`).
+- **The soft phase** (`RigVisuals._flip_held`, `flip_soft()`; `FLIP_HOLD_BOOM_X` sin 8 degrees,
+  `FLIP_HOLD_MAX_S` 1, `SOFT_RATE` 5, `SOFT_FILL_RATE` 2, `SOFT_FLATTEN` 0.75, `SOFT_FLUTTER` 0.55,
+  estimates): when the physics flips the sail while the drawn boom is still clearly on the old side
+  (the gybe: the boom swings round the nose for 0.66 s), the battens wait and the cloth is let go:
+  75 % of its depth gone in 0.2 s, the luff soft and the cloth flapping gently; as the boom comes
+  round (within 8 degrees of the nose) the battens go over from the bottom up with their snaps
+  (wave 2's chain) and the cloth fills in 0.5 s. A tack's boom crosses before the physics flips the
+  sail (it holds the backwind), so the sail pops over at once. The hands' side (`_belly_side`,
+  `windward_arm_offset`) and the mast's bend are untouched (test_sailor_figure 9/9).
+- In the real run (18 kt, the default sail): the gybe's flip at +6.7 s, the battens hold 0.3 s while
+  the boom swings, go over 7.0 to 7.5 s, the rig lies low on the new side and rises by 8.4 s; the
+  tack: the boom crosses the centreline at +6.0 s, the sail is backwinded until 7.5 s, then its
+  battens go over in 0.5 s.
+- Test `test_in_a_gybe_the_sail_goes_soft_until_the_boom_comes_round` (both tacks): the battens
+  wait while the boom is out on the old side, soft above 0.9 in 0.3 s, under 40 % of the depth, the
+  flutter above 0.5; the lowest batten goes over within 0.1 s of the boom coming round, the head
+  last; all over and full depth a second later; a boom that never comes round is waited for 1 s.
+  test_rig_visuals 53/53.
+- Sheets: `real_vs_game/5_flip_gybe_default.png` and `5_flip_gybe_brand.png` (video 01's planing
+  gybe every 0.1 s above, the game's gybe every 0.1 s below), `5_flip_tack_default.png` (no real
+  tack sequence exists in the set). **What still differs**: the game's gybe is not planing (the
+  player's controller slows to 10 kt before the flip; video 01 stays fast), so its rig lies low and
+  still for about a second after the flip (the physics' pose) where the real rig is pulled up at
+  once; in the real gybe the sail lies flat on the water side before it swings, in the game after.
+  Frames on the run before the flip and in the tack's backwind hold change little: the physics
+  holds the rig there. The batten-by-batten order is not readable in any real frame (too small).
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one

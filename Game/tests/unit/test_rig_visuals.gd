@@ -346,6 +346,59 @@ func test_the_battens_flip_from_the_bottom_up_each_with_a_snap() -> void:
 	assert_false(rig.battens_flipping(), "Back on the first side")
 
 
+## Wave 3, point 5: in a gybe the sail is let go and goes soft and nearly flat while the drawn boom
+## swings round the mast, and fills on the new side with its battens going over (bottom up) only as
+## the boom comes round; if the boom never comes, the battens go over after FLIP_HOLD_MAX_S. Both
+## tacks.
+func test_in_a_gybe_the_sail_goes_soft_until_the_boom_comes_round() -> void:
+	for old_side: int in [-1, 1]:
+		var rig: RigVisuals = _rig()
+		var sail: SailModel = SailModel.new(sail_config)
+		sail.sail_side = old_side
+		_set_alpha(sail, 15.0)
+		sail.aws_ms = 12.0
+		var out: float = deg_to_rad(85.0)
+		var old_boom: Vector3 = Vector3(float(old_side) * sin(out), 0.0, cos(out))
+		var new_boom: Vector3 = Vector3(-float(old_side) * sin(out), 0.0, cos(out))
+		rig.pose_sailing(Vector3.UP, old_boom)
+		rig.shape_sail(sail, 0.0, 1.225)
+		var full_camber: float = rig.cloth_value("camber")
+		var old_belly: float = rig.batten_sides()[0]
+		# The physics flips the sail; the drawn boom is still out on the old side.
+		sail.sail_side = -old_side
+		var time_s: float = 0.0
+		for i: int in 18:
+			time_s += 1.0 / 60.0
+			rig.shape_sail(sail, time_s, 1.225)
+		assert_eq(rig.batten_sides()[0], old_belly, "The battens wait for the boom (old side %d)" % old_side)
+		assert_gt(rig.flip_soft(), 0.9, "Let go: soft in 0.3 s")
+		assert_lt(rig.cloth_value("camber"), 0.4 * full_camber, "Nearly flat")
+		assert_gt(rig.cloth_value("flutter"), 0.5, "Flapping gently")
+		# The boom comes round: the battens go over from the bottom up, and the cloth fills.
+		rig.pose_sailing(Vector3.UP, new_boom)
+		for i: int in 6:
+			time_s += 1.0 / 60.0
+			rig.shape_sail(sail, time_s, 1.225)
+		assert_ne(rig.batten_sides()[0], old_belly, "The lowest batten goes over as the boom comes round")
+		assert_eq(rig.batten_sides()[7], old_belly, "The head last")
+		for i: int in 60:
+			time_s += 1.0 / 60.0
+			rig.shape_sail(sail, time_s, 1.225)
+		for side: float in rig.batten_sides():
+			assert_eq(side, -old_belly, "All over a second later")
+		assert_eq(rig.flip_soft(), 0.0, "Filled again")
+		assert_almost_eq(rig.cloth_value("camber"), full_camber, 0.002, "Full depth again")
+		# A flip whose boom never comes round goes over after FLIP_HOLD_MAX_S.
+		sail.sail_side = old_side
+		rig.pose_sailing(Vector3.UP, new_boom)
+		var waited_s: float = 0.0
+		while rig.batten_sides()[0] == -old_belly and waited_s < 2.0:
+			time_s += 1.0 / 60.0
+			waited_s += 1.0 / 60.0
+			rig.shape_sail(sail, time_s, 1.225)
+		assert_almost_eq(waited_s, RigVisuals.FLIP_HOLD_MAX_S, 0.05, "Not held for ever (old side %d)" % old_side)
+
+
 func test_fall_lays_the_rig_on_the_water() -> void:
 	var rig: RigVisuals = _rig()
 	rig.pose_sailing(Vector3.UP, Vector3(0.3, 0.0, 0.95).normalized())

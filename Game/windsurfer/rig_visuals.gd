@@ -70,6 +70,22 @@ const BELLY_SWITCH_RATE: float = 2.5
 ## found"): the snap's length and the chain share are ESTIMATES fitted inside that time.
 const BATTEN_SNAP_S: float = 0.12
 const BATTEN_CHAIN_SHARE: float = 0.5
+## The flip in a real gybe (graphics overhaul wave 3, point 5; video 01 at 12.6 to 15.0 s, research/
+## sail_from_videos.md d): the sail is let go and goes soft and nearly flat while the rig swings round
+## the mast (DrawnRig swings the boom round the nose), and fills on the new side with its battens
+## going over only as the boom comes round. So while the drawn boom is still clearly on the old side
+## (more than FLIP_HOLD_BOOM_X of the way across, the sine of 8 degrees) the battens wait, at most
+## FLIP_HOLD_MAX_S, and the cloth goes soft: SOFT_FLATTEN of its depth gone, the luff soft and the cloth
+## flapping gently (SOFT_FLUTTER), let go in 1 / SOFT_RATE s; it fills again in 1 / SOFT_FILL_RATE s as the
+## battens go over. A tack's boom has crossed before the sail flips (the physics' backwind holds it), so
+## it pops over at once. ESTIMATES inside the frames' 1.2 to 1.6 s from release to powered (video 01)
+## and the 0.6 to 0.75 s rig flip on the plane (research/docs_and_tools.md).
+const FLIP_HOLD_BOOM_X: float = 0.14
+const FLIP_HOLD_MAX_S: float = 1.0
+const SOFT_RATE: float = 5.0
+const SOFT_FILL_RATE: float = 2.0
+const SOFT_FLATTEN: float = 0.75
+const SOFT_FLUTTER: float = 0.55
 ## How fast the flutter comes and goes, per second.
 const FLUTTER_RATE: float = 3.0
 ## The sail's load as a force coefficient (the aerodynamic force over the dynamic pressure
@@ -184,6 +200,9 @@ var _batten_sides: PackedFloat32Array = PackedFloat32Array()
 var _leech_v: PackedFloat32Array = PackedFloat32Array()
 var _leech_xy: PackedVector2Array = PackedVector2Array()
 var _battens_were_flipping: bool = false
+# The flip's soft phase (0 to 1) and how long the battens have waited for the boom, s.
+var _soft: float = 0.0
+var _hold_s: float = 0.0
 # The mast's sideways bend at the masthead last given to the tube, m (toward the mast's +z).
 var _mast_bend_across_m: float = 0.0
 
@@ -376,7 +395,11 @@ func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) 
 	var dt: float = _cloth_time_step(time_s)
 	var target_side: float = belly_side_for(sail.sail_side, sail.is_backwinded)
 	_belly_side = move_toward(_belly_side, target_side, BELLY_SWITCH_RATE * dt)
-	_flip_battens(target_side, dt)
+	var holding: bool = _flip_held(target_side, sail.sail_side, dt)
+	if not holding:
+		_flip_battens(target_side, dt)
+	var soft_target: float = 1.0 if holding else 0.0
+	_soft = soft_target if dt >= RigFlex.SNAP_FROM_S else move_toward(_soft, soft_target, (SOFT_RATE if holding else SOFT_FILL_RATE) * dt)
 	_flutter = move_toward(_flutter, flutter_for(sail), FLUTTER_RATE * dt)
 	# A sail flaps faster in more wind.
 	var flap_hz: float = FLAP_HZ_PER_MS * sail.aws_ms
@@ -385,8 +408,11 @@ func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) 
 	_flex.update(sail, rho, dt, _flutter)
 	# The belly a few per cent deeper with the load (RigFlex, the tunnel's Fig. 5d); a sail flapping
 	# all over loses most of it.
-	var camber: float = drawn_camber(sail.config) * _flex.belly_depth_share * (1.0 - 0.6 * _flutter)
-	_set_cloth(_belly_side, camber, _flex.head_twist_rad, _flutter, _flex.mast_lee_m)
+	# The flip's soft phase: nearly flat, the luff soft, flapping gently.
+	var flutter_drawn: float = maxf(_flutter, SOFT_FLUTTER * _soft)
+	_flex.luff_ripple = maxf(_flex.luff_ripple, _soft)
+	var camber: float = drawn_camber(sail.config) * _flex.belly_depth_share * (1.0 - 0.6 * flutter_drawn) * (1.0 - SOFT_FLATTEN * _soft)
+	_set_cloth(_belly_side, camber, _flex.head_twist_rad, flutter_drawn, _flex.mast_lee_m)
 
 
 ## The flip, batten by batten (R2.2): each batten's belly moves toward `target_side` at its snap's
@@ -405,6 +431,29 @@ func _flip_battens(target_side: float, dt: float) -> void:
 		if k > 0 and absf(_batten_sides[k - 1] - target_side) > 2.0 * (1.0 - BATTEN_CHAIN_SHARE) + 1e-6:
 			break
 		_batten_sides[k] = move_toward(_batten_sides[k], target_side, step)
+
+
+## Whether the battens wait for the boom (the flip's soft phase): a flip is due (the lowest batten
+## still wholly on the other side of `target_side`) while the drawn boom (pose_sailing) is still clearly
+## on the old side of the physics' sail (`sail_side`), for at most FLIP_HOLD_MAX_S.
+func _flip_held(target_side: float, sail_side: int, dt: float) -> bool:
+	if _batten_sides.is_empty() or dt >= RigFlex.SNAP_FROM_S:
+		_hold_s = 0.0
+		return false
+	var not_started: bool = absf(_batten_sides[0] + target_side) < 1e-4
+	if not not_started:
+		_hold_s = 0.0
+		return false
+	var boom_on_old_side: bool = _last_boom_dir.x * float(sail_side) < -FLIP_HOLD_BOOM_X
+	if boom_on_old_side and _hold_s < FLIP_HOLD_MAX_S:
+		_hold_s += dt
+		return true
+	return false
+
+
+## How soft the cloth is in the flip (0 to 1), for tests and dev views.
+func flip_soft() -> float:
+	return _soft
 
 
 ## Which side each batten's belly is on now (-1 to +1), the lowest batten first, the head last, for
@@ -553,6 +602,7 @@ func pose_fallen(eased: float, side: float, swim: float = 0.0, windward: float =
 	_flex.stall_bands = Vector3.ZERO
 	_set_cloth(_belly_side, camber, _flex.head_twist_rad * (1.0 - eased), 0.0, mast_lee_m)
 	_flutter = 0.0
+	_soft = 0.0
 	_last_cloth_time_s = NAN
 
 

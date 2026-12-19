@@ -36,6 +36,13 @@ extends Node3D
 ## The state "flip" (R2.2) is the sheeted state whose sail goes over to the other side at the first
 ## picture: no settling, the pictures run through the battens' flip from the bottom up (use
 ## --state_frames=8 --state_every=0.08 to see all of it; the boom does not swing in this view).
+## A real tack or gybe (graphics overhaul wave 3, point 5: the flip in the sailing scene, the boom
+## swinging): --manoeuvre=tack|gybe sails with the player's controller instead of the autopilot (the
+## keys a player presses, as Game/dev/figure_view.gd and tools/matrix.sh do: Space for a tack; for a
+## gybe a 0.6 s bear-away, then Space 2 s after the start), starting at --start (seconds of sailing,
+## default 12); then --frames_from=<s, 0> after the start, --frame_count=<n, 16> pictures
+## --frame_every=<s, 0.1> apart, each of the views; the pictures get "_<manoeuvre>_<seconds after the
+## start>". Each prints the sail's side, the battens' sides and the cloth (rig_flip: ...).
 
 const WINDSURFER_SCENE: PackedScene = preload("res://windsurfer/windsurfer.tscn")
 const OCEAN_SCRIPT: Script = preload("res://world/ocean.gd")
@@ -81,6 +88,10 @@ const VIEWS: Dictionary[String, Array] = {
 	# Video 01 at 12.6 s: a drone high on the windward side, a little ahead, looking down on the
 	# windward face: the belly's curve along the battens, the head turned off.
 	"ref_above": [Vector3(8.5, 8.0, -2.5), Vector3(-0.3, 2.0, 0.6), 40.0],
+	# Video 01 at 12.6 to 15.0 s (the gybe): a drone high behind the board, following it: the sail let
+	# go, swinging round the mast and filling on the new side. Fixed behind the board (not mirrored on
+	# the port tack: the board turns under it in a manoeuvre).
+	"high_behind": [Vector3(0.0, 9.0, 8.0), Vector3(0.0, 1.6, -0.6), 45.0],
 }
 ## The angle of attack of each cloth state (--states), degrees: sheeted in (a powered reach), eased
 ## until the luff goes soft, luffing (under SailConfig.alpha_luff_deg) and stalled (past the strips'
@@ -92,6 +103,8 @@ const STATE_SETTLE_S: float = 0.6
 const UNDERWATER_VIEWS: Array[String] = ["fin"]
 ## How long a gust (--gust) takes to rise to its full strength, s: a gust's front passing the rig.
 const GUST_RAMP_S: float = 0.5
+## The time step of a manoeuvre's run (--manoeuvre), s: the game's tick.
+const MANOEUVRE_DT: float = 1.0 / 60.0
 
 var _windsurfer: WindsurferNode
 var _camera: Camera3D
@@ -152,6 +165,9 @@ func _ready() -> void:
 	if options.has("gust"):
 		var times: PackedFloat64Array = options.get("sequence", "0,0.25,0.5,1,2").split_floats(",")
 		_capture_gust(options.get("settle", "6").to_float(), options["gust"].to_float(), times, views, out_dir, tack, suffix)
+		return
+	if options.has("manoeuvre"):
+		_capture_manoeuvre(options, views, out_dir, tack, suffix)
 		return
 	if options.has("states"):
 		_capture_states(options.get("settle", "6").to_float(), options["states"].split(","), options.get("state_frames", "4").to_int(),
@@ -278,6 +294,65 @@ func _capture_states(settle_s: float, states: PackedStringArray, frames: int, ev
 				clock_s += 1.0 / 60.0
 				rig.shape_sail(sail, clock_s, sim.air_density_kg_m3)
 	print("rig_view: done")
+
+
+## A real tack or gybe (--manoeuvre): the windsurfer stepped here tick by tick as the game does
+## (WindsurferNode.sail, step_physics, after_step), with the player's keys; pictures of the views at
+## the frames' times. The camera stays in the board's axes, so the rig's swing shows against the board.
+func _capture_manoeuvre(options: Dictionary[String, String], views: PackedStringArray, out_dir: String, tack: String,
+		suffix: String) -> void:
+	var manoeuvre: String = options["manoeuvre"]
+	var start_s: float = options.get("start", "12").to_float()
+	var frames_from_s: float = options.get("frames_from", "0").to_float()
+	var count: int = options.get("frame_count", "16").to_int()
+	var every_s: float = options.get("frame_every", "0.1").to_float()
+	_windsurfer.use_autopilot = false
+	_windsurfer.set_physics_process(false)
+	get_tree().physics_interpolation = false
+	var sim: WindsurferSim = _windsurfer.sim
+	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
+	for frame: int in count:
+		var at_s: float = start_s + frames_from_s + every_s * frame
+		while sim.time_s < at_s - 0.5 * MANOEUVRE_DT:
+			_press_keys(manoeuvre, sim.time_s, start_s, tack)
+			_windsurfer.sail(MANOEUVRE_DT)
+			_windsurfer.step_physics(MANOEUVRE_DT)
+			_windsurfer.after_step()
+		var t: Telemetry = _windsurfer.telemetry()
+		print("rig_flip: %s %+.2f s  sail side %d, boom %.0f deg, alpha %.1f deg, %.1f kt | belly %.2f, battens %s, flutter %.2f, luff %.2f/%.2f, camber %.3f" % [
+			manoeuvre, sim.time_s - start_s, t.sail_side, t.sail_angle_deg, t.alpha_deg, t.speed_kt, rig.cloth_value("belly_side"),
+			rig.batten_sides(), rig.cloth_value("flutter"), rig.cloth_value("luff_ripple"), rig.cloth_value("luff_hollow"),
+			rig.cloth_value("camber")])
+		for view: String in views:
+			if not VIEWS.has(view):
+				continue
+			_ocean.visible = not UNDERWATER_VIEWS.has(view)
+			_place_camera(_spot(view))
+			for k: int in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var path: String = out_dir.path_join("rig_%s_%s%s_%s_%.2f.png" % [tack, view, suffix, manoeuvre, sim.time_s - start_s])
+			get_viewport().get_texture().get_image().save_png(path)
+	for action: String in ["steer_left", "steer_right", "tack"]:
+		Input.action_release(action)
+	print("rig_view: done")
+
+
+## The keys a player would press for a manoeuvre (as figure_view.gd and tools/matrix.sh): Space for a
+## tack at the start; for a gybe a short bear-away first (away from the wind: to port on the starboard
+## tack), then Space 2 s after the start.
+func _press_keys(manoeuvre: String, now: float, start_s: float, tack: String) -> void:
+	var space_s: float = start_s if manoeuvre == "tack" else start_s + 2.0
+	if manoeuvre == "gybe":
+		if now >= start_s and now < start_s + 0.6:
+			Input.action_press("steer_left" if tack != "port" else "steer_right")
+		else:
+			Input.action_release("steer_left")
+			Input.action_release("steer_right")
+	if now >= space_s and now < space_s + 0.1:
+		Input.action_press("tack")
+	else:
+		Input.action_release("tack")
 
 
 ## A copy of the simulation's sail at another angle of attack: its side and apparent wind kept, the
