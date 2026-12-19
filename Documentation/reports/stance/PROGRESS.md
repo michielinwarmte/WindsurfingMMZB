@@ -315,6 +315,7 @@ the validation suite and the camera-angle columns.
 | 19 Dec 2026, 15:30 | Max | "80% not 60%": 80 % of a window is the only line, for builders and reviewers alike; the plan's 60 % rules (section 8's table and rules, section 14's prompt) are changed to 80 % |
 | 19 Dec 2026, 15:55 | the lead | The videos' side frames are compared with the game in the probe's picture at each video's own camera angle (R-pic's re-check agreed with the builder: 08 about 40, 05 about 55 degrees off square); the square picture is never compared with the videos. A last short tool step P0-e builds that before P0's join: it follows from the settled question, it is not a second repair of a failed item |
 | 19 Dec 2026, 16:05 | Max | "ooh you can go to 90% but you need to check more often": the window's line is 90 % (start nothing new above it; at 90 % the running agent finishes its step); the usage watch probes every 2 minutes (`--every=120 --stop-5h=90`), the lead before and after every launch. The week's line stays 80 % |
+| 19 Dec 2026, about 16:25 | Max | Asked what takes the most tokens (the lead's answer: the video frames on Opus, about 40 of P0's 89 window points; Opus about three times Sonnet; resuming a large agent for a small re-check); offered savings (fresh agents for re-checks, smaller crops), his answer: **"no dont change you did good"**. So the way of working stays as in P0: Opus for builders of physics, frames and reviews, resumed agents for repairs and re-checks, Sonnet for tools and tables |
 
 ## Numbers from the videos, and Max's own if he gives them
 
