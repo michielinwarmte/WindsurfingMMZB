@@ -32,6 +32,26 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   centre of effort 0.013 m behind the fin, the balance's sum -3.5 N m: the same. P also changed
   `Game/dev/figure_stance.gd` (a `--pilot=player` option, 5 lines), a file track F may touch too:
   the join minds it. Not built: any physics change (PLAN_ROUND2 section 11).
+- **Track F reported (19 Dec 11:01, 48 minutes, 0.31 M tokens): the new seat is built but not
+  on.** `7fc4e14` on `graphics/r2-figure`, pushed; figure tests 29 and sailor tests 60 pass, the
+  check passes; no forbidden file differs (the lead checked). In the game: round 1's pose with
+  the head held nearly upright (`HEAD_UPRIGHT_SHARE` 0.8, was 0.5). Behind two switches, off:
+  the seat worked out from the boom, and the hard ceiling (hands never above the eyes). With them
+  on, 7 of the figure's own tests fail (knee give, drop, hang-back, pull-in, catapult sink, back
+  leg softer, standing elbows at 6 kt): the pose then sits at the ceiling, so every sink the
+  physics asks for would lift the hands over the eyes. The trial tucks in at 24 kt as the videos
+  do (trunk in the picture 18 to 22 at 18 kt, 8 to 14 at 24 kt; round 1 leaned back further), but
+  the elbows are no longer (98 to 107 at 18 kt against 103 to 112; 83 to 90 at 24 kt port), and
+  on the player's controller they stay at 69 to 77. **The lead opened the side and close sheets
+  (`.screenshots/r2_figure/` in F's folder) and decided: the switches stay off.** On today's
+  rig the trial reads as standing tall with bent arms, not better. F2 (12 kt) and F3 (the gybe's
+  way out) are not met and cannot be by the picture: the boom stands 1.55 m over the deck at
+  12 kt and 1.58 to 1.74 m after the gybe, and a 1.75 m sailor's eyes are at 1.63 m. New tools
+  that stay: `tools/graphics/stance_probe.gd` (angles in space and in the side picture, the
+  player's controller, the gybe, gusts, cost) and `--controller=player` in the figure view.
+  **Running (11:05): F4**, the same agent: the seat search on the raked rig that track P found
+  (the existing strip sail on by command line only), as tables and one sheet for the team's
+  decision. Track S is still out. Usage 11:01: 5-hour 46 %, week 70 %.
 - **Where round 1 ended (19 Dec 07:20):** milestone 3 is joined, repaired twice and
   pushed: **`4ee465a`** on `graphics/overhaul-18dec` (reports [join_m3.md](join_m3.md),
   [join_m3_r1.md](join_m3_r1.md), [join_m3_r2.md](join_m3_r2.md); check 649 files, 0 failed;
