@@ -241,6 +241,9 @@ def main():
             poses.append((n, Path(p)))
         elif a.startswith("--json="):
             json_path = Path(a[len("--json="):])
+        elif a.startswith("--glb="):  # another build of the sailor (e.g. the one before a mend)
+            global GLB
+            GLB = Path(a[len("--glb="):])
     if not poses:
         d = REPO / ".sim_output" / "stance_v1"
         poses = [("autopilot", d / "pose_autopilot.json"), ("player", d / "pose_player.json")]

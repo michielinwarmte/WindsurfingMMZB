@@ -134,3 +134,18 @@ Windward: the upper arm is end on (autopilot) and the forearm foreshortened (0.4
 The game's own close picture (these are Blender pictures of the game's bone pose, with the shader's push
 computed, not rendered by Godot); one frame per pose; 12 and 24 kt; whether Max still finds the arms thin (the
 yellow vest's bulk and the dark sleeves at the follow camera may be what reads as thin: `.sim_output/stance_v1/game/auto_a_t020.0.png`).
+
+## Other winds (a check, not the done-when's 18 kt; poses in `.sim_output/stance_v1/winds/`)
+
+Before (the sailor at `35ac73a`, `--glb=`) -> after, autopilot / player:
+
+- **12 kt** the arms *are* raised against the trunk (elevation 62-69 degrees): the collarbone lifts about 9
+  degrees. Worst cuts: u25 L 15.2/15.1 -> 11.1/10.9 % (of which (a) 0.2); **u80 L 11.0/10.6 % unchanged** (the
+  elbow end, 6 cm from a sharply bent elbow, untouched by these mends: the elbow's own skinning, next work);
+  vest through the left armpit 1.7/6.2 -> 2.4/2.1 mm.
+- **24 kt** u25 L (player) 11.4 -> 9.6 %; lycra through the left armpit 18.8 -> 0 mm, vest 12.8 -> 8.0 mm
+  (3 vertices). The autopilot's right upper arm lies across the chest (`winds/sheet_12_24.jpg`): the cut at u40
+  catches the chest (67.7 %, the same before and after): a pose for the figure (P1, V2), not the skin.
+- The game's own picture after the mends: `.sim_output/stance_v1/game/after_autopilot_t020.0.png`, `after_player_t020.0.png`
+  (before: `auto_a_t020.0.png`). The vest's padded shoulders are wider than the arm that leaves them; that step may
+  be what reads as "thin" from the follow camera (not verified).
