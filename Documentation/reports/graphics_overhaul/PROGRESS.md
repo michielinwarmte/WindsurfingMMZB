@@ -92,6 +92,23 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   new side, as in video 01). Track M is still out. Then: a second join by the lead, a short
   re-check of the gybe by the same reviewer, M's rebuild from the final commit. Usage 11:51:
   5-hour 5 %, week 72 %.
+- **Track M reported (19 Dec 12:05): the play folder exists.**
+  `C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics-r2`, 618 MB, a release
+  build of `5e1d349`; `c181c0e` on `graphics/r2-play`, pushed (its tools and `measure_r2.md`).
+  Six launchers (open water 18 kt, 24 kt with waves, the lake, Sotavento, a race on the lake
+  with 11 AI boards, the menu), each with the push gauge, the body on the mouse, the gamepad
+  and a brand sail; each came up with no error line in 30 s (checked through the console exe
+  with the same arguments; the release exe writes no log). Clips in its `clips/`: open water
+  18 kt (12 s), 24 kt with waves (12 s), the lake (12 s), all on the autopilot, and a gybe made
+  of 100 stills from the rig view (4 s; not a live run: the sailing scene cannot be told to
+  gybe). **The cost is not settled:** with 21 boards the graphics card's time is 2.51 ms with
+  the detailed sailor off and 2.53 ms on, the boards' drawing 1.18 and 1.20 ms, so the sailor's
+  own extra cost reads 0.02 ms; but the frame rate read 7 to 10 a second while another agent's
+  Godot was running, and the on/off switch's effect on the AI boards is not proven. **To do on a
+  quiet PC: the frame rate with 21 boards again.** One slip: `pip install imageio-ffmpeg` (the
+  clips' encoder) landed in the Python environment of another project, `source/AppleTvMirror`,
+  because that is the `python` on this PC's path; Max is told. C: 7.1 GB free. The play folder
+  must be built again from the final commit if F6 changes the game.
 - **S's last stretch reported (19 Dec 11:31, 27 minutes): no code changed.** `61c8972` on
   `graphics/r2-sail`, pushed (notes and sheets only). (1) The mast lying back through the flip
   is the physics': at the boom's swap its rake goes from -25 to +25 degrees in one tick, and the
