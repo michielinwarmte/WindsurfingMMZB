@@ -2,8 +2,9 @@
 
 Physics, steering and picture together. Written 19 December 2026 by the lead of the graphics
 overhaul (a Fable session on Max's Max-plan account), **for a new session on a different Claude
-account (Pro plan) that starts with no memory of this work.** Everything that session needs is in
-this file or named by it. Progress is kept in [PROGRESS.md](PROGRESS.md) next to it.
+account (Pro plan) that starts with no memory of this work.** Changed the same day after its
+independent review (section 15) and after Max's word that the work does not stop between
+packages for him to test. Everything that session needs is in this file or named by it. Progress is kept in [PROGRESS.md](PROGRESS.md) next to it.
 The start prompt is in section 14.
 
 ## 0. In short
@@ -25,8 +26,11 @@ the measurements so far half support that (section 3.5), and every package measu
 The work is cut into **eleven small packages**: seven for physics and steering (P0 to P6) and four
 for the picture (V1 to V4). Each is small enough for one 5-hour window on a Pro plan, ends with a
 commit and a push, and is looked at by **an independent reviewer in a fresh chat** before the next
-one builds on it. Every change to how the game sails is a switch that is **off by default**; Max
-sails a candidate launcher and decides. Nothing goes to `main` without the team.
+one builds on it. Every change to how the game sails is a switch that is **off by default**.
+**The work does not stop between packages for Max to test** (his word): on the way **the videos
+are the judge**, with the independent reviewers; every candidate gets a launcher that Max may
+sail when he likes; his decision to switch anything on comes once, at the end (P6). Nothing goes
+to `main` without the team.
 
 Not in this plan, by Max's word: the gybe and the tack. Noted for later (section 12): the mast
 bending under the sailor hanging on the boom, and the battens as stiff carbon tubes.
@@ -49,6 +53,13 @@ points 1, 3 and 4 all, do fully.** Those three points were: (1) the shoulder's s
 arms keep their thickness when raised; (3) weight you can see: the body's follow-through, and
 Max's decision on the rig held steadier over chop; (4) the stance, through the steering and the
 physics.
+
+19 December, about 14:20, on reading this plan: "p1-p6 is all yours. please use video's to verify
+and know how to stance", and asked what he meant: **"there is no stops in between to test for
+me. you dont stop working."** So: P1 to P6 run through without waiting for his play-tests; the
+stance is learned from the videos and every result is checked against them; the numbers this
+plan first asked him to measure on his own kit come from the videos and makers' data instead
+(section 13). He also freed disk space that day (C: 53 GB free).
 
 Standing rules of the team (the repo's `CLAUDE.md` is the source; read it first):
 
@@ -74,14 +85,17 @@ Standing rules of the team (the repo's `CLAUDE.md` is the source; read it first)
 **The code.** GitHub `michielinwarmte/WindsurfingMMZB`. This plan and all the tools it names are
 on the branch **`graphics/overhaul-18dec`** (pushed, **not merged into `main`**; `main` is
 `c573829`). The game on that branch is commit `0906d09`; its physics is identical to `main`'s.
-Work for this plan branches from the head of `graphics/overhaul-18dec`.
+**The stance work's own branch is `stance/candidate`**, made from that head on 19 December:
+**this plan and `PROGRESS.md` are kept up to date there, and only there**; every package's branch
+starts from it and is merged back into it when its review passes.
 
 **On Max's PC** (Windows 11, user folder `Max de Dikke`; this is the PC with Blender):
 
 | What | Where |
 |---|---|
-| The lead's work folder (a git worktree on `graphics/overhaul-18dec`) | `C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics` |
-| Four more worktrees of the overhaul, free to reuse with new branches | `...-graphics-rig`, `...-graphics-sail`, `...-graphics-figure`, `...-graphics-body` |
+| **The stance work's home** (a git worktree on `stance/candidate`): start every chat here | `C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics-rig` |
+| The overhaul's folder (on `graphics/overhaul-18dec`; holds the real frames, the videos and the old reviews' sheets under folders git ignores; read only for this plan) | `C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics` |
+| Three more worktrees, free for a package's own branch | `...-graphics-sail`, `...-graphics-figure`, `...-graphics-body` |
 | The build Max played last (round 3) | `C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics-r3` (launcher 7 is the "rig held steadier" candidate) |
 | Godot 4.7.2 | `C:/Users/Max de Dikke/AppData/Local/Programs/Godot/4.7.2-stable/Godot_v4.7.2-stable_win64_console.exe` |
 | Blender 4.5 | `C:/Program Files/Blender Foundation/Blender 4.5/blender.exe` |
@@ -101,9 +115,9 @@ needs the first PC, and the videos would have to be fetched again by the steps i
   a plain `pip install`.** If a package is needed, `pip install --target <a folder of this job>`.
 - Never put Markdown backticks inside a double-quoted shell string: the shell runs them. Write
   text with the Edit tool or a script file.
-- C: is nearly full (3 to 8 GB free). The Windows search indexer takes several GB in bursts and
-  gives them back minutes later. Check `df -h /c` before a build; under 4 GB ask Max before
-  making a play folder; a build inside a burst fails.
+- C: was nearly full through the overhaul (3 to 8 GB); Max freed space on 19 December (53 GB
+  free). The Windows search indexer takes several GB in bursts and gives them back minutes
+  later. Still check `df -h /c` before a build; under 4 GB make no play folder and say so.
 - One Godot at a time per folder. Long runs at about 80 % CPU at most. `tools/screenshot.sh`
   opens a window for seconds: expected.
 
@@ -269,12 +283,12 @@ The order goes from the cheapest and safest lever to the deepest:
 
 1. **Measure everything on one table** (P0).
 2. **The player's rig leans with his body** (P1, steering): the largest gap is on Max's own board
-   and its cause is one line of steering.
+   and its cause is a few lines of steering.
 3. **Room to rake** (P2): the mast foot on the board's own track and a rake stop that is not in
    the way. Small, separate, measured gains.
 4. **Rig and sailor as one linked body** (P3): arm's reach and the harness line in the physics.
 5. **Where the sail's pull acts** (P4): the rake to the videos, without the strip sail's drag if
-   that can be had. Needs Max's own kit numbers (section 13).
+   that can be had. Its real numbers come from the videos (section 13).
 6. **The hang, and the rig held steadier** (P5).
 7. **The whole candidate, tested against everything, and Max's decision** (P6).
 
@@ -286,7 +300,10 @@ the body where the physics has it (V2), the body's weight (V3), and the final lo
 Physics and steering:
 
 1. **A switch, off by default.** With every switch of this plan off, the game sails bit for bit
-   as `0906d09`: a test holds that (the existing "sails exactly as before" pattern).
+   as `0906d09`: a new test holds that against numbers recorded at `0906d09` in P0 (the old test
+   of that kind, `test_left_in_the_middle_the_board_sails_exactly_as_before`, is the suite's one
+   known red and is not the model). **All switches live in one place** that every board reads,
+   the player's and the AI boards' (P0, step 2).
 2. **A branch per package**, named `physics/stance-<package>` or `graphics/stance-<package>`,
    from the head of `graphics/overhaul-18dec`; a package that passes its review is merged into
    the integration branch `stance/candidate` (made in P0 from that head). Nothing to `main`.
@@ -303,8 +320,14 @@ Physics and steering:
 7. **No AI training** in this plan. If a candidate changes how the fleet races, that is measured
    (P6) and reported; retraining follows `Documentation/AI_TRAINING_METHOD.md`, later, on Max's
    word.
-8. **Stop and ask** (CLAUDE.md's "Stops") before: making any switch on by default; changing a
-   number in `Game/config/` that is on without a switch; anything in `Game/race/` or `Game/net/`.
+8. **The videos are the judge, and the work does not wait for a play-test.** Every package that
+   changes the stance ends with its numbers next to the videos' numbers (section 3.1, re-measured
+   in P0) and its pictures next to the videos' own frames, from the side, from ahead and at the
+   player's camera, on the AI boards and on the player's board. Then its reviewer, then the next
+   package. Max may sail any candidate when he likes; nobody waits for him.
+   **The only things that do wait for Max's word:** making a switch on by default; changing a
+   number in `Game/config/` that is on without a switch; anything in `Game/race/` or `Game/net/`;
+   anything to `main`. None of the packages needs one of these before P6.
 
 Picture:
 
@@ -332,34 +355,68 @@ The way of working (it is what keeps a Pro plan's windows from being wasted):
 ## 6. The packages
 
 Sizes: **S** is about a quarter of an hour of building, **M** half an hour to three quarters,
-**L** an hour to an hour and a half (section 8 turns these into usage). "Stop" lines are the
-points where the session stops and asks Max.
+**L** an hour to an hour and a half (section 8 turns these into usage). A "Decide" line is the
+plan's own rule for a fork: the session takes it, writes down why, and goes on. Only P6 ends in
+a decision that is Max's.
 
-### P0 The scoreboard and the baseline (M; no change to the game)
+### P0 The scoreboard and the baseline (M to L; no change to how the game sails)
 
-*Why:* every later package is judged on one table, taken the same way.
+*Why:* every later package is judged on one table, taken the same way, against the videos.
 
-1. Make the branch `stance/candidate` from the head of `graphics/overhaul-18dec` and the
-   folder `Documentation/reports/stance/` its home. Run `tools/check.sh` and
+1. In the home folder (`-graphics-rig`, branch `stance/candidate`): `tools/check.sh` and
    `tools/test_parallel.sh unit --jobs=8` once: 1519 of 1520 pass (the known red is
    `test_left_in_the_middle_the_board_sails_exactly_as_before`).
-2. Write `tools/stance/scoreboard.py` (plain Python, no installs): it runs
-   `figure_stance.gd`, `yaw_budget.gd` and `stance_probe.gd` for the cases of rule 5 and writes
-   one CSV and one Markdown table: rake, lean, the boom at the hands, the body point (out, up),
-   the body's hang angle, **the arm gap**, the lean share, speed, wet length, heel; and from the
-   probe: hands against the eyes, elbows, hips, trunk (side-picture numbers). It takes
-   `--switches="<overrides>"` so the same table is made with any candidate on. One more row set
-   from `tools/push_check.sh` (falls and speed made good in gusts, 18 and 24 kt).
-3. Run it with nothing on: this is **the baseline**, committed as
-   `Documentation/reports/stance/baseline.md`. Check its 18 kt rows against section 3.2.
-4. Set the body's hang target: measure, in six of the real frames of `stance_from_videos.md`,
-   the angle of the line from the ankles to the middle of the trunk, lightly and fully powered.
-   Write the method and the frames' names into `baseline.md`.
-5. The usage calibration of section 8.
+2. **The switches' home.** Today a switch cannot reach every board: the player's controller is a
+   plain class with no config (`Game/windsurfer/player_controller.gd`), `--controller.<field>=`
+   works only in `run_matrix.gd` and `run_push.gd`, and the game applies `--sail.`/`--sailor.`
+   overrides to the player's board only (`Game/main.gd` about lines 956 to 959;
+   `Game/dev/physics_overrides.gd` knows the groups sim, sail, fin and sailor). So make one
+   resource, `StanceCandidate` (a config class beside the others in `Game/sim/config/`, a
+   `.tres` in `Game/config/`, every field off or neutral), that **every** board's simulation and
+   the player's controller read when they are made, and one override group `--stance.<field>=`
+   that sets it for all boards, in the dev tools and in the game. No file under `Game/race/` or
+   `Game/net/` is touched: if that turns out to be needed, it is one of rule 8's waits. A test:
+   with the resource at its defaults nothing differs from `0906d09` (record the numbers of six
+   short runs at `0906d09` first: 12, 18 and 24 kt, both controllers).
+3. **The tools get what they lack**: `Game/dev/figure_stance.gd` and
+   `tools/graphics/stance_probe.gd` take `--gear_board=` and `--gear_sail=` and the physics
+   overrides (as `Game/dev/yaw_budget.gd` does) and `--stance.<field>=`.
+4. **The arm gap, defined once** (in the scoreboard's code and in `baseline.md`): the shoulders'
+   middle sits on the line from the feet's middle through the physics' body point, at the
+   shoulder's distance for the sailor's height (from an anatomy table, named); the hands' middle
+   is `hand_grip_m` along the boom at `boom_height_m`; the gap is their distance minus an arm's
+   reach. Check: on the player's board at 18 kt it must give round 2's numbers (shoulders about
+   1.1 m from the hands; reach 0.62 m).
+5. Write `tools/stance/scoreboard.py` (plain Python, no installs): it runs the three tools for
+   the cases of rule 5 and writes one CSV and one Markdown table: rake, lean, the boom at the
+   hands, the body point (out, up), the body's hang angle, the arm gap, the lean share, speed,
+   wet length, heel; from the probe: hands against the eyes, elbows, hips, trunk (side-picture
+   numbers); `--switches="<overrides>"` makes the same table with a candidate on. One more row
+   set from `tools/push_check.sh` (falls and speed made good in gusts, 18 and 24 kt). The three
+   gear sets, by the ids the rake study used: the default sail (8.0) on the default board (its
+   117 l); `nielstrots_slalom_7_4` on `pj_new_sealand_slalom_117`; `gg_sails_slalom_5_7` on
+   `pj_new_sealand_slalom_97`.
+6. Run it with nothing on: **the baseline**, committed as `baseline.md`. Its 18 kt rows must
+   agree with section 3.2.
+7. **The videos' numbers, measured again on the frames themselves** (Max: "use the videos to
+   verify and know how to stance"). On at least twelve frames from at least four videos (the
+   frames of `stance_from_videos.md`, and more from the table "Where to look" in
+   `Documentation/reports/video/INDEX.md`), lightly and fully powered, with the joints marked on
+   the frame (`tools/video/sailor_forces.py --overlays` does this by eye; the body tracker
+   `tools/video/pose_track.py` helps on clear frames): the rake and the lean (and from which
+   view each can be read), the boom's height at the hands as a share of the sailor's height, the
+   body's hang (the line from the ankles to the middle of the trunk), the hips, the trunk, the
+   elbows, the knees, the hands against the eyes, the harness loop's depth, where the lines sit
+   on the boom as a share of its length, where the mast foot stands against the front straps.
+   The overlays are saved as JPG sheets; the table replaces section 3.1 where it differs, with
+   the frames' names as its source. These are the targets of every later package.
+8. The usage calibration of section 8 (on the account that will do the work).
 
-*Done when:* the baseline table is in git, reproducible by one command, and its 18 kt numbers
-agree with section 3.2 within 0.5 degrees and 2 cm (or the difference is explained).
-*Review:* R-phys (section 7) re-runs two rows.
+*Done when:* the baseline table and the videos' table are in git, each reproducible; the
+baseline's 18 kt numbers agree with section 3.2 within 0.5 degrees and 2 cm (or the difference
+is explained); the "all off is `0906d09`" test passes.
+*Review:* R-phys re-runs two rows and reads step 2's code; R-pic checks six of step 7's overlays
+against its own reading of the same frames.
 
 ### V1 The shoulder (M to L; picture only; needs the PC with Blender)
 
@@ -389,33 +446,44 @@ girth; in the close picture the upper arm is 0.75 to 0.95 of the face's width an
 `tools/check.sh` pass; the builder has opened every picture.
 *Review:* R-pic.
 
-### P1 The player's rig leans with his body (M; steering; switch off by default)
+### P1 The player's rig leans with his body (M to L; steering; switch off by default)
 
-*Why:* cause 1. It is the largest gap, it is on Max's own board, and the trial exists.
+*Why:* cause 1. It is the largest gap, it is on Max's own board, and a trial exists.
 
-1. A switch for the player's helm (name it for what it does, for example
-   `ControllerConfig.rake_first_helm`): on, the beginner's steering calls
-   `Helm.hold_rake_first` as the autopilot does; off, bit for bit as today (a test). Start from
+1. The switch `StanceCandidate.player_rake_first`. Off: bit for bit as today (the test of P0).
+   On: the beginner's steering rakes first, as the autopilot does. This is more than one line:
+   `Helm.hold_rake_first` (`Game/sim/helm.gd` about line 41) takes a slow part (`head_up`) and a
+   quick part (`correction`), and the player's loop today makes one number (`helm_right`,
+   `player_controller.gd` about line 1144) that `Helm.steer` turns into rake and tilt together
+   (about line 1160). So split the player's helm into the slow trim and the quick correction the
+   way the autopilot does (`Game/sim/autopilot.gd` about 229 to 255). Start from
    `Documentation/reports/sail_strips/proposals/head_up_by_rake.patch` and the notes of
    25 November (`Documentation/reports/video/PROGRESS.md` about lines 118 to 129).
-2. The scoreboard with it on, all cases. Expected (to verify, not to assume): on Max's board the
-   lean about 22 to 25, the rake 17 to 20, the boom about 1.16 m, the arm gap near 0, the speed
-   up toward the AI boards'.
-3. What the old trial warned of: on 97 l with 5.7 the wet length and the speed; run that case
-   flat and in waves, and say what happens and why (the yaw budget shows which term moved).
-4. Handling: `tools/matrix.sh` (tack, gybe, run, irons) and `tools/push_check.sh` at 18 and
-   24 kt with it on and off: completed manoeuvres, falls, time to turn. The beginner must still
-   "just go": hands off, the board holds its course at every wind of the scoreboard.
-5. A candidate launcher in a new play folder (the pattern of
-   `WindsurfingMMZB-play-19dec2026-graphics-r3`; mind that command-line `--sailor.` overrides
-   were once ignored with `--play=open`: check that the switch really is on in the game, by its
-   numbers on screen or in the log, before handing over).
+2. The scoreboard with it on, all cases. Expected (to verify, not to assume): on the player's
+   board the lean about 22 to 25, the rake 17 to 20, the boom about 1.16 m, the arm gap near 0,
+   the speed up toward the AI boards'.
+3. What the old trial warned of: on the 97 l board with the 5.7 sail the wet length and the
+   speed; run that case flat and in waves, and say what happens and why (the yaw budget shows
+   which term moved).
+4. Handling, with it on and off: `tools/matrix.sh` (tack, gybe, run, irons; it sails the
+   player's controller) and `tools/push_check.sh` at 18 and 24 kt: completed manoeuvres, falls,
+   time to turn. The beginner must still "just go": hands off, the board holds its course at
+   every wind of the scoreboard.
+5. **Against the videos:** the player's board with the switch on, from the side, from ahead and
+   at the player's camera, at 18 and 24 kt, next to the videos' frames, and its probe numbers
+   next to P0's videos' table.
+6. A candidate launcher in a new play folder (the pattern of
+   `WindsurfingMMZB-play-19dec2026-graphics-r3`): `--stance.player_rake_first=1`. Check that the
+   switch really is on in the game (by its numbers in the log) before handing over.
 
-*Done when:* the table and the handling numbers are in `PROGRESS.md`; with the switch on, on
-Max's board at 18 and 24 kt: lean 20 or more, arm gap 0.1 m or less, speed not lower than off;
-no manoeuvre of the matrix that completed with it off fails with it on; the validation suite as
-green as before with it off.
-*Stop:* Max sails the candidate. *Review:* R-phys, then Max.
+*Done when:* the table, the handling numbers and the sheet are in `PROGRESS.md`; with the switch
+on, on the player's board at 18 and 24 kt on all three gear sets: lean 20 or more, arm gap
+0.1 m or less, speed not lower than off; no manoeuvre of the matrix that completed with it off
+fails with it on; the validation suite as green as before with it off.
+*Decide, do not wait:* if a gear set loses speed or a manoeuvre fails with it on, find the term,
+try the mix of the two helms that keeps the lean (a share of rake-first, set from the runs), and
+go on with the best of them; the launcher is there for Max when he likes.
+*Review:* R-phys.
 
 ### V2 The seat that draws the physics' body (M; picture; after P1, again after P5)
 
@@ -450,8 +518,8 @@ miss named with its cause.
 2. The rake's stop: with P1 on, does any case of the scoreboard or the matrix sit at the
    25 degree stop? If so, a second switch raises it for those sails (to the value P4 needs, at
    most 40), and the cases are run again. If none does, write that down and change nothing.
-3. Ask Max where he sets the mast foot in the track (section 13); if he says other than the
-   middle, the switch takes his place for his boards.
+3. Where racers set the mast foot in the track: from the videos' side frames (P0, step 7) and
+   makers' guides; the middle unless they show otherwise (Max's own number if he has given one).
 
 *Done when:* the two switches exist, are off, and their before and after rows are in
 `PROGRESS.md`. *Review:* R-phys.
@@ -470,7 +538,7 @@ dial's range and on other gear.
    arms' tilt of the rig is limited so that shoulder to hand is at most an arm's reach (0.36 of
    the body's height, to be checked against an anatomy source). Scoreboard and matrix.
 3. **The line.** With P1 and P2 on, turn the harness-line rule on at the videos' loop depth
-   (0.3 to 0.45 m; Max's own lines from section 13 when he has answered) and find out whether
+   (0.3 to 0.45 m, from the videos; P0's table) and find out whether
    the board still bears away as in "Step 16". The yaw budget says which term does it: the sail's
    forward pull acting further to windward bears the board away, and only rake can answer it,
    so the rule could only work once the rake has room (P2). Report what happens now.
@@ -481,17 +549,18 @@ dial's range and on other gear.
 *Done when:* with the switches on, the arm gap is 0 or less in every scoreboard case and through
 a gusty 24 kt reach on both controllers; hands off, the board holds its course; the spec has the
 new section; the validation suite is as green as before with the switches off.
-*Stop:* before step 3 if step 2 changes the speed by more than 3 % either way (ask Max to sail
-it first). *Review:* R-phys with a hold-out; then Max.
+*Decide, do not wait:* if step 2 changes the speed by more than 3 % either way, find the term in
+the budgets that does it, write it down, and go on. The pictures of step 2 and step 4 go next to
+the videos' frames. *Review:* R-phys with a hold-out.
 
-### P4 Where the sail's pull acts: the rake to the videos (L; physics; needs section 13)
+### P4 Where the sail's pull acts: the rake to the videos (L; physics)
 
 *Why:* cause 2. This is what lowers the boom to the videos' 0.94 m.
 
 1. **Real numbers first.** A real sailor hangs his harness lines where the sail's pull crosses
-   the boom, so the lines' place measures the pull's place. From Max's kit (section 13), from
-   makers' rigging guides and from the videos' frames: the lines' middle as a share of the
-   boom's length, the boom's height, the mast foot's place. Write the table with sources into
+   the boom, so the lines' place measures the pull's place. From the videos' frames (P0, step 7),
+   from makers' rigging guides, and from Max's kit if he has given numbers: the lines' middle as
+   a share of the boom's length, the boom's height, the mast foot's place. Write the table with sources into
    the spec. Compare with the game's 0.35 of the boom and the strip sail's place.
 2. Decide the lever from those numbers, in this order of preference:
    (a) **geometry only**: today's sail forces, with the centre of effort and the hands (and the
@@ -500,15 +569,19 @@ it first). *Review:* R-phys with a hold-out; then Max.
    is. Try (a) by command-line overrides before writing any code
    (`--sail.ce_boom_fraction=`, the hands' place in the sailor's config, `--sail.max_rake_deg=`).
 3. Build the chosen lever as a switch. Scoreboard, matrix, push check. Expected for a good
-   lever: rake 26 to 36, lean kept at 20 or more, the boom at the hands 0.95 to 1.05 m, wet
-   length 0.5 to 0.7 m, speed within 3 % of P3's.
-4. `python tools/video/reality_check.py`: the strict rows for rake, lean and wet length.
+   lever: rake 26 to 36, lean kept at 20 or more, the boom at the hands 0.95 to 1.05 m, the wet
+   length not longer than before (the videos' 0.5 to 0.7 m needs the body's fore-and-aft place,
+   which earlier work found is not the rig's doing: `Documentation/reports/video/PROGRESS.md`
+   about lines 125 to 132; report it, do not chase it here), speed within 3 % of P3's.
+4. `python tools/video/reality_check.py`: the strict rows for rake and lean; and the candidate's
+   pictures next to the videos' frames on both controllers.
 
 *Done when:* those numbers are met on the autopilot and the player's controller at 18 and 24 kt
 on all three gear sets, or the plan's own limit is reached and written down: which number
 cannot be had without which cost.
-*Stop:* if every lever costs more than 5 % of speed: Max chooses with the numbers and a
-candidate launcher for each. *Review:* R-phys with a hold-out; then Max.
+*Decide, do not wait:* if every lever costs more than 5 % of speed, take the lever that gives
+the videos' stance for the least speed, keep the others as switches with their numbers and a
+launcher each, and go on; Max chooses among them at P6. *Review:* R-phys with a hold-out.
 
 ### P5 The hang, and the rig held steadier (M; physics)
 
@@ -520,8 +593,9 @@ candidate launcher for each. *Review:* R-phys with a hold-out; then Max.
    (`max_rig_lean_deg` 25 against the videos' 24 to 29), raise it behind the switch, with the
    frames as its source.
 2. The rig in pitch: Max's candidate of 14 December (`rig_pitch_with_deck` 0.25 with the
-   nose-down share 1; `Documentation/reports/hull_science/` and the spec have its history: falls
-   gone, whole races within chance, lake starts later, 18 kt beats a little slower). Put it on
+   nose-down share 1; its history is in `Documentation/reports/science/FOR_MAX.md`,
+   `PROGRESS_OTHER_PC.md` and `data/realism_on/rig025nd/` there, and in the spec: falls gone,
+   whole races within chance, lake starts later, 18 kt beats a little slower). Put it on
    the scoreboard with P1 to P4 on: does the stance hold, do the falls stay gone?
 3. The body's up and down against the board's: 0.90 to 1.13 in the game, 0.71 in video 07.
    Find what sets it (`knee_bend_m`, `windsurfer_sim.gd` about line 170, and the legs' spring);
@@ -548,7 +622,14 @@ weld has its rows on the scoreboard; the body's share is measured before and aft
 3. Tune by looking, at the player's own camera first: at 18 kt on flat water nothing moves; at
    24 kt in waves and on the lake's chop a player sees the body work. If it cannot be seen at
    the player's camera at the videos' size, say so, and show the size at which it first reads.
-4. The rig's own springs (`rig_flex.gd`, round 3) stay as they are.
+4. **The rig's weight** (Max: "mast and loose leach should also move when mass inertia, so when
+   you hit waves the sail moves accordingly"). Round 3's springs (`rig_flex.gd`, `weigh()`) were
+   sized from the mast's stiffness and cannot be seen. Size them from the videos instead:
+   measure, on two sequences at 0.05 s steps where the board hits chop or lands (videos 03 and
+   08 were named for this), how far the mast's top and the head of the sail travel against the
+   board and how long they take to settle, and set the springs to that. Then look again with
+   P5's steadier rig on: the board pitching under a rig that stays is the larger part of what a
+   player sees. Section 12's two notes are the step after this one.
 
 *Done when:* a getter and a test for the dip (zero in still sailing, settles within half a
 second, sane at 1, 2 and 8 tick gaps, hands, feet and hips' anchor unmoved); sequences next to
@@ -572,8 +653,8 @@ alone in a loop. *Review:* R-pic, on moving sequences.
    words what to feel for and what is slower or faster.
 
 *Done when:* the report `Documentation/reports/stance/CANDIDATE.md` holds all of it.
-*Stop:* this is Max's decision. Nothing goes on by default without his word; nothing to `main`
-without the team. *Review:* R-hold (the hold-out reviewer), then Max and Michiel.
+*The plan's one decision:* this is Max's. Nothing goes on by default without his word; nothing
+to `main` without the team. *Review:* R-hold (the hold-out reviewer), then Max and Michiel.
 
 ### V4 The final look (M)
 
@@ -595,7 +676,9 @@ state that passed.
 Four kinds, each **someone who did not build the thing**: on a Pro plan that means **a fresh chat
 with nothing but its brief**, started by Max with the one-line prompt below (or a subagent of the
 building chat, if the window has room; never the builder itself). A reviewer changes no tracked
-file, mends nothing, and writes its verdict into `PROGRESS.md` under the package.
+file and mends nothing; it gives its verdict in its reply (and its sheets under a folder git
+ignores), and the builder's next chat pastes that verdict into `PROGRESS.md` under the package.
+Every reviewer of a stance result puts the videos' frames next to the game's pictures.
 
 | Reviewer | When | What it does | Prompt |
 |---|---|---|---|
@@ -604,9 +687,9 @@ file, mends nothing, and writes its verdict into `PROGRESS.md` under the package
 | **R-pic** | After every V package | [The picture reviewer's brief](../graphics_overhaul/briefs/REVIEWER.md) with its additions [r2](../graphics_overhaul/briefs/r2_REVIEW.md) and [r3](../graphics_overhaul/briefs/r3_REVIEW.md): its own pictures next to real frames, both controllers, moving sequences, the probe's numbers; PASS, MINOR or FAIL per row, better, same or worse than the build Max played | the same, "R-pic" |
 | **R-hold** | At P6 | Tries to break the candidate's claims: other gear (a 125 l board with 8.6, a small board in 30 kt), the lake's thin air, Sotavento's waves, gusts, a beginner who never touches the keys, a player who pushes the dial to its end. Reports every case where the candidate is worse than today | the same, "R-hold" |
 
-And two people: **Max sails every candidate** (P1, P3, P4, P6) from its play folder with a short
-checklist in sailing words; **Michiel** owns the physics and hears of every physics candidate
-through Max before P6's decision.
+And two people: **Max** may sail any candidate when he likes (each has a launcher and a short
+checklist in sailing words), but no package waits for him; his decision comes at P6.
+**Michiel** owns the physics and hears of the candidate through Max before that decision.
 
 Lessons from the overhaul's reviews, to keep: the builder's own pictures are never the proof; a
 reviewer that only looks at the autopilot misses what Max sees; a still picture hides what a
@@ -624,8 +707,9 @@ Code is not known here: look at `/model`.
 
 **The first job (P0, step 5): calibrate.** Run `python -I tools/usage_probe.py` (it prints the
 5-hour window, the week and, if the plan has one, the top model's own week; it reads the
-logged-in account). If it does not work on the Pro account, read `/usage` by hand and type the
-numbers into the ledger. Note the numbers, do P0's steps 1 to 3, note them again: that is what
+logged-in account: the `claude` program on the path or in the VS Code extension, so **check
+its numbers once against `/usage`**, in case the old account is still logged in there). If it
+does not work on the Pro account, read `/usage` by hand and type the numbers into the ledger. Note the numbers, do P0's steps 1 to 3, note them again: that is what
 an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 
 | If an M package costs | Do |
@@ -658,22 +742,22 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 
 | Package | Size | Reviews |
 |---|---|---|
-| P0 | 1 | 0.3 |
+| P0 | 2 | 0.5 |
 | V1 | 1.5 | 0.5 |
-| P1 | 1 | 0.5, and Max |
+| P1 | 1.5 | 0.5 |
 | V2 (two passes) | 1.5 | 1 |
 | P2 | 0.7 | 0.3 |
-| P3 | 2 | 0.7, and Max |
+| P3 | 2 | 0.7 |
 | V3 | 1 | 0.5 |
-| P4 | 2 | 0.7, and Max |
+| P4 | 2 | 0.7 |
 | P5 | 1 | 0.4 |
 | P6 | 1.5 | 0.7, and Max |
 | V4 | 1 | (it is a review) |
-| **Sum** | **about 14** | **about 6** |
+| **Sum** | **about 15.5** | **about 6** |
 
-So about twenty M-sized pieces of work: on a Pro plan, three to six weeks of windows, depending
-on the calibration. P0, V1 and P1 come first because they give Max something to see and sail
-within the first week.
+So about twenty-two M-sized pieces of work: on a Pro plan, three to six weeks of windows,
+depending on the calibration. P0, V1 and P1 come first because they give something to see and
+sail within the first week.
 
 ## 9. Permissions to ask Max for at the start, and what is never done
 
@@ -712,9 +796,9 @@ their answers.
 
 | Risk | Then |
 |---|---|
-| Rake-first steering makes the game harder to "just go" | P1 step 4 measures it; Max sails it; it stays a switch, and a milder mix of the two helms is the fallback |
+| Rake-first steering makes the game harder to "just go" | P1 step 4 measures it; it stays a switch, and a milder mix of the two helms is the fallback (P1's "Decide") |
 | The harness-line rule still bears the board away (the old "Step 16") | P3 stops at the reach limit, which alone closes the arm gap; the line waits for P4's rake |
-| Every way to rake the rig costs speed | P4's stop: Max chooses with the numbers; the stance can still be had from P1 and P3 with the boom at 1.16 m ("a fair club sailor", by the overhaul's reviewer) |
+| Every way to rake the rig costs speed | P4's "Decide": the best stance for the least speed goes on, the others stay as switches, Max chooses at P6; the stance can still be had from P1 and P3 with the boom at 1.16 m ("a fair club sailor", by the overhaul's reviewer) |
 | The candidate changes how the AI fleet races | P6 measures; no training in this plan; a candidate may be the player's only at first, if Max accepts that the AI boards then differ (architecture rule 7 says they should not: his call) |
 | The shoulder's mend breaks the kit at the armhole or the tests' pose numbers | V1 step 3; a test that pins a number is changed keeping what it guards |
 | The body's weight cannot be seen at the player's camera at its real size (as the rig's springs could not) | V3 step 3 says at what size it reads; Max decides whether it may be larger than real |
@@ -746,38 +830,68 @@ AI boards (7 a second on the release build; the physics fills the tick).
    only then a rebuild of the sail's loose and luffing states in `rig_visuals.gd` and its
    shader.
 
-## 13. Questions for Max (a tape measure and five minutes at his own kit)
+## 13. Numbers this plan takes from the videos (Max's own are welcome, never waited for)
 
-None of these blocks P0, V1 or P1. P2 needs number 4; P3 needs 3; P4 needs 1 to 4.
+Max, 19 December: the work does not wait for him, and the videos are the source. So:
 
-1. Your slalom boom: its length as you sail it with a 7 to 8 m sail, and its height: from the
-   deck (at the mast foot) up to the middle of the boom's front end.
-2. Your harness lines: the front and the back fixing, each measured from the boom's front end;
-   and the lines' length.
-3. Your own height and weight, the harness you race in (waist or seat), and how far the hook
-   sits above the deck when you stand upright.
-4. Where the mast foot sits in the track on your slalom board: the distance from the tail (or
-   from the track's back end), and the board's length and the track's two ends if you know them.
-5. May the AI boards sail a different candidate from yours for a while, if a switch is ready for
-   the player's steering before it is for the fleet?
-6. If the body's weight (V3) only reads on screen when it is larger than real: may it be?
+| Number | Where it comes from | Used by |
+|---|---|---|
+| The boom's length and its height above the deck | P0 step 7 (frames), makers' rigging guides | P4 |
+| Where the harness lines sit on the boom, and their length | P0 step 7; the videos' loop depth 0.3 to 0.45 m | P3, P4 |
+| The sailor's height and weight, the hook's height | the game's own sailor (1.75 m, 85 kg) and an anatomy table | P0, P3 |
+| Where the mast foot sits in the track | P0 step 7, makers' guides; the track's middle unless they show otherwise | P2 |
+
+If Max measures his own kit one day (a tape measure: the boom's length and height, the two
+fixings of his lines from the boom's front end and the lines' length, his height and weight, the
+mast foot's distance from the tail), his numbers go into `PROGRESS.md` and are used beside the
+videos'.
+
+Two choices the plan makes itself, for Max to overturn at P6 if he wants:
+
+- **Every board sails the same candidate** (architecture rule 7). The steering switch of P1 only
+  brings the player to what the AI boards already do.
+- **Weight is drawn at the size the videos show.** If it cannot be seen at the player's camera
+  at that size, the package says at what size it first reads, and leaves it at the videos' size.
 
 ## 14. The start prompt for the new account
 
-Paste this as the first message of a new chat, in the folder
-`C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics`:
+Paste this as the first message of a new chat, opened in the folder
+`C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics-rig` (branch `stance/candidate`):
 
 > You continue the windsurfing game's stance work on this PC. Read `CLAUDE.md`, then
 > `Documentation/reports/stance/PLAN.md` (all of it) and the state block of
-> `Documentation/reports/stance/PROGRESS.md`, on the branch `graphics/overhaul-18dec`. You start
-> with no memory of the earlier work: the plan names everything. Before any work, ask me for the
-> permissions of the plan's section 9 and for the answers to its section 13 that the next package
-> needs. Then do the next package of the state block, by the plan's section 10, obeying its
-> usage rules (section 8): this is a Pro plan, so one small step at a time, each committed and
-> pushed. Stop at the plan's "Stop" lines and at 80 % of the usage window.
+> `Documentation/reports/stance/PROGRESS.md`, on the branch `stance/candidate`. You start with no
+> memory of the earlier work: the plan names everything. Before any work, ask me once for the
+> permissions of the plan's section 9. Then do the next package of the state block, by the
+> plan's section 10, obeying its usage rules (section 8): this is a Pro plan, so one small step
+> at a time, each committed and pushed. Do not stop between packages for me to test: the videos
+> and the independent reviewers are the judge (rule 8). Stop only for the usage rules, and at
+> P6's decision.
 
 To start a reviewer: a new chat in the same folder with the one-line prompt of section 7.
 
 ## 15. The independent review of this plan
 
-(Filled in before it is handed over.)
+An Opus agent that wrote none of it read the plan against the code on 19 December 2026 (about
+14:00 to 14:05). Verdict: hand over after the blockers are fixed. What it found and what was done:
+
+| # | Finding | Answer |
+|---|---|---|
+| B1 | The scoreboard's tools cannot yet take other gear or overrides (`figure_stance.gd` has neither; the stance probe has no gear option) | P0 step 3 adds them first |
+| B2 | A switch cannot reach the player's controller or the AI boards: there is no controller config, and the game applies overrides to the player's board only | P0 step 2: one `StanceCandidate` resource that every board reads, and one `--stance.` override group; rule 1 |
+| B3 | Which branch holds PROGRESS.md was not said; the next chat could read a stale state | Section 2: `stance/candidate`, in the folder `-graphics-rig`, and only there; the start prompt names it |
+| S1 | The example test for "off is as before" is the suite's known red | Rule 1: a new test against numbers recorded at `0906d09` |
+| S2 | The arm gap was used in P0 and defined in P3 | P0 step 4 defines it and checks it against round 2's numbers |
+| S3 | P4's wet length of 0.5 to 0.7 m is out of the rig's reach | "Not longer than before", with the reason |
+| S4 | A reviewer may change no file, yet was to write into PROGRESS.md | The builder's next chat pastes the verdict in |
+| S5 | `Documentation/reports/hull_science/` does not exist | The right paths, in P5 |
+| S6 | Rake-first for the player is more than one line (the helm must be split in a slow and a quick part) | P1 step 1 says so; P1 is sized M to L |
+| S7 | Max's "mast and leech with inertia over waves" was not planned | V3 step 4: the rig's springs sized from the videos, and looked at again with the steadier rig |
+| S8 | The usage probe reads whichever account the `claude` program is logged into | Section 8: check once against `/usage` |
+| S9 | "Max's board" named no gear; two of the three gear sets shared a board | P0 step 5 names the three sets by their ids |
+
+It found every named field, file, tool and document to exist where the plan says. It could not
+check: the measured numbers of sections 3.2 and 3.3 (they are this session's own runs), which
+models a Pro account offers, and whether the matrix is enough for "both sailors count" (the
+matrix sails the player's controller only; the AI boards are covered by the scoreboard's
+autopilot rows and P6's race).
