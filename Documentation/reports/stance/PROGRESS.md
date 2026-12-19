@@ -88,6 +88,14 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   not the autopilot**, so the scoreboard needs a fleet row before P1, and the arm gap should use
   the game's own lean-aware wishbone offset. **R-pic (Opus) launched 15:25** on step 7's frames;
   then one repair round for both reviews' findings, then the re-checks, then P0's join.
+- **R-pic done 15:37:** two frames agree, four have marks to correct (eyes, a shoulder, a deck
+  line, an extrapolated mast foot); **blocker: the probe's side picture is taken 50 degrees off
+  the bow**, so it does not compare with the videos' square side views (the hang at 18 kt is
+  42 to 43 square, not 58). **The repair round (one agent at a time):** (1) the tools, by P0-b's
+  agent: the probe's side numbers projected square to the board, the elbow and arm to trunk from
+  the 3D skeleton, a fleet row (`AiHands`), the arm gap with `windward_arm_offset()`, the minor
+  points; the baseline again; (2) the frames, by P0-c's agent: the four frames re-marked, the
+  ranges pooled, each video's camera angle; (3) the re-checks by the same reviewers.
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -153,6 +161,32 @@ The lead writes the reviewer's reply in here.)
   (the known red and `test_rig_flex`'s stopwatch under load, 0.0510 against 0.05 ms; passes alone).
 - Not checked: the validation suite, a hold-out case, step 7, the feel.
 
+**R-pic (Opus, 19 December 15:25 to 15:37; step 7 at `08481a6`; changed no file; its sheets in
+`-graphics-figure/.sim_output/review_P0_pic/`, the builder's marks red and its own green).**
+- The six frames: **v07_t3.0 agree** (lean 17 / 15, lower mast 24 / 21, hang 56 / 60, trunk
+  8 / 8); **v14_t52 agree** (lean 27 / 26, hang 63 / 64, trunk 10 / 9); **v08_t2.8 partly**: the
+  arms agree (elbow 177 / 175, arm to trunk 105 / 105), the deck line not (5 degrees nose-up
+  against 1: rake 28 / 34, hang 61 / 67), and the hip marks differ (trunk 7 / 15, hip angle
+  99 / 108); **v08_t3.2 disagree**: the eye mark is about 27 px in front of the face (fixed: hands
+  over the eyes +19 cm square to the deck, +12 to +14 along the body, against +11 and +7), and
+  the mast foot is out of frame, so its "44 cm" is not a measurement (about 65 by extrapolation);
+  **v05_t9.5 disagree**: front elbow 146 / 156, the eye mark on the back of the head, the deck
+  +-4 degrees; **v05_t34.5 partly**: arm to trunk 117 / 127 (the shoulder mark), only one hand
+  seen (with both, about -3 cm and 104 instead of +15).
+- The targets table: copied correctly, **minor**: "light / full" is really two riders (the light
+  one hangs further out: rider, not power): pool the ranges; trunk and hips up are within about
+  +-7 degrees of the deck's and the hip mark's noise.
+- Rule 10: **supported**, with caveats (its readings 105 to 122 degrees, about 0 to +16 cm); both
+  upper bounds rest on v05_t34.5 alone; in the side views the arms show at 0.72 to 0.80 of their
+  length (tilted out of the picture).
+- **One ruler: blocker.** The probe at 18 kt, autopilot, t 20 / 25 s, its own camera (50 degrees
+  off the bow) against square to the board: hang 58 / 57 → 42 / 43 (the probe's camera makes it
+  look on target); trunk 27 / 37 → 1 / 15; elbow 81 / 97 → 8 / 20; arm to trunk 75 / 63 → 173 /
+  119; hands along the trunk -29 / -37 → -19 / -21 cm. The probe should project square to the
+  board for hang, trunk, rake and heights, and take the elbow and arm to trunk from the 3D
+  skeleton; each video's camera angle needs an estimate (08 is a fly-by).
+- Not checked: the other 8 frames, the videos' camera angles, other winds, controllers, gear.
+
 ## Decisions
 
 | When | Who | His words, or the decision |
@@ -182,4 +216,4 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 14:55 to 15:12 | P0-c: step 7, second pass (298 k tokens, 125 tool calls, many frames read) | Opus 5.5 | 20 → 38 % | 14 → 17 % | done, pushed `d74056b`; reading frames is the costly part |
 | 19 Dec 15:14 to 15:17 | P0-d: the probe's video measures (106 k tokens) | Sonnet 5.5 | 38 → 41 % | 17 → 18 % | done, pushed `08481a6` |
 | 19 Dec 15:16 to 15:24 | R-phys of P0 (200 k tokens) | Opus 5.5 | 41 → 49 % | 18 → 19 % | done |
-| 19 Dec 15:25 | R-pic of P0 (step 7) | Opus 5.5 | 49 % | 19 % | running |
+| 19 Dec 15:25 to 15:37 | R-pic of P0 (step 7; 192 k tokens) | Opus 5.5 | 49 → 60 % | 19 → 21 % | done |
