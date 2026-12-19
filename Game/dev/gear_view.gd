@@ -12,7 +12,8 @@ extends Node3D
 ## The pictures land next to that file as <item id>_<view>.png ("deck", "bottom", "side" for a
 ## board, "port" and "starboard" for a sail). Options: --items=<id>,<id>,... (the items of
 ## res://assets/models/gear/gear_set.json, or "all"), --board=<id> (the board the sails stand on;
-## the default board otherwise), --camber=<0 to 0.12> (the sails' belly, the item's own otherwise).
+## the default board otherwise), --camber=<0 to 0.12> (the sails' belly, the item's own otherwise),
+## --views=port (a sail from the port side only).
 
 const TABLE_PATH: String = "res://assets/models/gear/gear_set.json"
 const DEFAULT_BOARD_MODEL: String = "res://assets/models/board.glb"
@@ -108,7 +109,8 @@ func _capture_sail(entry: Dictionary, out_dir: String, options: Dictionary[Strin
 	var width: int = 470
 	var region: Rect2i = Rect2i(640 - width / 2, 0, width, 720)
 	await _save_view(Vector3.RIGHT, Vector3.UP, middle, height, region, out_dir.path_join("%s_port.png" % entry["id"]))
-	await _save_view(Vector3.LEFT, Vector3.UP, middle, height, region, out_dir.path_join("%s_starboard.png" % entry["id"]))
+	if options.get("views", "") != "port":
+		await _save_view(Vector3.LEFT, Vector3.UP, middle, height, region, out_dir.path_join("%s_starboard.png" % entry["id"]))
 	stand.queue_free()
 	await get_tree().process_frame
 

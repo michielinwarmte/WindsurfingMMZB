@@ -227,9 +227,12 @@ SAIL_SHAPES = {
     "tripletone_freerace": dict(head_x=0.38, foot_aft_x=0.80, foot_rise=0.22, foot_sag=0.02, clew_bulge=-0.07,
                                 roach=0.030, battens=SEVEN_BATTENS, sleeve=0.15),
     # The Mach: a race outline with one seamless foot panel, long and low.
-    "savanna_slalom": dict(head_x=0.39, foot_aft_x=0.88, foot_rise=0.15, foot_sag=0.035, clew_bulge=0.04,
+    # (Graphics overhaul repair round 2: the head was nearly a point, the long low foot taking the
+    # area; head_x 0.39 -> 0.46 and foot_aft_x 0.88 -> 0.85, so the fit to the area leaves a head as
+    # wide as the other brands'.)
+    "savanna_slalom": dict(head_x=0.46, foot_aft_x=0.85, foot_rise=0.15, foot_sag=0.035, clew_bulge=0.04,
                            roach=0.030, battens=SEVEN_BATTENS, sleeve=0.20),
-    "savanna_freerace": dict(head_x=0.40, foot_aft_x=0.84, foot_rise=0.22, foot_sag=0.03, clew_bulge=0.03,
+    "savanna_freerace": dict(head_x=0.45, foot_aft_x=0.82, foot_rise=0.22, foot_sag=0.03, clew_bulge=0.03,
                              roach=0.030, battens=SEVEN_BATTENS, sleeve=0.15),
     # The AC-1: the XXL race sleeve, the foot cut straight and low along the deck.
     "point9_slalom": dict(head_x=0.37, foot_aft_x=0.92, foot_rise=0.08, foot_sag=0.0, clew_bulge=0.02,

@@ -171,3 +171,34 @@ Pictures this round: 35 (raw PNGs deleted after the sheets). Sheets: `.screensho
 `r1_player_cam.jpg`, `r1_backlit_and_behind.jpg`, `r1_nielstrots_backlit_luff.jpg`, and the close
 sheets in `.screenshots/sail/r1/real_vs_game/` (JPG). The 36-sail sheet was not remade (picture
 budget); four brands checked in the gear view.
+
+## Repair round 2 (19 December 2026, after the re-check sail_m3_r1; this round also the shape's files)
+
+Merged the joined repair round 1 first (301dc0e).
+
+1. **The battens.** Two roots. (a) The printed pocket started 0.2 m straight aft of the batten's luff
+   end, at that end's height: off the batten's own line, so it crossed the cloth's rows; the shader
+   moves the cloth between battens (the loose leech's tremble and hollow, the stall's tremble, all
+   zero only on a batten's row), so at 24 kt on the big Savanna the off-row pocket was bent in steps,
+   and the tip (on the row) left the printed line. Now every pocket (all brands, the default) lies on
+   its batten's line from the luff to the leech. (b) The measured belly profile (1 - t^1.15 aft of the
+   draft) bends infinitely sharply at the draft: every batten seen at a slant showed a corner at about
+   a third of the chord. Its top is now rounded (DRAFT_ROUND 0.12, the shader and RigVisuals alike,
+   within 0.05 of the tunnel's figure, a test for the corner). Checked by eye on the 36 brand sails
+   (gear view, `real_vs_game/sails_large_1..4.jpg`) and savanna 8.0 at 24 kt in the look view: straight
+   pockets with the tips on their ends; seen from the side a twisted sail's battens still curve with the
+   profile (a gentle bend toward the leech, the camber seen at a slant).
+2. **Prints.** Savanna's name in its own panel between the boom's batten and the next, along the
+   battens; the number boxes between battens 4-3 and 3-2. Savanna's head wider (head_x 0.39 -> 0.46,
+   foot_aft_x 0.88 -> 0.85, the area fit keeps 8.0 m2). Seen in the gear view: four Savanna sizes show
+   the name mirrored and faint from the port camera while the 8.0 and the freerace read right, and the
+   pictures are identical in layout: a gear view matter, not seen in the game's view (not solved).
+3. **Film over dark water.** The film's own lit colour: its albedo raised by 0.62 / alpha (at most 2.2
+   times), so it is lit like 62 % of an opaque cloth of its colour however see-through it is; the glow is
+   divided back. On the lake and at Sotavento at the player's camera the orange, aqua and red films keep
+   their colour (`real_vs_game/r2_player_cam.jpg`); a black smoke film (Tripletone) still reads as dark
+   glass over bright mountains, as smoke film does.
+4. The sleeve close from ahead: not done.
+
+The rebuilt sails: only the six Savanna models changed (their table); the default sail.glb and every
+other brand's model are byte-identical; all 37 pictures redrawn. 47 screenshots this round.

@@ -137,6 +137,9 @@ const SNAP_STEP_S: float = 10.0
 const DRAFT_POSITION: float = 0.26
 const ENTRY_POWER: float = 1.45
 const EXIT_POWER: float = 1.15
+## How round the belly's top is at the draft (graphics overhaul repair round 2: the powers alone bend
+## infinitely sharply there, a corner in every batten seen at a slant; sail_cloth.gdshaderinc, the same).
+const DRAFT_ROUND: float = 0.12
 ## The belly's depth up the sail (graphics overhaul wave 3, point 2: "deep and round in the front
 ## third, flat in the back half, deepest low down, flatter toward the head"). The picture draws the
 ## real flying shape's depth, not the physics' camber number (SailConfig.camber, 0.07, one number for
@@ -642,8 +645,16 @@ static func depth_share_at(v: float) -> float:
 ## the draft (the same formula as belly_profile() in sail_cloth.gdshaderinc).
 static func belly_profile(u: float) -> float:
 	if u < DRAFT_POSITION:
-		return 1.0 - pow(clampf(1.0 - u / DRAFT_POSITION, 0.0, 1.0), ENTRY_POWER)
-	return 1.0 - pow(clampf((u - DRAFT_POSITION) / (1.0 - DRAFT_POSITION), 0.0, 1.0), EXIT_POWER)
+		return 1.0 - round_power(clampf(1.0 - u / DRAFT_POSITION, 0.0, 1.0), ENTRY_POWER)
+	return 1.0 - round_power(clampf((u - DRAFT_POSITION) / (1.0 - DRAFT_POSITION), 0.0, 1.0), EXIT_POWER)
+
+
+## t^p with a round start (DRAFT_ROUND; the cloth's shader has the same): the belly's top is round at
+## the draft, so a batten seen at a slant shows no corner there.
+static func round_power(t: float, p: float) -> float:
+	var r2: float = DRAFT_ROUND * DRAFT_ROUND
+	var start: float = pow(DRAFT_ROUND, p)
+	return (pow(t * t + r2, 0.5 * p) - start) / (pow(1.0 + r2, 0.5 * p) - start)
 
 
 ## How much the sail's cloth flutters (0 to 1) from the simulation's sail. Sail cloth is a

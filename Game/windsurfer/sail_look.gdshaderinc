@@ -79,6 +79,13 @@ const float CLOTH_GLOW = 0.08;
 const float PRINT_THROUGH_CONTRAST = 0.3;
 const float PRINT_THROUGH_BLUR = 4.0;
 const float PRINT_UNDER_BLUR = 6.5;
+// The film's own colour by the light falling on it: lit as brightly as this share of an opaque
+// cloth of its colour, however see-through it is (its albedo raised by FILM_OWN_LIGHT / alpha, at
+// most FILM_OWN_LIGHT_MAX times): a red film over dark water stays red, an orange one orange,
+// and clear film reads light and silvery from above. Look numbers, held against v07 at 7 s,
+// v14 at 53 s and v01's gybe from above.
+const float FILM_OWN_LIGHT = 0.62;
+const float FILM_OWN_LIGHT_MAX = 2.2;
 // The luff sleeve is a band of dark woven cloth on every sail (video 07 at 16.5 s: navy): its
 // colour is the model's, darkened to at most this brightness (linear light), keeping its hue.
 const float SLEEVE_MAX_BRIGHTNESS = 0.035;
@@ -251,7 +258,9 @@ void sail_look(vec4 picture, vec2 uv, vec2 uv2, vec3 normal, vec3 view, bool fro
 	float opacity = clamp(base_opacity + THREAD_OPACITY * threads * (1.0 - base_opacity), 0.0, 1.0);
 	float cos_view = abs(dot(normalize(normal), normalize(view)));
 	alpha = 1.0 - sail_transmission(opacity, cos_view);
-	albedo = colour;
+	// The film's own lit colour (the blend multiplies what it reflects by alpha: raise it back).
+	float own_light = mix(1.0, clamp(FILM_OWN_LIGHT / max(alpha, 0.05), 1.0, FILM_OWN_LIGHT_MAX), m.film);
+	albedo = colour * own_light;
 	float print = clamp(1.0 - m.film - m.cloth, 0.0, 1.0);
 	roughness = m.film * FILM_ROUGHNESS + print * PRINT_ROUGHNESS + m.cloth * CLOTH_ROUGHNESS + 0.15 * threads;
 	specular = m.film * FILM_SPECULAR + print * PRINT_SPECULAR + m.cloth * CLOTH_SPECULAR;
@@ -259,7 +268,7 @@ void sail_look(vec4 picture, vec2 uv, vec2 uv2, vec3 normal, vec3 view, bool fro
 	// scattered toward the eye by kind; divided by the alpha the blend multiplies it with, so a more
 	// see-through film does not glow less for being blended.
 	float glow = mix(mix(FILM_GLOW, CLEAR_GLOW, m.clear), CLOTH_GLOW, smoothstep(0.9, 1.0, opacity));
-	backlight = vec3(glow * (1.0 - opacity * 0.85) / max(alpha, 0.15));
+	backlight = vec3(glow * (1.0 - opacity * 0.85) / max(alpha, 0.15) / own_light);
 }
 
 
