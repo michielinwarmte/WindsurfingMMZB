@@ -18,10 +18,48 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 03:25):** two independent looks (Opus, `briefs/REVIEWER.md`) at the JOINED
-  game of milestone 3 (`cea5c87`), both in the lead's folder, each writing
-  `.screenshots/review/<name>/REVIEW.md` there: `sail_m3` (the sail whole: shape, material, flip)
-  and `sailor_m3` (feet, stance, hands, lines, kit as worn, fleet, moving), since 03:23.
+- **Runs out (19 Dec 03:50):** the sail's two repairs, round 1 (Opus, the same agents resumed,
+  each told to merge the joined game into its branch first): track R in folder `-rig` (the
+  battens: one dark line per batten lying on S's printed pocket, or the rods removed; the head
+  wider and roach on the leech within the gear table's luff, boom and area; the sleeve round from
+  ahead, the belly showing from behind; the spike at the masthead) and track S in folder `-sail`
+  (the film letting more light through so the sailor shows through the lower panels on every
+  brand; the glow with the sun behind; the far side's prints faint; the number boxes along the
+  battens; the sleeve a dark cloth band), since 03:48. And the independent look `sailor_m3` at the
+  joined game (Opus, in the lead's folder, since 03:23). The usage watch runs in the background
+  (stops at 5-hour 86 %, week 78 %), and a disk guard (logs to `.logs/usage/disk.csv`, warns
+  under 2.0 GB free).
+- **The independent look at the sail, joined game (`sail_m3`, 03:41): NOT ready to show.**
+  Findings in `.screenshots/review/sail_m3/REVIEW.md` (16 sheets beside it). FAIL: the battens
+  (black rods that kink at two thirds of the chord, stand off the cloth, double the printed
+  pockets; the top one sticks out past the head). MINOR, the picture's: the head nearly a point
+  and little roach; the sleeve a thin hard edge from ahead; the sail a flat plate from behind;
+  brand sails mostly opaque, only the window shows the sailor; no glow with the sun behind; the
+  far side's prints as bright as the near side's; a small spike at the masthead. MINOR, the
+  physics': the upright rig spoils the views from ahead and behind (the rig view printed rake
+  5.6, lean 8.6 degrees at 24 kt); in the gybe the boom swaps sides in one step and the board
+  slows from 22 to 4 kt. PASS: the tack's flip, the gust, no flutter, the red ribbon gone, the
+  battens going over bottom-up in the gybe. The lead looked at the sheets and agrees.
+- **Milestone 3 is joined (03:22):** `cea5c87`, pushed; report [join_m3.md](join_m3.md). The
+  three merges were clean (R `2ca3692`, S `cfd0b70`, F `742fd25` with the kit's `74e255c`); no
+  file under `Game/sim`, `race`, `net`, `maps` or `config` changed; the brand sails rebuilt once
+  and came out the same as committed; check 649 files, 0 failed; 1503 unit tests, the one known
+  red only; six pictures in `.screenshots/overhaul/m3_join/`. The joiner's code findings:
+  `figure_skeleton.gd` allocates per board per tick (the likely cost with 21 boards, not
+  measured); the rig still reads the physics' private `_strips`/`_strip_on`; the straps are found
+  by the node name `Footstraps`.
+- **The disk, 02:51 to 03:10 (read this before starting agents):** C: fell from 5.4 GB to 1.6 GB
+  free in a quarter of an hour. The writer was Windows' own search indexer (`SearchIndexer.exe`,
+  about 12 MB a second), not our files. The lead stopped the three per-track looks that had just
+  started (`sail_look_s1`, `sail_shape_r3`, `stance_f3`: not to be resumed, the two looks at the
+  joined game replace them) and removed Godot's import cache `Game/.godot` in all five work
+  folders (made tonight; the tools rebuild it on the next run, about 450 MB and 2 minutes each).
+  **So from now on:** the lead's own floor is 2 GB (it was 4); a folder's cache is removed again
+  when its agent is done (the body's at 03:38); pictures as JPG, raw PNGs removed by their
+  maker; no capture set; **no play folder until the team frees space** (it needs 6 GB). At 03:45
+  the lead also turned the milestone 1 and 2 capture sets and their compare sheets from PNG into
+  JPG (302 pictures, all kept, 480 MB given back; the "before" set stays PNG for the compare
+  tool). Nothing else was deleted. C: 3.8 GB free at 03:46, before the two sail folders' caches.
 - **The kit's repair round 2 reported at 03:37:** `0822416` on `graphics/sailor-model`, pushed
   (23 tests green, check 637 files; no bone, attachment or zone name changed). The helmet's
   stripe is a clean lower band, the shell comes over the ears with an ear piece, a dial and vent
