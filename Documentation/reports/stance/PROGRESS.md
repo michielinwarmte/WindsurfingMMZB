@@ -39,7 +39,21 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   and V2). **So the plan's own picture line cannot explain Max's "way too thin"**; V1-b's guess:
   the vest's wide padded shoulders. **V1-c (Sonnet) running since 19:52:** the pictures next to
   the real frames, and the real riders' arm width against their face, shoulders and chest
-  measured the same way as the game's. Then R-pic; then the join and P1. (V1-b: Opus, steps 2
+  measured the same way as the game's. **V1-c done 20:00** (commit `4f82d87`, notes only):
+  before and after the mend look the same at 18 kt in every view, both controllers; sheets in
+  `-graphics-body/.sim_output/stance_v1/sheets/` (ahead, side, windward, close from ahead and
+  windward, the player's camera, the twelve sailors front and back). **Real against game (by eye
+  on gridded zooms, about +-15 %; real v07 at 3, 7, 10 s and v08 at 3 s):** upper arm / face 0.66
+  against 0.78 to 0.85; forearm / face 0.50 against 0.53 to 0.60; **shoulders / face 2.3 against
+  3.6; chest / face 2.0 against 3.0**; upper arm / shoulders 0.28 against about 0.22; forearm /
+  shoulders 0.22 against 0.145. So against the face the game's arms are about 20 % *thicker* than
+  real; **the trunk is what is off: the shoulders (the vest's padded caps) about 57 % and the
+  chest about 50 % wider than real**, so the arms read 20 to 35 % thin against the trunk (the
+  forearm against the shoulders worst, -34 %); the black sleeve also merges into the dark shoulder
+  cap; at the follow camera the sailor is about 75 px tall, an arm about 4 px. **R-pic (Opus)
+  running since 20:01**: V1's lines, and the trunk-width finding checked in centimetres against
+  an anthropometric table before any repair (the plan lets the lead decide visual matters by the
+  videos; no stop for Max). Then the repair, the join and P1. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -378,4 +392,5 @@ the validation suite and the camera-angle columns.
 | **P0 in all** | 4 builder runs, 2 repairs, 2 reviews, 2 re-checks, the lead | Opus and Sonnet | 1 → 90 % of one window | 11 → 26 % | about 15 week points; resuming an agent costs about its whole context again (a re-check of 7 tool calls cost 5 window points) |
 | 19 Dec 19:14 to 19:19 | V1-a: the arm's girth (97 k tokens) | Sonnet 5.5 | 4 → 7 % (resets 20 Dec 00:10) | 27 → 27 % | done, pushed `35ac73a` |
 | 19 Dec 19:20 to 19:51 | V1-b: the shoulder's mend (310 k tokens, 137 tool calls) | Opus 5.5 | 7 → 25 % | 27 → 30 % | done, pushed `ee00015` |
-| 19 Dec 19:52 | V1-c: the pictures and the real arms measured | Sonnet 5.5 | 25 % | 30 % | running |
+| 19 Dec 19:52 to 20:00 | V1-c: the pictures and the real arms measured (135 k tokens) | Sonnet 5.5 | 25 → 29 % | 30 → 31 % | done, pushed `4f82d87` |
+| 19 Dec 20:01 | R-pic of V1 | Opus 5.5 | 29 % | 31 % | running |
