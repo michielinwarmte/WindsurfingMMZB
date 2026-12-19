@@ -25,12 +25,18 @@ the measurements so far half support that (section 3.5), and every package measu
 
 The work is cut into **eleven small packages**: seven for physics and steering (P0 to P6) and four
 for the picture (V1 to V4). Each is small enough for one 5-hour window on a Pro plan, ends with a
-commit and a push, and is looked at by **an independent reviewer in a fresh chat** before the next
+commit and a push, and is looked at by **an independent reviewer agent that built none of it** before the next
 one builds on it. Every change to how the game sails is a switch that is **off by default**.
 **The work does not stop between packages for Max to test** (his word): on the way **the videos
 are the judge**, with the independent reviewers; every candidate gets a launcher that Max may
 sail when he likes; his decision to switch anything on comes once, at the end (P6). Nothing goes
 to `main` without the team.
+
+**One lead developer runs it all by itself** (Max: "I like the agent style, so the AI does it
+itself"). One chat is the lead, as in the overhaul. It starts **one agent at a time**: the builder
+of a package, then that package's independent reviewer; it reads their reports, joins what
+passes, keeps `PROGRESS.md`, and goes on to the next package without being asked. Max pastes one
+prompt, once (section 14).
 
 Not in this plan, by Max's word: the gybe and the tack. Noted for later (section 12): the mast
 bending under the sailor hanging on the boom, and the battens as stiff carbon tubes.
@@ -60,6 +66,10 @@ me. you dont stop working."** So: P1 to P6 run through without waiting for his p
 stance is learned from the videos and every result is checked against them; the numbers this
 plan first asked him to measure on his own kit come from the videos and makers' data instead
 (section 13). He also freed disk space that day (C: 53 GB free).
+
+19 December, about 14:30: **"i like the agent style so the ai does it itself so use 1 as the lead
+developer thing"**. So one chat is the lead developer, as in the overhaul, and it runs the
+packages and their reviews through agents by itself; on a Pro plan that is one agent at a time.
 
 Standing rules of the team (the repo's `CLAUDE.md` is the source; read it first):
 
@@ -343,8 +353,10 @@ Picture:
 
 The way of working (it is what keeps a Pro plan's windows from being wasted):
 
-14. **One package per chat.** A new chat starts from section 14's prompt and the state block of
-    `PROGRESS.md`. Read only the files the package names.
+14. **One lead, one agent at a time.** The lead's chat does not build: it starts a builder agent
+    for a package, then a reviewer agent, and keeps its own context for briefs, reports and
+    decisions (section 10). An agent reads only the files its package names. If the lead's chat
+    is ever closed, a new one starts from section 14's prompt and the state block of `PROGRESS.md`.
 15. **Every numbered step of a package ends in a commit and a push.** A package that does not
     fit the window stops at a step's end and continues in the next window.
 16. **The state block** at the top of `PROGRESS.md` is updated after every step: what is done,
@@ -673,11 +685,12 @@ state that passed.
 
 ## 7. The independent reviewers
 
-Four kinds, each **someone who did not build the thing**: on a Pro plan that means **a fresh chat
-with nothing but its brief**, started by Max with the one-line prompt below (or a subagent of the
-building chat, if the window has room; never the builder itself). A reviewer changes no tracked
-file and mends nothing; it gives its verdict in its reply (and its sheets under a folder git
-ignores), and the builder's next chat pastes that verdict into `PROGRESS.md` under the package.
+Four kinds, each **an agent that did not build the thing**: the lead starts it as a new agent
+with nothing but its brief (never the builder itself, and never the lead). A reviewer changes no
+tracked file and mends nothing; it gives its verdict in its report (and its sheets under a
+folder git ignores), and the lead writes that verdict into `PROGRESS.md` under the package. The
+"Prompt" column is the reviewer's task in one line; if a chat cannot start agents, Max can
+paste that line into a new chat instead.
 Every reviewer of a stance result puts the videos' frames next to the game's pictures.
 
 | Reviewer | When | What it does | Prompt |
@@ -721,30 +734,34 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 **Rules.**
 
 - Probe before and after every step; the ledger in `PROGRESS.md` gets a row per step.
-- **Start nothing new above 60 % of a window. At 80 %: finish the step, commit, push, write the
-  state block, stop.** The work continues in the next window from the state block.
+- **Start no agent above 60 % of a window. At 80 %: the running agent is told to finish its
+  step, commit and push; the lead writes the state block and stops launching.** It then sets one
+  timer for a few minutes after the window's reset and goes on by itself when it fires. (The
+  chat must stay open for that; if it was closed, Max pastes section 14's prompt again.)
 - **The week: stop for good at 80 %** unless Max says otherwise, and never set anything to wake
   after the week's reset: the new week is Max's.
 - The background watch is a script, not a model: it costs no usage.
   `python -I tools/usage_probe.py --watch --every=600 --stop-5h=80 --stop-week=80 --stop-top=80`
   ends, and so wakes the session, when a limit is reached.
-- **No fleets of agents: one worker at a time.** The overhaul ran with up to 3 Opus, 5 Sonnet and
-  20 Haiku agents side by side; a Pro window does not hold that. Here **the chat itself is the
-  builder**, and beside it at most **one** subagent runs at any moment, and only where it saves
-  the chat's context: a long look-up, a table of runs, or (if the window has room) the review.
-  Never two builders, never a builder and a reviewer of the same package in one chat's context.
-  The table "Who does each package" below names the model and the helper for every package.
-- **Keep the context small**: a fresh chat per package; read files by their named sections;
-  tables, not logs; pictures as JPG sheets of at most 1920 pixels, a few at a time.
+- **One lead and one agent at a time.** The overhaul ran with a lead and up to 3 Opus, 5 Sonnet
+  and 20 Haiku agents side by side; a Pro window does not hold that. Here the lead starts **one**
+  agent, waits for its report, and only then starts the next: a package's builder, then its
+  reviewer, then (at most once) the repair and the re-check, then the join's checks. Never two
+  at once. The table "Who does each package" below names the model of every agent.
+- **Keep the lead's context small**: the agents do the reading; the lead reads reports of at
+  most 300 words, the tests' last lines, tables, and the few pictures that decide something
+  (JPG sheets of at most 1920 pixels).
 - **Three kinds of model** (look at `/model` for what the account offers): **A** is the best it
   has (Opus if the plan offers it, otherwise Sonnet); **B** is Sonnet; **C** is Haiku. A does the
   reasoning about the physics, the skinning and every review; B does tools, scoreboards, tables,
-  launchers, play folders and documents; C only finds files and facts. Set the chat's model with
-  `/model` before a package starts; a subagent is given its model when it is started.
+  launchers, play folders and documents; C only finds files and facts. The lead gives every
+  agent its model when it starts it. **The lead itself runs on B**, unless the calibration
+  shows the window can carry A for it: it only briefs, reads short reports, checks git and the
+  tests' last lines, and decides.
 
 **Who does each package** (at most one subagent beside the chat, ever):
 
-| Package | The chat (the builder) | One helper at a time, if any | The review (a fresh chat) |
+| Package | The builder agent | Another agent before or after it, never at the same time | The reviewer agent |
 |---|---|---|---|
 | P0 steps 1 to 6: the switches' home, the tools, the scoreboard, the baseline | B; step 2's design (where the switches live) on A | C to find where each board is made and where overrides are read | R-phys on A |
 | P0 step 7: the videos' numbers | done on the overhaul's account on 19 December (`videos_stance.md`); otherwise A | none | R-pic on A checks six overlays |
@@ -760,10 +777,9 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 | P6 the whole candidate | B for the runs, the play folder and the report; A for step 2 (why it is faster or slower) | none | R-hold on A |
 | V4 the final look | (it is a review) | none | R-pic on A |
 
-A helper is started only when the window is under 50 %, is told to come back with a table of at
-most 40 lines, and is the only one running. If the account has no model better than Sonnet,
-A and B are the same model: then keep the packages' order but halve each chat's load (two steps
-a window).
+Every agent is told its time cap (S 20 minutes, M 45, L 75) and to come back with a report of
+at most 300 words. If the account has no model better than Sonnet, A and B are the same model:
+keep the packages' order and give each agent half a package (the steps are numbered for that).
 
 **The ledger's guess, to be replaced by P0's measurement** (in units of "one M package"):
 
@@ -789,7 +805,8 @@ sail within the first week.
 ## 9. Permissions to ask Max for at the start, and what is never done
 
 The new account has no permissions from the overhaul. Ask Max once, at the start, for:
-branches, commits and pushes of this plan's branches; Godot windows that open for seconds and
+starting agents, one at a time, and a timer that wakes the lead after a usage window's reset
+(never after the week's); branches, commits and pushes of this plan's branches; Godot windows that open for seconds and
 Blender without a window while he works; headless runs at up to about 80 % CPU; one play folder
 per candidate in `source` (about 0.6 GB each; ask again when C: has under 4 GB free); **changes
 under `Game/sim/` and in the player's controller, as switches that are off by default, on this
@@ -803,21 +820,46 @@ work in another folder of `source` than this plan's worktrees and play folders; 
 process this job did not start; a plain `pip install`; a real maker's or person's name or logo
 in `Game/`; a real rider's name in git; downloading videos (the ones on the PC are enough).
 
-## 10. How one chat works
+## 10. How the lead works
 
-1. Paste the start prompt (section 14). Read `PROGRESS.md`'s state block, then the package.
-2. `date +%H:%M`, the usage probe, `df -h /c`, `git status` in the worktree, the branch.
-3. Do the package's next step. Small commits with clear messages, pushed after each, each
-   ending with a `Co-Authored-By:` line that names the model.
-4. After each step: the numbers into `PROGRESS.md`, the state block, the ledger; commit; push.
-5. At the package's end: the "done when" lines, each with its number, met or not; the review's
-   one-line prompt for Max to start in a fresh chat; and, if it is a candidate, the play folder
-   and the checklist for Max.
-6. Say plainly what could not be verified. How it feels to sail always belongs there.
+The lead is one chat in the home folder (`-graphics-rig`, branch `stance/candidate`). It does not
+build and it does not review. Per package it does this, by itself, and then takes the next one:
+
+1. **Look**: `date +%H:%M`, the usage probe, `df -h /c`, `git status`, the state block.
+2. **Prepare**: a branch for the package from `stance/candidate`, checked out in a free worktree
+   (`-graphics-figure`, `-graphics-sail` or `-graphics-body`).
+3. **Start the builder agent** (its model from section 8's table). Its launch message holds:
+   its package ("your brief is `Documentation/reports/stance/PLAN.md`, section 6, package <id>,
+   with the rules of section 5; read sections 2 and 3 first"); its folder and branch; the shell
+   line (every call starts with the `cd` and the `GODOT` and `BLENDER` exports of section 2); its
+   time cap; "commit and push after every numbered step"; the never-list of section 9; "open
+   every picture before you commit what it shows, and put the videos' frames next to it"; "you
+   work unattended: where you would ask, choose and write the choice down"; and the report it
+   must come back with (each "done when" line with its number, met or not; the commit; the
+   sheets' paths; what it could not verify; at most 300 words). The overhaul's
+   [COMMON.md](../graphics_overhaul/briefs/COMMON.md) is the model for these messages.
+4. **When it reports**: check its branch (pushed; no file changed that rule 8 says waits for Max;
+   the tests it names), write its numbers into `PROGRESS.md`, commit, push.
+5. **Start the reviewer agent** (section 7), in the builder's folder, with the commit to review
+   and nothing of the builder's own claims beyond what changed. When it reports: its verdict
+   into `PROGRESS.md`.
+6. **If a "done when" line is not met or a row fails**: one repair by the same builder (a message
+   to it), one re-check by the same reviewer (a message to it). What still fails is written
+   down as failing. A package that made something worse is not joined.
+7. **Join**: merge the package's branch into `stance/candidate` in the home folder;
+   `tools/check.sh` and the whole unit suite (`tools/test_parallel.sh unit --jobs=8`): only the
+   one known red; push. If the package is a candidate: the play folder and its checklist (a B
+   agent), and a line for Max saying it is there. The work does not wait for him.
+8. **The state block, the ledger, the next package.** At a "Decide" line the lead decides by the
+   plan's rule and writes why.
+
+The lead says plainly what could not be verified; how it feels to sail always belongs there.
+It stops only for section 8's usage rules (and then wakes itself), for one of rule 8's waits, and
+at P6's decision.
 
 `PROGRESS.md` holds: the state block (first), the scoreboard's history (one table per package),
-the reviewers' verdicts, the decisions (who, when, his words), the ledger, the questions and
-their answers.
+the reviewers' verdicts, the decisions (who, when, his words), the ledger, the numbers from the
+videos.
 
 ## 11. Risks
 
@@ -885,17 +927,19 @@ Two choices the plan makes itself, for Max to overturn at P6 if he wants:
 Paste this as the first message of a new chat, opened in the folder
 `C:/Users/Max de Dikke/source/WindsurfingMMZB-graphics-rig` (branch `stance/candidate`):
 
-> You continue the windsurfing game's stance work on this PC. Read `CLAUDE.md`, then
-> `Documentation/reports/stance/PLAN.md` (all of it) and the state block of
+> You are the lead developer of the windsurfing game's stance work on this PC. Read `CLAUDE.md`,
+> then `Documentation/reports/stance/PLAN.md` (all of it) and the state block of
 > `Documentation/reports/stance/PROGRESS.md`, on the branch `stance/candidate`. You start with no
-> memory of the earlier work: the plan names everything. Before any work, ask me once for the
-> permissions of the plan's section 9. Then do the next package of the state block, by the
-> plan's section 10, obeying its usage rules (section 8): this is a Pro plan, so one small step
-> at a time, each committed and pushed. Do not stop between packages for me to test: the videos
-> and the independent reviewers are the judge (rule 8). Stop only for the usage rules, and at
-> P6's decision.
+> memory of the earlier work: the plan names everything. Ask me once for the permissions of the
+> plan's section 9. Then run the plan yourself, as its section 10 says: start one agent at a time
+> (the builder of the next package, then its independent reviewer), read their reports, join what
+> passes, keep PROGRESS.md, and go on to the next package without asking me. This is a Pro plan:
+> obey the usage rules of section 8 (one agent at a time, nothing new above 60 % of a window,
+> wake yourself after a window's reset, stop for good at 80 % of the week). Do not stop between
+> packages for me to test: the videos and the reviewers are the judge. Stop only at P6's decision.
 
-To start a reviewer: a new chat in the same folder with the one-line prompt of section 7.
+If the chat is closed before the work is done, the same prompt in a new chat continues from the
+state block.
 
 ## 15. The independent review of this plan
 
@@ -916,6 +960,9 @@ An Opus agent that wrote none of it read the plan against the code on 19 Decembe
 | S7 | Max's "mast and leech with inertia over waves" was not planned | V3 step 4: the rig's springs sized from the videos, and looked at again with the steadier rig |
 | S8 | The usage probe reads whichever account the `claude` program is logged into | Section 8: check once against `/usage` |
 | S9 | "Max's board" named no gear; two of the three gear sets shared a board | P0 step 5 names the three sets by their ids |
+
+Changed after that review, on Max's word of 19 December (about 14:30): one lead developer runs
+the packages and their reviews through agents, one at a time (sections 7, 8, 10 and 14).
 
 It found every named field, file, tool and document to exist where the plan says. It could not
 check: the measured numbers of sections 3.2 and 3.3 (they are this session's own runs), which
