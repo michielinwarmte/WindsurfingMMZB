@@ -521,7 +521,12 @@ func test_the_helmet_covers_the_back_of_the_head_and_leaves_the_face_free() -> v
 	var head_middle: Vector3 = _vector(((_list["joints"] as Dictionary)["head"] as Dictionary)["position"])
 	var lowest_back_m: float = INF
 	var lowest_front_m: float = INF
-	var shell: PackedVector3Array = helmet.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	# The shell's outside: its own colour and its second tone (the band along the edge, round 2).
+	var shell: PackedVector3Array = PackedVector3Array()
+	for surface: int in helmet.mesh.get_surface_count():
+		var material: Material = helmet.mesh.surface_get_material(surface)
+		if material != null and material.resource_name in ["kit_helmet", "kit_helmet_stripe"]:
+			shell.append_array(helmet.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	for vertex: Vector3 in shell:
 		var point: Vector3 = place * vertex
 		if point.z > head_middle.z + 0.04:
@@ -569,8 +574,13 @@ func test_the_list_gives_skin_tones_colours_and_builds() -> void:
 	var lean: Dictionary = builds["lean"]
 	var big: Dictionary = builds["big"]
 	assert_gte(float(big["height_m"]) - float(lean["height_m"]), 0.1, "the builds differ in height by 10 cm or more")
-	assert_gte(float(big["girth_m"]) - float(lean["girth_m"]), 0.015, "and in girth by 1.5 cm or more")
-	for part_name: String in ["Kit_Vest", "Kit_Harness", "Kit_Helmet", "Kit_Shoe_L", "Kit_Hook"]:
+	assert_gte(float(big["girth_m"]) - float(lean["girth_m"]), 0.02, "and in girth by 2 cm or more")
+	# The bar and the hook move forward with the belly (rigid), not along their normals.
+	var hook: MeshInstance3D = _model.find_child("Kit_Hook", true, false) as MeshInstance3D
+	for surface: int in hook.mesh.get_surface_count():
+		var hook_material: ShaderMaterial = hook.mesh.surface_get_material(surface) as ShaderMaterial
+		assert_eq(hook_material.get_shader_parameter("girth_direction"), Vector3(0.0, 0.0, -1.0), "the hook's surface %d moves forward with the girth" % surface)
+	for part_name: String in ["Kit_Vest", "Kit_Harness", "Kit_Helmet", "Kit_Shoe_L"]:
 		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
 		var material: ShaderMaterial = node.mesh.surface_get_material(0) as ShaderMaterial
 		# A material that leaves a uniform at its default does not store it (null): the shader's 0.

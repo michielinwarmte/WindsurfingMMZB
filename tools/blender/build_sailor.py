@@ -77,16 +77,17 @@ OUTFITS = {
 VARIETY = {
     "skin_tones": {"light": [0.87, 0.70, 0.58], "tan": [0.72, 0.50, 0.37], "brown": [0.53, 0.35, 0.23],
                    "dark": [0.32, 0.20, 0.13]},
-    "helmet_colours": {"graphite": [0.12, 0.13, 0.14], "black": [0.04, 0.04, 0.045], "white": [0.86, 0.86, 0.83],
-                       "red": [0.75, 0.10, 0.08], "orange": [0.92, 0.42, 0.06], "yellow": [0.95, 0.80, 0.10],
-                       "lime": [0.60, 0.85, 0.12], "blue": [0.10, 0.25, 0.70], "navy": [0.05, 0.08, 0.22]},
+    # Repair round 3: bright and white helmets (real racers'; no all-black head by default).
+    "helmet_colours": {"white": [0.92, 0.92, 0.90], "red": [0.80, 0.10, 0.08], "orange": [0.95, 0.45, 0.06],
+                       "yellow": [0.96, 0.82, 0.10], "lime": [0.62, 0.86, 0.14], "blue": [0.12, 0.30, 0.80],
+                       "cyan": [0.10, 0.70, 0.85], "pink": [0.90, 0.30, 0.60], "silver": [0.70, 0.72, 0.75]},
     "lens_colours": {"dark": [0.02, 0.03, 0.05], "blue": [0.05, 0.25, 0.75], "red": [0.75, 0.12, 0.06],
                      "gold": [0.85, 0.60, 0.15], "green": [0.10, 0.55, 0.25]},
     "shoe_colours": {"black": [0.022, 0.023, 0.026], "graphite": [0.08, 0.085, 0.09], "navy": [0.03, 0.04, 0.10]},
     "panel_colours": {"mesh grey": [0.16, 0.17, 0.18], "charcoal": [0.08, 0.085, 0.09], "navy": [0.05, 0.07, 0.16],
                       "steel blue": [0.18, 0.24, 0.32]},
     "harness_colours": {"black": [0.03, 0.035, 0.05], "graphite": [0.10, 0.10, 0.11], "navy": [0.04, 0.06, 0.16]},
-    "girth_m_range": [-0.006, 0.012],
+    "girth_m_range": [-0.008, 0.022],
 }
 # Builds by numbers (B3.1): the height is the even scale of the whole model (the game's
 # skinned_sailor.gd sets height_m / 1.75 already: the joints scale with it, as FigureSkeleton's do);
@@ -94,10 +95,13 @@ VARIETY = {
 # Kit_Lycra, Kit_Vest, Kit_Harness). Three builds (repair round 1, the review: the top 20 slalom
 # racers average 185 cm and 94 kg, research/slalom_racer_look.md; the model itself is a slim 1.75 m):
 # 1.72, 1.80 and 1.88 m, girth -6 to +12 mm.
+# Repair round 2 (the re-check: "still mostly a uniform scale"; the lead: two racers side by side must
+# be clearly two people): the big build's girth +2 cm on the trunk, the upper arms and the thighs
+# (about +12 cm round the chest), the medium +8 mm.
 BUILDS = {
     "lean": {"height_m": 1.72, "girth_m": -0.006},
-    "medium": {"height_m": 1.80, "girth_m": 0.005},
-    "big": {"height_m": 1.88, "girth_m": 0.012},
+    "medium": {"height_m": 1.80, "girth_m": 0.008},
+    "big": {"height_m": 1.88, "girth_m": 0.020},
 }
 
 

@@ -119,6 +119,11 @@ uniform vec4 sclera_colour : source_color = vec4(0.86, 0.84, 0.80, 1.0);
 uniform float iris_angle_deg = 27.0;
 uniform float pupil_angle_deg = 10.0;
 uniform vec4 nail_colour : source_color = vec4(0.86, 0.68, 0.60, 1.0);
+// The full suit (leg_to above this) comes with the shoes: the feet are drawn this much smaller inside.
+uniform float full_suit_leg_to = 0.9;
+// The brows (repair round 3; CUSTOM1.x on the head's skin): dark brown, soft-edged.
+uniform vec4 brow_colour : source_color = vec4(0.16, 0.11, 0.07, 1.0);
+uniform float feet_in_shoes_m = 0.003;
 
 varying flat float zone_code;
 varying float limb_coordinate;
@@ -151,6 +156,12 @@ void vertex() {
 	limb_detail = CUSTOM1;
 	int zone = int(floor(UV2.y * ZONE_SLOTS));
 	VERTEX += NORMAL * girth_m * girth_share(zone, UV2.x);
+	// In the full suit the feet are in the neoprene shoes (plan decision D1): drawn feet_in_shoes_m
+	// smaller, so no toenail shows through the thin boot (repair round 2). The short suit's bare feet
+	// keep their size.
+	if ((zone == ZONE_FOOT || zone == ZONE_NAIL) && leg_to > full_suit_leg_to) {
+		VERTEX -= NORMAL * feet_in_shoes_m;
+	}
 }
 
 
@@ -303,8 +314,11 @@ void fragment() {
 		CLEARCOAT_ROUGHNESS = water_film_roughness;
 	} else {
 		colour = skin_colour.rgb;
+		if (zone == ZONE_HEAD) {
+			colour = mix(colour, brow_colour.rgb, 0.9 * smoothstep(0.15, 0.55, limb_detail.x));
+		}
 		ROUGHNESS = mix(skin_dry_roughness, skin_wet_roughness, wetness);
-		SPECULAR = 0.35;
+		SPECULAR = 0.3;
 	}
 	ALBEDO = colour;
 }

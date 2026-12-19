@@ -18,17 +18,73 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 03:50):** the sail's two repairs, round 1 (Opus, the same agents resumed,
-  each told to merge the joined game into its branch first): track R in folder `-rig` (the
-  battens: one dark line per batten lying on S's printed pocket, or the rods removed; the head
-  wider and roach on the leech within the gear table's luff, boom and area; the sleeve round from
-  ahead, the belly showing from behind; the spike at the masthead) and track S in folder `-sail`
-  (the film letting more light through so the sailor shows through the lower panels on every
-  brand; the glow with the sun behind; the far side's prints faint; the number boxes along the
-  battens; the sleeve a dark cloth band), since 03:48. And the independent look `sailor_m3` at the
-  joined game (Opus, in the lead's folder, since 03:23). The usage watch runs in the background
-  (stops at 5-hour 86 %, week 78 %), and a disk guard (logs to `.logs/usage/disk.csv`, warns
-  under 2.0 GB free).
+- **Runs out (19 Dec 05:40):** the two re-checks of the joined game after repair round 1
+  (`a8b4ce9`), by the same two independent reviewers resumed (Opus), both in the lead's folder
+  since 05:38: `sail_m3_r1` and `sailor_m3_r1`, each writing
+  `.screenshots/review/<name>/REVIEW.md`. No builder is running. All four track folders' import
+  caches are removed; the lead's is fresh. The usage watch runs in the background (stops at
+  5-hour 86 %, week 78 %), and a disk guard (logs to `.logs/usage/disk.csv`, warns under 2.0 GB).
+- **Repair round 1 is joined (05:37):** `a8b4ce9`, pushed; report
+  [join_m3_r1.md](join_m3_r1.md). Four clean merges (R `5eebf6f`, S `6058859`, F `ca5af2a`, the
+  kit `9671537`); no file under `Game/sim`, `race`, `net`, `maps` or `config` changed; the sails'
+  37 panel pictures redrawn on the new outline and committed; check 649 files, 0 failed; 1504
+  unit tests, the one known red only. Its six pictures are in `.screenshots/overhaul/m3r1_join/`
+  (the joiner committed them although that folder is ignored by git: small, left as it is).
+- **Track F's repair round 1 reported at 05:19 (79 minutes):** `ca5af2a` on
+  `graphics/sailor-figure`, pushed (it holds the joined game and the kit's `0822416`; its four
+  test files green, check passes). By its own numbers at 18 to 24 kt: the hands 0.13 to 0.14 m
+  above the shoulders (was 0.32), the hips 0.73 to 0.77 legs high (was 0.46 to 0.49: the body now
+  one straight line), the lines' loop 0.47 to 0.52 m (was 0.68 to 0.73; real 0.3 to 0.45: not
+  met), the gybe's worst knee tick 4.5 cm (was 18) and elbow 8.5 cm (was 12), the hips within
+  0.5 m of the physics' centre of mass (was 0.85); the per-tick allocations gone. Not met, by its
+  own word: the elbows are bent 100 to 115 degrees while planing (under this boom it is the hands
+  by the face or long arms; it put the hands first), and at 12 kt the hands are at the nose with
+  the elbows near 70 degrees. Sheets in the figure folder's `.screenshots/figure/r1/`. The lead's
+  look: it reads as a sailor hanging in one line on a high boom; the bent arms are what the eye
+  catches now.
+- **Track R's repair round 1 reported at 04:05:** `5eebf6f` on `graphics/rig`, pushed (it holds
+  the joined game). The rods are gone: each batten is S's printed pocket with a short dark tip
+  and cap at the leech; the head cut wider, the leech bowed out; the sleeve 10 cm thick at the
+  boom; the masthead spike gone (it was the top rod's tip); the default sail 13,602 to 9,822
+  triangles. Its own verdict: battens match; outline closer, not a match; belly from behind still
+  shallow. Tests green, check 649 files. **For the joiner: rebuild the sails WITH their pictures
+  (`build_gear_models.py --only=sails` and `build_rig_models.py` for the default sail): S's
+  pictures were drawn for the old outline and now stretch.** The default sail's drawn outline is
+  8.80 m2 against 8.0 configured (drawn only). The lead's look at its sheet: the battens are
+  clean single lines now; the head still looks narrow next to the real frame. The rig folder's
+  cache is removed again.
+- **The kit's repair round 3 reported at 04:13:** `9671537` on `graphics/sailor-model`, pushed
+  (23 tests green, check passes, 39,997 triangles, no name changed). The harness a slim dark band
+  with a silver spreader bar and hook; the vest and lycra weighted from the nearest skin (nothing
+  shows through with the arms forward); the default helmet glossy white with a dark band, only
+  white and bright colours in the table; the glasses one curved shield with thick arms; brows.
+  Checked in its dev view only, not in the game. Sheets in the body folder's
+  `Documentation/reports/graphics_overhaul/pictures/body/repair3/`. The lead's look: reads right.
+- **Track S's repair round 1 reported at 04:25:** `6058859` on `graphics/sail-look`, pushed (it
+  holds the joined game; its tests green, check 649 files). Light tints let 56 % through, smoke
+  30 %; the sailor and the horizon show through from leeward; the film glows with the sun behind
+  while cloth and pockets stay dark; the far side's prints at a third of their contrast; number
+  boxes smaller, along the battens; the sleeve dark cloth on every brand. Not done: a true colour
+  filter (an orange film over the bright sky turns lilac). Sheets in the sail folder's
+  `.screenshots/sail/real_vs_game/r1_*.jpg`. The lead's look: the backlit glow and the
+  see-through now read like the real frames. The sail folder's cache is removed again.
+- **Next:** when the two re-checks report: what still fails goes back to its track for a second
+  and last repair round (each track folder needs its import cache again: about 450 MB and 2
+  minutes; remove it when the agent is done), then a third small join and the reviewers' last
+  word; what fails after that is reported to the team as failing. Then the documents (L5: ROADMAP
+  GR items, the backlog's stories, `Documentation/PROGRESS_LOG.md`), the showcase page with the
+  new pictures, and the summary for the team. No play folder until C: has 6 GB free.
+- **The independent look at the sailor, joined game (`sailor_m3`, 03:58): NOT ready to show as
+  "really good stance".** Findings in `.screenshots/review/sailor_m3/REVIEW.md` (sheets beside
+  it). PASS: the feet (in the straps, both tacks, shoes and bare), the hands on the boom, the
+  fleet (each racer its own look, right at 40 and 150 m). FAIL: the stance: on a planing reach
+  the hands are 13 to 15 cm above the centre of the head (the videos: chin to nose), so from
+  windward or behind it looks like a pull-up; mostly the physics' high boom, partly the pose (it
+  misses its own aim by 7 cm, both knees bent, the hips only 0.78 to 0.84 leg out). MINOR: the
+  lines' loop 0.68 to 0.73 m below the boom (real 0.3 to 0.45), no hook or bar to see; the
+  harness a grey tub, the vest poking through at the arms, the face; in the gybe a knee snap (9,
+  12, 18 cm in three ticks) and an elbow jump (12 cm), the hips 0.85 m from the centre of mass.
+  The helmet reads as a modern water-sports helmet. The lead looked at the first sheet and agrees.
 - **The independent look at the sail, joined game (`sail_m3`, 03:41): NOT ready to show.**
   Findings in `.screenshots/review/sail_m3/REVIEW.md` (16 sheets beside it). FAIL: the battens
   (black rods that kink at two thirds of the chord, stand off the cloth, double the printed
@@ -171,8 +227,8 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
     41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
     sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
     measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
-- **Usage at the last probe:** 19 Dec 03:17: 5-hour 37 % (resets 06:30), week 54 % (resets Mon
-  21 Dec 16:00), top model's week 17 %. About 5 points of the 5-hour window cost 1 point of the
+- **Usage at the last probe:** 19 Dec 05:28: 5-hour 72 % (resets 06:30), week 60 % (resets Mon
+  21 Dec 16:00), top model's week 18 %. Tonight about 4 points of the 5-hour window cost 1 of the week. About 5 points of the 5-hour window cost 1 point of the
   week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
   Documentation/reports/graphics_overhaul/PROGRESS.md on branch graphics/overhaul-18dec".
@@ -194,6 +250,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 19 Dec 00:05-01:30 | B3 (the kit's detail), the independent look at the kit, repair round 1, the lead's briefs for wave 3 | Opus xhigh x3, Fable | not noted | about 10 (74 to the window's end at 83 to 85) | The kit `8b235cc`, then `74e255c`; the look failed it, then passed it |
 | 19 Dec 01:32-02:58 | Wave 3: S (73 min), R (85 min), F (86 min); the kit's re-check | Opus xhigh x4 | 0.50 M + 0.60 M + 0.68 M | 30 (0 to 30); the week 49 to 53 | The sail's look `cfd0b70`, the sail's shape `2ca3692`, feet and stance `742fd25` |
 | 19 Dec 02:54-03:22 | Three per-track looks started and stopped for the disk (3 to 8 min each); the join of milestone 3 (13 min); the rake research (2 min) | Opus xhigh x3 (stopped), Sonnet x2 | join 0.09 M, research 0.13 M | 7 (30 to 37); the week 53 to 54 | `cea5c87`, join_m3.md; research/rig_rake_for_the_team.md |
+| 19 Dec 03:23-05:37 | Two independent looks at the joined game (17 and 34 min); repair round 1: R (22 min), S (41 min), F (79 min), the kit's rounds 2 and 3 (12 and 6 min); the second join (18 min) | Opus xhigh x7 runs, Sonnet x1 | looks 0.21 M + 0.30 M; the join 0.09 M; the builders' counts are running totals | 35 (37 to 72); the week 54 to 60 | Both looks said not ready; `a8b4ce9`, join_m3_r1.md |
 
 ## Log
 

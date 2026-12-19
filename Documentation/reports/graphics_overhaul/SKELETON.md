@@ -1,5 +1,37 @@
 # The sailor's skeleton: what the game lays on FigureSkeleton's joints
 
+> **New in repair round 3, for track F** (added only; no bone, attachment, zone or part name changed):
+>
+> 1. **`helmet_colour` now defaults to white** (glossy), and the list's `variety.helmet_colours` holds
+>    only white and bright colours (no black, graphite or navy). New instance uniform
+>    `helmet_band_colour` on `Kit_Helmet` (the band along the lower edge): alpha 0 (the default) picks
+>    near black on a light helmet and a darker shade on a coloured one; alpha 1 sets it.
+> 2. **The harness** is slim and dark (front band 0.94 to 1.02 m, back 1.04 to 1.18 m, 6 mm, close to
+>    the body) with a light edge binding; `harness_colour` defaults to near black. The vest now ends
+>    1.5 cm above the harness, the lycra is tucked under it.
+> 3. **The spreader bar** is a silver bar 26 x 3.5 cm on a dark pad, with the hook's plate and hook on
+>    it. The mouth did not move; `kit.hook.mouth_width_m` is now 0.023.
+> 4. **The glasses** are one curved shield across both eyes with a frame along its top and thick
+>    temples (still off unless `glasses_worn` = 1).
+> 5. The vest and the lycra take their weights from the nearest skin after their smoothing (no change
+>    to the skeleton).
+> 6. Brows on the face (the body's shader, from `CUSTOM1.x` on the head's skin).
+
+> **New in repair round 2, for track F** (added only; no bone, attachment, zone or part name changed):
+>
+> 1. **Set `girth_m` on `Kit_Hook` too** (the same number as on Body, Kit_Lycra, Kit_Vest, Kit_Harness):
+>    the padded bar and the hook now move forward with the belly instead of being swallowed by the big
+>    build. So the hook's mouth moves too: `kit.hook.mouth` + (0, 0, -girth_m) in model space.
+> 2. **The builds** (`builds`): lean 1.72 m / -0.006, medium 1.80 m / +0.008, big 1.88 m / +0.020
+>    (`variety.girth_m_range` now -0.008 to +0.022).
+> 3. **In the full suit the feet are drawn 3 mm smaller** (the body's shader, when `leg_to` > 0.9), so
+>    no toe shows through the thinner shoe; the full suit always comes with the shoes (D1).
+> 4. **The shoes**: a thin boot with a low cuff 3.5 cm above the ankle joint; under the strap the shoe
+>    stands **6.4 cm** (`kit.strap.*.shoe_top_m`), the bare foot 5.6 cm.
+> 5. **The helmet**: the shell comes down over the ears with a clip-on ear piece and hearing holes;
+>    the second tone is a band along the whole lower edge (smooth line); a flat dial in a cradle;
+>    vents with a lip. **The glasses**: a half-rim sports wrap with a leash behind the neck.
+
 > **New in wave 3's repair round 1, for track F** (added only; names, bones, poses, the hook's mouth
 > and every earlier shader number unchanged):
 >
@@ -350,16 +382,17 @@ is not shown ignores its numbers. Defaults in brackets; the ranges are what look
 | `Body` | `skin_colour` | Color | (0.72, 0.50, 0.37) | the four tones in `sailor_bones.json` `variety.skin_tones` |
 | `Body` | `accent_colour` | Color | red (0.78, 0.13, 0.10) | any strong colour (cuffs, thigh stripe, mark) |
 | `Body` | `panel_colour` | Color | dark grey (0.16, 0.17, 0.18) | greys and dark colours (chest and back panels) |
-| `Body`, `Kit_Lycra`, `Kit_Vest`, `Kit_Harness` | `girth_m` | float | 0.0 | -0.006 (lean) to +0.012 (heavy); the same on all four |
+| `Body`, `Kit_Lycra`, `Kit_Vest`, `Kit_Harness`, `Kit_Hook` | `girth_m` | float | 0.0 | -0.008 (lean) to +0.022 (heavy); the same on all five |
 | `Kit_Lycra` | `lycra_colour` | Color | yellow | any (the race's colour) |
 | `Kit_Lycra` | `number_colour` | Color | alpha 0 = automatic | alpha 1 to force a colour |
 | `Kit_Lycra` | `race_number` | int | 7 | 0 to 99; below 0 none |
-| `Kit_Helmet` | `helmet_colour` | Color | matt dark grey (0.12, 0.13, 0.14) | dark matt colours and strong colours |
+| `Kit_Helmet` | `helmet_colour` | Color | glossy white (0.92, 0.92, 0.90) | white and bright colours (`variety.helmet_colours`) |
+| `Kit_Helmet` | `helmet_band_colour` | Color | alpha 0 = automatic | alpha 1 to set the band's colour |
 | `Kit_Glasses` | `lens_colour` | Color | dark blue-black (0.02, 0.03, 0.05) | the mirror coat's tint: dark, blue, red, gold, green |
 | `Kit_Glasses` | `glasses_worn` | float | 0 (not worn) | 0 or 1; about one racer in four wears them |
 | `Kit_Shoe_L`, `Kit_Shoe_R` | `shoe_colour` | Color | near black (0.022, 0.023, 0.026) | blacks and dark greys, a dark blue |
 | `Kit_Vest` | `vest_colour` | Color | dark grey (0.10, 0.11, 0.12) | dark greys and black (shows at the collar and shoulders) |
-| `Kit_Harness` | `harness_colour` | Color | grey (0.30, 0.32, 0.35) | greys, blacks, dark blues (a matt shell) |
+| `Kit_Harness` | `harness_colour` | Color | near black (0.035, 0.037, 0.045) | blacks, dark greys, dark blues |
 
 ## 11. Builds and the far sailor (wave 3, B3.1)
 

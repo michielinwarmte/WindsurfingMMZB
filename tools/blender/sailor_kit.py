@@ -64,6 +64,17 @@ HARNESS_TOP_FRONT_M = 1.04
 HARNESS_TOP_BACK_M = 1.25
 HARNESS_BOTTOM_FRONT_M = 0.935
 HARNESS_BOTTOM_BACK_M = 1.05
+# Repair round 3 (the look at the joined game: "a wide grey tub, no hook or bar to be seen"; real: a
+# slim dark band that hugs the body, a metal spreader bar across the front with the hook in its middle;
+# research/harness.md, videos 07 and 08 at 3.0 s): slimmer (8 cm at the front, 14 cm at the back, still
+# higher at the back), 6 mm thick, lying on the thin lycra close to the body (the vest now ends above
+# it, as the foam of real vests stops above the harness line), dark with a light edge binding.
+HARNESS_THICK_M = 0.006
+HARNESS_TOP_FRONT_M = 1.02
+HARNESS_TOP_BACK_M = 1.18
+HARNESS_BOTTOM_FRONT_M = 0.94
+HARNESS_BOTTOM_BACK_M = 1.04
+HARNESS_ON_LYCRA_M = 0.008
 # Repair round 1 (the review: a hard-shell waist harness sits above the hips, tilted, 8 to 10 cm higher
 # at the back than at the hook, and does not follow the glutes; real: video 05 at 9.5 s and 36 s): the
 # back edge 8 cm above the hook (0.97 m), the back plate 20 cm high; the shell made stiff (each way round
@@ -81,6 +92,11 @@ VEST_HEM_ABOVE_HARNESS_M = 0.012
 # back; the vest and the lycra smoothed over the chest, the abs and the navel (the review: "painted on").
 VEST_HEM_FRONT_M = 1.055
 VEST_HEM_BACK_M = 1.045
+# Repair round 3: the vest's hem 1.5 cm above the harness's top edge (front and back); the lycra comes
+# in to the suit over the 1.5 cm below it and is tucked under the harness.
+VEST_HEM_FRONT_M = 1.035
+VEST_HEM_BACK_M = 1.195
+LYCRA_DROP_M = 0.015
 SHELL_SMOOTH_STEPS = 12
 LYCRA_LOOSE_M = 0.005
 LYCRA_HEM_FLARE_M = 0.004
@@ -90,6 +106,8 @@ LYCRA_HEM_M = 0.97
 # the harness's raised back plate at the back.
 LYCRA_HEM_FRONT_M = 1.045
 LYCRA_HEM_BACK_M = 1.03
+LYCRA_HEM_FRONT_M = 0.995
+LYCRA_HEM_BACK_M = 1.08
 # The armholes: square to the upper arm this far inside the shoulder joint; the lycra's are larger, so
 # the vest's padded shoulders show round them (estimates). The necklines: the vest's high neck 8 % up
 # the line from the neck's base to the head's middle (research/impact_vest_lycra.md: "high neck"), the
@@ -120,6 +138,13 @@ HOOK_THICK_M = 0.010
 # plate 5 x 6.5 cm, 3 mm; from its foot the hook, flat steel 5 cm wide and 6 mm thick, bent in a J.
 PADDED_BAR_THICK_M = 0.012
 HOOK_PLATE_SIZE_M = (0.05, 0.065, 0.003)
+# Repair round 3: the bar must be seen from the side and from ahead: a silver metal bar 26 x 3.5 cm,
+# 6 mm, on a slim dark pad 26 x 6 cm, 8 mm, the hook's plate (5 x 5.5 cm) and its hook on the bar.
+PADDED_BAR_THICK_M = 0.008
+METAL_BAR_SIZE_M = (0.26, 0.035, 0.006)
+HOOK_PLATE_SIZE_M = (0.05, 0.055, 0.003)
+PAD_LENGTH_M = 0.26
+PAD_HEIGHT_M = 0.06
 HOOK_PLATE_WIDTH_M = 0.05
 HOOK_PLATE_THICK_M = 0.006
 HOOK_TIP_ABOVE_MOUTH_M = 0.04
@@ -142,6 +167,17 @@ SHOE_UP_THE_LEG_M = 0.06
 SHOE_VOXEL_M = 0.006
 SHOE_SMOOTH_STEPS = 6
 SHOE_SOLE_M = 0.008
+# Repair round 2 (the re-check: "faceted, a slab sole with a rim"; the lead: a thin sock-like boot, a
+# rounded toe, a thin flat sole, a low cuff just above the ankle, the instep about 6.0 to 6.2 cm so the
+# foot goes under the board's 5.2 cm strap): thinner upper and sole, a low cuff, more smoothing, a sole
+# 5 mm high that wraps 1.2 cm up round the toe and the heel (cut by tilted planes, so its line is clean).
+SHOE_GAP_M = 0.0012
+SHOE_SOLE_EXTRA_M = 0.001
+SHOE_UP_THE_LEG_M = 0.035
+SHOE_SMOOTH_STEPS = 9
+SHOE_SOLE_M = 0.005
+SHOE_SOLE_WRAP_M = 0.012
+SHOE_SOLE_WRAP_LENGTH_M = 0.035
 SHOE_FLAT_UNDER_M = 0.018
 SHOE_CUFF_M = 0.015
 SHOE_SEAM_M = 0.003
@@ -149,6 +185,10 @@ SHOE_SEAM_BEHIND_BALL_M = 0.01
 # After the remesh and the smoothing (which shrinks round the toes), no point of the shoe lies nearer
 # the skin than this, measured along the skin's normal (the toes' tips poked through without it).
 SHOE_MIN_CLEAR_M = 0.002
+SHOE_MIN_CLEAR_M = 0.0013  # repair round 2: a thinner boot
+SHOE_MIN_CLEAR_M = 0.002  # 1.3 mm let the toes' tips and specks of the instep show through
+SHOE_INSTEP_CLEAR_M = 0.002
+SHOE_TOE_CLEAR_M = 0.0045  # the toenails sit proud of the toes
 # Where a footstrap lies (B3.0, for track F): 4.5 cm wide across the forefoot, its middle 2 cm behind
 # the ball of the foot, so its front edge is just behind the toes' base (research/feet_straps.md: in
 # slalom "only their toes peeking through"); the room under it 5 to 6 cm (the lead's figure). Estimates.
@@ -206,9 +246,22 @@ EAR_TOP_ABOVE_EYE_TOP_M = 0.008
 EAR_BOTTOM_BELOW_EYE_MIDDLE_M = 0.055
 EAR_AROUND_DEG = 100.0
 EAR_HALF_WIDTH_DEG = 21.0
-HELMET_EDGE = ((0.0, "eye_top", 0.015), (40.0, "eye_top", 0.015), (62.0, "eye_top", 0.004),
+HELMET_EDGE_ROUND1 = ((0.0, "eye_top", 0.015), (40.0, "eye_top", 0.015), (62.0, "eye_top", 0.004),
                (76.0, "ear_top", 0.006), (92.0, "ear_top", 0.012), (112.0, "ear_top", 0.012),
                (128.0, "eye_middle", -0.03), (152.0, "eye_middle", -0.058), (180.0, "eye_middle", -0.072))
+# Repair round 2 (the re-check: the ear covers hung under the rim as flaps; make them part of the
+# shell's outline, curving down over the ear; the Forward WIP's shell "encloses the head completely"
+# with clip-in ear pieces): the shell comes down over the ear to just below the lobe; a clip-in ear
+# piece with its hearing holes sits on it.
+HELMET_EDGE = ((0.0, "eye_top", 0.015), (40.0, "eye_top", 0.015), (60.0, "eye_top", 0.0),
+               (74.0, "eye_middle", -0.022), (88.0, "eye_middle", -0.058), (112.0, "eye_middle", -0.060),
+               (132.0, "eye_middle", -0.050), (155.0, "eye_middle", -0.062), (180.0, "eye_middle", -0.072))
+# The second tone (repair round 2: the stripe's edges were saw-toothed): the shell's two lowest rows of
+# its grid, a band along the whole edge whose upper line is a row of the grid, a smooth curve.
+HELMET_BAND_ROWS = 2
+EAR_PIECE_LIFT_M = 0.0015
+EAR_PIECE_THICK_M = 0.003
+VENT_RING_SCALE = 1.4
 # The glasses: a wraparound band 4.4 cm high, 14 mm in front of the eyes, round to the temples, the
 # arms back to the ears; 2.5 mm thick (research/helmet_glasses.md: wraparound, dark polarised lenses).
 GLASSES_HEIGHT_M = 0.044
@@ -219,24 +272,32 @@ GLASSES_THICK_M = 0.0025
 # (a superellipse), the inner lower corner cut 1.4 cm for the nose; a frame 3.5 mm along the lenses'
 # tops with the bridge over the nose; temples 4 mm thick from the hinges back along the head, 4 mm off
 # the skin, to just before the ears (under the helmet's strap). Sizes of sports glasses; estimates.
-GLASSES_WRAP_RADIUS_M = 0.09
-GLASSES_OFF_EYES_M = 0.012
-LENS_HALF_WIDTH_M = 0.028
-LENS_HALF_HEIGHT_TOP_M = 0.019
-LENS_HALF_HEIGHT_BOTTOM_M = 0.020
-LENS_NOSE_CUT_M = 0.014
+# Repair round 2 (the re-check: "flat aviators with a brow bar, not a wraparound sports frame as in
+# v08"): a tighter wrap (7.2 cm radius) so the lenses follow the face round to the temples; squarer,
+# wider lenses that taper up toward the temples (a sports wrap's shape); a half-rim frame along the
+# top, the bridge low over the nose; broad temples; a floating leash from the temples' ends down
+# behind the ears to the back of the neck (research/helmet_glasses.md: glasses with a strap hook).
+GLASSES_WRAP_RADIUS_M = 0.072
+GLASSES_OFF_EYES_M = 0.011
+LENS_HALF_WIDTH_M = 0.031
+LENS_HALF_HEIGHT_TOP_M = 0.0175
+LENS_HALF_HEIGHT_BOTTOM_M = 0.0185
+LENS_NOSE_CUT_M = 0.013
+LENS_OUTER_TAPER_M = 0.005
+LENS_SQUARENESS = 3.0
 LENS_THICK_M = 0.0016
 FRAME_HEIGHT_M = 0.005
-FRAME_DEPTH_M = 0.003
-TEMPLE_THICK_M = 0.003
-TEMPLE_HEIGHT_M = 0.007
+FRAME_DEPTH_M = 0.004
+TEMPLE_THICK_M = 0.0045
+TEMPLE_HEIGHT_M = 0.011
 TEMPLE_OFF_SKIN_M = 0.004
+LEASH_THICK_M = 0.003
 # Triangle budget of the kit at full detail (wave 3: body and kit together at most 40 000, the body
 # has 27 036).
 KIT_TRIANGLE_BUDGET = 12900
 # Each skinned part's single surface is decimated to about this many triangles before it gets its
 # thickness (which about doubles it).
-TARGET_TRIANGLES = {"Kit_Vest": 800, "Kit_Lycra": 2000, "Kit_Harness": 450, "Kit_Shoe_L": 1000, "Kit_Shoe_R": 1000}
+TARGET_TRIANGLES = {"Kit_Vest": 800, "Kit_Lycra": 2000, "Kit_Harness": 450, "Kit_Shoe_L": 860, "Kit_Shoe_R": 860}
 
 # The kit's materials: (base colour, roughness, metallic). The game's per-sailor colours (the helmet,
 # the lens, the shoes, the vest, the harness) come from the kit's shader (sailor_kit_part.gdshader)
@@ -249,7 +310,7 @@ MATERIALS = {
     "kit_hook": ((0.62, 0.64, 0.66), 0.3, 1.0),
     "kit_bar": ((0.05, 0.05, 0.06), 0.4, 0.0),
     "kit_bar_pad": ((0.02, 0.02, 0.022), 0.8, 0.0),
-    "kit_helmet": ((0.85, 0.85, 0.82), 0.35, 0.0),
+    "kit_helmet": ((0.92, 0.92, 0.9), 0.3, 0.0),
     "kit_helmet_liner": ((0.03, 0.03, 0.035), 0.85, 0.0),
     "kit_helmet_trim": ((0.02, 0.02, 0.02), 0.6, 0.0),
     "kit_helmet_pad": ((0.03, 0.03, 0.03), 0.8, 0.0),
@@ -290,6 +351,8 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
     low_neck = (zones == ZONE_HEAD) & (values < 0.35)
     front_y, back_y = hip_mid[1] + 0.12, hip_mid[1] - 0.12
     body_normals = np.array([vertex.normal[:] for vertex in body.data.vertices])
+    bone_names = [bone.name for bone in bones]
+    body_weights = _read_weights(body, bone_names)
 
     vest_hem_front = VEST_HEM_FRONT_M
     vest_hem_back = VEST_HEM_BACK_M
@@ -309,15 +372,20 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
     part = _cut_part(body, "Kit_Vest", trunk_skin, vest_planes, vest_offset, "kit_vest",
                      smooth=(skin_points, skin_normals, lambda points: np.full(len(points), VEST_GAP_M)))
     triangles["Kit_Vest"] = _decimate_and_thicken(part, TARGET_TRIANGLES["Kit_Vest"], VEST_FOAM_M)
+    _reweight_from_skin(part, skin_points, body_weights[trunk_skin], bone_names)
 
     def lycra_offset(points: np.ndarray, normals: np.ndarray) -> np.ndarray:
         # Over the vest where the vest is (above its hem, inside its armholes), over the suit below.
-        return np.full(len(points), LYCRA_OVER_VEST_M + LYCRA_LOOSE_M)
+        hem = _sloped_height(points[:, 1], front_y, vest_hem_front, back_y, vest_hem_back)
+        over_vest = np.clip((points[:, 2] - hem + LYCRA_DROP_M) / LYCRA_DROP_M, 0.0, 1.0)
+        over_vest = over_vest * over_vest * (3.0 - 2.0 * over_vest)
+        return LYCRA_OVER_SUIT_M + 0.001 + (LYCRA_OVER_VEST_M + LYCRA_LOOSE_M - LYCRA_OVER_SUIT_M - 0.001) * over_vest
 
     part = _cut_part(body, "Kit_Lycra", trunk_skin, lycra_planes, lycra_offset, "kit_lycra",
                      smooth=(skin_points, skin_normals, lambda points: 0.9 * lycra_offset(points, None)),
                      hem_flare=(LYCRA_HEM_FRONT_M + 0.02, LYCRA_HEM_FLARE_M))
     triangles["Kit_Lycra"] = _decimate_and_thicken(part, TARGET_TRIANGLES["Kit_Lycra"], 0.0)
+    _reweight_from_skin(part, skin_points, body_weights[trunk_skin], bone_names)
     _lycra_number_uvs(part)
 
     # The harness, open at the front between two upright planes (each cuts only the front, on its own
@@ -336,9 +404,7 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
                       (np.array([HARNESS_OPEN_HALF_M, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), front_right)]
     upper_leg = (zones == ZONE_LEG) & (values < 0.2)
     part = _cut_part(body, "Kit_Harness", torso | upper_leg, harness_planes,
-                     lambda points, normals: np.where(points[:, 2] > _sloped_height(points[:, 1], front_y, LYCRA_HEM_FRONT_M, back_y, LYCRA_HEM_BACK_M) - 0.02,
-                                                      HARNESS_OVER_LYCRA_M, HARNESS_GAP_M), "kit_harness")
-    _stiffen_band(part, hip_mid)
+                     lambda points, normals: np.full(len(points), HARNESS_ON_LYCRA_M), "kit_harness")
     part.data.materials.append(_material("kit_harness_edge"))
     triangles["Kit_Harness"] = _decimate_and_thicken(part, TARGET_TRIANGLES["Kit_Harness"], HARNESS_THICK_M, rim_material=1)
     _weight_to_pelvis_and_spine(part, HARNESS_BOTTOM_FRONT_M, HARNESS_TOP_BACK_M)
@@ -346,8 +412,6 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
     def shoe_offset(points: np.ndarray, normals: np.ndarray) -> np.ndarray:
         return SHOE_GAP_M + SHOE_SOLE_EXTRA_M * np.clip(-normals[:, 2] * 2.0 - 1.0, 0.0, 1.0)
 
-    bone_names = [bone.name for bone in bones]
-    body_weights = _read_weights(body, bone_names)
     straps = {}
     for side, name in (("l", "Kit_Shoe_L"), ("r", "Kit_Shoe_R")):
         sign = -1.0 if side == "l" else 1.0
@@ -574,6 +638,19 @@ def _stiffen_band(part, hip_mid: np.ndarray) -> None:
     work.free()
 
 
+def _reweight_from_skin(part, skin: np.ndarray, skin_weights: np.ndarray, bones: list) -> None:
+    """A layer whose points were smoothed away from the skin takes its weights again from the skin
+    nearest each point (repair round 3: the vest poked through the lycra at the arms when they reached
+    forward and up, because both kept the weights of the skin they had left)."""
+    weights = _weights_from_nearest(_vertex_array(part), skin, skin_weights)
+    for group in list(part.vertex_groups):
+        part.vertex_groups.remove(group)
+    groups = [part.vertex_groups.new(name=name) for name in bones]
+    for vertex_index, row in enumerate(weights):
+        for bone_index in np.flatnonzero(row > 0.0):
+            groups[bone_index].add([vertex_index], float(row[bone_index]), "REPLACE")
+
+
 def _weight_to_pelvis_and_spine(part, bottom_z: float, top_z: float) -> None:
     """The harness rides on the pelvis and the lowest spine bone, never the thighs: every vertex all
     pelvis at the band's lowest edge, half pelvis and half spine_01 at its highest."""
@@ -726,6 +803,26 @@ def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.n
         places[start:start + 256] = chunk + skin_normals[nearest] * short[:, None]
     for vertex, place in zip(work.verts, places):
         vertex.co = Vector(place)
+    # A last light smoothing (the clearance can leave the toes' shapes), then the clearance once more.
+    for _step in range(3):
+        bmesh.ops.smooth_vert(work, verts=work.verts[:], factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    places = np.array([vertex.co[:] for vertex in work.verts])
+    ball_along = (ball - ankle) @ np.array([ball[0] - ankle[0], ball[1] - ankle[1], 0.0]) / np.linalg.norm(ball[:2] - ankle[:2])
+    level_along = np.array([ball[0] - ankle[0], ball[1] - ankle[1], 0.0]) / np.linalg.norm(ball[:2] - ankle[:2])
+    for start in range(0, len(places), 256):
+        chunk = places[start:start + 256]
+        nearest = np.argmin(np.linalg.norm(chunk[:, None, :] - skin[None, :, :], axis=2), axis=1)
+        out = np.einsum("pk,pk->p", chunk - skin[nearest], skin_normals[nearest])
+        # The toes' top and front only (more under them would lower the sole and lift the instep's top).
+        toes = ((skin[nearest] - ankle) @ level_along > ball_along - 0.005) & (skin_normals[nearest, 2] > -0.3)
+        target = np.maximum(out, np.where(toes, SHOE_TOE_CLEAR_M, SHOE_MIN_CLEAR_M))
+        # Over the instep (the top of the foot behind the toes), close to the skin, so the foot goes
+        # under the strap (repair round 2: 6.7 cm, wanted 6.0 to 6.2).
+        instep = (skin_normals[nearest, 2] > 0.4) & ((skin[nearest] - ankle) @ level_along < ball_along - 0.005)
+        target = np.where(instep, np.minimum(target, SHOE_INSTEP_CLEAR_M), target)
+        places[start:start + 256] = chunk + skin_normals[nearest] * (target - out)[:, None]
+    for vertex, place in zip(work.verts, places):
+        vertex.co = Vector(place)
     # Open again at the top: everything above the cuff's plane goes.
     point, down = top
     bmesh.ops.bisect_plane(work, geom=work.verts[:] + work.edges[:] + work.faces[:], dist=1e-6,
@@ -734,6 +831,20 @@ def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.n
     work.to_mesh(part.data)
     work.free()
     _decimate(part, TARGET_TRIANGLES[part.name])
+    # The decimation can cut into the toes' tips: push every point back out to its clearance once more.
+    count = len(part.data.vertices)
+    places = np.zeros(count * 3)
+    part.data.vertices.foreach_get("co", places)
+    places = places.reshape(count, 3)
+    for start in range(0, count, 256):
+        chunk = places[start:start + 256]
+        nearest = np.argmin(np.linalg.norm(chunk[:, None, :] - skin[None, :, :], axis=2), axis=1)
+        out = np.einsum("pk,pk->p", chunk - skin[nearest], skin_normals[nearest])
+        toes = ((skin[nearest] - ankle) @ level_along > ball_along - 0.005) & (skin_normals[nearest, 2] > -0.3)
+        wanted = np.where(toes, SHOE_TOE_CLEAR_M, SHOE_MIN_CLEAR_M)
+        places[start:start + 256] = chunk + skin_normals[nearest] * np.maximum(wanted - out, 0.0)[:, None]
+    part.data.vertices.foreach_set("co", places.ravel())
+    part.data.update()
     for name in ("kit_shoe_sole", "kit_shoe_cuff", "kit_shoe_seam"):
         part.data.materials.append(_material(name))
     work = bmesh.new()
@@ -751,9 +862,32 @@ def _make_shoe(part, top: tuple, ankle: np.ndarray, ball: np.ndarray, skin: np.n
         cuts.append((ankle + across * offset, across))
     for plane_point, plane_normal in cuts:
         bmesh.ops.bisect_plane(work, geom=everything(), dist=1e-6, plane_co=Vector(plane_point), plane_no=Vector(plane_normal))
+    # The sole wraps up round the toe and the heel: two tilted planes rising SHOE_SOLE_WRAP_M over the
+    # last SHOE_SOLE_WRAP_LENGTH_M of the shoe at each end.
+    alongs = np.array([(np.array(vertex.co[:]) - ankle) @ along for vertex in work.verts])
+    toe_end, heel_end = float(alongs.max()), float(alongs.min())
+    wraps = []
+    for end, outward in ((toe_end, 1.0), (heel_end, -1.0)):
+        start_point = ankle + along * (end - outward * SHOE_SOLE_WRAP_LENGTH_M)
+        start_point = np.array([start_point[0], start_point[1], sole_top])
+        rise = np.array([0.0, 0.0, 1.0]) - along * outward * (SHOE_SOLE_WRAP_M / SHOE_SOLE_WRAP_LENGTH_M)
+        rise /= np.linalg.norm(rise)
+        wraps.append((start_point, rise, end, outward))
+        beyond = [g for g in everything() if not isinstance(g, bmesh.types.BMFace)
+                  and all(((np.array(v.co[:]) - ankle) @ along - (end - outward * SHOE_SOLE_WRAP_LENGTH_M)) * outward > -0.002
+                          for v in (g.verts if isinstance(g, bmesh.types.BMEdge) else [g]))]
+        beyond += [f for f in work.faces if all(((np.array(v.co[:]) - ankle) @ along - (end - outward * SHOE_SOLE_WRAP_LENGTH_M)) * outward > -0.002 for v in f.verts)]
+        bmesh.ops.bisect_plane(work, geom=beyond, dist=1e-6, plane_co=Vector(start_point), plane_no=Vector(rise))
+
+    def under_wrap(point: np.ndarray) -> bool:
+        for start_point, rise, end, outward in wraps:
+            if ((point - ankle) @ along - (end - outward * SHOE_SOLE_WRAP_LENGTH_M)) * outward > 0.0 and (point - start_point) @ rise < 0.0:
+                return True
+        return False
+
     for face in work.faces:
         centre = np.array(face.calc_center_median())
-        if centre[2] < sole_top:
+        if centre[2] < sole_top or under_wrap(centre):
             face.material_index = 1
         elif (centre - cuff_bottom) @ np.array(down) < 0.0:
             face.material_index = 2
@@ -966,39 +1100,69 @@ def _helmet(rig, body, coords: np.ndarray, zones: np.ndarray, values: np.ndarray
     _thicken_rigid(part, HELMET_SHELL_M, -1.0, inner_material=1, rim_material=2)
     work = bmesh.new()
     work.from_mesh(part.data)
-    # The second tone: the shell's outer faces near the middle line over the crown (material 6).
+    # The second tone: the shell's outer faces in its HELMET_BAND_ROWS lowest rows (material 6). A face's
+    # row comes from its middle's direction: its height against the edge's at that way round.
     work.normal_update()
-    stripe_half = math.radians(HELMET_STRIPE_HALF_DEG)
+    edge_deg = np.degrees(np.array(edge_up))
     for face in work.faces:
         if face.material_index != 0:
             continue
         middle = np.array(face.calc_center_median()) - centre
         if np.array(face.normal) @ middle <= 0.0:
             continue
-        across = math.atan2(abs(middle[0]), math.hypot(middle[1], middle[2]))
-        if across < stripe_half and middle[2] > -0.02:
+        direction = middle / np.linalg.norm(middle)
+        around = (math.degrees(math.atan2(direction[0], direction[1])) % 360.0) / 360.0 * HELMET_AROUND
+        low = int(math.floor(around)) % HELMET_AROUND
+        blend = around - math.floor(around)
+        edge_here = math.radians((1.0 - blend) * edge_deg[low] + blend * edge_deg[(low + 1) % HELMET_AROUND])
+        straight = (math.asin(max(-1.0, min(1.0, direction[2]))) - edge_here) / (crown_up - edge_here)
+        share = 2.0 / math.pi * math.asin(max(0.0, min(1.0, straight)))
+        if share * HELMET_ROWS < HELMET_BAND_ROWS:
             face.material_index = 6
     edge_points = [centre + directions[0, column] * reach[0, column] for column in range(HELMET_AROUND)]
     if HELMET_PEAK_M > 0.0:
         _helmet_brim(work, edge_points, centre)
     ear_bottom = eye_middle - EAR_BOTTOM_BELOW_EYE_MIDDLE_M
+    def shell_distance(direction: np.ndarray) -> float:
+        """How far the shell's outer surface is from the head's middle this way, less HELMET_OFF_SKIN_M
+        (so the ear piece lies on the shell, not on the skin under it): read from the grid."""
+        around = (math.degrees(math.atan2(direction[0], direction[1])) % 360.0) / 360.0 * HELMET_AROUND
+        low = int(math.floor(around)) % HELMET_AROUND
+        blend = around - math.floor(around)
+        edge_here = (1.0 - blend) * edge_up[low] + blend * edge_up[(low + 1) % HELMET_AROUND]
+        straight = (math.asin(max(-1.0, min(1.0, direction[2]))) - edge_here) / (crown_up - edge_here)
+        row = max(0.0, min(float(HELMET_ROWS), 2.0 / math.pi * math.asin(max(0.0, min(1.0, straight))) * HELMET_ROWS))
+        r0 = int(math.floor(row))
+        r1 = min(r0 + 1, HELMET_ROWS)
+        rb = row - r0
+        here = [(1.0 - blend) * reach[r, low] + blend * reach[r, (low + 1) % HELMET_AROUND] for r in (r0, r1)]
+        return (1.0 - rb) * here[0] + rb * here[1] - HELMET_OFF_SKIN_M
+
     for sign in (-1.0, 1.0):
-        _ear_pad(work, skin_distance, direction_of, centre, sign, anchors["ear_top"] + 0.02, ear_bottom - 0.006)
+        _ear_pad(work, shell_distance, direction_of, centre, sign, anchors["ear_top"] + 0.004, ear_bottom + 0.004)
     for around_deg, up_deg, half_length, half_width in HELMET_VENTS:
         row = min(range(HELMET_ROWS + 1), key=lambda r: abs(math.asin(directions[r, 0, 2]) - math.radians(up_deg)))
         column = int(round(around_deg / 360.0 * HELMET_AROUND)) % HELMET_AROUND
         normal = direction_of(around_deg, math.radians(up_deg))
-        _vent(work, centre + normal * reach[row, column], normal, half_length, half_width)
+        place = centre + normal * reach[row, column]
+        # A vent: a ring of the darker tone round a dark opening, so it reads as a hole with a lip.
+        _vent(work, place, normal, half_length * VENT_RING_SCALE, half_width * VENT_RING_SCALE, material=6, lift=0.0012)
+        _vent(work, place, normal, half_length, half_width, material=1, lift=0.0019)
     back = direction_of(180.0, math.asin(-0.03 / 0.1))
     back_reach = reach[3, HELMET_AROUND // 2]
-    _disc(work, centre + back * back_reach, back, DIAL_CRADLE_RADIUS_M, DIAL_CRADLE_PROUD_M, 2, sides=16)
-    _disc(work, centre + back * (back_reach + DIAL_CRADLE_PROUD_M), back, DIAL_RADIUS_M, DIAL_PROUD_M, 5, sides=16)
+    flat_faces = len(work.faces)
+    _disc(work, centre + back * back_reach, back, DIAL_CRADLE_RADIUS_M, DIAL_CRADLE_PROUD_M, 6, sides=20)
+    _disc(work, centre + back * (back_reach + DIAL_CRADLE_PROUD_M), back, DIAL_RADIUS_M, DIAL_PROUD_M, 5, sides=20)
+    work.faces.ensure_lookup_table()
+    dial_faces = set(work.faces[index] for index in range(flat_faces, len(work.faces)))
     _chin_strap(work, tree, coords, zones, centre, edge_points)
     bmesh.ops.recalc_face_normals(work, faces=work.faces[:])
+    # Smooth shading everywhere but the dial and its cradle (flat, with sharp edges: the re-check saw a ball).
+    for face in work.faces:
+        face.smooth = face not in dial_faces
     work.normal_update()
     work.to_mesh(part.data)
     work.free()
-    part.data.shade_smooth()
     return _triangles(part)
 
 
@@ -1026,7 +1190,7 @@ def _ear_pad(work, skin_distance, direction_of, centre: np.ndarray, sign: float,
         padded = np.pad(distances, 1, mode="edge")
         distances = np.maximum((padded[:-2, 1:-1] + padded[2:, 1:-1] + padded[1:-1, :-2] + padded[1:-1, 2:]) / 4.0, distances)
     layers = []
-    for lift in (EAR_PAD_OFF_SKIN_M + EAR_PAD_THICK_M, EAR_PAD_OFF_SKIN_M):
+    for lift in (HELMET_OFF_SKIN_M + EAR_PIECE_LIFT_M + EAR_PIECE_THICK_M, HELMET_OFF_SKIN_M + EAR_PIECE_LIFT_M):
         layers.append([[work.verts.new(tuple(centre + outer[r][c][0] * (distances[r, c] + lift))) for c in range(columns)]
                        for r in range(rows)])
     for layer_index, layer in enumerate(layers):
@@ -1034,7 +1198,7 @@ def _ear_pad(work, skin_distance, direction_of, centre: np.ndarray, sign: float,
             for c in range(columns - 1):
                 quad = (layer[r][c], layer[r][c + 1], layer[r + 1][c + 1], layer[r + 1][c])
                 face = work.faces.new(quad if layer_index == 0 else quad[::-1])
-                face.material_index = 0 if layer_index == 0 else 3
+                face.material_index = 3
     ring = [(0, c) for c in range(columns)] + [(r, columns - 1) for r in range(1, rows)] + \
         [(rows - 1, c) for c in range(columns - 2, -1, -1)] + [(r, 0) for r in range(rows - 2, 0, -1)]
     for index in range(len(ring)):
@@ -1045,11 +1209,12 @@ def _ear_pad(work, skin_distance, direction_of, centre: np.ndarray, sign: float,
     for r in (2, 3, 4):
         for c in (3, 4, 5):
             direction = outer[r][c][0]
-            _vent(work, centre + direction * (distances[r, c] + EAR_PAD_OFF_SKIN_M + EAR_PAD_THICK_M), direction,
-                  EAR_HOLE_HALF_M, EAR_HOLE_HALF_M)
+            _vent(work, centre + direction * (distances[r, c] + HELMET_OFF_SKIN_M + EAR_PIECE_LIFT_M + EAR_PIECE_THICK_M), direction,
+                  EAR_HOLE_HALF_M, EAR_HOLE_HALF_M, material=1, lift=0.0006)
 
 
-def _vent(work, centre: np.ndarray, normal: np.ndarray, half_length: float, half_width: float) -> None:
+def _vent(work, centre: np.ndarray, normal: np.ndarray, half_length: float, half_width: float, material: int = 1,
+         lift: float = 0.0016) -> None:
     """A vent: a dark oval (the liner seen through the shell, material 1) lying on the shell, its long
     way along the meridian."""
     normal = normal / np.linalg.norm(normal)
@@ -1060,10 +1225,10 @@ def _vent(work, centre: np.ndarray, normal: np.ndarray, half_length: float, half
     ring = []
     for index in range(sides):
         angle = 2.0 * math.pi * index / sides
-        place = centre + normal * 0.0016 + north * half_length * math.cos(angle) + east * half_width * math.sin(angle)
+        place = centre + normal * lift + north * half_length * math.cos(angle) + east * half_width * math.sin(angle)
         ring.append(work.verts.new(tuple(place)))
     face = work.faces.new(ring)
-    face.material_index = 1
+    face.material_index = material
     face.normal_update()
     if np.array(face.normal) @ normal < 0.0:
         face.normal_flip()
@@ -1176,62 +1341,72 @@ def _glasses(rig, coords: np.ndarray, zones: np.ndarray, eyes: np.ndarray, head_
         for index in range(steps):
             angle = 2.0 * math.pi * index / steps
             c, s_ = math.cos(angle), math.sin(angle)
-            u = LENS_HALF_WIDTH_M * math.copysign(abs(c) ** (2.0 / 3.0), c)
+            u = LENS_HALF_WIDTH_M * math.copysign(abs(c) ** (2.0 / LENS_SQUARENESS), c)
             half_height = LENS_HALF_HEIGHT_TOP_M if s_ > 0.0 else LENS_HALF_HEIGHT_BOTTOM_M
-            v = half_height * math.copysign(abs(s_) ** (2.0 / 3.0), s_)
-            # The nose's cut: the inner lower corner raised.
+            v = half_height * math.copysign(abs(s_) ** (2.0 / LENS_SQUARENESS), s_)
+            # The nose's cut: the inner lower corner raised; the outer lower corner tapers up to the temple.
             inward = max(0.0, (-u / LENS_HALF_WIDTH_M - 0.15) / 0.85)
-            v = max(v, -LENS_HALF_HEIGHT_BOTTOM_M + LENS_NOSE_CUT_M * inward)
-            points.append((centre_u + sign * u, v))
+            outward = max(0.0, (u / LENS_HALF_WIDTH_M - 0.2) / 0.8)
+            v = max(v, -LENS_HALF_HEIGHT_BOTTOM_M + LENS_NOSE_CUT_M * inward + LENS_OUTER_TAPER_M * outward * outward)
+            points.append((centre_u + sign * u + sign * 0.004, v))
         return points
 
+    # Repair round 3 (the lead: "a sports wrap has one continuous curved lens, thick arms, no thin wire
+    # bridge"): one shield across both eyes, wrapped round the face, a notch for the nose, its lower
+    # edge tapering up toward the temples; a frame along its whole top; thick temples.
+    outer_u = half_apart + 0.006 + LENS_HALF_WIDTH_M
+    columns, rows = 20, 3
+    us = np.linspace(-outer_u, outer_u, columns + 1)
+
+    def top_v(u: float) -> float:
+        return LENS_HALF_HEIGHT_TOP_M * (1.0 - 0.18 * (u / outer_u) ** 2)
+
+    def bottom_v(u: float) -> float:
+        notch = LENS_NOSE_CUT_M * 1.15 * math.exp(-(u / 0.011) ** 2)
+        taper = 0.010 * (abs(u) / outer_u) ** 4
+        return -LENS_HALF_HEIGHT_BOTTOM_M + notch + taper
+
+    top = max(top_v(u) for u in us)
+    bottom = min(bottom_v(u) for u in us)
     work = bmesh.new()
     uv_layer = work.loops.layers.uv.new("UVMap")
-    front_faces, back_faces = [], []
-    for sign in (1.0, -1.0):
-        edge = outline(sign)
-        centre = (sum(u for u, _ in edge) / len(edge), sum(v for _, v in edge) / len(edge))
-        top = max(v for _, v in edge)
-        bottom = min(v for _, v in edge)
-        for lift, flip in ((0.5 * LENS_THICK_M, False), (-0.5 * LENS_THICK_M, True)):
-            middle = work.verts.new(tuple(wrapped(centre[0], centre[1], lift)))
-            ring = [work.verts.new(tuple(wrapped(u, v, lift))) for u, v in edge]
-            heights = [centre[1]] + [v for _, v in edge]
-            for index in range(len(ring)):
-                corners = [middle, ring[index], ring[(index + 1) % len(ring)]]
-                face = work.faces.new(corners)
-                face.material_index = 0
-                (back_faces if flip else front_faces).append(face)
-                for loop in face.loops:
-                    v_value = loop.vert.co.z - eye_z
-                    loop[uv_layer].uv = (0.5, (top - v_value) / (top - bottom))
-        # The frame along the lens's top half, from its outer side to its inner side.
-        top_edge = [point for point in edge if point[1] > 0.25 * LENS_HALF_HEIGHT_TOP_M]
-        top_edge.sort(key=lambda point: -sign * point[0])
-        _swept_bar(work, [wrapped(u, v + 0.5 * FRAME_HEIGHT_M, 0.0) for u, v in top_edge], FRAME_HEIGHT_M, FRAME_DEPTH_M, 1)
-    # The bridge over the nose, between the two frames' inner ends.
-    inner = half_apart + 0.002 - LENS_HALF_WIDTH_M * 0.9
-    bridge = [wrapped(u, LENS_HALF_HEIGHT_TOP_M * 0.55 + 0.003 * (1.0 - (u / inner) ** 2), 0.0)
-              for u in np.linspace(-inner, inner, 7)]
-    _swept_bar(work, bridge, FRAME_HEIGHT_M, FRAME_DEPTH_M, 1)
+    # One sheet, drawn from both sides (its own copy of the vertices per side).
+    for lift in (0.0,):
+        for wound in (False, True):
+            grid = [[work.verts.new(tuple(wrapped(u, bottom_v(u) + (top_v(u) - bottom_v(u)) * r / rows, lift)))
+                     for u in us] for r in range(rows + 1)]
+            for r in range(rows):
+                for c in range(columns):
+                    corners = [grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]]
+                    face = work.faces.new(corners[::-1] if wound else corners)
+                    face.material_index = 0
+                    for loop in face.loops:
+                        loop[uv_layer].uv = (0.5, (top - (loop.vert.co.z - eye_z)) / (top - bottom))
+    # The frame along the shield's whole top, from one temple to the other.
+    _swept_bar(work, [wrapped(u, top_v(u) + 0.5 * FRAME_HEIGHT_M, 0.0) for u in us], FRAME_HEIGHT_M, FRAME_DEPTH_M, 1)
     # The temples: from each lens's outer top corner out to the head's side and back to the ear.
     level = (zones == ZONE_HEAD) & (np.abs(coords[:, 2] - (eye_z + 0.008)) < 0.012) & \
         (coords[:, 1] > head_middle[1] - 0.01) & (coords[:, 1] < front_y - 0.02)
     side_x = np.abs(coords[level, 0]).max() + TEMPLE_OFF_SKIN_M + 0.5 * TEMPLE_THICK_M
+    temple_ends = []
     for sign in (1.0, -1.0):
-        hinge = wrapped(sign * (half_apart + 0.002 + LENS_HALF_WIDTH_M * 0.95), LENS_HALF_HEIGHT_TOP_M * 0.45, 0.0)
+        hinge = wrapped(sign * outer_u, top_v(outer_u) - 0.004, 0.0)
         path = [hinge, np.array([sign * side_x, hinge[1] - 0.012, hinge[2]]),
                 np.array([sign * side_x, head_middle[1] - 0.012, hinge[2] - 0.004]),
                 np.array([sign * (side_x - 0.004), head_middle[1] - 0.03, hinge[2] - 0.014])]
         _swept_bar(work, path, TEMPLE_HEIGHT_M, TEMPLE_THICK_M, 1)
+        temple_ends.append(path[-1])
+    # The leash: from each temple's end down behind the ear to the back of the neck, below the helmet.
+    neck_level = eye_z - 0.095
+    neck = (zones == ZONE_HEAD) & (np.abs(coords[:, 2] - neck_level) < 0.01) & (np.abs(coords[:, 0]) < 0.02)
+    neck_back_y = float(coords[neck, 1].min()) - 0.006 if neck.any() else head_middle[1] - 0.06
+    for end in temple_ends:
+        sign = 1.0 if end[0] > 0.0 else -1.0
+        behind_ear = np.array([sign * (abs(end[0]) - 0.004), head_middle[1] - 0.075, eye_z - 0.055])
+        lower = np.array([sign * 0.045, neck_back_y + 0.012, neck_level + 0.008])
+        middle = np.array([0.0, neck_back_y, neck_level])
+        _swept_bar(work, [end, behind_ear, lower, middle], LEASH_THICK_M, LEASH_THICK_M, 1)
     bmesh.ops.recalc_face_normals(work, faces=[face for face in work.faces if face.material_index == 1])
-    # Each lens's front layer faces out, its back layer in (toward the eyes).
-    work.normal_update()
-    for face in front_faces + back_faces:
-        centre = np.array(face.calc_center_median())
-        radial = np.array([centre[0], centre[1] - axis_y, 0.0])
-        if (np.array(face.normal) @ radial > 0.0) != (face in front_faces):
-            face.normal_flip()
     part = _rigid_object(rig, "Kit_Glasses", work, "head", ["kit_glasses_lens", "kit_glasses_frame"])
     return _triangles(part)
 
@@ -1291,11 +1466,13 @@ def _hook(rig, mouth: np.ndarray, skin_front_y: float) -> tuple:
     Returns (triangles, the hook's numbers for the bone list)."""
     real_mouth = np.array([mouth[0], skin_front_y + MOUTH_AHEAD_OF_SKIN_M, mouth[2]])
     pad_front_y = skin_front_y + LYCRA_OVER_SUIT_M + 0.001 + PADDED_BAR_THICK_M
-    bar_front_y = pad_front_y + HOOK_PLATE_SIZE_M[2]
+    metal_front_y = pad_front_y + METAL_BAR_SIZE_M[2]
+    bar_front_y = metal_front_y + HOOK_PLATE_SIZE_M[2]
     work = bmesh.new()
     # The padded bar (material 2), and on its front the hook's steel plate (material 0).
     _curved_slab(work, pad_front_y, PADDED_BAR_THICK_M, PAD_LENGTH_M, PAD_HEIGHT_M, mouth[2] + 0.012, 2)
-    _curved_slab(work, bar_front_y, HOOK_PLATE_SIZE_M[2], HOOK_PLATE_SIZE_M[0], HOOK_PLATE_SIZE_M[1], mouth[2] + 0.016, 0)
+    _curved_slab(work, metal_front_y, METAL_BAR_SIZE_M[2], METAL_BAR_SIZE_M[0], METAL_BAR_SIZE_M[1], mouth[2] + 0.014, 0)
+    _curved_slab(work, bar_front_y, HOOK_PLATE_SIZE_M[2], HOOK_PLATE_SIZE_M[0], HOOK_PLATE_SIZE_M[1], mouth[2] + 0.014, 1)
     # The J: its inside is a half circle under the mouth from the bar's face to the front leg, whose
     # inside is as far in front of the mouth as the bar's face is behind it.
     inner_radius = real_mouth[1] - bar_front_y

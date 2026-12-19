@@ -261,7 +261,15 @@ func set_lycra_colour(colour: Color) -> void:
 ## The racer's own look (SailorKit.dress_racer: a race number, the kit's colours, glasses or not), steady
 ## for `racer_seed`. What it chose ({} for the capsule figure).
 func dress_racer(racer_seed: int) -> Dictionary:
-	return SailorKit.dress_racer(skinned, racer_seed) if skinned != null else {}
+	if skinned == null:
+		return {}
+	var look: Dictionary = SailorKit.dress_racer(skinned, racer_seed)
+	# The hook's mouth moves forward with the girth (SKELETON.md, repair round 2: kit.hook.mouth + (0, 0,
+	# -girth_m) in model space), so the harness lines still end in it.
+	var hook: Vector3 = skinned.hook_offset()
+	if hook != Vector3.INF:
+		skeleton.hook_offset = hook + Vector3(0.0, 0.0, -float(look.get("girth_m", 0.0)))
+	return look
 
 
 ## The capsules on the skeleton's joints.

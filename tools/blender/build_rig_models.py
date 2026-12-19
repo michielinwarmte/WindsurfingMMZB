@@ -1103,17 +1103,25 @@ def mast_bend(y):
     return MAST_BEND_AFT_M * s * s
 
 
-# The head's aft corner (the drawing: 0.952 of the luff up, 0.384 of the clew's chord back from
-# the mast) and the foot. The foot's aft corner is 0.865 of the clew's chord back (the drawing);
-# how high it sits differs between the sources (the drawing about 0.2 m over the tack, the studio
-# photo more, seen from below): an estimate, chosen so the area stays near the configured one.
-HEAD_Y = drawing_y(0.952)
-HEAD_X = 0.384 * CHORD_PER_DRAWING
-FOOT_AFT_X = 0.865 * CHORD_PER_DRAWING
+# The head's aft corner and the foot. The HGO's drawing has the head's corner at 0.952 of the luff
+# up and 0.384 of the clew's chord back; graphics overhaul wave 3 (repair round 1, the review:
+# "the head comes almost to a point ... the leech is nearly straight") cuts it the way the slalom
+# race sails of the frames are cut: a wide head whose top edge runs back from the masthead nearly
+# level (video 14 at 53.0 s, video 07 at 7.0 s), so the corner sits at HEAD_SHARE of the luff and
+# 0.41 of the clew's chord back, and the leech bows out more (ROACH_M) with a small hollow between
+# the battens' tips (LEECH_SCALLOP_M: the battens hold the leech out at their ends). ESTIMATES read
+# off the frames. The foot's aft corner is 0.865 of the clew's chord back (the drawing); how high it
+# sits differs between the sources (the drawing about 0.2 m over the tack, the studio photo more,
+# seen from below): an estimate, chosen so the area stays near the configured one.
+HEAD_SHARE = 0.975
+HEAD_Y = drawing_y(HEAD_SHARE)
+HEAD_X = 0.41 * CHORD_PER_DRAWING
+FOOT_AFT_X = 0.80 * CHORD_PER_DRAWING
 FOOT_AFT_Y = TACK_Y + 0.21          # estimate
 FOOT_SAG = 0.03                     # estimate: the foot bows down a little between its corners
 LOWER_LEECH_BULGE = 0.05            # estimate: the leech under the clew bows out a little
-ROACH_M = 0.03                      # estimate: the leech bows out this much behind the straight line, rigged
+ROACH_M = 0.065                     # estimate: the leech bows out this much behind the straight line, rigged
+LEECH_SCALLOP_M = 0.015             # estimate: the leech's hollow half way between two battens' tips
 # The full battens, #1 (top) to #7: their luff end and leech end heights. From the drawing, except
 # where the game's square boom binds them: #6 ends at the clew (it does on the drawing and in the
 # wind tunnel), #7 just over the foot's aft corner.
@@ -1149,9 +1157,21 @@ def build_outer_edge():
     ys = np.linspace(BOOM_H, HEAD_Y, 240)
     f = (ys - BOOM_H) / (HEAD_Y - BOOM_H)
     head_rigged_x = HEAD_X + float(mast_bend(HEAD_Y))
-    rigged_x = BOOM_M + f * (head_rigged_x - BOOM_M) + ROACH_M * np.sin(np.pi * f)
+    rigged_x = BOOM_M + f * (head_rigged_x - BOOM_M) + ROACH_M * np.sin(np.pi * f) - leech_scallop(ys)
     leech = np.stack([rigged_x - mast_bend(ys), ys], axis=1)
     return np.concatenate([foot, lower[1:], leech[1:]]), len(foot) - 1
+
+
+def leech_scallop(ys) -> np.ndarray:
+    """How far the leech above the clew hollows in at the heights ys: nothing at the clew, at
+    each full batten's tip and at the head's corner, LEECH_SCALLOP_M half way between."""
+    ys = np.asarray(ys, dtype=float)
+    tips = sorted({BOOM_H, HEAD_Y} | {leech for _, leech in FULL_BATTENS if BOOM_H + 0.02 < leech < HEAD_Y - 0.02})
+    hollow = np.zeros_like(ys)
+    for low, high in zip(tips, tips[1:]):
+        inside = (ys >= low) & (ys <= high)
+        hollow[inside] = LEECH_SCALLOP_M * np.sin(np.pi * (ys[inside] - low) / (high - low))
+    return hollow
 
 
 OUTER, FOOT_END = build_outer_edge()
@@ -1375,16 +1395,19 @@ def build_sleeve(b: MeshBuilder) -> None:
 # wide in the boom area for a smooth transition from the thick mast to the thin sail body", Duotone's
 # S_Pace; "cambers need a certain space, which requires a wider mast sleeve"; video 07 at 7.0 and
 # 16.5 s and video 14 at 53 s: a wide, round band at the luff, narrowing toward the head). No maker
-# publishes the section's size, so these are ESTIMATES: the sleeve is as thick as a fifth of its
-# depth behind the mast's centre on each side (0.08 m in all where it is 0.20 m deep: a 49 mm mast
-# and a cam's arms on its two sides), never tighter than the mast and the cloth; its nose is round
+# publishes the section's size, so these are ESTIMATES: the sleeve is as thick as a quarter of its
+# depth behind the mast's centre on each side (0.10 m in all where it is 0.20 m deep: a 49 mm mast,
+# a cam's arms on its two sides and the sleeve's cloth pushed out round them; repair round 1: at 0.08
+# m it read from ahead as a thin hard edge), at most SLEEVE_HALF_THICKNESS_MAX_M, never tighter than
+# the mast and the cloth; its nose is round
 # (a circle of the sleeve's half thickness, the mast inside); its sides close in to the seam on a
 # smooth curve and meet the cloth there at SLEEVE_SEAM_ANGLE_DEG (a sewn seam, not a crease).
-SLEEVE_HALF_THICKNESS_PER_DEPTH = 0.2
+SLEEVE_HALF_THICKNESS_PER_DEPTH = 0.25
+SLEEVE_HALF_THICKNESS_MAX_M = 0.055
 SLEEVE_SEAM_ANGLE_DEG = 8.0
 SLEEVE_CLOTH_GAP_M = 0.004      # the cloth over the mast's front and sides, m
-SLEEVE_NOSE_POINTS = 15         # round the nose, from one side to the other
-SLEEVE_SIDE_POINTS = 8          # along each side from the nose to the seam
+SLEEVE_NOSE_POINTS = 11         # round the nose, from one side to the other
+SLEEVE_SIDE_POINTS = 6          # along each side from the nose to the seam
 
 
 def sleeve_section(depth: float, mast_r: float, chord: float) -> list:
@@ -1394,7 +1417,7 @@ def sleeve_section(depth: float, mast_r: float, chord: float) -> list:
     the mast's centre (m), `mast_r` the mast's radius there (m), `chord` the row's length (m)."""
     seam_x = max(0.05, min(depth, 0.7 * chord))
     front_x = -(mast_r + SLEEVE_CLOTH_GAP_M)
-    half = max(mast_r + SLEEVE_CLOTH_GAP_M + 0.002, SLEEVE_HALF_THICKNESS_PER_DEPTH * depth)
+    half = max(mast_r + SLEEVE_CLOTH_GAP_M + 0.002, min(SLEEVE_HALF_THICKNESS_PER_DEPTH * depth, SLEEVE_HALF_THICKNESS_MAX_M))
     # The nose is a circle of radius `half` through the front; the sides start at its widest point.
     half = min(half, seam_x - 0.02 - front_x)
     widest_x = front_x + half
@@ -1431,18 +1454,18 @@ def sleeve_rings(b: MeshBuilder, depth_at) -> None:
     point_cap(b, rings[-1], vec(0.0, TOP_Y + 0.012, 0.0), "sail_sleeve", tip_uv=(0.0, 1.0))
 
 
-# The battens (graphics overhaul wave 3, track R, point 2): stiff rods in pockets that hold the
-# profile, seen on both faces as dark lines with the belly's curve, their tips standing a little
-# past the leech (video 07 at 2.0 s: four dark batten ends along the leech; video 14 at 53 s).
-# A rod is drawn as a flat oval round the batten's line, half in front of the cloth and half
-# behind it, from where the pocket starts behind the sleeve to BATTEN_TIP_M past the leech. Sizes
-# are ESTIMATES: a race batten is a rod of 8 to 12 mm in a pocket of 2 to 3 cm.
-BATTEN_HALF_WIDTH_M = 0.011     # in the cloth's plane, across the batten
-BATTEN_HALF_HEIGHT_M = 0.005    # out of the cloth's plane
-BATTEN_TIP_M = 0.045            # past the leech
-BATTEN_START_M = 0.06           # from the mast's centre, as the painted pockets (inside the sleeve)
+# The battens' tips (graphics overhaul wave 3; repair round 1, the lead's decision: "one batten is
+# one dark line"). The batten itself is the pocket printed on the cloth (draw_sail_panels,
+# gear_liveries.py batten_pockets), which lies in the cloth and bends with it. Only its end stands
+# out of the cloth: a short dark tip with the tensioner's cap, from BATTEN_CAP_IN_M inside the leech
+# to BATTEN_TIP_M past it (video 07 at 2.0 s: four dark batten ends along the leech, each a short
+# rectangle; video 14 at 53 s). None on the top batten, whose end is the head's corner. Sizes are
+# ESTIMATES: a tensioner is a cap of 2 to 3 cm on a rod of 8 to 12 mm.
+BATTEN_HALF_WIDTH_M = 0.012     # in the cloth's plane, across the batten
+BATTEN_HALF_HEIGHT_M = 0.006    # out of the cloth's plane
+BATTEN_TIP_M = 0.03             # past the leech
+BATTEN_CAP_IN_M = 0.025         # inside the leech
 BATTEN_SIDES = 8
-BATTEN_STEP_M = 0.08            # between the rings along a batten
 
 
 def uv_of(x: float, y: float) -> tuple:
@@ -1469,23 +1492,22 @@ def uv_of(x: float, y: float) -> tuple:
 
 
 def sail_battens(b: MeshBuilder, segments: list) -> None:
-    """The battens as rods, one per (start, end) segment in the flat sail's metres (x back from the
-    mast, y up), `end` on the leech: each runs on BATTEN_TIP_M past it. Every ring of a rod has the
-    (u, v) and chord of its centre on the batten's line, so the cloth's shader bends a rod as one
-    piece with the cloth round it (u past 1 on the tip: the shader runs it on straight)."""
+    """The battens' tips, one per (start, end) segment in the flat sail's metres (x back from the
+    mast, y up), `end` on the leech: a short flat oval from BATTEN_CAP_IN_M inside the leech to
+    BATTEN_TIP_M past it, along the batten, closed at both ends. Every ring has the (u, v) and chord
+    of its centre on the batten's line, so the cloth's shader bends it with the cloth round it (u
+    past 1 on the tip: the shader runs it on straight at the cloth's exit angle)."""
     for start, end in segments:
         start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
         direction = normalized(end - start)
         across = np.array([-direction[1], direction[0]])
-        length = float(np.linalg.norm(end - start)) + BATTEN_TIP_M
-        u_end, v = uv_of(float(end[0]), float(end[1]))
+        _, v = uv_of(float(end[0]), float(end[1]))
         chord = float(np.linalg.norm(outer_point(v) - luff_point(v)))
         rings = []
-        for s in np.linspace(0.0, length, max(3, int(math.ceil(length / BATTEN_STEP_M)) + 1)):
-            centre = start + direction * s
-            past_m = max(0.0, s - (length - BATTEN_TIP_M))
-            if past_m > 0.0:
-                u, v_here = 1.0 + past_m / max(chord, 0.01), v
+        for along in (-BATTEN_CAP_IN_M, 0.0, BATTEN_TIP_M):
+            centre = end + direction * along
+            if along > 0.0:
+                u, v_here = 1.0 + along / max(chord, 0.01), v
             else:
                 u, v_here = uv_of(float(centre[0]), float(centre[1]))
             row_chord = float(np.linalg.norm(outer_point(v_here) - luff_point(v_here)))
@@ -1500,7 +1522,7 @@ def sail_battens(b: MeshBuilder, segments: list) -> None:
         # The ends, each a fan to a point on the batten's line with its ring's (u, v) and chord, so
         # the shader moves it with the ring.
         for ring, outward in ((rings[0], -direction), (rings[-1], direction)):
-            centre = np.mean([b.verts[i] for i in ring], axis=0) + vec(float(outward[0]), float(outward[1]), 0.0) * 0.004
+            centre = np.mean([b.verts[i] for i in ring], axis=0) + vec(float(outward[0]), float(outward[1]), 0.0) * 0.003
             tip = b.vertex(centre, b.uv[ring[0]], b.uv2[ring[0]])
             first = len(b.faces)
             for k in range(len(ring)):
@@ -1510,12 +1532,12 @@ def sail_battens(b: MeshBuilder, segments: list) -> None:
 
 
 def default_batten_segments() -> list:
-    """The default sail's battens: the seven full ones from behind the sleeve to the leech, and
-    the five short leech battens between the upper six (as the painted pockets, draw_sail_panels)."""
+    """The default sail's battens whose tips show: the full ones below the top one (whose end is
+    the head's corner) and the five short leech battens between the upper six (the painted pockets'
+    lines, draw_sail_panels)."""
     segments = []
-    for i in range(len(FULL_BATTENS)):
-        a, b_end = batten_line(i)
-        segments.append((a + np.array([BATTEN_START_M, 0.0]), b_end))
+    for i in range(1, len(FULL_BATTENS)):
+        segments.append(batten_line(i))
     for i in range(5):
         _, upper = batten_line(i)
         _, lower = batten_line(i + 1)
@@ -1798,6 +1820,12 @@ def export_glb(objects: list, path: Path) -> None:
 def main() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    # --only=sail: only sail.glb (the mesh), not the other parts nor the pictures (graphics overhaul:
+    # the sail's panel picture is track S's while both tracks work).
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--only=sail" in args:
+        export_glb([build_sail_cloth(), build_clew_ring(), build_tack_fairing()], OUT_DIR / "sail.glb")
+        return
     export_glb([build_hull(), build_deck_pads(), build_footstraps(), build_fin_box(), build_mast_track()],
                OUT_DIR / "board.glb")
     draw_board_pictures(OUT_DIR / "board_deck.png", OUT_DIR / "board_bottom.png")

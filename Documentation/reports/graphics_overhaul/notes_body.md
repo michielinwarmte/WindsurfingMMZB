@@ -222,6 +222,40 @@ real life") put the helmet first and asked for every part to be built from refer
   itself (fingers and thumb) needs no other wrist: the game should keep the wrist near straight
   (video 07).
 
+## Repair round 2 (the re-check of 74e255c: `.screenshots/review/kit_b3_r1/REVIEW.md`, "ready: yes", minors)
+
+- Helmet: the saw-toothed stripe replaced by a band along the whole lower edge (the grid's two lowest
+  rows: its line is a row of the grid, smooth); the shell comes down over the ears (the Forward WIP
+  "encloses the head completely") with a clip-on ear piece lying on the shell's own surface and nine
+  hearing holes; a flat, flat-shaded dial in a cradle; vents as a dark opening in a lip. From the side
+  and the front it reads as a water-sports helmet; up close the vents are still drawn on the shell,
+  not cut through it.
+- Shoes: a thin boot (2 mm off the skin, 4.5 mm over the toes' top and front), a low cuff 3.5 cm above
+  the ankle joint, a grey sole 5 mm high that wraps 1.2 cm up round the toe and the heel (cut by
+  tilted planes: a clean line), matt, smoothed again after the clearance and pushed out once more
+  after the decimation; in the full suit the body's feet are drawn 3 mm smaller so no toenail shows.
+  The instep under the strap is 6.4 cm (wanted 6.0 to 6.2; thinner let the skin through).
+- Glasses: a tighter wrap (7.2 cm radius), squarer lenses tapering up to the temples, a half-rim frame
+  along the top only, the bridge low, broad temples, a leash behind the neck; lenses drawn from both
+  sides (the tight wrap lost faces to the winding before).
+- Builds: big +2 cm girth (about +12 cm round the chest), medium +8 mm; the bar and hook move forward
+  with the girth (girth_m on Kit_Hook).
+- Not done: a second face; the harness's slightly wavy top edge in side view.
+
+## Repair round 3 (the look at the joined game, `sailor_m3/REVIEW.md` in the lead's folder: harness a grey tub, vest through at the arms, a mannequin face)
+
+- Harness: slim and dark, close to the body (8 mm off the skin, 6 mm thick), front band 8 cm, back 14 cm
+  (higher at the back), a light edge binding, no stiffening (the wavy top edge is gone); the vest ends
+  1.5 cm above it and the lycra is tucked under it, so it lies on thin lycra, not over the vest's bulk.
+  The bar: a silver bar 26 x 3.5 cm on a dark pad, the hook's plate and hook on it (the mouth unchanged,
+  now 2.3 cm wide). Seen from ahead and the side at close range in the view; not seen in the game here.
+- Vest through the lycra at the arms: vest and lycra take their weights from the nearest skin after
+  smoothing; the boom pose shows no vest through the lycra (the armhole's own cut edge is still a bit
+  ragged close up).
+- Helmet: glossy white by default with a near-black band along the edge; the colour table holds only
+  white and bright colours. Glasses: one curved shield across both eyes, a frame along its top, thick
+  temples. Brows on the face (CUSTOM1.x). No second face (would need a second head).
+
 ## Next (for a later wave)
 
 - The second forearm twist bone (design above), once track F can drive it.

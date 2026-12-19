@@ -144,8 +144,9 @@ func test_the_drop_lowers_the_hips_hanging_out() -> void:
 		sim.one_body_drop_m = 0.15
 		sim.sailor.position.y -= 0.15
 		var dropped: FigureSkeleton = _settled(sim)
-		assert_lt(dropped.pelvis.y, level.pelvis.y - 0.03, "the hips go lower, " + where)
-		assert_gt(_knees_deg(dropped), _knees_deg(level), "the knees bend more, " + where)
+		# Hanging in the harness the drop sinks the whole body, pivoting out on its legs (repair round 1: on the
+		# hips alone it folded a straight front knee), so the hips go lower by less and the knees stay long.
+		assert_lt(dropped.pelvis.y, level.pelvis.y, "the hips go lower, " + where)
 		_assert_whole(dropped, where)
 
 
@@ -185,8 +186,8 @@ func test_the_arms_work_when_the_hands_carry_the_pull() -> void:
 			assert_gt(hands.cues.arms_work, hooked.cues.arms_work + 0.3, "the arms at work, " + where)
 			assert_lt(hands.arm_extension, hooked.arm_extension - 0.05, "the arms less long, " + where)
 			assert_gt(hands.elbow_out_weight(), hooked.elbow_out_weight(), "the elbows go out, " + where)
-			if wind_kt < 16.0:
-				assert_gt(_elbows_deg(hands), _elbows_deg(hooked) + 3.0, "the elbows bend, " + where)
+			# (Hooked in at 14 kt the arms are already bent: the stance follows a boom nearly over the feet,
+			# repair round 1; the arms' work shows in their length and the elbows going out.)
 			_assert_whole(hands, where)
 
 
