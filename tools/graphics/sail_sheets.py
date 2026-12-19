@@ -39,6 +39,13 @@ def side_by_side(real: Image.Image, game: Image.Image, left_text: str, right_tex
     return sheet
 
 
+def save_jpg(sheet: Image.Image, path: Path, max_width: int = 1920) -> None:
+    """A sheet as a JPG (quality 88), at most `max_width` pixels wide: the PC's disk is nearly full."""
+    if sheet.width > max_width:
+        sheet = sheet.resize((max_width, round(sheet.height * max_width / sheet.width)), Image.LANCZOS)
+    sheet.save(path, quality=88)
+
+
 def main() -> int:
     folder = Path(sys.argv[1])
     options = dict(a[2:].split("=", 1) for a in sys.argv[2:] if a.startswith("--") and "=" in a)
@@ -56,8 +63,8 @@ def main() -> int:
                 missing += 1
                 continue
             sheet = side_by_side(Image.open(real_path), Image.open(game_path), f"real: {text}", f"game: {sail}, {shot}")
-            sheet.save(out / f"{sail}_{shot}.png")
-            print(f"wrote {out / f'{sail}_{shot}.png'}")
+            save_jpg(sheet, out / f"{sail}_{shot}.jpg")
+            print(f"wrote {out / f'{sail}_{shot}.jpg'}")
     return 1 if missing else 0
 
 

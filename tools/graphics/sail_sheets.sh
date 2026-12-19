@@ -40,7 +40,7 @@ shoot() { # <sail> <resolution> <shots>
 	done
 }
 for sail in ${sails//,/ }; do
-	shoot "$sail" 1280x1100 behind_lee,lee_square
+	shoot "$sail" 1280x1100 behind_lee
 	shoot "$sail" 720x1280 windward_backlit,luff_close
 done
 rm -f "$OUT/_last.png"

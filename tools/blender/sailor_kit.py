@@ -64,6 +64,17 @@ HARNESS_TOP_FRONT_M = 1.04
 HARNESS_TOP_BACK_M = 1.25
 HARNESS_BOTTOM_FRONT_M = 0.935
 HARNESS_BOTTOM_BACK_M = 1.05
+# Repair round 3 (the look at the joined game: "a wide grey tub, no hook or bar to be seen"; real: a
+# slim dark band that hugs the body, a metal spreader bar across the front with the hook in its middle;
+# research/harness.md, videos 07 and 08 at 3.0 s): slimmer (8 cm at the front, 14 cm at the back, still
+# higher at the back), 6 mm thick, lying on the thin lycra close to the body (the vest now ends above
+# it, as the foam of real vests stops above the harness line), dark with a light edge binding.
+HARNESS_THICK_M = 0.006
+HARNESS_TOP_FRONT_M = 1.02
+HARNESS_TOP_BACK_M = 1.18
+HARNESS_BOTTOM_FRONT_M = 0.94
+HARNESS_BOTTOM_BACK_M = 1.04
+HARNESS_ON_LYCRA_M = 0.008
 # Repair round 1 (the review: a hard-shell waist harness sits above the hips, tilted, 8 to 10 cm higher
 # at the back than at the hook, and does not follow the glutes; real: video 05 at 9.5 s and 36 s): the
 # back edge 8 cm above the hook (0.97 m), the back plate 20 cm high; the shell made stiff (each way round
@@ -81,6 +92,11 @@ VEST_HEM_ABOVE_HARNESS_M = 0.012
 # back; the vest and the lycra smoothed over the chest, the abs and the navel (the review: "painted on").
 VEST_HEM_FRONT_M = 1.055
 VEST_HEM_BACK_M = 1.045
+# Repair round 3: the vest's hem 1.5 cm above the harness's top edge (front and back); the lycra comes
+# in to the suit over the 1.5 cm below it and is tucked under the harness.
+VEST_HEM_FRONT_M = 1.035
+VEST_HEM_BACK_M = 1.195
+LYCRA_DROP_M = 0.015
 SHELL_SMOOTH_STEPS = 12
 LYCRA_LOOSE_M = 0.005
 LYCRA_HEM_FLARE_M = 0.004
@@ -90,6 +106,8 @@ LYCRA_HEM_M = 0.97
 # the harness's raised back plate at the back.
 LYCRA_HEM_FRONT_M = 1.045
 LYCRA_HEM_BACK_M = 1.03
+LYCRA_HEM_FRONT_M = 0.995
+LYCRA_HEM_BACK_M = 1.08
 # The armholes: square to the upper arm this far inside the shoulder joint; the lycra's are larger, so
 # the vest's padded shoulders show round them (estimates). The necklines: the vest's high neck 8 % up
 # the line from the neck's base to the head's middle (research/impact_vest_lycra.md: "high neck"), the
@@ -120,6 +138,13 @@ HOOK_THICK_M = 0.010
 # plate 5 x 6.5 cm, 3 mm; from its foot the hook, flat steel 5 cm wide and 6 mm thick, bent in a J.
 PADDED_BAR_THICK_M = 0.012
 HOOK_PLATE_SIZE_M = (0.05, 0.065, 0.003)
+# Repair round 3: the bar must be seen from the side and from ahead: a silver metal bar 26 x 3.5 cm,
+# 6 mm, on a slim dark pad 26 x 6 cm, 8 mm, the hook's plate (5 x 5.5 cm) and its hook on the bar.
+PADDED_BAR_THICK_M = 0.008
+METAL_BAR_SIZE_M = (0.26, 0.035, 0.006)
+HOOK_PLATE_SIZE_M = (0.05, 0.055, 0.003)
+PAD_LENGTH_M = 0.26
+PAD_HEIGHT_M = 0.06
 HOOK_PLATE_WIDTH_M = 0.05
 HOOK_PLATE_THICK_M = 0.006
 HOOK_TIP_ABOVE_MOUTH_M = 0.04
@@ -261,10 +286,10 @@ LENS_NOSE_CUT_M = 0.013
 LENS_OUTER_TAPER_M = 0.005
 LENS_SQUARENESS = 3.0
 LENS_THICK_M = 0.0016
-FRAME_HEIGHT_M = 0.003
-FRAME_DEPTH_M = 0.003
-TEMPLE_THICK_M = 0.0035
-TEMPLE_HEIGHT_M = 0.009
+FRAME_HEIGHT_M = 0.005
+FRAME_DEPTH_M = 0.004
+TEMPLE_THICK_M = 0.0045
+TEMPLE_HEIGHT_M = 0.011
 TEMPLE_OFF_SKIN_M = 0.004
 LEASH_THICK_M = 0.003
 # Triangle budget of the kit at full detail (wave 3: body and kit together at most 40 000, the body
@@ -285,7 +310,7 @@ MATERIALS = {
     "kit_hook": ((0.62, 0.64, 0.66), 0.3, 1.0),
     "kit_bar": ((0.05, 0.05, 0.06), 0.4, 0.0),
     "kit_bar_pad": ((0.02, 0.02, 0.022), 0.8, 0.0),
-    "kit_helmet": ((0.85, 0.85, 0.82), 0.35, 0.0),
+    "kit_helmet": ((0.92, 0.92, 0.9), 0.3, 0.0),
     "kit_helmet_liner": ((0.03, 0.03, 0.035), 0.85, 0.0),
     "kit_helmet_trim": ((0.02, 0.02, 0.02), 0.6, 0.0),
     "kit_helmet_pad": ((0.03, 0.03, 0.03), 0.8, 0.0),
@@ -326,6 +351,8 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
     low_neck = (zones == ZONE_HEAD) & (values < 0.35)
     front_y, back_y = hip_mid[1] + 0.12, hip_mid[1] - 0.12
     body_normals = np.array([vertex.normal[:] for vertex in body.data.vertices])
+    bone_names = [bone.name for bone in bones]
+    body_weights = _read_weights(body, bone_names)
 
     vest_hem_front = VEST_HEM_FRONT_M
     vest_hem_back = VEST_HEM_BACK_M
@@ -345,15 +372,20 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
     part = _cut_part(body, "Kit_Vest", trunk_skin, vest_planes, vest_offset, "kit_vest",
                      smooth=(skin_points, skin_normals, lambda points: np.full(len(points), VEST_GAP_M)))
     triangles["Kit_Vest"] = _decimate_and_thicken(part, TARGET_TRIANGLES["Kit_Vest"], VEST_FOAM_M)
+    _reweight_from_skin(part, skin_points, body_weights[trunk_skin], bone_names)
 
     def lycra_offset(points: np.ndarray, normals: np.ndarray) -> np.ndarray:
         # Over the vest where the vest is (above its hem, inside its armholes), over the suit below.
-        return np.full(len(points), LYCRA_OVER_VEST_M + LYCRA_LOOSE_M)
+        hem = _sloped_height(points[:, 1], front_y, vest_hem_front, back_y, vest_hem_back)
+        over_vest = np.clip((points[:, 2] - hem + LYCRA_DROP_M) / LYCRA_DROP_M, 0.0, 1.0)
+        over_vest = over_vest * over_vest * (3.0 - 2.0 * over_vest)
+        return LYCRA_OVER_SUIT_M + 0.001 + (LYCRA_OVER_VEST_M + LYCRA_LOOSE_M - LYCRA_OVER_SUIT_M - 0.001) * over_vest
 
     part = _cut_part(body, "Kit_Lycra", trunk_skin, lycra_planes, lycra_offset, "kit_lycra",
                      smooth=(skin_points, skin_normals, lambda points: 0.9 * lycra_offset(points, None)),
                      hem_flare=(LYCRA_HEM_FRONT_M + 0.02, LYCRA_HEM_FLARE_M))
     triangles["Kit_Lycra"] = _decimate_and_thicken(part, TARGET_TRIANGLES["Kit_Lycra"], 0.0)
+    _reweight_from_skin(part, skin_points, body_weights[trunk_skin], bone_names)
     _lycra_number_uvs(part)
 
     # The harness, open at the front between two upright planes (each cuts only the front, on its own
@@ -372,9 +404,7 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
                       (np.array([HARNESS_OPEN_HALF_M, 0.0, 0.0]), np.array([1.0, 0.0, 0.0]), front_right)]
     upper_leg = (zones == ZONE_LEG) & (values < 0.2)
     part = _cut_part(body, "Kit_Harness", torso | upper_leg, harness_planes,
-                     lambda points, normals: np.where(points[:, 2] > _sloped_height(points[:, 1], front_y, LYCRA_HEM_FRONT_M, back_y, LYCRA_HEM_BACK_M) - 0.02,
-                                                      HARNESS_OVER_LYCRA_M, HARNESS_GAP_M), "kit_harness")
-    _stiffen_band(part, hip_mid)
+                     lambda points, normals: np.full(len(points), HARNESS_ON_LYCRA_M), "kit_harness")
     part.data.materials.append(_material("kit_harness_edge"))
     triangles["Kit_Harness"] = _decimate_and_thicken(part, TARGET_TRIANGLES["Kit_Harness"], HARNESS_THICK_M, rim_material=1)
     _weight_to_pelvis_and_spine(part, HARNESS_BOTTOM_FRONT_M, HARNESS_TOP_BACK_M)
@@ -382,8 +412,6 @@ def build_kit(repo, body, rig, coords: np.ndarray, zones: np.ndarray, values: np
     def shoe_offset(points: np.ndarray, normals: np.ndarray) -> np.ndarray:
         return SHOE_GAP_M + SHOE_SOLE_EXTRA_M * np.clip(-normals[:, 2] * 2.0 - 1.0, 0.0, 1.0)
 
-    bone_names = [bone.name for bone in bones]
-    body_weights = _read_weights(body, bone_names)
     straps = {}
     for side, name in (("l", "Kit_Shoe_L"), ("r", "Kit_Shoe_R")):
         sign = -1.0 if side == "l" else 1.0
@@ -608,6 +636,19 @@ def _stiffen_band(part, hip_mid: np.ndarray) -> None:
                               use_axis_x=True, use_axis_y=True, use_axis_z=True)
     work.to_mesh(part.data)
     work.free()
+
+
+def _reweight_from_skin(part, skin: np.ndarray, skin_weights: np.ndarray, bones: list) -> None:
+    """A layer whose points were smoothed away from the skin takes its weights again from the skin
+    nearest each point (repair round 3: the vest poked through the lycra at the arms when they reached
+    forward and up, because both kept the weights of the skin they had left)."""
+    weights = _weights_from_nearest(_vertex_array(part), skin, skin_weights)
+    for group in list(part.vertex_groups):
+        part.vertex_groups.remove(group)
+    groups = [part.vertex_groups.new(name=name) for name in bones]
+    for vertex_index, row in enumerate(weights):
+        for bone_index in np.flatnonzero(row > 0.0):
+            groups[bone_index].add([vertex_index], float(row[bone_index]), "REPLACE")
 
 
 def _weight_to_pelvis_and_spine(part, bottom_z: float, top_z: float) -> None:
@@ -1310,43 +1351,46 @@ def _glasses(rig, coords: np.ndarray, zones: np.ndarray, eyes: np.ndarray, head_
             points.append((centre_u + sign * u + sign * 0.004, v))
         return points
 
+    # Repair round 3 (the lead: "a sports wrap has one continuous curved lens, thick arms, no thin wire
+    # bridge"): one shield across both eyes, wrapped round the face, a notch for the nose, its lower
+    # edge tapering up toward the temples; a frame along its whole top; thick temples.
+    outer_u = half_apart + 0.006 + LENS_HALF_WIDTH_M
+    columns, rows = 20, 3
+    us = np.linspace(-outer_u, outer_u, columns + 1)
+
+    def top_v(u: float) -> float:
+        return LENS_HALF_HEIGHT_TOP_M * (1.0 - 0.18 * (u / outer_u) ** 2)
+
+    def bottom_v(u: float) -> float:
+        notch = LENS_NOSE_CUT_M * 1.15 * math.exp(-(u / 0.011) ** 2)
+        taper = 0.010 * (abs(u) / outer_u) ** 4
+        return -LENS_HALF_HEIGHT_BOTTOM_M + notch + taper
+
+    top = max(top_v(u) for u in us)
+    bottom = min(bottom_v(u) for u in us)
     work = bmesh.new()
     uv_layer = work.loops.layers.uv.new("UVMap")
-    front_faces, back_faces = [], []
-    for sign in (1.0, -1.0):
-        edge = outline(sign)
-        centre = (sum(u for u, _ in edge) / len(edge), sum(v for _, v in edge) / len(edge))
-        top = max(v for _, v in edge)
-        bottom = min(v for _, v in edge)
-        # Each lens is two thin sheets, each drawn from both sides (its own copy of the vertices per
-        # side), so no face can be lost to the wrong winding on the tight wrap (repair round 2).
-        for lift in (0.5 * LENS_THICK_M, -0.5 * LENS_THICK_M):
-            for wound in (False, True):
-                middle = work.verts.new(tuple(wrapped(centre[0], centre[1], lift)))
-                ring = [work.verts.new(tuple(wrapped(u, v, lift))) for u, v in edge]
-                for index in range(len(ring)):
-                    corners = [middle, ring[index], ring[(index + 1) % len(ring)]]
+    # One sheet, drawn from both sides (its own copy of the vertices per side).
+    for lift in (0.0,):
+        for wound in (False, True):
+            grid = [[work.verts.new(tuple(wrapped(u, bottom_v(u) + (top_v(u) - bottom_v(u)) * r / rows, lift)))
+                     for u in us] for r in range(rows + 1)]
+            for r in range(rows):
+                for c in range(columns):
+                    corners = [grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]]
                     face = work.faces.new(corners[::-1] if wound else corners)
                     face.material_index = 0
                     for loop in face.loops:
-                        v_value = loop.vert.co.z - eye_z
-                        loop[uv_layer].uv = (0.5, (top - v_value) / (top - bottom))
-        # The frame along the lens's top half, from its outer side to its inner side.
-        # The frame only along the lens's top (a half rim), in the outline's order from outer to inner.
-        top_edge = [point for point in edge[:len(edge) // 2 + 1] if point[1] > 0.55 * LENS_HALF_HEIGHT_TOP_M]
-        _swept_bar(work, [wrapped(u, v + 0.5 * FRAME_HEIGHT_M, 0.0) for u, v in top_edge], FRAME_HEIGHT_M, FRAME_DEPTH_M, 1)
-    # The bridge over the nose, between the two frames' inner ends.
-    inner = half_apart + 0.002 - LENS_HALF_WIDTH_M * 0.9
-    bridge = [wrapped(u, LENS_HALF_HEIGHT_TOP_M * 0.25 + 0.002 * (1.0 - (u / inner) ** 2), 0.0)
-              for u in np.linspace(-inner, inner, 7)]
-    _swept_bar(work, bridge, FRAME_HEIGHT_M, FRAME_DEPTH_M, 1)
+                        loop[uv_layer].uv = (0.5, (top - (loop.vert.co.z - eye_z)) / (top - bottom))
+    # The frame along the shield's whole top, from one temple to the other.
+    _swept_bar(work, [wrapped(u, top_v(u) + 0.5 * FRAME_HEIGHT_M, 0.0) for u in us], FRAME_HEIGHT_M, FRAME_DEPTH_M, 1)
     # The temples: from each lens's outer top corner out to the head's side and back to the ear.
     level = (zones == ZONE_HEAD) & (np.abs(coords[:, 2] - (eye_z + 0.008)) < 0.012) & \
         (coords[:, 1] > head_middle[1] - 0.01) & (coords[:, 1] < front_y - 0.02)
     side_x = np.abs(coords[level, 0]).max() + TEMPLE_OFF_SKIN_M + 0.5 * TEMPLE_THICK_M
     temple_ends = []
     for sign in (1.0, -1.0):
-        hinge = wrapped(sign * (half_apart + 0.002 + LENS_HALF_WIDTH_M * 0.95), LENS_HALF_HEIGHT_TOP_M * 0.45, 0.0)
+        hinge = wrapped(sign * outer_u, top_v(outer_u) - 0.004, 0.0)
         path = [hinge, np.array([sign * side_x, hinge[1] - 0.012, hinge[2]]),
                 np.array([sign * side_x, head_middle[1] - 0.012, hinge[2] - 0.004]),
                 np.array([sign * (side_x - 0.004), head_middle[1] - 0.03, hinge[2] - 0.014])]
@@ -1422,11 +1466,13 @@ def _hook(rig, mouth: np.ndarray, skin_front_y: float) -> tuple:
     Returns (triangles, the hook's numbers for the bone list)."""
     real_mouth = np.array([mouth[0], skin_front_y + MOUTH_AHEAD_OF_SKIN_M, mouth[2]])
     pad_front_y = skin_front_y + LYCRA_OVER_SUIT_M + 0.001 + PADDED_BAR_THICK_M
-    bar_front_y = pad_front_y + HOOK_PLATE_SIZE_M[2]
+    metal_front_y = pad_front_y + METAL_BAR_SIZE_M[2]
+    bar_front_y = metal_front_y + HOOK_PLATE_SIZE_M[2]
     work = bmesh.new()
     # The padded bar (material 2), and on its front the hook's steel plate (material 0).
     _curved_slab(work, pad_front_y, PADDED_BAR_THICK_M, PAD_LENGTH_M, PAD_HEIGHT_M, mouth[2] + 0.012, 2)
-    _curved_slab(work, bar_front_y, HOOK_PLATE_SIZE_M[2], HOOK_PLATE_SIZE_M[0], HOOK_PLATE_SIZE_M[1], mouth[2] + 0.016, 0)
+    _curved_slab(work, metal_front_y, METAL_BAR_SIZE_M[2], METAL_BAR_SIZE_M[0], METAL_BAR_SIZE_M[1], mouth[2] + 0.014, 0)
+    _curved_slab(work, bar_front_y, HOOK_PLATE_SIZE_M[2], HOOK_PLATE_SIZE_M[0], HOOK_PLATE_SIZE_M[1], mouth[2] + 0.014, 1)
     # The J: its inside is a half circle under the mouth from the bar's face to the front leg, whose
     # inside is as far in front of the mouth as the bar's face is behind it.
     inner_radius = real_mouth[1] - bar_front_y

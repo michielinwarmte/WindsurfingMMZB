@@ -47,6 +47,8 @@ SAIL_PICTURE = (1024, 2048)
 # OWN woven cloth in the brand's own colour. A current race sail is mostly film with cloth only
 # where it is needed (research/sail_from_videos.md): the base of every sail is TINTED.
 FILM, TINTED, FILM_PRINT, BACK_PRINT, FRONT_PRINT, PRINT, OWN = 0, 40, 80, 120, 160, 200, 255
+# A print on the front of opaque cloth (a name up the luff panel): from behind only the cloth shows.
+CLOTH_PRINT = 228
 
 # The fins are plain black carbon, as the default fin (no brand colours: Montag's fins).
 FIN_MATERIAL = ((0.06, 0.06, 0.07), 0.3, 0.0)
@@ -918,21 +920,45 @@ def row_seams(p: Picture, s: Sail, rgb, battens=(1, 2, 3, 4), above: float = 0.0
         seam(p, s, s.Y - line_y - above, rgb)
 
 
+def muted(rgb, share: float = 0.18) -> np.ndarray:
+    """A colour that far toward mid grey: a printed box on film is never pure black or white."""
+    rgb = np.asarray(rgb, dtype=float)
+    return rgb + (128.0 - rgb) * share
+
+
+# The sail numbers' boxes: each between two full battens (index 0 is the top batten), laid along
+# them (video 07 at 7 s: the grey "GER-7" box sits along the batten's line), the starboard side's
+# higher (the racing rules, appendix G). Their height, m on a 4.7 m luff: a little smaller than the
+# boxes of wave 2 (0.37 m); the real one is about a third of the panel between two battens.
+NUMBER_BOX_BATTENS = (((4, 3), FRONT_PRINT, False), ((3, 2), BACK_PRINT, True))
+NUMBER_BOX_HEIGHT_M = 0.26
+NUMBER_BOX_AT_U = 0.47      # the box's middle, as a share of the way from the luff to the leech
+
+
 def number_boxes(p: Picture, s: Sail, box_rgb, letter_rgb, start: float = 0.36) -> None:
-    """The sail numbers' boxes, as on the default sail (build_rig_models.py: a race sail carries
-    them on both sides, the starboard one higher): each printed on its own side, the starboard one
-    mirrored to read from behind. Ours say MMZB, as large as fits the box. `start` is the boxes'
-    front edge, m from the mast, on a 2.2 m boom."""
-    chord_scale = s.boom_m / 2.2
-    for low, high, alpha, mirrored in ((0.433, 0.513, FRONT_PRINT, False), (0.565, 0.645, BACK_PRINT, True)):
-        x0, x1 = start * chord_scale, 1.28 * chord_scale
-        y0, y1 = s.height(low), s.height(high)
-        x1 = min(x1, s.leech_x(y1) - 0.12)
-        box = np.maximum(np.maximum(x0 - s.X, s.X - x1), np.maximum(y0 - s.Y, s.Y - y1))
-        p.shape(box, box_rgb, alpha)
-        cap = 0.62 * (y1 - y0)
-        cap *= min(1.0, 0.88 * (x1 - x0) / p.text_width("MMZB", cap, bold=0.04))
-        p.text("MMZB", (0.5 * (x0 + x1), 0.5 * (y0 + y1)), cap, letter_rgb, mirror=mirrored, bold=0.04, alpha=alpha)
+    """The sail numbers' boxes (each printed on its own side, the starboard one mirrored to read
+    from behind; ours say MMZB): between two battens and parallel to them, the front edge at least
+    `start` m from the mast on a 2.2 m boom, in muted colours."""
+    box_rgb, letter_rgb = muted(box_rgb), muted(letter_rgb, 0.12)
+    height = NUMBER_BOX_HEIGHT_M * s.scale()
+    for (lower, upper), alpha, mirrored in NUMBER_BOX_BATTENS:
+        (low_a, low_b), (up_a, up_b) = s.g.battens[lower], s.g.battens[upper]
+        u = NUMBER_BOX_AT_U
+        centre = 0.5 * ((low_a + u * (low_b - low_a)) + (up_a + u * (up_b - up_a)))
+        direction = (low_b - low_a) / np.linalg.norm(low_b - low_a) + (up_b - up_a) / np.linalg.norm(up_b - up_a)
+        direction = direction / np.linalg.norm(direction)
+        angle = math.degrees(math.atan2(direction[1], direction[0]))
+        cap = 0.62 * height
+        width = p.text_width("MMZB", cap, bold=0.04) + 0.6 * height
+        front = start * s.chord_scale() + 0.5 * width
+        if centre[0] < front:
+            centre = centre + direction * (front - centre[0]) / max(direction[0], 0.3)
+        dx, dy = s.X - centre[0], s.Y - centre[1]
+        along = dx * direction[0] + dy * direction[1]
+        across = -dx * direction[1] + dy * direction[0]
+        p.shape(np.maximum(np.abs(along) - 0.5 * width, np.abs(across) - 0.5 * height), box_rgb, alpha)
+        p.text("MMZB", (float(centre[0]), float(centre[1])), cap, letter_rgb, angle_deg=angle, mirror=mirrored,
+               bold=0.04, alpha=alpha)
 
 
 def leech_direction(s: Sail, y0: float, y1: float) -> float:
@@ -944,7 +970,7 @@ def leech_direction(s: Sail, y0: float, y1: float) -> float:
 def size_near_clew(p: Picture, s: Sail, rgb, below: float = 0.24, cap: float = 0.10, inset: float = 0.32) -> None:
     """The sail's size, printed just under the clew."""
     y = s.boom_height - below * s.scale()
-    p.text(s.size_text(), (s.leech_x(y) - inset * s.scale(), y), cap * s.scale(), rgb, bold=0.03, alpha=PRINT)
+    p.text(s.size_text(), (s.leech_x(y) - inset * s.scale(), y), cap * s.scale(), rgb, bold=0.03, alpha=FRONT_PRINT)
 
 
 # Where the low prints go: just above the lowest batten. Under it the cloth's rows fan out from
@@ -962,13 +988,14 @@ def row_place(s: Sail, u: float, v: float) -> tuple:
 
 
 # --- Tripletone: a smoke-black tinted film upper body (the sky shows through it, dark) with a
-# staircase of square "pixels" printed in the mark's three tones; a pearl-white film lower body
-# round a clear window; an aqua luff panel and leech; the name in tall letters down the leech; the
+# staircase of square "pixels" printed in the mark's three tones; a clear film lower body between
+# a pearl band and a pearl foot, round a clear window; an aqua luff panel and leech; the name in tall letters down the leech; the
 # model low by the leech, the size under the clew.
 def tripletone_sail(p: Picture, s: Sail, c: dict) -> None:
     X, Y, V = s.X, s.Y, s.V
     lower = V < s.batten_v[4]
     p.paint(lower, c["accent"], FILM_PRINT)
+    p.paint((V < s.batten_v[4] - 0.035) & (V > LOW_PRINT_V + 0.03), CLEAR, FILM)
     row_seams(p, s, lighter(c["primary"], 0.15), battens=(1, 2, 3))
     paint_clear_film(p, s, 0.03, c["primary"])
     luff_panel(p, s, c["secondary"], 0.34, 0.15, alpha=PRINT)
@@ -994,12 +1021,12 @@ def tripletone_sail(p: Picture, s: Sail, c: dict) -> None:
     p.stamp(logo("tripletone", "wordmark"), (s.leech_x(middle) - 0.21 * s.scale(), middle), length,
             angle_deg=leech_direction(s, bottom, top), alpha=FILM_PRINT)
     place, angle = row_place(s, 0.78, LOW_PRINT_V)
-    p.text(s.item["model_name"], place, 0.07 * s.scale(), c["primary"], angle_deg=angle, bold=0.04, alpha=PRINT)
+    p.text(s.item["model_name"], place, 0.07 * s.scale(), c["primary"], angle_deg=angle, bold=0.04, alpha=FRONT_PRINT)
     size_near_clew(p, s, c["primary"])
 
 
 # --- Savanna: all terracotta tinted film that glows against the light, with dark battens; the
-# head and the seamless foot panel of the same colour in cloth; thin dark strips in the luff panel;
+# head and the seamless foot panel of the same colour in cloth, a darker luff panel;
 # the name big over the leech above the boom; the mark on a brown badge mid-sail by the luff; the
 # size in huge outlined figures low in the sail with the model's name beside it.
 def savanna_sail(p: Picture, s: Sail, c: dict) -> None:
@@ -1007,8 +1034,6 @@ def savanna_sail(p: Picture, s: Sail, c: dict) -> None:
     p.paint(V > s.batten_v[0] + 0.004, c["primary"], OWN)
     p.paint(V < s.batten_v[-1] - 0.004, c["primary"], OWN)
     edge = luff_panel(p, s, darker(c["primary"], 0.9), 0.46, 0.18, alpha=OWN)
-    for x in np.arange(0.24, 0.46, 0.045) * s.chord_scale():
-        p.paint((np.abs(X - x) < 0.0045) & (X < edge - 0.02) & (Y > s.g.tack_y + 0.1) & (V < 0.86), c["secondary"], PRINT)
     row_seams(p, s, c["primary"], battens=(1, 2, 3, 4))
     seam(p, s, Y - s.g.batten_y(0, X) + 0.02, c["primary"])
     paint_clear_film(p, s, 0.025, c["secondary"])
@@ -1020,15 +1045,15 @@ def savanna_sail(p: Picture, s: Sail, c: dict) -> None:
     width = 1.15 * s.scale()
     p.stamp(logo("savanna", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.08, y), width, angle_deg=12.0, alpha=FILM_PRINT)
     badge = (0.42, s.height(0.72))
-    p.shape(rounded_box(p, badge, 0.14 * s.scale(), 0.14 * s.scale(), 0.03), c["secondary"], PRINT)
-    p.stamp(logo("savanna", "mark"), badge, 0.22 * s.scale(), alpha=PRINT)
+    p.shape(rounded_box(p, badge, 0.14 * s.scale(), 0.14 * s.scale(), 0.03), c["secondary"], FRONT_PRINT)
+    p.stamp(logo("savanna", "mark"), badge, 0.22 * s.scale(), alpha=FRONT_PRINT)
     place, angle = row_place(s, 0.58, 0.5 * (s.batten_v[-1] + s.batten_v[-2]))
     cap = 0.26 * s.scale()
     p.text(s.size_text(), place, cap, c["secondary"], angle_deg=angle, bold=0.06, alpha=FILM_PRINT)
     p.text(s.size_text(), place, cap, c["primary"], angle_deg=angle, bold=-0.005, alpha=TINTED)
     place, angle = row_place(s, 0.86, LOW_PRINT_V)
     p.text(s.item["model_name"].upper(), place, 0.05 * s.scale(), c["secondary"], angle_deg=angle, bold=0.03,
-           alpha=PRINT)
+           alpha=FRONT_PRINT)
 
 
 # --- Point.9: smoke-black tinted film, pearl film blocks stepping down toward the leech near the
@@ -1042,6 +1067,8 @@ def point9_sail(p: Picture, s: Sail, c: dict) -> None:
         p.paint((U > u0) & (U < 0.97) & (V > v0) & (V < v1), c["pearl"], FILM_PRINT)
     p.paint((s.from_edge < 0.07) & (V < v[-1]), c["pearl"], PRINT)
     row_seams(p, s, lighter(c["primary"], 0.15), battens=(2, 3, 4))
+    # The lower panels: the brand's grey window, clear film, larger than the model's window cells.
+    p.paint((V < v[4] - 0.02) & (V > LOW_PRINT_V + 0.03), colour("#9DA2A8"), FILM)
     paint_clear_film(p, s, 0.02, c["smoke"])
     edge = luff_panel(p, s, c["smoke"], 0.40, 0.16, alpha=PRINT)
     p.shape(np.abs(s.X - edge + 0.02) - 0.005, c["secondary"], PRINT)
@@ -1053,7 +1080,7 @@ def point9_sail(p: Picture, s: Sail, c: dict) -> None:
     width = 0.80 * s.scale()
     p.stamp(logo("point9", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.15, y), width, alpha=FILM_PRINT)
     place, angle = row_place(s, 0.72, LOW_PRINT_V)
-    p.text(s.item["model_name"], place, 0.06 * s.scale(), c["pearl"], angle_deg=angle, bold=0.03, alpha=PRINT)
+    p.text(s.item["model_name"], place, 0.06 * s.scale(), c["pearl"], angle_deg=angle, bold=0.03, alpha=FRONT_PRINT)
     size_near_clew(p, s, c["pearl"])
 
 
@@ -1087,12 +1114,12 @@ def nielstrots_sail(p: Picture, s: Sail, c: dict) -> None:
     height = 0.66 * s.scale() - 0.27
     length = min(1.7 * s.scale(), top - bottom, height * mark.shape[1] / mark.shape[0])
     height = length * mark.shape[0] / mark.shape[1]
-    p.stamp(mark, (0.235 + 0.5 * height, bottom + 0.5 * length), length, angle_deg=90.0, alpha=PRINT)
+    p.stamp(mark, (0.235 + 0.5 * height, bottom + 0.5 * length), length, angle_deg=90.0, alpha=CLOTH_PRINT)
     place, angle = row_place(s, 0.52, boom_v(s.g, 0.04))
     p.text(s.item["model_name"].upper(), place, 0.065 * s.scale(), c["primary"], angle_deg=angle, bold=0.03,
-           italic=0.15, alpha=PRINT)
+           italic=0.15, alpha=FRONT_PRINT)
     place, angle = row_place(s, 0.72, LOW_PRINT_V)
-    p.text(s.size_text(), place, 0.075 * s.scale(), c["primary"], angle_deg=angle, bold=0.04, alpha=PRINT)
+    p.text(s.size_text(), place, 0.075 * s.scale(), c["primary"], angle_deg=angle, bold=0.04, alpha=FRONT_PRINT)
 
 
 # --- SouthSails: one smooth navy membrane (moulded, no panel seams) with lighter fibre lines
@@ -1118,8 +1145,8 @@ def southsails_sail(p: Picture, s: Sail, c: dict) -> None:
     leech_tape(p, s, c["secondary"], 0.012)
     clew_and_head(p, s, c["primary"] * 0.7)
     disc = (0.42 * s.scale() + 0.12, s.height(0.80))
-    p.shape(np.hypot(X - disc[0], Y - disc[1]) - 0.17 * s.scale(), WHITE, PRINT)
-    p.stamp(logo("southsails", "mark"), disc, 0.30 * s.scale(), alpha=PRINT)
+    p.shape(np.hypot(X - disc[0], Y - disc[1]) - 0.17 * s.scale(), WHITE, FRONT_PRINT)
+    p.stamp(logo("southsails", "mark"), disc, 0.30 * s.scale(), alpha=FRONT_PRINT)
     y = s.height(0.71)
     width = min(0.95 * s.scale(), 0.75 * s.leech_x(y))
     p.stamp(logo("southsails", "wordmark"), (0.20 + 0.5 * width + 0.05, y), width, alpha=FILM_PRINT)
@@ -1153,10 +1180,10 @@ def s3kauai_sail(p: Picture, s: Sail, c: dict) -> None:
     clew_and_head(p, s, BLACK)
     y = 0.5 * (s.height(v_boom + 0.06) + s.height(v_boom + 0.17)) + 0.04
     width = min(1.05 * s.scale(), 0.62 * s.leech_x(y))
-    p.stamp(logo("s3kauai", "wordmark"), (0.30 + 0.5 * width, y), width, alpha=PRINT)
+    p.stamp(logo("s3kauai", "wordmark"), (0.30 + 0.5 * width, y), width, alpha=FRONT_PRINT)
     place, angle = row_place(s, 0.45, LOW_PRINT_V)
     p.text(s.item["model_name"].upper(), place, 0.08 * s.scale(), BLACK, angle_deg=angle, bold=0.06, italic=0.2,
-           alpha=PRINT)
+           alpha=FRONT_PRINT)
     size_near_clew(p, s, BLACK)
 
 
@@ -1185,7 +1212,7 @@ def gg_sail(p: Picture, s: Sail, c: dict) -> None:
     diameter = 0.95 * s.scale()
     while 0.16 + diameter > s.leech_x(y + 0.5 * diameter) - 0.06 and diameter > 0.3:
         diameter *= 0.95
-    p.stamp(logo("gg_sails", "mark"), (0.16 + 0.5 * diameter, y), diameter, alpha=PRINT)
+    p.stamp(logo("gg_sails", "mark"), (0.16 + 0.5 * diameter, y), diameter, alpha=FRONT_PRINT)
     top, bottom = s.height(0.66), s.boom_height + 0.30
     middle_y = 0.5 * (top + bottom)
     length = min(0.95 * (top - bottom), 1.5 * s.scale())
@@ -1193,7 +1220,7 @@ def gg_sail(p: Picture, s: Sail, c: dict) -> None:
             angle_deg=leech_direction(s, bottom, top), alpha=FILM_PRINT)
     place, angle = row_place(s, 0.55, LOW_PRINT_V)
     p.text(s.item["model_name"].upper(), place, 0.07 * s.scale(), c["secondary"], angle_deg=angle, bold=0.04,
-           alpha=PRINT)
+           alpha=FRONT_PRINT)
     for i, rgb in enumerate((c["primary"], c["secondary"], c["accent"])):
         (bx, by), _ = row_place(s, 0.80 + 0.04 * i, LOW_PRINT_V)
         p.shape(np.maximum(np.abs(X - bx) - 0.018, np.abs(Y - by) - 0.05 * s.scale()), rgb, PRINT)

@@ -242,6 +242,20 @@ real life") put the helmet first and asked for every part to be built from refer
   with the girth (girth_m on Kit_Hook).
 - Not done: a second face; the harness's slightly wavy top edge in side view.
 
+## Repair round 3 (the look at the joined game, `sailor_m3/REVIEW.md` in the lead's folder: harness a grey tub, vest through at the arms, a mannequin face)
+
+- Harness: slim and dark, close to the body (8 mm off the skin, 6 mm thick), front band 8 cm, back 14 cm
+  (higher at the back), a light edge binding, no stiffening (the wavy top edge is gone); the vest ends
+  1.5 cm above it and the lycra is tucked under it, so it lies on thin lycra, not over the vest's bulk.
+  The bar: a silver bar 26 x 3.5 cm on a dark pad, the hook's plate and hook on it (the mouth unchanged,
+  now 2.3 cm wide). Seen from ahead and the side at close range in the view; not seen in the game here.
+- Vest through the lycra at the arms: vest and lycra take their weights from the nearest skin after
+  smoothing; the boom pose shows no vest through the lycra (the armhole's own cut edge is still a bit
+  ragged close up).
+- Helmet: glossy white by default with a near-black band along the edge; the colour table holds only
+  white and bright colours. Glasses: one curved shield across both eyes, a frame along its top, thick
+  temples. Brows on the face (CUSTOM1.x). No second face (would need a second head).
+
 ## Next (for a later wave)
 
 - The second forearm twist bone (design above), once track F can drive it.

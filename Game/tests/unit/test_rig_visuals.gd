@@ -127,7 +127,7 @@ func test_sail_has_the_surfaces_and_chords_the_shader_needs() -> void:
 
 
 ## The luff sleeve is a wing's nose (graphics overhaul wave 3, track R, point 1): round round the
-## mast, about 8 cm thick and a hand and a half to two hands deep at the boom (build_rig_models.py
+## mast, about 10 cm thick and a hand and a half to two hands deep at the boom (build_rig_models.py
 ## sleeve_section), narrower toward the head, its nose ahead of the mast. The default sail and a
 ## brand sail (both from the same builder).
 func test_the_sleeve_is_wide_and_round_at_the_boom_and_narrows_to_the_head() -> void:
@@ -141,7 +141,7 @@ func test_the_sleeve_is_wide_and_round_at_the_boom_and_narrows_to_the_head() -> 
 		var top_y: float = _bounds(sleeve).end.y
 		var low: AABB = _bounds(_points_between(sleeve, boom_y - 0.08, boom_y + 0.08))
 		var high: AABB = _bounds(_points_between(sleeve, top_y - 0.55, top_y - 0.35))
-		assert_between(low.size.z, 0.07, 0.12, "%s: about 8 cm thick at the boom" % path)
+		assert_between(low.size.z, 0.085, 0.12, "%s: about 10 cm thick at the boom" % path)
 		assert_between(low.end.x - low.position.x, 0.15, 0.32, "%s: a hand and a half to two hands (and more) deep at the boom" % path)
 		assert_lt(low.position.x, -0.0245, "%s: its nose is ahead of the mast's front" % path)
 		assert_lt(high.size.z, 0.75 * low.size.z, "%s: thinner toward the head" % path)
@@ -975,37 +975,46 @@ func test_the_belly_is_deepest_low_down_and_flatter_toward_the_head() -> void:
 	assert_eq(material.get_shader_parameter("head_depth_share"), RigVisuals.HEAD_DEPTH_SHARE, "Given to the shader")
 
 
-## Wave 3, point 2: the battens are rods with their tips past the leech, on the default sail (seven
-## full ones and five short ones in the leech) and on the brand sails, and the rig gives them the
-## cloth's shader with their own round normal.
-func test_the_battens_are_rods_with_their_tips_past_the_leech() -> void:
-	var rods: PackedVector3Array = _points(SAIL_PATH, "SailCloth", "sail_batten")
-	var cloth: PackedVector3Array = _points(SAIL_PATH, "SailCloth", "sail_cloth")
-	var box: AABB = _bounds(rods)
-	assert_between(box.size.z, 0.008, 0.014, "Thin rods, half in front of the cloth and half behind")
-	assert_gt(box.end.x, _bounds(cloth).end.x - 0.05, "They reach the leech")
-	# Every full batten's tip stands past the leech: at each batten line's leech end there is rod
-	# beyond the cloth's last point on that row.
-	var mesh: Mesh = _mesh(SAIL_PATH, "SailCloth")
-	var tips: int = 0
-	for surface: int in mesh.get_surface_count():
-		if mesh.surface_get_material(surface).resource_name != "sail_batten":
-			continue
-		for uv: Vector2 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV] as PackedVector2Array:
-			if uv.x > 1.005:
-				tips += 1
-	assert_gt(tips, 12 * 8, "Rings past the leech (u over 1) on all twelve battens")
-	assert_gt(_points("res://assets/models/gear/point9/point9_slalom_7_8.glb", "SailCloth", "sail_batten").size(), 7 * 8 * 3,
-		"A brand sail has its battens too")
+## Wave 3, repair round 1 ("one batten is one dark line"): the battens are the printed pockets;
+## only their tips stand out of the cloth, short and at the leech: from at most 3 cm inside it to at
+## most 3.5 cm past it, none on the top batten (its end is the head's corner), never near the luff or
+## past the head. The default sail (six full and five short) and a brand sail (six), and the rig gives
+## them the cloth's shader with their own round normal.
+func test_only_the_battens_tips_stand_out_at_the_leech() -> void:
+	var brand: SailConfig = (load("res://gear/sails/point9_slalom_7_8.tres") as GearItem).config as SailConfig
+	var sails: Dictionary[String, Array] = {
+		SAIL_PATH: [sail_config, 11], "res://assets/models/gear/point9/point9_slalom_7_8.glb": [brand, 6],
+	}
+	for path: String in sails:
+		var config: SailConfig = sails[path][0]
+		var mesh: Mesh = _mesh(path, "SailCloth")
+		var cloth_top: float = _bounds(_points(path, "SailCloth", "sail_cloth")).end.y
+		var tip_rows: Dictionary[float, bool] = {}
+		for surface: int in mesh.get_surface_count():
+			if mesh.surface_get_material(surface).resource_name != "sail_batten":
+				continue
+			var arrays: Array = mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+			for i: int in vertices.size():
+				var chord: float = maxf(uv2s[i].x, 0.01)
+				assert_between((uvs[i].x - 1.0) * chord, -0.032, 0.036, "%s: at the leech (%.3f m from it)" % [path, (uvs[i].x - 1.0) * chord])
+				assert_lt(vertices[i].y, cloth_top - 0.05, "%s: below the head" % path)
+				assert_gt(vertices[i].x, 0.3, "%s: nowhere near the luff" % path)
+				if (uvs[i].x - 1.0) * chord > 0.02:
+					tip_rows[snappedf(uvs[i].y, 0.001)] = true
+		# Each tip's end stands past the leech, on its batten's row.
+		assert_eq(tip_rows.size(), sails[path][1], "%s: one tip per batten but the top one" % path)
 	var rig: RigVisuals = _rig()
 	var found: bool = false
 	for surface: int in rig.sail_cloth().mesh.get_surface_count():
 		if rig.sail_cloth().mesh.surface_get_material(surface).resource_name == "sail_batten":
 			var material: ShaderMaterial = rig.sail_cloth().get_surface_override_material(surface) as ShaderMaterial
-			assert_not_null(material, "The battens have a material")
+			assert_not_null(material, "The tips have a material")
 			assert_true(material.get_shader_parameter("is_sleeve"), "One colour and their own round normal")
 			found = true
-	assert_true(found, "The rig finds the battens")
+	assert_true(found, "The rig finds the tips")
 
 
 func test_the_belly_has_the_tunnels_profile() -> void:

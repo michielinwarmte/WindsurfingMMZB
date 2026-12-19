@@ -259,6 +259,13 @@ SAIL_SHAPES = {
                         roach=0.030, battens=SEVEN_BATTENS, sleeve=0.14),
 }
 
+# Graphics overhaul wave 3, repair round 1 (the review: "the head comes almost to a point ... the
+# leech is nearly straight"): every brand's head is cut wider and its leech bows out more than the
+# table's numbers, as the slalom race sails of the frames are (video 14 at 53.0 s, video 07 at 7.0 s);
+# the head's corner sits at build_rig_models.py HEAD_SHARE of the luff. ESTIMATES. The area stays the
+# config's (fit_sail_outline scales the head, the foot and the roach together to it).
+HEAD_WIDEN = 1.12
+ROACH_SCALE = 2.5
 SAIL_ROW_SPACING = 0.12   # m up the luff between the cloth's rows (the default sail has 0.085)
 SAIL_COLUMNS = 26         # columns from the luff to the leech (the default sail has 40)
 
@@ -313,8 +320,8 @@ def use_sail_numbers(config: dict, shape: dict) -> None:
     rig.LUFF_H = rig.TOP_Y - rig.TACK_Y
     rig.BEND_START_Y = rig.BOOM_H
     rig.CHORD_PER_DRAWING = rig.BOOM_M / 0.963
-    rig.HEAD_Y = rig.drawing_y(0.952)
-    rig.HEAD_X = shape["head_x"] * rig.CHORD_PER_DRAWING
+    rig.HEAD_Y = rig.drawing_y(rig.HEAD_SHARE)
+    rig.HEAD_X = shape["head_x"] * HEAD_WIDEN * rig.CHORD_PER_DRAWING
     # The foot's aft corner stays ahead of the clew (the default's is 0.22 m ahead).
     rig.FOOT_AFT_X = min(shape["foot_aft_x"] * rig.CHORD_PER_DRAWING, rig.BOOM_M - 0.12)
     rig.FOOT_AFT_Y = rig.TACK_Y + shape["foot_rise"]
@@ -324,7 +331,7 @@ def use_sail_numbers(config: dict, shape: dict) -> None:
     # sail's aftmost point: on a short boom with a wide head the leech runs nearly straight up
     # from the clew, and a full roach would push it out behind the clew.
     head_rigged_x = rig.HEAD_X + float(rig.mast_bend(rig.HEAD_Y))
-    rig.ROACH_M = min(shape["roach"], max(0.0, 0.8 * (rig.BOOM_M - head_rigged_x) / math.pi))
+    rig.ROACH_M = min(shape["roach"] * ROACH_SCALE, max(0.0, 0.8 * (rig.BOOM_M - head_rigged_x) / math.pi))
     rig.FULL_BATTENS = [(rig.drawing_y(luff), batten_leech_y(leech)) for luff, leech in shape["battens"]]
     rig.OUTER, rig.FOOT_END = rig.build_outer_edge()
     rig.OUTER_P = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(rig.OUTER, axis=0), axis=1))])
@@ -404,7 +411,8 @@ def check_numbers_like_the_module() -> None:
     default_shape = dict(BOARD_SHAPES["pj_slalom"], deck_exponent=rig.DECK_EXPONENT, rail_fraction=rig.RAIL_FRACTION,
                          ring_points=rig.RING_POINTS)
     use_board_numbers(dict(gear_set.DEFAULT_BOARD), default_shape, 1.265)
-    hgo = dict(head_x=0.384, foot_aft_x=0.865, foot_rise=0.21, foot_sag=0.03, clew_bulge=0.05, roach=0.03,
+    hgo = dict(head_x=rig.HEAD_X / rig.CHORD_PER_DRAWING / HEAD_WIDEN, foot_aft_x=rig.FOOT_AFT_X / rig.CHORD_PER_DRAWING,
+               foot_rise=0.21, foot_sag=0.03, clew_bulge=0.05, roach=rig.ROACH_M / ROACH_SCALE,
                battens=SEVEN_BATTENS, row_spacing=0.085, columns=40)
     default_sail = {key: rig.SAIL[key] for key in ("area_m2", "luff_m", "boom_m", "boom_height_m", "mast_m", "camber")}
     use_sail_numbers(default_sail, hgo)
@@ -744,8 +752,9 @@ def build_sail_cloth(geometry: SailGeometry) -> bpy.types.Object:
                 b.face([rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k]], material)
     b.face_toward(0, len(b.faces), rig.vec(0, 0, 1))
     build_sleeve(b, geometry)
-    # The full battens as rods with their tips past the leech (build_rig_models.py sail_battens).
-    rig.sail_battens(b, [(start + np.array([rig.BATTEN_START_M, 0.0]), end) for start, end in geometry.battens])
+    # The battens' tips at the leech, all but the top one (build_rig_models.py sail_battens); the
+    # battens themselves are the printed pockets (gear_liveries.py batten_pockets).
+    rig.sail_battens(b, geometry.battens[1:])
     area, _, centre_y = rig.polygon_area_centroid(rig.sail_outline())
     print(f"Sail {geometry.item['id']}: outline area {area:.2f} m2 (config {rig.SAIL['area_m2']:.2f}), "
           f"{len(rig.ROW_VS)} rows x {rig.COLUMNS} columns, area centre {centre_y / rig.SAIL['luff_m']:.2f} of the luff up")

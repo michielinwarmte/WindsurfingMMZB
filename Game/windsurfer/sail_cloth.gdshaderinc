@@ -132,8 +132,9 @@ uniform float leech_full_v = 0.82;
 uniform float leech_wavelength_m = 0.4;
 // The opened leech (leech_open): how far the free edge falls away to leeward half way between two
 // battens at full opening, m (a look number: "light soft folds only between battens", research/
-// sail_from_videos.md); from leech_from_v to full at leech_full_v up the luff, over leech_reach_m in.
-uniform float leech_open_m = 0.05;
+// sail_from_videos.md; repair round 1: 0.05 m read as a jagged leech close up); from leech_from_v to
+// full at leech_full_v up the luff, over leech_reach_m in.
+uniform float leech_open_m = 0.025;
 // The full battens' lines, as v from the top batten down (RigVisuals.BATTEN_V): the cloth is held
 // there and, at the leech, by the short batten half way between two of the upper six.
 uniform float batten_v[7];
