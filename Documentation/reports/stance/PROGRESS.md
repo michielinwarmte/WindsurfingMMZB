@@ -66,7 +66,11 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   (left armpit at 24 kt 8.0 → 1.0 mm; **the right armhole's front at 24 kt 2.8 → 5.2 mm at one
   vertex, worse**; the right strap at 18 kt 2.6 mm as before); tests sailor 61/61, figure 30/30,
   check 655/0, unit 1523/1524. In the picture the forearm's belly is now 0.66 to 0.70 of the face,
-  over the plan's 0.65. **R-pic's re-check running since 20:25**; then the join and P1. (V1-b: Opus, steps 2
+  over the plan's 0.65. **R-pic's re-check done 20:27: join, with named limits; V1 joined
+  20:28 (`87b96a5`)**; the join's checks running. **Carried into V2** (R-pic's MINOR): the
+  shoulder cap close from ahead reads as a big shiny stuck-on pad: take its shine off and darken
+  it toward the frame's 0.30 to 0.35. **Next: P1** (rake-first steering, Opus) in `-graphics-figure`
+  on `physics/stance-p1`, once the join's checks pass. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -393,6 +397,20 @@ does not yet answer Max's "too thin".**
   and real pictures only from matching camera angles.
 - Not checked: the tests, the head's width, a real frame with a square trunk.
 
+**R-pic's re-check (20:25 to 20:27, at `ae74abf`; changed no file; sheets
+`-graphics-body/.sim_output/review_V1/r2_*.jpg`). Verdict: join V1, with named limits.**
+1. The arms against the shoulder: **better** than Max's build and than its last look (at the
+   follow camera the black arm leaves a light shoulder with a clear edge, both controllers; the
+   twelve sailors' navy caps weakest but showing); **the arm itself looks no thicker** (its width
+   in the picture unchanged; the forearm's belly 0.65 to 0.70 of the face, the middle 0.56 to 0.60,
+   as the builder's).
+2. The panel: **MINOR**: at rest it reads as a wetsuit's shoulder panel; close from ahead, with
+   the upper arm end-on, the cap becomes a big shiny blue-grey dome inside the vest's armhole that
+   looks stuck on and makes the shoulder look bigger (the real v07 panel is matte and runs across
+   the chest). Mend in the picture: no shine, darker, toward 0.30 to 0.35.
+3. The right armhole's 5.2 mm: measured the same; **not visible** in its 24 kt views.
+4. Open: whether Max now finds the arms thick enough.
+
 ## Decisions
 
 | When | Who | His words, or the decision |
@@ -438,4 +456,5 @@ does not yet answer Max's "too thin".**
 | 19 Dec 19:52 to 20:00 | V1-c: the pictures and the real arms measured (135 k tokens) | Sonnet 5.5 | 25 → 29 % | 30 → 31 % | done, pushed `4f82d87` |
 | 19 Dec 20:01 to 20:08 | R-pic of V1 (155 k tokens) | Opus 5.5 | 29 → 36 % | 31 → 32 % | done: keep, the repair named |
 | 19 Dec 20:09 to 20:24 | V1 repair (V1-b's agent resumed; 374 k tokens) | Opus 5.5 | 36 → 49 % | 32 → 34 % | done, pushed `ae74abf` |
-| 19 Dec 20:25 | R-pic's re-check of V1 (resumed) | Opus 5.5 | 49 % | 34 % | running |
+| 19 Dec 20:25 to 20:27 | R-pic's re-check of V1 (resumed; 185 k tokens) | Opus 5.5 | 49 → 54 % | 34 → 35 % | done; V1 joined `87b96a5` |
+| **V1 in all** | 3 builder runs, 1 repair, 1 review, 1 re-check | Sonnet and Opus | 4 → 54 % | 27 → 35 % | about 8 week points |
