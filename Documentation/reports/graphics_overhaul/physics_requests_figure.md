@@ -37,8 +37,9 @@ The reality check (`tools/video/reality_cases.json`, `rig_rake`) has the same ga
 boom where it is, between the chin and the nose of a body whose trunk and arms have the videos' shape, so
 the hips sit higher than in the videos (about 0.5 of a leg above the ankles instead of 0.2 to 0.43) and
 the legs rise more steeply from the feet (the numbers after the stance's rebuild are in
-`notes_figure.md`, wave 3). Lowering the hips to the videos' would put the hands above the head again,
-which the team called laughable.
+`notes_figure.md`, wave 3: hips 0.46 to 0.49 of a leg above the ankles, the hands 0.56 of a trunk above
+the shoulders, the harness lines 2.6 to 2.8 forearms long). Lowering the hips to the videos' would put
+the hands above the head again, which the team called laughable.
 
 | # | Wish | Why the picture needs it | What the figure does meanwhile |
 |---|---|---|---|

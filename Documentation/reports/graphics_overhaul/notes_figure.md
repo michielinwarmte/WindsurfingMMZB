@@ -21,6 +21,73 @@ Merged at the start: `origin/graphics/overhaul-18dec` (the join of milestone 2) 
 Sections 2 and 3 were built together in `figure_skeleton.gd` (the feet in the straps move where the hips
 can hang, and the first seated pictures were needed to place the feet's camera): one commit for both.
 
+### The stance measured against the videos (final, `Game/dev/figure_stance.gd`, `.sim_output/stance/final.csv`)
+
+Open water, the autopilot on a beam reach, hooked in with the feet in the straps, medians over 25 s
+(18 kt starboard / port, 24 kt starboard / port). Before wave 3 in brackets (18 kt starboard).
+
+| What | Videos | 18 kt | 24 kt | Within? |
+|---|---|---|---|---|
+| Trunk from the vertical | 5 to 27 | 24.7 / 24.1 (55) | 26.2 / 22.3 | yes |
+| Hip's angle, front / back leg | 100 to 125 | 128 / 131, 130 / 127 (136 / 149) | 134 / 123, 129 / 121 | at the top, 3 to 9 above |
+| Front knee | 154 to 173 | 156 / 157 (146) | 159 / 158 | yes |
+| Back knee | 130 to 155 | 144 / 140 (138) | 126 / 130 | yes, 24 kt at the low end |
+| Front elbow | 145 to 169 | 146 / 147 (144) | 143 / 147 | at the low end |
+| Back elbow | 115 to 150 | 154 / 157 (159) | 152 / 158 | straighter by 2 to 8 |
+| Hips above the ankles (legs) | 0.2 to 0.43 | 0.46 / 0.46 (0.56) | 0.49 / 0.49 | no: 0.03 to 0.06 high (the boom, FQ9) |
+| Hips to the feet (legs) | 0.9 to 0.96 | 0.93 / 0.93 (0.91) | 0.91 / 0.91 | yes |
+| Leg line above the deck | 12 to 25 | 26.5 / 26.7 (34) | 28.7 / 28.8 | no: 2 to 4 degrees steep |
+| Hands above the shoulders (trunks) | 0.03 to 0.49 | 0.56 / 0.57 (0.60) | 0.56 / 0.56 | no: about eye level and a little over (the boom) |
+| Harness line (forearms), below level | 1.2, 25 to 30 | 2.7, 54 (2.0, 53) | 2.6 to 2.8, 54 to 59 | no (choice 5 below) |
+| Feet apart (legs) | 0 to 0.27 | 0.68 (0.70) | 0.68 | no: the straps are 0.59 m apart |
+
+In the pictures (the research's image-plane measures, `*_angles.txt` beside each game picture): from the
+side as video 08, 24 kt port tack, trunk 18 against 27, hip 116 against 120, knees 153 / 120 against 171 /
+130, elbows 136 / 149 against 161 / 149, hips 0.48 of a leg over the ankles against 0.26, hands 0.39 of a
+trunk above the shoulders against 0.34; from ahead as video 07 (18 kt starboard, t3 run) trunk 21 against
+22, hips 0.54 against 0.43, hands 0.42 against 0.22.
+
+### The sheets and what still differs (`.screenshots/figure/real_vs_game/final/`, made by `tools/figure/real_vs_game.sh final`)
+
+- `side_{18,24}kt_{starboard,port}.png` (video 08 at 3.0 s, mirrored for starboard): the game's sailor now
+  sits back in the harness with the hip broken, the front leg long and the back knee bent, the arms long
+  to a boom by his face. Still different: the hips sit higher and the thighs rise more steeply (the real
+  thighs are nearly level), the hands are at eye level rather than the chin, the rig stands much more
+  upright (18 against 35 degrees of rake), the real camera is closer (the game's sailor is smaller).
+- `ahead_{18,24}kt_*.png` (video 07 at 3.0 s): legs out to the straps, the trunk upright and leaning out,
+  the head looking ahead. Still different: the hips higher and less far out, the legs steeper, the boom
+  above the head's middle (the real boom is at the chin), the mast leans less (22 against 28 degrees), the
+  game's camera is a little higher.
+- `feet_ahead_*.png` (video 07's feet sheet) and `feet_side_*.png` (videos 08 and 05): each foot under its
+  strap, the toes through, the heel at or over the rail, the sole tilted down to it. Still different: the
+  open water wears shoes (the real feet are bare: the warm outfit at Sotavento shows bare feet; not made
+  as a sheet), the strap is read against the shoe more than over an instep from these angles, the white
+  pads under the feet are the board's (track R).
+
+### The shake (figure_motion, the capsule figure on the same skeleton; wave 1's "after" / wave 3)
+
+`.sim_output/stance/motion_w3d.csv` (the straight cases) and `motion_w3f.csv` (the manoeuvres, after the
+reaching hand's limit). "(worse)" is more than 15 % + 0.2 above wave 1.
+
+| case | hips spike max | hips spike p99 | head spike max | head spike p99 | elbow step max L / R |
+|---|---|---|---|---|---|
+| beam18 | 1.32 / 1.33 | 0.62 / 0.69 | 2.05 / 1.96 | 1.03 / 1.07 | 6.1 / 7.7 |
+| beam24 | 1.64 / 1.87 | 0.92 / 1.16 | 2.57 / 2.51 | 1.45 / 1.63 | 9.2 / 9.6 |
+| broad18 | 1.87 / 2.51 (worse) | 0.37 / 0.49 | 1.96 / 2.63 (worse) | 0.45 / 0.56 | 5.8 / 2.4 |
+| broad24 | 1.11 / 1.58 (worse) | 0.58 / 0.60 | 1.14 / 1.62 (worse) | 0.80 / 0.72 | 8.2 / 3.3 |
+| max18 | 4.15 / 4.37 | 2.60 / 2.63 | 4.10 / 4.37 | 2.60 / 2.61 | 7.2 / 3.0 |
+| max24 | 5.47 / 5.47 | 2.94 / 2.99 | 5.53 / 5.53 | 3.02 / 3.02 | 8.2 / 4.4 |
+| body18 | 1.46 / 2.21 (worse) | 0.88 / 0.88 | 1.45 / 2.19 (worse) | 0.95 / 0.98 | 5.8 / 7.4 |
+| tack18 | 2.33 / 2.14 | 0.75 / 0.91 | 3.82 / 3.83 | 1.19 / 1.26 | 6.0 / 7.4 (14.2 before the limit) |
+| tack12 | 5.38 / 5.38 | 0.41 / 0.42 | 5.37 / 5.37 | 0.85 / 0.85 | 6.4 / 9.4 |
+| gybe18 | 4.41 / 4.41 | 1.36 / 1.52 | 6.54 / 6.54 | 3.70 / 3.70 | 14.3 / 9.6 |
+| gybe24 | 4.34 / 4.35 | 1.38 / 1.42 | 6.67 / 6.67 | 2.01 / 2.01 | 8.7 / 8.1 (13.2 before) |
+
+Every 99th percentile is within the rule; four single worst ticks are 0.5 to 0.8 cm above wave 1's (2.2 to
+2.6 cm a tick per tick: a smooth movement is 1 to 2, a jump one sees 10 or more), in the slow lake cases
+where the feet go in and out of the straps (their places changed). The gybe18 elbow's 14 cm comes at 33.25 s
+where the shoulder itself moves 10 cm in a tick as the body turns round: not mended.
+
 ### Choices made (wave 3, where I would have asked)
 
 1. **The hands at the top of the videos' range** (0.49 of a trunk above the shoulders, about eye level)
@@ -42,6 +109,23 @@ can hang, and the first seated pictures were needed to place the feet's camera):
    Shortening them would pull the hips up toward the boom and the hands over the head again.
 6. **The feet stay 0.59 m apart** (0.68 of a leg; the videos: close together): the board's straps are that
    far apart (BoardConfig, the builders); the feet are in the straps.
+7. **The seated stance only hooked in**: unhooked (the slow lake cases) the body stands as before; blending
+   the seat in at small leans shook the gybes (hips' p99 1.4 -> 4.4 to 5.9 cm).
+8. **The racer's look from the name label, else the sail's colour** (hash, seeded generator); the player's
+   own board at sea, with neither, keeps track B's default look (number 7). The build's height is not
+   varied: the skeleton's lengths come from the physics' sailor; only the girth (a shader number) is.
+9. **figure_motion measures the capsule figure** (`detailed_sailor = false`): it reads the capsules' parts,
+   which are laid on the same skeleton; with the detailed body as the default it had read nothing.
+
+### Left for the next wave
+
+- The hips 0.03 to 0.06 of a leg high, the hands at eye level, the harness lines long: all from the boom's
+  height (FQ9). If the physics rakes the rig to the videos' 33 to 41 degrees, lower
+  `SEAT_HANDS_ABOVE_SHOULDERS_M` toward the videos' median (0.126 m) and the hips come down by themselves.
+- The gybe18 elbow step (14 cm while the shoulder turns 10 cm in a tick), the foot's step heights when the
+  feet leave the straps (the strap pads are lower than the physics' feet height at the tail).
+- The warm outfit's bare feet in a feet sheet (Sotavento), and a picture sheet of twelve racers' looks.
+- The fleet's cost with 21 boards (F3.2) was not measured; a far board now skips its per-frame bones.
 
 Before any change (`.sim_output/stance/before.txt`, the CSV next to it): hips 0.50 to 0.58 of a leg above
 the ankles at 18 and 24 kt (target 0.2 to 0.43), the hip's angle 129 to 144 (100 to 125), the trunk 47 to
