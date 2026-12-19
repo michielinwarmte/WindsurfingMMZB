@@ -18,11 +18,20 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out:** B3 (Opus, since 18 Dec 23:38, folder `WindsurfingMMZB-graphics-body`: the helmet
-  first, then shoes, the number's lettering, the hook, the wetsuit's detail, variety, the far
-  sailor; the lead sent it the team's words about the helmet). The usage watch runs in the
-  background (stops at 5-hour 86 %, week 78 %).
-- **Next actions, in this order:**
+- **Runs out (19 Dec 01:45):** three Opus rebuilds, since 01:32 to 01:45: F (folder `-figure`,
+  `briefs/wave3_F_stance.md`; also told to merge the body's `74e255c` and to give each board its
+  own number, colours and glasses), R (folder `-rig`, `briefs/wave3_R_shape.md`), S (folder
+  `-sail`, `briefs/wave3_S_look.md`). The usage watch runs in the background (stops at 5-hour
+  86 %, week 78 %).
+- **The kit (track B):** B3 `8b235cc`; the first independent look failed it (the sunglasses a
+  visor band, the harness a band on the buttocks); repair round 1 `74e255c`; the re-check says
+  **ready to show** (`WindsurfingMMZB-graphics-body/.screenshots/review/kit_b3_r1/REVIEW.md`).
+  Left as minor, for a second short repair when an Opus place is free (a message to the body
+  agent): the helmet's stripe has saw-toothed edges, its ear covers and dial, the glasses are
+  flat aviators where a sports wrap belongs, the shoes, more girth for the big build. The
+  sunglasses are now off by default and worn by about one racer in four (the real frames show
+  racers mostly without; the lead told the team).
+- **Next actions, in this order (1 and 2 are done; 3 is next):**
   1. When B3 reports: the independent look at the kit (Opus, `briefs/REVIEWER.md`, run in the body
      folder), and its findings back to track B.
   2. **At 01:31, just after the 5-hour reset of 01:30** (the window stands at 74 %, so not before):
