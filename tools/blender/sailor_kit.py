@@ -175,18 +175,28 @@ HELMET_PEAK_THICK_M = 0.004
 HELMET_AROUND = 40
 HELMET_ROWS = 11
 HELMET_SMOOTH_STEPS = 10
-EAR_PAD_OFF_SKIN_M = 0.010
-EAR_PAD_THICK_M = 0.007
+# Repair round 1, item 6: the ear covers in the shell's colour, reaching up under its edge so they read
+# as part of its outline (the review; the Forward WIP's clip-in ear pieces with hearing holes), with a
+# patch of nine hearing holes; their outer face 21 mm off the skin (the shell's is 22).
+EAR_PAD_OFF_SKIN_M = 0.012
+EAR_PAD_THICK_M = 0.009
+EAR_HOLE_HALF_M = 0.0026
 STRAP_WIDTH_M = 0.016
 STRAP_THICK_M = 0.002
 STRAP_OFF_SKIN_M = 0.004
 BUCKLE_SIZE_M = (0.028, 0.018, 0.007)
-DIAL_RADIUS_M = 0.014
-DIAL_PROUD_M = 0.006
+DIAL_RADIUS_M = 0.016
+DIAL_PROUD_M = 0.004
+# The dial sits in a flat cradle (the review: "a flat dial in a rear cradle instead of the ball").
+DIAL_CRADLE_RADIUS_M = 0.024
+DIAL_CRADLE_PROUD_M = 0.002
+# A second tone: a stripe over the crown from the brow to the nape, this many degrees each side of the
+# middle, in a darker shade of the helmet's colour (the review: "two tones or a graphic").
+HELMET_STRIPE_HALF_DEG = 12.0
 # The vents: (way round from the front in degrees, height above level from the head's middle in
 # degrees, half length along the meridian, half width; metres): three over the forehead, two on top,
 # two at the back (GUN Gust: "multiple ventilation openings"; places estimates).
-HELMET_VENTS = ((-22.0, 32.0, 0.011, 0.0055), (0.0, 36.0, 0.012, 0.0055), (22.0, 32.0, 0.011, 0.0055),
+HELMET_VENTS = ((-24.0, 32.0, 0.014, 0.0045), (0.0, 36.0, 0.015, 0.0045), (24.0, 32.0, 0.014, 0.0045),
                 (-30.0, 62.0, 0.013, 0.005), (30.0, 62.0, 0.013, 0.005),
                 (155.0, 40.0, 0.011, 0.005), (205.0, 40.0, 0.011, 0.005))
 # The ear: from just above the eyebrows' height to the nose's base (the usual proportions of a face),
@@ -226,7 +236,7 @@ TEMPLE_OFF_SKIN_M = 0.004
 KIT_TRIANGLE_BUDGET = 12900
 # Each skinned part's single surface is decimated to about this many triangles before it gets its
 # thickness (which about doubles it).
-TARGET_TRIANGLES = {"Kit_Vest": 1150, "Kit_Lycra": 2000, "Kit_Harness": 450, "Kit_Shoe_L": 850, "Kit_Shoe_R": 850}
+TARGET_TRIANGLES = {"Kit_Vest": 800, "Kit_Lycra": 2000, "Kit_Harness": 450, "Kit_Shoe_L": 1000, "Kit_Shoe_R": 1000}
 
 # The kit's materials: (base colour, roughness, metallic). The game's per-sailor colours (the helmet,
 # the lens, the shoes, the vest, the harness) come from the kit's shader (sailor_kit_part.gdshader)
@@ -243,6 +253,7 @@ MATERIALS = {
     "kit_helmet_liner": ((0.03, 0.03, 0.035), 0.85, 0.0),
     "kit_helmet_trim": ((0.02, 0.02, 0.02), 0.6, 0.0),
     "kit_helmet_pad": ((0.03, 0.03, 0.03), 0.8, 0.0),
+    "kit_helmet_stripe": ((0.07, 0.075, 0.08), 0.55, 0.0),
     "kit_strap": ((0.02, 0.02, 0.025), 0.75, 0.0),
     "kit_buckle": ((0.08, 0.08, 0.09), 0.4, 0.0),
     "kit_glasses_frame": ((0.02, 0.02, 0.02), 0.4, 0.0),
@@ -949,11 +960,24 @@ def _helmet(rig, body, coords: np.ndarray, zones: np.ndarray, values: np.ndarray
     if (np.array(probe.calc_center_median()) - centre) @ np.array(probe.normal) < 0.0:
         bmesh.ops.reverse_faces(work, faces=work.faces[:])
     part = _rigid_object(rig, "Kit_Helmet", work, "head",
-                         ["kit_helmet", "kit_helmet_liner", "kit_helmet_trim", "kit_helmet_pad", "kit_strap", "kit_buckle"])
+                         ["kit_helmet", "kit_helmet_liner", "kit_helmet_trim", "kit_helmet_pad", "kit_strap", "kit_buckle",
+                          "kit_helmet_stripe"])
     # The shell inward from its outer surface: its inner faces the liner (material 1), its edge the trim (2).
     _thicken_rigid(part, HELMET_SHELL_M, -1.0, inner_material=1, rim_material=2)
     work = bmesh.new()
     work.from_mesh(part.data)
+    # The second tone: the shell's outer faces near the middle line over the crown (material 6).
+    work.normal_update()
+    stripe_half = math.radians(HELMET_STRIPE_HALF_DEG)
+    for face in work.faces:
+        if face.material_index != 0:
+            continue
+        middle = np.array(face.calc_center_median()) - centre
+        if np.array(face.normal) @ middle <= 0.0:
+            continue
+        across = math.atan2(abs(middle[0]), math.hypot(middle[1], middle[2]))
+        if across < stripe_half and middle[2] > -0.02:
+            face.material_index = 6
     edge_points = [centre + directions[0, column] * reach[0, column] for column in range(HELMET_AROUND)]
     if HELMET_PEAK_M > 0.0:
         _helmet_brim(work, edge_points, centre)
@@ -967,7 +991,8 @@ def _helmet(rig, body, coords: np.ndarray, zones: np.ndarray, values: np.ndarray
         _vent(work, centre + normal * reach[row, column], normal, half_length, half_width)
     back = direction_of(180.0, math.asin(-0.03 / 0.1))
     back_reach = reach[3, HELMET_AROUND // 2]
-    _disc(work, centre + back * back_reach, back, DIAL_RADIUS_M, DIAL_PROUD_M, 5, sides=12)
+    _disc(work, centre + back * back_reach, back, DIAL_CRADLE_RADIUS_M, DIAL_CRADLE_PROUD_M, 2, sides=16)
+    _disc(work, centre + back * (back_reach + DIAL_CRADLE_PROUD_M), back, DIAL_RADIUS_M, DIAL_PROUD_M, 5, sides=16)
     _chin_strap(work, tree, coords, zones, centre, edge_points)
     bmesh.ops.recalc_face_normals(work, faces=work.faces[:])
     work.normal_update()
@@ -1009,13 +1034,19 @@ def _ear_pad(work, skin_distance, direction_of, centre: np.ndarray, sign: float,
             for c in range(columns - 1):
                 quad = (layer[r][c], layer[r][c + 1], layer[r + 1][c + 1], layer[r + 1][c])
                 face = work.faces.new(quad if layer_index == 0 else quad[::-1])
-                face.material_index = 3
+                face.material_index = 0 if layer_index == 0 else 3
     ring = [(0, c) for c in range(columns)] + [(r, columns - 1) for r in range(1, rows)] + \
         [(rows - 1, c) for c in range(columns - 2, -1, -1)] + [(r, 0) for r in range(rows - 2, 0, -1)]
     for index in range(len(ring)):
         (r0, c0), (r1, c1) = ring[index], ring[(index + 1) % len(ring)]
         face = work.faces.new((layers[0][r0][c0], layers[1][r0][c0], layers[1][r1][c1], layers[0][r1][c1]))
-        face.material_index = 3
+        face.material_index = 2
+    # The hearing holes: a patch of nine over the ear canal.
+    for r in (2, 3, 4):
+        for c in (3, 4, 5):
+            direction = outer[r][c][0]
+            _vent(work, centre + direction * (distances[r, c] + EAR_PAD_OFF_SKIN_M + EAR_PAD_THICK_M), direction,
+                  EAR_HOLE_HALF_M, EAR_HOLE_HALF_M)
 
 
 def _vent(work, centre: np.ndarray, normal: np.ndarray, half_length: float, half_width: float) -> None:

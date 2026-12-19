@@ -29,6 +29,7 @@ KIT_MATERIALS = {
     "kit_bar": {"base_colour": (0.55, 0.57, 0.6), "roughness": 0.35, "metallic": 0.9},
     "kit_bar_pad": {"base_colour": (0.05, 0.05, 0.055), "roughness": 0.85, "specular": 0.3},
     "kit_helmet": {"colour_from": 1, "base_colour": (0.12, 0.13, 0.14), "roughness": 0.62, "specular": 0.4},
+    "kit_helmet_stripe": {"colour_from": 1, "colour_scale": 0.45, "base_colour": (0.12, 0.13, 0.14), "roughness": 0.55, "specular": 0.4},
     "kit_helmet_liner": {"base_colour": (0.03, 0.03, 0.035), "roughness": 0.85},
     "kit_helmet_trim": {"base_colour": (0.02, 0.02, 0.02), "roughness": 0.6},
     "kit_helmet_pad": {"base_colour": (0.03, 0.03, 0.03), "roughness": 0.8},

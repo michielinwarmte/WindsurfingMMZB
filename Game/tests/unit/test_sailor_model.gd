@@ -566,7 +566,10 @@ func test_the_list_gives_skin_tones_colours_and_builds() -> void:
 		var girth_m: float = float(build["girth_m"])
 		assert_true(height_m >= 1.65 and height_m <= 1.95, "%s: a racer's height (%.2f m)" % [build_name, height_m])
 		assert_true(girth_m >= float(girth_range[0]) and girth_m <= float(girth_range[1]), "%s: girth within the range" % build_name)
-	assert_almost_eq(float((builds["medium"] as Dictionary)["height_m"]), float(_list["height_m"]), 0.001, "the medium build is the model as built")
+	var lean: Dictionary = builds["lean"]
+	var big: Dictionary = builds["big"]
+	assert_gte(float(big["height_m"]) - float(lean["height_m"]), 0.1, "the builds differ in height by 10 cm or more")
+	assert_gte(float(big["girth_m"]) - float(lean["girth_m"]), 0.015, "and in girth by 1.5 cm or more")
 	for part_name: String in ["Kit_Vest", "Kit_Harness", "Kit_Helmet", "Kit_Shoe_L", "Kit_Hook"]:
 		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
 		var material: ShaderMaterial = node.mesh.surface_get_material(0) as ShaderMaterial

@@ -211,8 +211,13 @@ real life") put the helmet first and asked for every part to be built from refer
 - Vest and lycra: the vest covers the trunk again and both are smoothed (12 steps, then pushed back to
   their distance from the skin): no chest, abs or navel; the lycra 5 mm loose over the vest, its hem
   flared 4 mm, just above the harness at the front. Mended.
-- Not done this round (time): the helmet's details (ear covers in the shell with holes, real vents,
-  a flat dial, two tones), the shoes' facets and sole, builds that differ in girth more than +-1 cm.
+- Item 6, done in part: the helmet's ear covers in the shell's colour reaching up under its edge with
+  nine hearing holes (after the Forward WIP's clip-in ear pieces), slot vents, a flat dial in a
+  cradle, a second tone over the crown (a shade of the helmet colour; its edges follow the shell's
+  grid, a little stepped up close); builds 1.72 / 1.80 / 1.88 m with girth -6 / +5 / +12 mm; the
+  shoes decimated less (1 000 triangles a side before the cuts; the vest, hidden under the lycra,
+  pays with fewer). Not done: the shoe's sole (still a flat band), the helmet's vents as real holes
+  (they are dark slots on the shell).
 - The wrist in the "on the boom" test pose droops because the pose aims the hand down; the grip pose
   itself (fingers and thumb) needs no other wrist: the game should keep the wrist near straight
   (video 07).

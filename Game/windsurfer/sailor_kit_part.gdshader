@@ -29,6 +29,8 @@ instance uniform float glasses_worn : instance_index(6) = 0.0;
 // 3 the shoes', 4 the vest's, 5 the harness's.
 uniform int colour_from : hint_range(0, 5) = 0;
 uniform vec4 base_colour : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+// A shade of the sailor's colour (the helmet's second tone: 0.45 of its colour, toward black).
+uniform float colour_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 0.5;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
@@ -72,7 +74,7 @@ vec3 own_colour() {
 
 
 void fragment() {
-	vec3 colour = own_colour();
+	vec3 colour = own_colour() * colour_scale;
 	ROUGHNESS = roughness;
 	if (mirror_lens) {
 		// A dark lens with a tinted mirror coat: the tint grows toward glancing angles.

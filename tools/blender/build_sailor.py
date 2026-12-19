@@ -91,12 +91,13 @@ VARIETY = {
 # Builds by numbers (B3.1): the height is the even scale of the whole model (the game's
 # skinned_sailor.gd sets height_m / 1.75 already: the joints scale with it, as FigureSkeleton's do);
 # the girth pushes the flesh out along its normals without moving a joint (girth_m on Body,
-# Kit_Lycra, Kit_Vest, Kit_Harness). Three builds round the 1.75 m model (estimates: slalom racers
-# are mostly 1.70 to 1.90 m and lean to heavy-set).
+# Kit_Lycra, Kit_Vest, Kit_Harness). Three builds (repair round 1, the review: the top 20 slalom
+# racers average 185 cm and 94 kg, research/slalom_racer_look.md; the model itself is a slim 1.75 m):
+# 1.72, 1.80 and 1.88 m, girth -6 to +12 mm.
 BUILDS = {
-    "lean": {"height_m": 1.70, "girth_m": -0.005},
-    "medium": {"height_m": 1.75, "girth_m": 0.0},
-    "big": {"height_m": 1.85, "girth_m": 0.010},
+    "lean": {"height_m": 1.72, "girth_m": -0.006},
+    "medium": {"height_m": 1.80, "girth_m": 0.005},
+    "big": {"height_m": 1.88, "girth_m": 0.012},
 }
 
 

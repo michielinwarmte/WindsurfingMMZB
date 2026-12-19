@@ -96,6 +96,11 @@ _subresources={
 "use_external/fallback_path": "res://assets/models/sailor/kit_helmet_pad.tres",
 "use_external/path": "res://assets/models/sailor/kit_helmet_pad.tres"
 },
+"kit_helmet_stripe": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_helmet_stripe.tres",
+"use_external/path": "res://assets/models/sailor/kit_helmet_stripe.tres"
+},
 "kit_helmet_trim": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/models/sailor/kit_helmet_trim.tres",

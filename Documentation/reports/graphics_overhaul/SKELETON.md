@@ -17,6 +17,10 @@
 >    from the eyeball's middle; section 7b). One face for every racer.
 > 5. The vest covers the trunk again and is smooth outside; the lycra lies 5 mm over it, smooth, its
 >    hem just above the harness at the front (1.045 m) and under the back plate (1.03 m).
+> 6. `Kit_Helmet` has a seventh surface (the second tone over the crown, a shade of `helmet_colour`);
+>    its ear covers are in the shell's colour with hearing holes; slot vents; a flat dial in a cradle.
+> 7. **The builds changed** (`builds` in the list; section 11): lean 1.72 m / -0.006, medium
+>    1.80 m / +0.005, big 1.88 m / +0.012 (the top 20 slalom racers average 185 cm and 94 kg).
 
 > **New in wave 3, for track F** (added only: no bone, bone name, kit part name, kind, pose, json key
 > or shader number of wave 2 (1c6681d) was renamed or removed; code written for wave 2 still works):
@@ -364,9 +368,12 @@ the ranges):
 
 | Build | `height_m` | `girth_m` |
 |---|---|---|
-| lean | 1.70 | -0.005 |
-| medium (the model as built) | 1.75 | 0.0 |
-| big | 1.85 | +0.010 |
+| lean | 1.72 | -0.006 |
+| medium | 1.80 | +0.005 |
+| big | 1.88 | +0.012 |
+
+(The model itself is built at 1.75 m with girth 0; repair round 1 moved the builds toward the top
+racers' 185 cm and 94 kg, research/slalom_racer_look.md.)
 
 What the game does: (1) scale the whole model evenly by `height_m / 1.75` (`skinned_sailor.gd`
 already sets `scale = height_m / model height`; FigureSkeleton's joints scale with the height the

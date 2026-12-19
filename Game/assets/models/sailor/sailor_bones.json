@@ -886,16 +886,16 @@
  },
  "kit": {
   "triangles": {
-   "Kit_Vest": 2608,
+   "Kit_Vest": 1880,
    "Kit_Lycra": 2000,
    "Kit_Harness": 1100,
-   "Kit_Shoe_L": 1719,
-   "Kit_Shoe_R": 1697,
-   "Kit_Helmet": 2724,
+   "Kit_Shoe_L": 1931,
+   "Kit_Shoe_R": 1931,
+   "Kit_Helmet": 2962,
    "Kit_Glasses": 420,
    "Kit_Hook": 596
   },
-  "triangles_in_all": 12864,
+  "triangles_in_all": 12820,
   "hook": {
    "bone": "pelvis",
    "mouth": [
@@ -937,19 +937,19 @@
      ],
      "0.02": [
       0.0487,
-      0.0534
+      0.0564
      ],
      "0.03": [
       0.0562,
-      0.0623
+      0.0626
      ],
      "0.04": [
       0.051,
-      0.0667
+      0.0672
      ],
      "0.05": [
       0.0656,
-      0.068
+      0.069
      ],
      "0.06": [
       0.0644,
@@ -971,7 +971,7 @@
     ],
     "width_m": 0.045,
     "bare_foot_top_m": 0.0562,
-    "shoe_top_m": 0.0654,
+    "shoe_top_m": 0.0655,
     "strap_inside_height_m": 0.055,
     "foot_top_behind_ball_m": {
      "0.00": [
@@ -992,15 +992,15 @@
      ],
      "0.04": [
       0.051,
-      0.0654
+      0.0666
      ],
      "0.05": [
       0.0656,
-      0.0734
+      0.0745
      ],
      "0.06": [
       0.0644,
-      0.0791
+      0.08
      ],
      "0.08": [
       0.0612,
@@ -1183,16 +1183,16 @@
  },
  "builds": {
   "lean": {
-   "height_m": 1.7,
-   "girth_m": -0.005
+   "height_m": 1.72,
+   "girth_m": -0.006
   },
   "medium": {
-   "height_m": 1.75,
-   "girth_m": 0.0
+   "height_m": 1.8,
+   "girth_m": 0.005
   },
   "big": {
-   "height_m": 1.85,
-   "girth_m": 0.01
+   "height_m": 1.88,
+   "girth_m": 0.012
   }
  },
  "bones": [
