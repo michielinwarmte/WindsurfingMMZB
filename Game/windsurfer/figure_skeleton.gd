@@ -103,6 +103,39 @@ const SEAT_BACK_LEG_REACH_SHARE: float = 0.976
 const SEAT_STRAIGHTENING_M: float = 0.08
 ## The way out from the boom follows the physics' body at this rate (radians a second).
 const AWAY_OMEGA: float = 3.0
+## The seat of round 2, worked out from the boom (_search_seat; briefs/r2_F.md, F1). The videos' targets are
+## image-plane angles (research/stance_from_videos.md): trunk 20 to 27 degrees lightly powered, 5 to 15 fully
+## powered. The side picture reads a trunk at about 0.65 of its angle in space (the stance probe, round 1's
+## pose: 41 in space, 27 in the picture), so the trunk in space is 32 degrees lightly powered and 16 fully
+## (about 21 and 10 in the picture). Estimate, checked with tools/graphics/stance_probe.gd.
+const TRUNK_LIGHT_DEG: float = 32.0
+const TRUNK_FULL_DEG: float = 22.0
+## How the power is read: the true wind at the sail (Telemetry.tws_at_sail_kt, gusts included). A race sail
+## of the game's size is lightly powered at about 13 kt at the sail and fully at about 21 kt (about 15 and 24
+## kt at 10 m: the autopilot's reaches at 18 and 24 kt). Estimate; eased over about a second (POWER_OMEGA).
+const POWER_LIGHT_KT: float = 13.0
+const POWER_FULL_KT: float = 21.0
+const POWER_OMEGA: float = 3.0
+## Where the hands sit between the chin (0) and the nose (1): a little above the chin lightly powered, near
+## the nose fully powered (the videos: "the boom between the chin and the nose", chin in light air).
+const SEAT_RISE_LIGHT_SHARE: float = 0.8
+const SEAT_RISE_FULL_SHARE: float = 0.9
+## The hands stay at least this far under the eyes (m): the ceiling of round 2 (PLAN_ROUND2.md rule 6), with
+## room for the chop's few centimetres.
+const CEILING_MARGIN_M: float = 0.025
+## The arms bend no tighter than this share of their length for the wanted trunk (elbows about 106
+## degrees); tighter, the search leans the trunk further (TRUNK_STEP_DEG at a time, up to TRUNK_MAX_DEG)
+## and then halves the last step SEARCH_HALVINGS times.
+const SEAT_ARM_MIN_SHARE: float = 0.84
+const TRUNK_STEP_DEG: float = 8.0
+const TRUNK_MAX_DEG: float = 48.0
+const SEARCH_HALVINGS: int = 3
+## The trunk found follows at this rate (radians a second): the boom's height changes with every gust.
+const TRUNK_OMEGA: float = 2.5
+## The way out from the boom: this share toward a point AWAY_OUT_OF_FEET_M out to windward of the feet's
+## middle (where both legs reach), the rest toward the physics' body (the hips stay near it).
+const AWAY_BALANCE_SHARE: float = 0.9
+const AWAY_OUT_OF_FEET_M: float = 0.8
 ## The shoulders' middle hangs this share of the comfortable reach from the hands' middle.
 const SEAT_ARM_REACH_SHARE: float = 0.95
 ## The shoulders stay at least this far out from the boom (level; arms bent no tighter than about a right
@@ -335,6 +368,8 @@ const LINE_LOOP_M: float = 0.76
 ## Hooked in, the hook hangs at most this far from the middle of the lines on the boom (a 0.76 m loop with
 ## its ends 0.22 m apart hangs 0.36 m deep; real loops 0.3 to 0.45 m: the review of repair round 1).
 const LINE_HOOKED_MAX_M: float = 0.44
+## The same with the seat of round 2: real loops hang about 0.3 to 0.5 m (briefs/r2_F.md, F1 item 4).
+const LINE_SEARCH_MAX_M: float = 0.5
 ## Standing (out of a turn) the hands' middle is at most this far above the shoulder line: by the nose.
 const STAND_HANDS_ABOVE_SHOULDERS_MAX_M: float = 0.15
 ## Standing, the hips rise for the boom no higher than this share of a leg above the ankles (soft knees).
@@ -496,6 +531,30 @@ var _hang_share: float = 1.0
 var _hang: Spring = Spring.new()
 ## From the board's axes to its level frame, this tick.
 var _to_level: Basis = Basis.IDENTITY
+## The seat of round 2 (worked out from the boom by a small search, _search_seat) instead of round 1's
+## hand-tuned one, and the ceiling held hard (_hold_ceiling). OFF in the game: round 2's track F built and
+## measured them (notes_r2_figure.md) but they still break seven of the figure's mapping tests (the physics'
+## knee give, drop, hang-back, pull-in and brace are cancelled when the pose sits at the ceiling, and the
+## standing elbows fold under the upright rig's boom), so the game keeps round 1's pose until that is
+## settled. Turned on for a trial by tools/graphics/stance_probe.gd and Game/dev/figure_view.gd
+## (--seat=search --ceiling=1). The same for every board.
+static var seat_from_search: bool = false
+static var ceiling_hold: bool = false
+## Round 2's F5 trial (off): the body anchored toward the physics' body point (_anchor_seat). --seat=anchored.
+static var seat_anchored: bool = false
+## The search's state: the true wind at the sail this tick (kt), the power share and its spring, the trunk
+## found (eased), the last out it worked out, and its answer (board axes).
+var _sail_wind_kt: float = 0.0
+var _power_share: float = 0.0
+var _power: Spring = Spring.new()
+var _trunk_eased: Spring = Spring.new()
+var _seat_last_out_m: float = 0.0
+## What the legs allowed at the last trunk tried (m; negative: they reach the hips at no way out).
+var _seat_legs_out_m: float = 0.0
+## Whether this tick's seat came from the search (false: round 1's, or not seated).
+var _search_used: bool = false
+var _search_neck: Vector3 = Vector3.ZERO
+var _search_hips: Vector3 = Vector3.ZERO
 ## The neck's place from the hips in the level frame and its velocity (_steady_torso), and the
 ## shoulder line's way (_update_chest_right).
 var _neck_level: Vector3 = Vector3.UP
@@ -694,6 +753,14 @@ func stance_values() -> Dictionary[String, float]:
 	}
 
 
+## The ceiling of round 2 (PLAN_ROUND2.md rule 6): how far the higher hand is above the eyes, along the
+## water's vertical (m; at or below zero is right). The eyes are at the head's middle (Winter 2009, figure
+## 4.1: the eye line at 0.936 H, the head's middle here at 0.818 + 0.115 = 0.933 H).
+func hands_over_eyes_m() -> float:
+	var eyes_y: float = (_to_level * head).y
+	return maxf((_to_level * hands[LEFT]).y, (_to_level * hands[RIGHT]).y) - eyes_y
+
+
 ## The distance between two points seen from above (in the water's level frame), m.
 func _level_distance(a: Vector3, b: Vector3) -> float:
 	var d: Vector3 = _to_level * (a - b)
@@ -727,6 +794,7 @@ func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZE
 	var body: SimRigidBody = sim.body
 	var com: Vector3 = SimMath.to_body(body.basis, sim.sailor.position - body.origin_world())
 	var stance: float = sim.stance
+	_sail_wind_kt = sim.telemetry.tws_at_sail_kt
 	# In a tack the sailor steps forward round the mast (the stance goes below zero).
 	var tack: float = clampf(_tack.follow(clampf(-2.0 * stance, 0.0, 1.0), POSTURE_OMEGA, dt), 0.0, 1.0)
 	# Carving a turn (a gybe, the start of a tack): the sailor bends the knees and sinks. The yaw
@@ -762,9 +830,10 @@ func solve(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3 = Vector3.ZE
 	_steady_pelvis(dt)
 	_keep_in_reach(hike)
 	_hold_hips_limit(dt)
-	pelvis_offset_m = pelvis.distance_to(com - Vector3.UP * HIPS_BELOW_COM_M)
 	_place_torso(hike)
 	_steady_torso(hike, dt)
+	_hold_ceiling(hike, dt)
+	pelvis_offset_m = pelvis.distance_to(com - Vector3.UP * HIPS_BELOW_COM_M)
 	_place_arms(dt)
 	_place_legs(dt)
 	_place_head(yaw_dps, dt)
@@ -804,6 +873,7 @@ func _wanted_hips(sim: WindsurferSim, com: Vector3, turning: float) -> Vector3:
 	to_feet = to_feet.normalized() if to_feet.length() > 0.1 else Vector3.DOWN
 	var wanted: Vector3 = posture + to_feet * (brace_crouch_m + air_tuck_m)
 	wanted.y -= knee_give + MANOEUVRE_CROUCH_M * turning
+	_search_used = false
 	if seat <= 0.0:
 		return wanted
 	_seated_target = _seated_hips(posture, feet_middle)
@@ -827,25 +897,45 @@ func _seated_hips(toward: Vector3, feet_middle: Vector3) -> Vector3:
 	# by 4 to 5 cm from one tick to the next at speed (FQ6), and unfiltered it shook the whole body.
 	_stance_sink_m = _sink.follow(DROP_SHARE * cues.drop_m, POSTURE_OMEGA, _last_dt)
 	var away_now: Vector3 = _away_from_hands(toward, hands_middle)
+	if seat_from_search:
+		# Round 2: the body hangs out from the boom partly toward where it can stand on both legs (out to
+		# windward of the feet's middle): toward the physics' body alone the hips sat over the back foot when
+		# the boom was aft (24 kt: the hands 0.56 m behind the front foot) and the front leg could not reach.
+		var balanced: Vector3 = _away_from_hands(feet_middle + _to_level.transposed() * Vector3(windward_side() * AWAY_OUT_OF_FEET_M, 0.0, 0.0), hands_middle)
+		away_now = away_now.lerp(balanced, AWAY_BALANCE_SHARE).normalized()
 	if _last_dt < 0.0 or _away_level.length() < 0.5:
 		_away_level = away_now
 	else:
 		_away_level = _away_level.lerp(away_now, 1.0 - exp(-AWAY_OMEGA * _last_dt)).normalized()
-	var neck_at: Vector3 = _seated_neck(hands_middle, _away_level)
-	var down: Vector3 = _to_level.transposed() * Vector3.DOWN
-	# The chain stands on the front leg (nearly straight, the one the sailor stands on): from its ankle, moved
-	# by the hip joint's offset from the middle of the hips, to the shoulders.
-	var front: int = front_side()
-	var hip_offset: Vector3 = _flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0))
-	var hips_at: Vector3 = solve_two_bone(ankles[front] - hip_offset, neck_at, SEAT_LEGS_REACH_SHARE * leg_length_m(), torso_m, down)[0]
-	# Standing tall (the shoulders as far as the straight body reaches) the hips stand on both legs at once:
-	# the front leg at SEAT_LEGS_REACH_SHARE, the back leg a little softer (SEAT_BACK_LEG_REACH_SHARE).
-	# Blended in as the chain straightens (no switch from one tick to the next: it shook the hips).
-	var straight: float = smoothstep(torso_m - SEAT_STRAIGHTENING_M, torso_m, hips_at.distance_to(neck_at))
-	if straight > 0.0:
-		var both: Vector3 = _hips_on_both_legs(neck_at, hip_offset, front)
-		if both.is_finite():
-			hips_at = hips_at.lerp(both, straight)
+	var neck_at: Vector3
+	var hips_at: Vector3
+	if seat_anchored:
+		_search_used = _anchor_seat(hands_middle, toward)
+	else:
+		_search_used = seat_from_search and _search_seat(hands_middle, _away_level)
+	if _search_used:
+		neck_at = _search_neck
+		hips_at = _search_hips
+	else:
+		# Round 1's seat: the search's legs cannot reach the hips under any trunk (off the plane the boom
+		# stands about 1.5 m over the deck, nearly over the feet), so the body stands as round 1 stood it, and
+		# the ceiling (_hold_ceiling) still holds.
+		neck_at = _seated_neck(hands_middle, _away_level)
+		var down: Vector3 = _to_level.transposed() * Vector3.DOWN
+		# The chain stands on the front leg (nearly straight, the one the sailor stands on): from its ankle,
+		# moved by the hip joint's offset from the middle of the hips, to the shoulders.
+		var front: int = front_side()
+		var hip_offset: Vector3 = _flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0))
+		hips_at = solve_two_bone(ankles[front] - hip_offset, neck_at, SEAT_LEGS_REACH_SHARE * leg_length_m(), torso_m, down)[0]
+		# Standing tall (the shoulders as far as the straight body reaches) the hips stand on both legs at
+		# once: the front leg at SEAT_LEGS_REACH_SHARE, the back leg a little softer
+		# (SEAT_BACK_LEG_REACH_SHARE). Blended in as the chain straightens (no switch from one tick to the
+		# next: it shook the hips).
+		var straight: float = smoothstep(torso_m - SEAT_STRAIGHTENING_M, torso_m, hips_at.distance_to(neck_at))
+		if straight > 0.0:
+			var both: Vector3 = _hips_on_both_legs(neck_at, hip_offset, front)
+			if both.is_finite():
+				hips_at = hips_at.lerp(both, straight)
 	hips_at = _hips_on_the_lines(hips_at)
 	_seated_neck_at = _neck_within_trunk(neck_at, hips_at, hands_middle)
 	# The knees' give (eased) sinks the hips on the legs: the physics' legs spring, the knees bend with it.
@@ -854,6 +944,199 @@ func _seated_hips(toward: Vector3, feet_middle: Vector3) -> Vector3:
 	var to_feet: Vector3 = feet_middle - hips_at
 	to_feet = to_feet.normalized() if to_feet.length() > 0.1 else Vector3.DOWN
 	return hips_at + to_feet * (brace_crouch_m + air_tuck_m)
+
+
+## The seat worked out from the boom (round 2, F1), in the level frame, a small search each tick:
+## 1. The ceiling: the shoulders hang so far under the hands that the hands sit between the chin and the
+##    nose (SEAT_RISE_*), and never higher than CEILING_MARGIN_M under the eyes.
+## 2. The power (the true wind at the sail, eased: _power_share) sets how upright the trunk is: TRUNK_LIGHT_DEG
+##    lightly powered, TRUNK_FULL_DEG fully powered (the videos: the sailor compacts as the power rises).
+## 3. With that trunk, the shoulders go out from the boom as far as the arms (SEAT_ARM_REACH_SHARE of the
+##    comfortable reach) and both legs (the front at SEAT_LEGS_REACH_SHARE, the back at
+##    SEAT_BACK_LEG_REACH_SHARE of a leg) allow: the hips hang from the shoulders a trunk's length down the
+##    trunk's line, so "out" is one number solved in closed form for each limb (the smallest wins).
+## If the arms would then bend tighter than SEAT_ARM_MIN_SHARE, that trunk cannot be had on this boom: the
+## search tries a trunk leaned TRUNK_STEP_DEG further, up to TRUNK_MAX_DEG, and then halves the last step
+## (SEARCH_HALVINGS) so the trunk it finds moves smoothly with the boom. The trunk found is eased
+## (TRUNK_OMEGA). Nothing is tuned at one rig position: a lower boom (the rake mended) gives a lower seat
+## and longer arms by itself.
+func _search_seat(hands_middle: Vector3, away_level: Vector3) -> bool:
+	var dt: float = _last_dt
+	var power_wanted: float = smoothstep(POWER_LIGHT_KT, POWER_FULL_KT, _sail_wind_kt)
+	_power_share = clampf(_power.follow(power_wanted, POWER_OMEGA, dt), 0.0, 1.0)
+	var wanted_deg: float = lerpf(TRUNK_LIGHT_DEG, TRUNK_FULL_DEG, _power_share)
+	var trunk_deg: float = wanted_deg
+	if _seat_out_m(hands_middle, away_level, trunk_deg) < 0.0:
+		var low: float = trunk_deg
+		var high: float = trunk_deg
+		var found: bool = false
+		# If no trunk keeps the arms open, the one that lets the shoulders furthest out (the arms longest).
+		var best_deg: float = trunk_deg
+		var best_out_m: float = _seat_last_out_m
+		while high < TRUNK_MAX_DEG:
+			low = high
+			high = minf(high + TRUNK_STEP_DEG, TRUNK_MAX_DEG)
+			if _seat_out_m(hands_middle, away_level, high) >= 0.0:
+				found = true
+				break
+			if _seat_last_out_m > best_out_m:
+				best_out_m = _seat_last_out_m
+				best_deg = high
+		if found:
+			for halving: int in SEARCH_HALVINGS:
+				var middle: float = 0.5 * (low + high)
+				if _seat_out_m(hands_middle, away_level, middle) >= 0.0:
+					high = middle
+				else:
+					low = middle
+			trunk_deg = high
+		else:
+			trunk_deg = best_deg
+	if dt < 0.0 or _trunk_eased.value <= 0.0:
+		_trunk_eased.value = trunk_deg
+		_trunk_eased.speed = 0.0
+	var eased_deg: float = _trunk_eased.follow(trunk_deg, TRUNK_OMEGA, dt)
+	var out_m: float = _seat_out_m(hands_middle, away_level, eased_deg)
+	if out_m < 0.0:
+		# Not even the most leaned trunk keeps the arms open: the arms bend as far as they must.
+		out_m = _seat_last_out_m
+	if _seat_legs_out_m < 0.0:
+		return false
+	_place_search_result(hands_middle, away_level, eased_deg, out_m)
+	return true
+
+
+## How far out from the boom (level, m) the shoulders can go with the trunk `trunk_deg` from the vertical
+## (the smallest of what the arms and the two legs allow), or -1 if the arms would bend tighter than
+## SEAT_ARM_MIN_SHARE of their length for it. Also keeps that answer's out even when it is too tight
+## (_seat_last_out_m), for the fallback.
+func _seat_out_m(hands_middle: Vector3, away: Vector3, trunk_deg: float) -> float:
+	var hands_level: Vector3 = _to_level * hands_middle
+	var rise_m: float = _seat_rise_m(trunk_deg)
+	var t: float = deg_to_rad(trunk_deg)
+	var up_the_back: Vector3 = away * sin(t) + Vector3.UP * cos(t)
+	# The hips when out = 0: under the hands by the rise, down the trunk's line by a trunk.
+	var hips_at_zero: Vector3 = hands_level - Vector3.UP * rise_m - up_the_back * torso_m
+	var reach_m: float = SEAT_ARM_REACH_SHARE * _comfortable_reach_m()
+	var out_m: float = sqrt(maxf(reach_m * reach_m - rise_m * rise_m, 0.0))
+	var front: int = front_side()
+	var hip_offset: Vector3 = _to_level * (_flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0)))
+	var legs_out_m: float = minf(_out_for_leg(hips_at_zero, away, _to_level * ankles[front] - hip_offset, SEAT_LEGS_REACH_SHARE * leg_length_m()),
+		_out_for_leg(hips_at_zero, away, _to_level * ankles[1 - front] + hip_offset, SEAT_BACK_LEG_REACH_SHARE * leg_length_m()))
+	_seat_legs_out_m = legs_out_m
+	out_m = minf(out_m, legs_out_m)
+	_seat_last_out_m = maxf(out_m, 0.0)
+	var min_reach_m: float = SEAT_ARM_MIN_SHARE * arm_length_m()
+	var min_out_m: float = sqrt(maxf(min_reach_m * min_reach_m - rise_m * rise_m, 0.0))
+	return out_m if out_m >= min_out_m else -1.0
+
+
+## F5 trial: the body leans out from the feet toward the physics' body point (`toward`, board axes) as one
+## nearly straight line (the legs at SEAT_LEGS_REACH_SHARE, the trunk ANCHOR_TRUNK_UPRIGHT_DEG more upright),
+## as far as the arms reach the hands (ANCHOR_ARM_SHARE of the comfortable reach) and the eyes stay over the
+## higher hand: the largest lean that keeps both, found by halving. False if even standing straight the arms do
+## not reach (then round 1's seat).
+const ANCHOR_TRUNK_UPRIGHT_DEG: float = 5.0
+const ANCHOR_ARM_SHARE: float = 0.97
+const ANCHOR_MAX_LEAN_DEG: float = 70.0
+const ANCHOR_HALVINGS: int = 10
+## The eyes this far over the higher hand in the plan (m): the springs, the knees' give and the lines move the
+## drawn body by a few centimetres from it (the first try, with none, drew the hands 1 to 5 cm over the eyes).
+const ANCHOR_EYES_MARGIN_M: float = 0.07
+
+
+func _anchor_seat(hands_middle: Vector3, toward: Vector3) -> bool:
+	var front: int = front_side()
+	var hip_offset: Vector3 = _flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0))
+	var root: Vector3 = _to_level * (ankles[front] - hip_offset)
+	var aim: Vector3 = _to_level * toward - root
+	aim.y = 0.0
+	if aim.length() < 1e-3:
+		aim = Vector3(windward_side(), 0.0, 0.0)
+	aim = aim.normalized()
+	var hands_level: Vector3 = _to_level * hands_middle
+	var top_hand_y: float = maxf((_to_level * hand_targets[LEFT]).y, (_to_level * hand_targets[RIGHT]).y)
+	var reach_m: float = ANCHOR_ARM_SHARE * _comfortable_reach_m()
+	if not _anchor_fits(root, aim, 0.0, hands_level, top_hand_y, reach_m):
+		return false
+	var low: float = 0.0
+	var high: float = ANCHOR_MAX_LEAN_DEG
+	for halving: int in ANCHOR_HALVINGS:
+		var middle: float = 0.5 * (low + high)
+		if _anchor_fits(root, aim, middle, hands_level, top_hand_y, reach_m):
+			low = middle
+		else:
+			high = middle
+	var points: PackedVector3Array = _anchor_points(root, aim, low)
+	_search_hips = _to_level.transposed() * points[0]
+	_search_neck = _to_level.transposed() * points[1]
+	return true
+
+
+## The hips and the shoulders' middle (level frame) of the body leaning `lean_deg` from the vertical.
+func _anchor_points(root: Vector3, aim: Vector3, lean_deg: float) -> PackedVector3Array:
+	var t: float = deg_to_rad(lean_deg)
+	var hips_at: Vector3 = root + (aim * sin(t) + Vector3.UP * cos(t)) * (SEAT_LEGS_REACH_SHARE * leg_length_m())
+	var back: float = deg_to_rad(maxf(lean_deg - ANCHOR_TRUNK_UPRIGHT_DEG, 0.0))
+	return PackedVector3Array([hips_at, hips_at + (aim * sin(back) + Vector3.UP * cos(back)) * torso_m])
+
+
+## Whether that body's shoulders reach the hands and its eyes stay over the higher hand.
+func _anchor_fits(root: Vector3, aim: Vector3, lean_deg: float, hands_level: Vector3, top_hand_y: float, reach_m: float) -> bool:
+	var points: PackedVector3Array = _anchor_points(root, aim, lean_deg)
+	var back_up: Vector3 = (points[1] - points[0]).normalized()
+	var eyes_y: float = points[1].y + _head_up(back_up).y * neck_m
+	return points[1].distance_to(hands_level) <= reach_m and eyes_y >= top_hand_y + ANCHOR_EYES_MARGIN_M
+
+
+## For the probe and the tests: what limits the shoulders' way out for a trunk `trunk_deg` this tick, in m:
+## [the arms, the front leg, the back leg, the arms' tightest bend].
+func seat_limits(trunk_deg: float) -> PackedFloat64Array:
+	var hands_middle: Vector3 = 0.5 * (hand_targets[LEFT] + hand_targets[RIGHT])
+	var away: Vector3 = _away_level
+	var hands_level: Vector3 = _to_level * hands_middle
+	var rise_m: float = _seat_rise_m(trunk_deg)
+	var t: float = deg_to_rad(trunk_deg)
+	var hips_at_zero: Vector3 = hands_level - Vector3.UP * rise_m - (away * sin(t) + Vector3.UP * cos(t)) * torso_m
+	var reach_m: float = SEAT_ARM_REACH_SHARE * _comfortable_reach_m()
+	var front: int = front_side()
+	var hip_offset: Vector3 = _to_level * (_flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0)))
+	var min_reach_m: float = SEAT_ARM_MIN_SHARE * arm_length_m()
+	return PackedFloat64Array([sqrt(maxf(reach_m * reach_m - rise_m * rise_m, 0.0)),
+		_out_for_leg(hips_at_zero, away, _to_level * ankles[front] - hip_offset, SEAT_LEGS_REACH_SHARE * leg_length_m()),
+		_out_for_leg(hips_at_zero, away, _to_level * ankles[1 - front] + hip_offset, SEAT_BACK_LEG_REACH_SHARE * leg_length_m()),
+		sqrt(maxf(min_reach_m * min_reach_m - rise_m * rise_m, 0.0))])
+
+
+## The furthest out (m along `away`) the hips at `hips_at_zero + away * out` can be with the hip joint
+## within `reach_m` of its ankle root (the larger root of |q + away * out| = reach_m); -1 if never.
+static func _out_for_leg(hips_at_zero: Vector3, away: Vector3, root: Vector3, reach_m: float) -> float:
+	var q: Vector3 = hips_at_zero - root
+	var along: float = q.dot(away)
+	var square: float = along * along - q.length_squared() + reach_m * reach_m
+	return -along + sqrt(square) if square >= 0.0 else -1.0
+
+
+## The hands above the shoulder line (m) for a trunk `trunk_deg` from the vertical: between the chin and the
+## nose by the power (SEAT_RISE_LIGHT_SHARE to SEAT_RISE_FULL_SHARE), the body's sink taken up by the arms,
+## and never higher than CEILING_MARGIN_M under the eyes. The head leans half way between the trunk and the
+## vertical (_place_head), so its heights above the shoulders shrink by the cosine of half the trunk.
+func _seat_rise_m(trunk_deg: float) -> float:
+	var height_m: float = neck_m / NECK_RATIO
+	var head_cos: float = cos(deg_to_rad((1.0 - HEAD_UPRIGHT_SHARE) * trunk_deg))
+	var share: float = lerpf(SEAT_RISE_LIGHT_SHARE, SEAT_RISE_FULL_SHARE, _power_share)
+	var rise_m: float = lerpf(CHIN_ABOVE_SHOULDERS_RATIO, NOSE_ABOVE_SHOULDERS_RATIO, share) * height_m * head_cos
+	return minf(rise_m + _stance_sink_m, neck_m * head_cos - CEILING_MARGIN_M) - _rise_correction_m
+
+
+## The shoulders and the hips of the search's answer, in the board's axes.
+func _place_search_result(hands_middle: Vector3, away: Vector3, trunk_deg: float, out_m: float) -> void:
+	var hands_level: Vector3 = _to_level * hands_middle
+	var t: float = deg_to_rad(trunk_deg)
+	var up_the_back: Vector3 = away * sin(t) + Vector3.UP * cos(t)
+	var neck_level: Vector3 = hands_level - Vector3.UP * _seat_rise_m(trunk_deg) + away * out_m
+	_search_neck = _to_level.transposed() * neck_level
+	_search_hips = _to_level.transposed() * (neck_level - up_the_back * torso_m)
 
 
 ## Hooked in the body hangs on the harness lines: the hook no further than LINE_HOOKED_MAX_M from the lines'
@@ -865,9 +1148,12 @@ func _hips_on_the_lines(hips_at: Vector3) -> Vector3:
 	var lines_middle: Vector3 = grips.point_of(FigureHands.Hold.BOOM, _grip_m, front_side())
 	var hook_at: Vector3 = hips_at + _flat_pelvis_basis() * hook_offset
 	var to_lines: Vector3 = lines_middle - hook_at
-	if to_lines.length() <= LINE_HOOKED_MAX_M:
+	# Round 2 (F1's order: the arms' length before the loop's depth): the search lets the loop hang to the
+	# top of the real range (LINE_SEARCH_MAX_M) before the lines pull the hips in and the arms bend.
+	var loop_max_m: float = LINE_SEARCH_MAX_M if seat_from_search else LINE_HOOKED_MAX_M
+	if to_lines.length() <= loop_max_m:
 		return hips_at
-	var pull: Vector3 = to_lines.normalized() * ((to_lines.length() - LINE_HOOKED_MAX_M) * _hang_share)
+	var pull: Vector3 = to_lines.normalized() * ((to_lines.length() - loop_max_m) * _hang_share)
 	# Only as far as the legs still reach the straps (pulled beyond, the legs pulled the hips back every
 	# tick and the body shook): the largest share of the pull that keeps both legs within their reach.
 	if _legs_reach(hips_at + pull):
@@ -1404,7 +1690,8 @@ func _keep_legs_in_reach() -> void:
 ## ankle, the hips move out, level and away from that ankle, by the seated share of what is missing. The
 ## arms' reach is checked after this (_place_pelvis) and may bring them back.
 func _keep_front_leg_long() -> void:
-	if seat <= 0.0:
+	# The search (_search_seat) already gives the legs as much length as the arms leave them.
+	if seat <= 0.0 or seat_from_search or seat_anchored:
 		return
 	var front: int = front_side()
 	var leg: Vector3 = _to_level * (_hip_joint(front) - ankles[front])
@@ -1637,6 +1924,123 @@ func _steady_torso(hike: float, dt: float) -> void:
 	_build_chest(hike)
 
 
+## The ceiling, held hard (round 2, PLAN_ROUND2.md rule 6): after the springs and the reach checks, if a hand
+## would be less than CEILING_HOLD_M under the eyes, the trunk turns up toward the vertical round the hips
+## just far enough (the eyes rise, the arms bend a little more); if even an upright trunk is not enough (a
+## deep crouch in a gybe), the hips rise too, as far as the legs reach. Every board, every tick, both ways of
+## sailing; the search (_search_seat) aims CEILING_MARGIN_M under the eyes, so this only acts on what the
+## springs and the manoeuvres add.
+const CEILING_HOLD_M: float = 0.02
+## How upright the head is held: the share of the way from the chest's up to the vertical (round 1: 0.5).
+const HEAD_UPRIGHT_SHARE: float = 0.8
+## The halvings of the turn toward upright and of the hips' rise.
+const CEILING_HALVINGS: int = 6
+## The correction of the search's rise: metres a second for each metre the eyes came out off its aim, and
+## its range (m; positive lifts the shoulders).
+const RISE_CORRECTION_GAIN: float = 2.0
+const RISE_CORRECTION_MIN_M: float = -0.05
+const RISE_CORRECTION_MAX_M: float = 0.2
+var _rise_correction_m: float = 0.0
+## The ceiling's turn toward upright (0 to 1) and the hips' rise (m), each eased at a person's pace.
+const CEILING_TURN_PER_S: float = 3.0
+const CEILING_RISE_MS: float = 0.15
+## The hips rise for the ceiling only while both legs stay within this share of their length (knees about
+## 150 degrees: a leg near straight swings its knee by centimetres for a millimetre of the hips).
+const CEILING_LEG_SHARE: float = 0.97
+var _ceiling_turn: float = 0.0
+var _ceiling_rise_m: float = 0.0
+
+
+func _hold_ceiling(hike: float, dt: float) -> void:
+	if not ceiling_hold:
+		return
+	var hands_y: float = maxf((_to_level * hand_targets[LEFT]).y, (_to_level * hand_targets[RIGHT]).y)
+	# The search's own aim is corrected by what came out (the springs, the knees' give, the arched back and
+	# the higher hand move the eyes by a few centimetres from its plan): a slow, eased correction of the
+	# hands' rise (RISE_CORRECTION_GAIN), so the search itself keeps CEILING_MARGIN_M under the eyes.
+	var over_m: float = hands_y - _eyes_level_y(pelvis, neck - pelvis)
+	if seat > 0.0 and _search_used and dt > 0.0:
+		_rise_correction_m = clampf(_rise_correction_m + (over_m + CEILING_MARGIN_M) * RISE_CORRECTION_GAIN * dt, RISE_CORRECTION_MIN_M, RISE_CORRECTION_MAX_M)
+	var limit_y: float = hands_y + CEILING_HOLD_M
+	var level_up: Vector3 = _to_level.transposed() * Vector3.UP
+	var back_now: Vector3 = (neck - pelvis).normalized()
+	# What the ceiling needs this tick: a share of the turn toward upright, then a rise of the hips.
+	var turn_wanted: float = 0.0
+	var rise_wanted_m: float = 0.0
+	if _eyes_level_y(pelvis, neck - pelvis) < limit_y:
+		if _eyes_level_y(pelvis, level_up * torso_m) >= limit_y:
+			var low: float = 0.0
+			var high: float = 1.0
+			for halving: int in CEILING_HALVINGS:
+				var middle: float = 0.5 * (low + high)
+				if _eyes_level_y(pelvis, back_now.lerp(level_up, middle).normalized() * torso_m) >= limit_y:
+					high = middle
+				else:
+					low = middle
+			turn_wanted = high
+		else:
+			# Upright is not enough: the hips rise by what is missing, as far as both legs reach.
+			turn_wanted = 1.0
+			var missing_m: float = limit_y - _eyes_level_y(pelvis, level_up * torso_m)
+			var high_m: float = missing_m
+			for halving: int in CEILING_HALVINGS:
+				var middle_m: float = 0.5 * (rise_wanted_m + high_m)
+				if _legs_reach_from(pelvis + level_up * middle_m, CEILING_LEG_SHARE):
+					rise_wanted_m = middle_m
+				else:
+					high_m = middle_m
+	# Eased at a person's pace (applied at once in a manoeuvre's quick moves the head jumped 8.6 cm and a knee
+	# 5.6 cm in one tick through the gybe): the turn and the rise move at most CEILING_TURN_PER_S and
+	# CEILING_RISE_MS. They lie over the springs' pose each tick and are not fed back into the springs.
+	if dt < 0.0:
+		_ceiling_turn = turn_wanted
+		_ceiling_rise_m = rise_wanted_m
+	else:
+		_ceiling_turn = move_toward(_ceiling_turn, turn_wanted, CEILING_TURN_PER_S * dt)
+		_ceiling_rise_m = move_toward(_ceiling_rise_m, rise_wanted_m, CEILING_RISE_MS * dt)
+	if _ceiling_turn <= 0.0 and _ceiling_rise_m <= 0.0:
+		return
+	# The eased rise only as far as the legs reach this tick (the feet move in a gybe).
+	# (Checked against the legs' full reach, not CEILING_LEG_SHARE: a step of the feet would else cut the rise
+	# in one tick.)
+	if _ceiling_rise_m > 0.0 and not _legs_reach_from(pelvis + level_up * _ceiling_rise_m, LEG_IK_MAX_SHARE):
+		var reach_m: float = 0.0
+		var high_m: float = _ceiling_rise_m
+		for halving: int in CEILING_HALVINGS:
+			var middle_m: float = 0.5 * (reach_m + high_m)
+			if _legs_reach_from(pelvis + level_up * middle_m, LEG_IK_MAX_SHARE):
+				reach_m = middle_m
+			else:
+				high_m = middle_m
+		_ceiling_rise_m = reach_m
+	pelvis += level_up * _ceiling_rise_m
+	neck = pelvis + back_now.lerp(level_up, _ceiling_turn).normalized() * torso_m
+	_build_chest(hike)
+
+
+## The eyes' height in the level frame for a trunk `up_the_back` (the neck's place from the hips) on hips at
+## `hips_at`, the head held as _place_head holds it.
+func _eyes_level_y(hips_at: Vector3, up_the_back: Vector3) -> float:
+	return (_to_level * (hips_at + up_the_back + _head_up(up_the_back.normalized()) * neck_m)).y
+
+
+## The way up the neck: the head held nearly upright whatever the trunk does (the videos: "the head sits
+## level, neck neutral, chin up", research/stance_from_videos.md), HEAD_UPRIGHT_SHARE of the way from the
+## chest's up to the vertical (round 1 held it half way, and leaning back the eyes sank under the boom).
+func _head_up(chest_up: Vector3) -> Vector3:
+	var turned: Vector3 = chest_up.lerp(Vector3.UP, HEAD_UPRIGHT_SHARE)
+	return turned.normalized() if turned.length() > 1e-4 else Vector3.UP
+
+
+## Whether both hip joints of hips at `at` are within `share` of a leg from their ankles.
+func _legs_reach_from(at: Vector3, share: float) -> bool:
+	for side: int in 2:
+		var hip: Vector3 = at + pelvis_basis.x * (hip_half_m * (1.0 if side == RIGHT else -1.0))
+		if hip.distance_to(ankles[side]) > share * leg_length_m():
+			return false
+	return true
+
+
 ## A point on the spine: one smooth curve (a quadratic Bezier curve) from the pelvis (t = 0)
 ## through the middle of the back (spine, t = 0.5) to the point between the shoulders (neck,
 ## t = 1). The figure lays the torso's pieces along it.
@@ -1779,7 +2183,7 @@ func _place_legs(dt: float) -> void:
 ## sailor feels it), at most HEAD_TURN_MAX_RAD from the way the chest faces. The look turns
 ## smoothly (a sailor's eyes stay on where they go, not on every twitch of the board).
 func _place_head(yaw_dps: float, dt: float) -> void:
-	var up: Vector3 = (chest_basis.y + Vector3.UP).normalized()
+	var up: Vector3 = _head_up(chest_basis.y)
 	head = neck + up * neck_m
 	# The board's yaw rate, positive turning to port (a turn about +y), carries the look
 	# into the turn.

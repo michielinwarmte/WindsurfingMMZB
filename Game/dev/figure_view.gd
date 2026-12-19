@@ -32,6 +32,14 @@ extends Node3D
 ##                      gets there). From --force_from to --force_until seconds after --start
 ##                      (defaults 1 and 2); --times are then seconds after the start
 ##   --label=<text>     a line of text on every view (what the picture shows)
+##   --controller=player  the player's own controller sails hands-off instead of the autopilot (no key
+##                      pressed it holds its start heading), at main.gd's starting push 0.75: what the player
+##                      sees in res://main.tscn without --autopilot=1 (graphics overhaul round 2, rule 3).
+##                      A key typed while the window is open reaches it: take such a run again
+##   --sail.<field>=<n> physics numbers from the command line as main.tscn takes them (PhysicsOverrides: --sim.,
+##                      --sail., --fin., --sailor.), e.g. track P's raked rig --sail.strip_sail=1 --sail.max_rake_deg=40
+##   --seat=search --ceiling=1  round 2's trial seat worked out from the boom and the hard ceiling (off in the
+##                      game: FigureSkeleton.seat_from_search, ceiling_hold)
 ##   --single=1         save every view of every moment as its own picture at the window's full size
 ##                      (<prefix>_<view>_<moment>.png), with no text on it: for the sheets that put a
 ##                      real frame beside the game's (tools/figure/real_vs_game.sh). Views made for
@@ -41,6 +49,9 @@ extends Node3D
 ##                      the feet sheets of the research), feet_top and feet_below (under the rail)
 
 const DT: float = 1.0 / 60.0
+## main.gd's starting push for the player (DEFAULT_PUSH_LEVEL), for --controller=player (the manoeuvres keep
+## round 1's way, the push unset, so their pictures stay comparable).
+const PLAYER_PUSH_LEVEL: float = 0.75
 const VIEW_WIDTH: int = 640
 const VIEW_HEIGHT: int = 360
 ## The cameras: name, where the camera is (board axes, metres, "windward" x is flipped to
@@ -58,6 +69,9 @@ var _fall_done: bool = false
 
 func _ready() -> void:
 	_options = _read_user_args()
+	FigureSkeleton.seat_from_search = _options.get("seat", "round1") == "search"
+	FigureSkeleton.seat_anchored = _options.get("seat", "round1") == "anchored"
+	FigureSkeleton.ceiling_hold = _options.get("ceiling", "0") == "1"
 	# The figure is posed by hand below; the engine's smoothing between ticks would blur it.
 	get_tree().physics_interpolation = false
 	var twa: float = _options.get("twa", "90").to_float()
@@ -66,7 +80,7 @@ func _ready() -> void:
 	# The wind comes from the West (270): starboard tack has it over the right side.
 	_windsurfer.start_heading_deg = 270.0 + twa if port else 270.0 - twa
 	_windsurfer.autopilot_twa_deg = twa
-	_windsurfer.use_autopilot = not _options.has("manoeuvre")
+	_windsurfer.use_autopilot = not _options.has("manoeuvre") and _options.get("controller", "autopilot") != "player"
 	_windsurfer.detailed_sailor = _options.get("body", "detailed") != "capsules"
 	add_child(_windsurfer)
 	_windsurfer.set_physics_process(false)
@@ -75,6 +89,13 @@ func _ready() -> void:
 	sim.wind_config.speed_kt = _options.get("wind", "18").to_float()
 	sim.wind = WindField.new(sim.wind_config)
 	_windsurfer.reset()
+	# Physics numbers from the command line (--sail.<field>=<n> and the other PhysicsOverrides groups), as main.gd
+	# hands them to the player's board: for the picture of a candidate change; the game's defaults do not change.
+	_windsurfer.physics_overrides = PhysicsOverrides.pick(_options)
+	for line: String in PhysicsOverrides.apply(sim, _windsurfer.physics_overrides):
+		print("override: ", line)
+	if _options.get("controller", "autopilot") == "player":
+		_windsurfer.controller.push_level = PLAYER_PUSH_LEVEL
 	_ocean.setup(sim, _camera)
 	_run()
 
