@@ -763,14 +763,16 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 **Rules.**
 
 - Probe before and after every step; the ledger in `PROGRESS.md` gets a row per step.
-- **Start no agent above 80 % of a window** (Max, 19 December: "80% not 60%"). **At 80 %: the running agent is told to finish its
+- **Start no agent above 90 % of a window** (Max, 19 December: first "80% not 60%", then about
+  16:00 "you can go to 90% but you need to check more often": the watch probes every 2 minutes,
+  and the lead probes before and after every launch). **At 90 %: the running agent is told to finish its
   step, commit and push; the lead writes the state block and stops launching.** It then sets one
   timer for a few minutes after the window's reset and goes on by itself when it fires. (The
   chat must stay open for that; if it was closed, Max pastes section 14's prompt again.)
 - **The week: stop for good at 80 %** unless Max says otherwise, and never set anything to wake
   after the week's reset: the new week is Max's.
 - The background watch is a script, not a model: it costs no usage.
-  `python -I tools/usage_probe.py --watch --every=600 --stop-5h=80 --stop-week=80 --stop-top=80`
+  `python -I tools/usage_probe.py --watch --every=120 --stop-5h=90 --stop-week=80 --stop-top=80`
   ends, and so wakes the session, when a limit is reached.
 - **One lead and one agent at a time.** The overhaul ran with a lead and up to 3 Opus, 5 Sonnet
   and 20 Haiku agents side by side; a Pro window does not hold that. Here the lead starts **one**
@@ -965,7 +967,7 @@ Paste this as the first message of a new chat, opened in the folder
 > plan's section 9. Then run the plan yourself, as its section 10 says: start one agent at a time
 > (the builder of the next package, then its independent reviewer), read their reports, join what
 > passes, keep PROGRESS.md, and go on to the next package without asking me. This is a Pro plan:
-> obey the usage rules of section 8 (one agent at a time, nothing new above 80 % of a window,
+> obey the usage rules of section 8 (one agent at a time, nothing new above 90 % of a window,
 > wake yourself after a window's reset, stop for good at 80 % of the week). Do not stop between
 > packages for me to test: the videos and the reviewers are the judge. Stop only at P6's decision.
 

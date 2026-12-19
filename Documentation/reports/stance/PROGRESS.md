@@ -6,9 +6,10 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 ## State (update after every step)
 
-- **NOW (19 December 15:55): paused at 80 % of the 5-hour window** (Max's line); the window
-  resets at 19:10, the week is at 24 % (resets Monday 21 December 15:00). Nothing is running.
-  The lead wakes itself at about 19:15 and goes on with, in this order: **(1) P0-e** (Sonnet, a
+- **NOW (19 December 16:08): going on to 90 % of the window** (Max, about 16:00: "you can go to
+  90% but you need to check more often"; the watch now probes every 2 minutes and stops at 90 %
+  of the window or 80 % of the week). Window 81 %, week 24 %; the window resets at 19:10 (a
+  wake-up is set for 19:14). **P0-e (Sonnet) running since 16:07.** The order: **(1) P0-e** (Sonnet, a
   short tool step, in `-graphics-figure` on `physics/stance-p0`): the probe gets a side camera at
   each video's own angle (`--view_yaw=`; video 08 about 40 degrees off square toward the bow,
   video 05 about 55, both lower bounds) and gives in that picture every number the videos were
@@ -270,6 +271,7 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 2026, 15:14 | the lead | Rule 10 is measured along the trunk from now on (P0-c's frames): arm to trunk 95 to 130 degrees, hands 12 cm under to 15 cm above the eyes along the trunk; the height square to the deck is printed and not held. The videos' targets table replaces section 3.1 where it says so (the plan is updated at P0's join) |
 | 19 Dec 2026, 15:30 | Max | "80% not 60%": 80 % of a window is the only line, for builders and reviewers alike; the plan's 60 % rules (section 8's table and rules, section 14's prompt) are changed to 80 % |
 | 19 Dec 2026, 15:55 | the lead | The videos' side frames are compared with the game in the probe's picture at each video's own camera angle (R-pic's re-check agreed with the builder: 08 about 40, 05 about 55 degrees off square); the square picture is never compared with the videos. A last short tool step P0-e builds that before P0's join: it follows from the settled question, it is not a second repair of a failed item |
+| 19 Dec 2026, 16:05 | Max | "ooh you can go to 90% but you need to check more often": the window's line is 90 % (start nothing new above it; at 90 % the running agent finishes its step); the usage watch probes every 2 minutes (`--every=120 --stop-5h=90`), the lead before and after every launch. The week's line stays 80 % |
 
 ## Numbers from the videos, and Max's own if he gives them
 
@@ -290,3 +292,4 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 15:38 to 15:43 | P0 repair (1), the tools (P0-b's agent resumed; 195 k tokens) | Sonnet 5.5 | 60 → 64 % | 21 → 22 % | done, pushed `e755a36` |
 | 19 Dec 15:44 to 15:50 | P0 repair (2), the frames (P0-c's agent resumed; 356 k tokens) | Opus 5.5 | 64 → 75 % | 22 → 23 % | done, pushed `99d5e63` |
 | 19 Dec 15:51 to 15:52 | R-pic's re-check (resumed; 216 k tokens, 7 tool calls) | Opus 5.5 | 75 → 80 % | 23 → 24 % | done; the window at 80 %: paused until 19:10 |
+| 19 Dec 16:07 | P0-e: the probe at the videos' camera angles (Max moved the line to 90 %) | Sonnet 5.5 | 81 % | 24 % | running |
