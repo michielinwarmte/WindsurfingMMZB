@@ -33,6 +33,36 @@ follows the boom the physics gives.** Merged first: the joined milestone 3 and t
 5. No arrays made per tick for the sides in `figure_skeleton.gd`, `figure_hands.gd`, `figure_feet.gd`
    (`stance_values()` and `harness_lines` are read by the tools and the tests only, not per tick).
 
+Also found on the way and mended: the lines' pull dragged the hips past the legs' reach (the legs pulled
+them back every tick: a 5 cm shake), a level correction of a steep leg pulled the hips in by 15 cm, the
+arm's pull on the hips is capped at 2 cm a tick, the drawn legs and arms are never quite straight (the knee
+and the elbow flipped over through a straight limb), the way out from the boom and the body's sink are
+eased (the physics' centre of mass and knee give alternate from tick to tick at speed).
+
+Measured (`Game/dev/figure_stance.gd`, open water, medians, starboard / port; before in brackets):
+
+| | 12 kt | 18 kt | 24 kt |
+|---|---|---|---|
+| Hands above the shoulder line (m) | 0.16 / 0.17 (0.29) | 0.13 / 0.14 (0.28 to 0.29; the review 0.32) | 0.13 / 0.14 (0.28) |
+| Hips above the ankles (legs) | 0.87 / 0.88 | 0.73 / 0.74 (0.46) | 0.77 / 0.77 (0.49) |
+| Knee front / back | 149 / 160 | 159 to 161 / 155 to 157 (156 / 144) | 164 to 166 / 147 to 152 |
+| Hip's angle (front) | 133 | 166 to 171: one line (128 to 130) | 167 to 171 |
+| Elbows front / back | 67 to 69 / 70 to 73 | 107 / 112 (146 / 154) | 98 to 114 / 101 to 120 |
+| Hook to the lines' middle (m) | 0.58 to 0.60 | 0.48 (0.68 to 0.73) | 0.47 to 0.52 |
+
+The gybe at 18 kt (the reviewer's probe, both tacks): the worst knee tick 4.1 to 4.6 cm (18), the worst
+elbow 8.4 to 8.8 cm (12; the hand itself moves 7 to 9 cm in that tick as the rig flips), the hips at most
+0.47 to 0.50 m from the physics' centre of mass (0.85). figure_motion (`motion_r1h.csv`): every 99th
+percentile within the rule but broad24 (hips 1.23 against 0.58 cm a tick per tick); the gybes and the
+pressed cases steadier than before (gybe18 head 3.70 -> 1.13).
+
+Still not right: the arms are bent 100 to 115 degrees planing (the straight body cannot reach further out
+under this boom: hands by the face or long arms, not both: the lead's rule puts the hands first); the hook
+hangs 0.47 to 0.52 m from the lines (the legs' length stops it at 0.44); at 12 kt the hands are at the nose
+with the elbows at about 70 degrees, not at the chest; the lower-boom test shows only a few centimetres and
+degrees because the drawn mast alone moves. Sheets: `.screenshots/figure/r1/R1_01_stance_side_ahead_behind.jpg`,
+`R1_02_player_camera.jpg`, `R1_03_gybe18_high.jpg`.
+
 ## Wave 3 state (the rig measured, the feet in the straps, the seated stance)
 
 Merged at the start: `origin/graphics/overhaul-18dec` (the join of milestone 2) and track B's `74e255c`
