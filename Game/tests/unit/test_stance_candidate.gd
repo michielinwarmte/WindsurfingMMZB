@@ -35,6 +35,25 @@ const RECORDED_AT_0906D09: Dictionary[String, String] = {
 	"24 kt player": "7b888888880820400000008023e91b40000000c01bd6973f0000008023b3484000000080776828408b7237c4d1d865405a9847beff4701c063b86d2d6c10f23f1f4a8ee03652cf3f1f4a8ee03652cfbfc0c8ab8f95622940ec1cf07d7e02e83f3ba647fa48cde93f080d434716ce84400000000000000000000000606b0b184000000020abdbe43f00000020783d4840008099207d71a740655925286dc488c0",
 }
 
+## More runs, added in package P1 before any of its code (P0's physics reviewer: the six runs above miss the race
+## fleet's steering, the port tack and other gear). Recorded at commit fa54a89, whose Game/ sails as 0906d09:
+## - "fleet": a board built as RaceRunner builds an AI board (race_runner.gd: its own config copies, stepped by the
+##   runner, a PlayerController with AiHands on it), the hands holding TWA 90 as an AI skipper's do
+##   (LearnedSkipper.steer_toward_twa), the push 0.75, the sheet left to the controller's auto-sheet;
+## - "port": the same beam reach on port tack (heading 0, the wind from the West);
+## - "97_5.7": the 97 l slalom board with the 5.7 sail (GearChoice.from_ids, as a persona's gear is built).
+## Same fingerprint and the same rule: to record again, empty this table at a commit that sails as 0906d09.
+const MORE_CASES: Array[String] = ["18 kt fleet", "18 kt player port", "24 kt player 97_5.7", "24 kt fleet 97_5.7 port"]
+const MORE_RECORDED_AT_0906D09: Dictionary[String, String] = {
+	"18 kt fleet": "7b88888888082040000000606f2f1540000000204c66b33f000000a044b4414000000040cce122408a773d4c163366401b26789f771e0240cebad80ac38c11409b9269a7c206c93f9b9269a7c206c9bfd2d09cc035c83040c2e6edd9740aeb3fd55d621f37fdec3fd4a80ee490bb8940000000000000000000000000df531140000000400ffce53f000000409166414000b0b38c03d2a0402a3f99ce94356fc0",
+	"18 kt player port": "7b888888880820400000000098941b4000000000ef2fc03f000000403a1643c0000000009ede2340bd18e34c21181d407716a0abdc0601403b8a37be88a200409e8cd24dd340d73f9e8cd24dd340d73f162701b5cbf223c09430f94999b8ea3f3eda71749340ecbf5eff5a827799854000000000000000000000004020ad1740000000e00107e93f0000008080c642c00010a3834c3aa240b7a92a0df7238540",
+	"24 kt player 97_5.7": "7b888888880820400000004084b31a40000000e056a1b33f00000060fe66444000000000b4f926407d12b6e44aa2654069503b147726febff6934c62b8fcfa3ff982d3d649f7d33ff982d3d649f7d3bf5132845b22102340e7d210881ebde93fcdba6c2b085be93fd91e6e1e34b08440000000000000000000000040fc2217400000004088b6e83f000000c0a409444000d006c7a66da3402b3a6132ce3289c0",
+	"24 kt fleet 97_5.7 port": "7b8888888808204000000000f5001740000000a0f077be3f000000c07dbc45c000000040d08f25409b5ac28b140e0240a558208af32f17c0d2630b67e1122240b00de7ae3a78c23fb00de7ae3a78c23f2c395e031ded20c0a25204badc54e73f9a62eed18c7de0bfc2890698ee6182400000000000000000000000a041901440000000c008a7e73f00000000f16945c000301221449aa4406a8433ababab7540",
+}
+## The fleet's push (stance_probe.gd's --controller=fleet; main.gd's starting push for the player): an estimate of
+## a skipper's push.
+const FLEET_PUSH: float = 0.75
+
 
 func before_each() -> void:
 	for action: String in ["steer_left", "steer_right", "tack", "sheet_in", "sheet_out"]:
@@ -67,6 +86,21 @@ func test_with_every_switch_off_the_boards_sail_exactly_as_at_0906d09() -> void:
 	if RECORDED_AT_0906D09.is_empty():
 		print("RECORDED_AT_0906D09:\n%s" % "\n".join(printed))
 		fail_test("the numbers recorded at 0906d09 are not filled in yet")
+	# The race fleet's steering, the port tack and the 97 l board with the 5.7 sail (MORE_CASES).
+	var more_printed: PackedStringArray = PackedStringArray()
+	for key: String in MORE_CASES:
+		var numbers: PackedFloat64Array = _run_case(key)
+		var hex: String = numbers.to_byte_array().hex_encode()
+		more_printed.append("\t\"%s\": \"%s\"," % [key, hex])
+		print("%s: %s" % [key, _readable(numbers)])
+		if MORE_RECORDED_AT_0906D09.is_empty():
+			continue
+		assert_eq(hex, MORE_RECORDED_AT_0906D09[key], "%s sails exactly as at 0906d09" % key)
+		if hex != MORE_RECORDED_AT_0906D09[key]:
+			print("  recorded: %s" % _readable(MORE_RECORDED_AT_0906D09[key].hex_decode().to_float64_array()))
+	if MORE_RECORDED_AT_0906D09.is_empty():
+		print("MORE_RECORDED_AT_0906D09:\n%s" % "\n".join(more_printed))
+		fail_test("the more runs recorded at 0906d09 are not filled in yet")
 
 
 ## The game's file holds every switch off (a bool false, a number at the class's own neutral default), and the
@@ -156,15 +190,27 @@ func _board(own_copies: bool, gear: GearChoice) -> WindsurferNode:
 
 ## One run: a windsurfer node as the game makes it, sailed from rest for RUN_S on a beam reach (starboard tack,
 ## the wind from the West), by the autopilot or by the player's controller with no keys pressed.
-func _run(wind_kt: float, pilot: String) -> PackedFloat64Array:
+func _run(wind_kt: float, pilot: String, port: bool = false, gear: GearChoice = null) -> PackedFloat64Array:
 	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	node.effects_wanted = false
 	node.detailed_sailor = false
-	node.start_heading_deg = 180.0
+	node.start_heading_deg = 0.0 if port else 180.0
 	node.autopilot_twa_deg = 90.0
 	node.use_autopilot = pilot == "autopilot"
+	var hands: AiHands = null
+	if pilot == "fleet":
+		# As RaceRunner builds an AI board: its own config copies, stepped by the runner, AiHands on the controller.
+		node.stepped_by_runner = true
+		node.own_config_copies = true
+	node.gear = gear
 	add_child_autofree(node)
 	node.set_physics_process(false)
+	if pilot == "fleet":
+		hands = AiHands.new()
+		hands.push = FLEET_PUSH
+		node.hands = hands
+		node.controller.hands = hands
+	var tack: float = -1.0 if port else 1.0
 	var sim: WindsurferSim = node.sim
 	sim.wind_config = sim.wind_config.duplicate()
 	sim.wind_config.speed_kt = wind_kt
@@ -173,12 +219,23 @@ func _run(wind_kt: float, pilot: String) -> PackedFloat64Array:
 	var speed_sum: float = 0.0
 	var heel_sum: float = 0.0
 	while node.sim.time_s < RUN_S:
+		if hands != null:
+			hands.steer = LearnedSkipper.steer_toward_twa(node.sim.telemetry.twa_deg, tack, 90.0)
 		node.sail(DT)
 		node.step_physics(DT)
 		node.after_step()
 		speed_sum += node.sim.telemetry.speed_ms
 		heel_sum += node.sim.telemetry.heel_deg
 	return _fingerprint(node.sim, speed_sum, heel_sum)
+
+
+## One of MORE_CASES: "<wind> kt <pilot>[ <gear>][ port]", the gear "97_5.7" the 97 l slalom board with the 5.7 sail.
+func _run_case(key: String) -> PackedFloat64Array:
+	var words: PackedStringArray = key.split(" ")
+	var gear: GearChoice = null
+	if words.has("97_5.7"):
+		gear = GearChoice.from_ids("pj_new_sealand_slalom_97", "gg_sails_slalom_5_7", "")
+	return _run(float(words[0]), words[2], words.has("port"), gear)
 
 
 static func _fingerprint(sim: WindsurferSim, speed_sum: float, heel_sum: float) -> PackedFloat64Array:
