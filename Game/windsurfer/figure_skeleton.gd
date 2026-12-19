@@ -185,6 +185,9 @@ const BACK_FOOT_STANDING_M: float = 0.28
 const FRONT_FOOT_STRAPS_M: float = 0.28
 const BACK_FOOT_STRAPS_M: float = 0.28
 const FOOT_TACK_M: float = 0.15
+## Out of a tack a foot stands at least this far behind the mast foot (round 3, G3: the shin clear of a
+## mast raked forward to windward; the shin is 11 cm round, the mast 6). ESTIMATE.
+const FOOT_AFT_OF_MAST_M: float = 0.15
 ## When the sailor faces the bow (half way round in a tack or a gybe) the feet stand side
 ## by side, this far either side of the centre.
 const FEET_SIDE_BY_SIDE_M: float = 0.15
@@ -879,11 +882,79 @@ func _wanted_hips(sim: WindsurferSim, com: Vector3, turning: float) -> Vector3:
 	to_feet = to_feet.normalized() if to_feet.length() > 0.1 else Vector3.DOWN
 	var wanted: Vector3 = posture + to_feet * (brace_crouch_m + air_tuck_m)
 	wanted.y -= knee_give + MANOEUVRE_CROUCH_M * turning
+	# Round 3, G3: out of the mast and the sail, outside a tack (the tack is not reworked in round 3).
+	if _tack.value < 0.05:
+		wanted = _clear_of_mast(wanted, sim.sail_config.mast_foot_local)
 	_search_used = false
 	if seat <= 0.0:
 		return wanted
 	_seated_target = _seated_hips(posture, feet_middle)
 	return wanted.lerp(_seated_target, seat)
+
+
+## Round 3, G3: the trunk keeps out of the drawn mast. Through a gybe's flip and the second after it the mast
+## stands or lies back over where the physics puts the body (the rake thrown back at the swap); the sailor
+## makes room. Measured in the level frame at the hips' height and at the chest's (MAST_CLEAR_CHEST_M above),
+## the hips go straight away from the mast until they are MAST_CLEAR_M from it in the horizontal (the trunk's
+## capsule 0.15 m round the spine, the mast's 0.03, and room to bend toward the hands).
+const MAST_CLEAR_M: float = 0.34
+const MAST_CLEAR_CHEST_M: float = 0.45
+
+
+func _clear_of_mast(hips: Vector3, mast_foot: Vector3) -> Vector3:
+	var mast_level: Vector3 = (_to_level * grips.mast_dir).normalized()
+	if mast_level.y < 0.3:
+		return hips
+	var at: Vector3 = _to_level * (hips - mast_foot)
+	# Off the arriving sail first (late in a gybe's flip), then off the mast (which wins).
+	if CLOTH_CLEAR_ON and _gybe_flip_progress >= CLOTH_CLEAR_FROM:
+		at += _clear_of_cloth(at, mast_level)
+	var push: Vector2 = Vector2.ZERO
+	for rise_m: float in [0.0, MAST_CLEAR_CHEST_M]:
+		var mast_point: Vector3 = mast_level * ((at.y + rise_m) / mast_level.y)
+		var away: Vector2 = Vector2(at.x - mast_point.x, at.z - mast_point.z)
+		var short_m: float = MAST_CLEAR_M - away.length()
+		if short_m > push.length():
+			push = (away.normalized() if away.length() > 1e-3 else Vector2(0.0, 1.0)) * short_m
+	at += Vector3(push.x, 0.0, push.y)
+	return mast_foot + _to_level.transposed() * at
+
+
+## Round 3, G3: the trunk keeps to windward of the drawn sail. Where the hips (`at`, level frame, from the
+## mast foot) lie over the sail's span (behind the mast along the boom, within the boom's length), they go
+## across the sail's plane to the side away from the boom until they are CLOTH_CLEAR_M from it: at the gybe's
+## catch the cloth came round onto the side he still stood on. Returns the push (level frame).
+const CLOTH_CLEAR_M: float = 0.3
+## Whether the hips are moved off the cloth (measured both ways in the clash probe: see notes_r3_gybe.md).
+const CLOTH_CLEAR_ON: bool = true
+## Only from this share of a gybe's flip on (the sail arriving on the new side; earlier it made 12 kt worse).
+const CLOTH_CLEAR_FROM: float = 0.5
+## The span counted reaches this far ahead of the mast along the boom's line: a trunk against the luff, in
+## the sail's plane, is through the cloth as well (gybe 18 kt starboard at the catch).
+const CLOTH_LUFF_MARGIN_M: float = 0.3
+# The share of the gybe's flip gone (0 to 1; -1 outside a gybe's flip), set by _place_hands.
+var _gybe_flip_progress: float = -1.0
+
+
+func _clear_of_cloth(at: Vector3, mast_level: Vector3) -> Vector3:
+	var boom_level: Vector3 = (_to_level * grips.boom_dir).normalized()
+	var normal: Vector3 = mast_level.cross(boom_level)
+	normal.y = 0.0
+	if normal.length() < 1e-3:
+		return Vector3.ZERO
+	normal = normal.normalized()
+	if normal.x * boom_level.x > 0.0:
+		normal = -normal
+	var worst: float = 0.0
+	for rise_m: float in [0.0, MAST_CLEAR_CHEST_M]:
+		var point: Vector3 = at + Vector3.UP * rise_m
+		var on_mast: Vector3 = mast_level * (point.y / mast_level.y)
+		var along: float = (point - on_mast).dot(boom_level)
+		if along <= -CLOTH_LUFF_MARGIN_M or along > grips.boom_m:
+			continue
+		var side_m: float = (point - on_mast).dot(normal)
+		worst = maxf(worst, CLOTH_CLEAR_M - side_m)
+	return normal * worst
 
 
 ## The hips of the stance hanging in the harness (SEAT_*), built from the boom: the shoulders where
@@ -1438,6 +1509,10 @@ func _place_feet(sim: WindsurferSim, stance: float, turning: float, dt: float) -
 			var toes_forward: float = lerpf(BACK_TOES_FORWARD, FRONT_TOES_FORWARD, 0.5 * (frontness + 1.0))
 			wanted[side] = centre + Vector3.FORWARD * along_m + Vector3.RIGHT * across_m
 			wanted_dirs[side] = (facing + Vector3.FORWARD * toes_forward).normalized()
+			# Round 3, G3: out of a tack no foot stands on the mast foot (after the gybe at 18 kt the front foot
+			# stood there and the physics' mast went through the shin).
+			if stance >= 0.0 and _tack.value < 0.05:
+				wanted[side].z = maxf(wanted[side].z, _foot_aft_limit_z(sim.sail_config.mast_foot_local))
 	feet.update(wanted, wanted_dirs, dt, sim.sail_config.mast_foot_local, front_side())
 	_share_weight(dt)
 	for side: int in 2:
@@ -1620,12 +1695,27 @@ func _place_hands(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3, tack
 			_flip_start_s = sim.time_s
 			_flip_length_s = rig_flip_time_s if rig_flip_time_s > 0.05 else FREE_HAND_DEFAULT_FLIP_S
 		var holding: int = 1 - _flip_free_side
-		_place_free_hand(_flip_free_side, wanted_along[_flip_free_side], sim.time_s)
+		# Round 3, G3: in a gybe the free hand takes the new boom near the mast (GYBE_CATCH_ALONG_M), by the hand on
+		# the mast, as in video 01; reaching far out along the arriving boom drew the trunk into the cloth.
+		var catch_along: float = minf(wanted_along[_flip_free_side], GYBE_CATCH_ALONG_M) if tack <= 0.3 else wanted_along[_flip_free_side]
+		if tack <= 0.3:
+			_place_free_hand(_flip_free_side, catch_along, sim.time_s, _arriving_grip(sim, catch_along))
+			_gybe_flip_progress = clampf((sim.time_s - _flip_start_s) / maxf(_flip_length_s, 0.05), 0.0, 1.0)
+		else:
+			_place_free_hand(_flip_free_side, catch_along, sim.time_s)
+			_gybe_flip_progress = -1.0
 		wanted_holds[_flip_free_side] = FigureHands.Hold.FREE
-		if grips.holds[holding] == FigureHands.Hold.BOOM and not grips.is_reaching(holding):
+		if tack <= 0.3 and GYBE_HAND_ON_MAST:
+			# Round 3, G3 (video 01): in a gybe's flip the holding hand carries the mast just below the boom,
+			# on his side of it; a hand left on the swinging boom was carried round over the mast and pulled
+			# the trunk through it.
+			wanted_holds[holding] = FigureHands.Hold.MAST
+			wanted_along[holding] = GYBE_MAST_HAND_BELOW_BOOM_M
+		elif grips.holds[holding] == FigureHands.Hold.BOOM and not grips.is_reaching(holding):
 			wanted_along[holding] = grips.along_m[holding]
 	else:
 		_flip_free_side = -1
+		_gybe_flip_progress = -1.0
 	var first: int = front
 	if tack > 0.3:
 		first = _lead_side
@@ -1634,7 +1724,52 @@ func _place_hands(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3, tack
 				first = 1 - side
 	grips.update(wanted_holds, wanted_along, first, dt)
 	for side: int in 2:
-		hand_targets[side] = grips.positions[side]
+		hand_targets[side] = grips.positions[side] + _mast_grip_offset(side, mast_dir, dt)
+
+
+## Round 3, G3: how far behind the mast foot a foot stands at least (board z), out of a tack: FOOT_AFT_OF_MAST_M,
+## and, when the drawn mast lies back (after the gybe's flip, the physics' rake thrown back), far enough behind
+## the mast at the knee's height (KNEE_CLEAR_HEIGHT_M) that the knee bent forward over the foot stays clear of
+## it (FOOT_BEHIND_MAST_AT_KNEE_M: the knee up to 0.25 m ahead of the ankle, the thigh 8 cm round, the mast 3).
+const KNEE_CLEAR_HEIGHT_M: float = 0.45
+const FOOT_BEHIND_MAST_AT_KNEE_M: float = 0.42
+
+
+func _foot_aft_limit_z(mast_foot: Vector3) -> float:
+	var mast_dir: Vector3 = grips.mast_dir
+	var limit_z: float = mast_foot.z + FOOT_AFT_OF_MAST_M
+	if mast_dir.y > 0.3:
+		limit_z = maxf(limit_z, mast_foot.z + mast_dir.z * KNEE_CLEAR_HEIGHT_M / mast_dir.y + FOOT_BEHIND_MAST_AT_KNEE_M)
+	return limit_z
+
+
+## Round 3, G3: in a gybe's flip the holding hand carries the mast this far below the boom (as a tack's).
+const GYBE_MAST_HAND_BELOW_BOOM_M: float = 0.2
+## Whether that hand goes onto the mast (measured both ways in the clash probe: see notes_r3_gybe.md).
+const GYBE_HAND_ON_MAST: bool = true
+## In a gybe the free hand takes the arriving boom this far from the mast (round 3, G3). ESTIMATE from video 01.
+const GYBE_CATCH_ALONG_M: float = 0.35
+## A hand on the mast closes round it: the wrist is this far from the mast's axis, on the body's side (a
+## 50 mm mast and the hand round it; the wrist on the axis put the forearm through the tube). ESTIMATE.
+const MAST_GRIP_OFF_AXIS_M: float = 0.07
+## How fast the wrist moves off the axis and back as the hand takes or leaves the mast (share a second).
+const MAST_GRIP_OFF_RATE: float = 6.0
+# How far each hand is moved off the mast's axis now (0 to 1 of MAST_GRIP_OFF_AXIS_M).
+var _mast_grip_share: PackedFloat64Array = PackedFloat64Array([0.0, 0.0])
+
+
+## The hand on the mast held off its axis toward the body (MAST_GRIP_OFF_AXIS_M, square to the mast, toward
+## the neck), coming and going over a sixth of a second as the hand takes or leaves the mast (board axes).
+func _mast_grip_offset(side: int, mast_dir: Vector3, dt: float) -> Vector3:
+	var wanted: float = 1.0 if grips.holds[side] == FigureHands.Hold.MAST and _tack.value < 0.05 else 0.0
+	_mast_grip_share[side] = wanted if dt < 0.0 else move_toward(_mast_grip_share[side], wanted, MAST_GRIP_OFF_RATE * dt)
+	if _mast_grip_share[side] <= 0.0:
+		return Vector3.ZERO
+	var to_body: Vector3 = neck - grips.positions[side]
+	to_body -= mast_dir * to_body.dot(mast_dir)
+	if to_body.length() < 1e-3:
+		return Vector3.ZERO
+	return to_body.normalized() * MAST_GRIP_OFF_AXIS_M * _mast_grip_share[side]
 
 
 ## The free hand through the rig's flip (round 2 F6, after video 01's gybe at 12.6 to 15.0 s): it lets go and
@@ -1650,7 +1785,18 @@ const FREE_HAND_REACH_FROM: float = 0.3
 const FREE_HAND_DEFAULT_FLIP_S: float = 0.6
 
 
-func _place_free_hand(side: int, along_m: float, time_s: float) -> void:
+## Round 3, G3: where the boom will arrive at the end of a gybe's flip (the physics' boom, on the physics' mast:
+## the drawn rig ends there), `along_m` from the mast, board axes. The free hand reaches for this fixed point,
+## not for the whipping boom (chasing it near the mast moved the hand 8.9 cm in a tick).
+func _arriving_grip(sim: WindsurferSim, along_m: float) -> Vector3:
+	var rig_to_board: Basis = sim.body.basis.transposed() * sim.rig.basis
+	var mast: Vector3 = (rig_to_board * sim.sail.mast_direction()).normalized()
+	var boom: Vector3 = (rig_to_board * sim.sail.boom_direction_local).normalized()
+	var root: Vector3 = sim.sail_config.mast_foot_local + mast * sim.sail_config.boom_height_m
+	return root + boom * along_m + grips.arm_offset * grips.arm_share(along_m)
+
+
+func _place_free_hand(side: int, along_m: float, time_s: float, arriving: Vector3 = Vector3.INF) -> void:
 	var sign_right: float = 1.0 if side == RIGHT else -1.0
 	# In front of the chest along the level (a crouched trunk's own "forward" points down and took the hand to the
 	# hip).
@@ -1659,7 +1805,7 @@ func _place_free_hand(side: int, along_m: float, time_s: float) -> void:
 	forward_level = forward_level.normalized() if forward_level.length() > 1e-3 else Vector3.FORWARD
 	var chest: Vector3 = neck + _to_level.transposed() * (forward_level * FREE_HAND_FORWARD_M - Vector3.UP * FREE_HAND_BELOW_NECK_M) + chest_basis.x * (sign_right * FREE_HAND_ACROSS_M)
 	var progress: float = clampf((time_s - _flip_start_s) / maxf(_flip_length_s, 0.05), 0.0, 1.0)
-	var new_grip: Vector3 = grips.point_of(FigureHands.Hold.BOOM, along_m, side)
+	var new_grip: Vector3 = arriving if arriving != Vector3.INF else grips.point_of(FigureHands.Hold.BOOM, along_m, side)
 	grips.free_places[side] = chest.lerp(new_grip, smoothstep(FREE_HAND_REACH_FROM, 1.0, progress))
 
 

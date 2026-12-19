@@ -458,6 +458,8 @@ func _copy_state_to_visuals() -> void:
 		_rig.pose_rising(mast_dir, boom_dir, raised)
 	else:
 		_rig.pose_sailing(mast_dir, boom_dir)
+	# The sail stays slack through the drawn gybe's flip and fills at the catch (round 3, G2).
+	_rig.drawn_flip_progress = _drawn_rig.flip_progress() if _drawn_rig.flipping_round_nose() else -1.0
 	_rig.shape_sail(sim.sail, sim.time_s)
 	# The chatter at the fin's limit (GR1): a shiver of the board and the rig, for the eye only;
 	# the node the cameras follow does not move with it.
