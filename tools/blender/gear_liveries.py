@@ -836,13 +836,19 @@ def darker(rgb, factor: float = 0.6) -> np.ndarray:
     return np.asarray(rgb, dtype=float) * factor
 
 
+# Where a pocket starts along its batten, m from the mast (behind the sleeve).
+POCKET_START_M = 0.20
+
+
 def batten_pockets(p: Picture, s: Sail, rgb, width: float = 0.036, tip_rgb=None) -> None:
     """The full battens' pockets from just behind the sleeve to the leech: a band of pocket cloth
     with a line of stitching along each edge and the batten itself darker down its middle (video
     07 at 16.5 s: dark bands with a lighter stripe), and a cap at the leech end (the tensioner)."""
     stitch, batten = lighter(rgb, 0.3), darker(rgb, 0.5)
     for a, b in s.g.battens:
-        start = a + np.array([0.20, 0.0])
+        # On the batten's own line from the luff to the leech (one row of the cloth, where the model
+        # bends it and puts the tip), from 0.2 m along it (behind the sleeve).
+        start = a + POCKET_START_M * (b - a) / np.linalg.norm(b - a)
         distance = segment_distance(s.X, s.Y, start, b)
         p.shape(distance - 0.5 * width, rgb, PRINT)
         p.shape(np.abs(distance - 0.5 * width + 0.005) - 0.0012, stitch, PRINT)
@@ -1041,9 +1047,13 @@ def savanna_sail(p: Picture, s: Sail, c: dict) -> None:
     batten_pockets(p, s, c["secondary"])
     leech_tape(p, s, c["secondary"], 0.025)
     clew_and_head(p, s, c["secondary"])
-    y = s.boom_height + 0.52 * s.scale()
-    width = 1.15 * s.scale()
-    p.stamp(logo("savanna", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.08, y), width, angle_deg=12.0, alpha=FILM_PRINT)
+    # The name in its own panel, between the boom's batten and the one above it, along the battens
+    # (it crossed the batten and the number box on the new outline: review sail_m3_r1).
+    mark = logo("savanna", "wordmark")
+    place, angle = row_place(s, 0.62, 0.5 * (s.batten_v[4] + s.batten_v[5]))
+    gap = s.height(s.batten_v[4]) - s.height(s.batten_v[5])
+    width = min(1.05 * s.scale(), 0.55 * gap * mark.shape[1] / mark.shape[0])
+    p.stamp(mark, place, width, angle_deg=angle, alpha=FILM_PRINT)
     badge = (0.42, s.height(0.72))
     p.shape(rounded_box(p, badge, 0.14 * s.scale(), 0.14 * s.scale(), 0.03), c["secondary"], FRONT_PRINT)
     p.stamp(logo("savanna", "mark"), badge, 0.22 * s.scale(), alpha=FRONT_PRINT)
@@ -1135,7 +1145,7 @@ def southsails_sail(p: Picture, s: Sail, c: dict) -> None:
             end = (origin[0] + 6.0 * math.cos(a), origin[1] + 6.0 * math.sin(a))
             p.line(origin, end, 0.008, fibre, TINTED)
     for a, b in s.g.battens:
-        start = a + np.array([0.20, 0.0])
+        start = a + POCKET_START_M * (b - a) / np.linalg.norm(b - a)
         p.line(start, b, 0.022, darker(c["primary"], 0.7), PRINT)
         p.line(start, b, 0.010, c["secondary"], PRINT)
     paint_clear_film(p, s, 0.03, WHITE)

@@ -1683,7 +1683,8 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
     pockets = []
     for i in range(len(FULL_BATTENS)):
         a, b_end = batten_line(i)
-        pockets.append((a + np.array([0.06, 0.0]), b_end))
+        # On the batten's own line (a row of the cloth, where the model bends it and puts the tip).
+        pockets.append((a + 0.06 * (b_end - a) / np.linalg.norm(b_end - a), b_end))
     for i in range(5):
         _, upper = batten_line(i)
         _, lower = batten_line(i + 1)
