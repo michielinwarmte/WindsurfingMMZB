@@ -114,7 +114,7 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   1.7 → 2.0, 2.2 → 2.5, 2.1 → 4.0); the 24 kt wave run is less calm on (yaw 27.7 against 15.7,
   heel 9.0 against 4.6, 12 sheet reversals against 0). **Next: P1's "Decide" by its builder (P1-a's
   agent), before R-phys:** the failed gybe, the two new falls and the stall after the run (the
-  trim's wind-up, or rake-first in a manoeuvre's ends), then R-phys reviews the whole. (V1-b: Opus, steps 2
+  trim's wind-up, or rake-first in a manoeuvre's ends), then R-phys reviews the whole. **Sent 21:15.** (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -504,3 +504,4 @@ does not yet answer Max's "too thin".**
 | **V1 in all** | 3 builder runs, 1 repair, 1 review, 1 re-check | Sonnet and Opus | 4 → 54 % | 27 → 35 % | about 8 week points |
 | 19 Dec 20:32 to 20:59 | P1-a: rake-first steering (282 k tokens, 130 tool calls) | Opus 5.5 | 56 → 71 % | 35 → 38 % | done, pushed `f792c65` |
 | 19 Dec 21:00 to 21:12 | P1-b: the handling runs (83 k tokens) | Sonnet 5.5 | 71 → 73 % | 38 → 38 % | done, pushed `7e1a88f` |
+| 19 Dec 21:15 | P1's "Decide" (P1-a's agent resumed): the gybe, the falls, the stall | Opus 5.5 | 74 % | 38 % | running |
