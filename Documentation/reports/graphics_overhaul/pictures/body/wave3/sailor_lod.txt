@@ -1,0 +1,5 @@
+distance_m,triangles_lod_on,triangles_lod_off,share,height_px
+5,23885,38987,0.613,272
+15,9889,38987,0.254,91
+40,5771,38987,0.148,34
+100,4545,38987,0.117,14

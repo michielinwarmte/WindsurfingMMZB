@@ -46,10 +46,116 @@ _subresources={
 "use_external/fallback_path": "res://assets/models/sailor/body_suit.tres",
 "use_external/path": "res://assets/models/sailor/body_suit.tres"
 },
+"kit_bar": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_bar.tres",
+"use_external/path": "res://assets/models/sailor/kit_bar.tres"
+},
+"kit_bar_pad": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_bar_pad.tres",
+"use_external/path": "res://assets/models/sailor/kit_bar_pad.tres"
+},
+"kit_buckle": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_buckle.tres",
+"use_external/path": "res://assets/models/sailor/kit_buckle.tres"
+},
+"kit_glasses_frame": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_glasses_frame.tres",
+"use_external/path": "res://assets/models/sailor/kit_glasses_frame.tres"
+},
+"kit_glasses_lens": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_glasses_lens.tres",
+"use_external/path": "res://assets/models/sailor/kit_glasses_lens.tres"
+},
+"kit_harness": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_harness.tres",
+"use_external/path": "res://assets/models/sailor/kit_harness.tres"
+},
+"kit_harness_edge": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_harness_edge.tres",
+"use_external/path": "res://assets/models/sailor/kit_harness_edge.tres"
+},
+"kit_helmet": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_helmet.tres",
+"use_external/path": "res://assets/models/sailor/kit_helmet.tres"
+},
+"kit_helmet_liner": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_helmet_liner.tres",
+"use_external/path": "res://assets/models/sailor/kit_helmet_liner.tres"
+},
+"kit_helmet_pad": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_helmet_pad.tres",
+"use_external/path": "res://assets/models/sailor/kit_helmet_pad.tres"
+},
+"kit_helmet_stripe": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_helmet_stripe.tres",
+"use_external/path": "res://assets/models/sailor/kit_helmet_stripe.tres"
+},
+"kit_helmet_trim": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_helmet_trim.tres",
+"use_external/path": "res://assets/models/sailor/kit_helmet_trim.tres"
+},
+"kit_hook": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_hook.tres",
+"use_external/path": "res://assets/models/sailor/kit_hook.tres"
+},
 "kit_lycra": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/models/sailor/kit_lycra.tres",
 "use_external/path": "res://assets/models/sailor/kit_lycra.tres"
+},
+"kit_shoe": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_shoe.tres",
+"use_external/path": "res://assets/models/sailor/kit_shoe.tres"
+},
+"kit_shoe_cuff": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_shoe_cuff.tres",
+"use_external/path": "res://assets/models/sailor/kit_shoe_cuff.tres"
+},
+"kit_shoe_seam": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_shoe_seam.tres",
+"use_external/path": "res://assets/models/sailor/kit_shoe_seam.tres"
+},
+"kit_shoe_sole": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_shoe_sole.tres",
+"use_external/path": "res://assets/models/sailor/kit_shoe_sole.tres"
+},
+"kit_strap": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_strap.tres",
+"use_external/path": "res://assets/models/sailor/kit_strap.tres"
+},
+"kit_vest": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/models/sailor/kit_vest.tres",
+"use_external/path": "res://assets/models/sailor/kit_vest.tres"
+}
+},
+"meshes": {
+"sailor_Kit_Helmet": {
+"generate/lightmap_uv": 0,
+"generate/lods": 2,
+"generate/shadow_meshes": 0,
+"lods/normal_merge_angle": 20.0,
+"save_to_file/enabled": false,
+"save_to_file/fallback_path": "",
+"save_to_file/path": ""
 }
 }
 }

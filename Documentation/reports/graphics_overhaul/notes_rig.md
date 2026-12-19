@@ -231,6 +231,199 @@ pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
   and the tufts; the read-out at 18 kt: hands 684 N, harness 682 N, legs 624 N, mast foot 477 N,
   trim 4.2 deg, bounce 9 deg/s), legend crop `.screenshots/rig/compare/r2_4_legend_crop.png`.
 
+## Wave 3: the sail's shape, made like the real thing (from 19 December 2026, night)
+
+Brief `briefs/wave3_R_shape.md`. Started by merging `origin/graphics/overhaul-18dec` (2873121, a fast
+forward); check 624 files passed. The real frames are in the lead's folder,
+`.sim_output/sail_ref/` (read only). New in the rig view: the real frames' angles `ref_ahead` (video
+07 at 7.0 s), `ref_luff` (07 at 16.5 s), `ref_behind` (14 at 53 s), mirrored on the port tack. The
+sheets (real on the left, the game from the same angle on the right):
+`python -E -P tools/graphics/rig_real_vs_game.py <out> <real> <game>[:label] ...` into
+`.screenshots/rig/real_vs_game/`; the captures `.sim_output/rig3/capture_refs.sh <label> [views]`
+(git-ignored; default and `tripletone_slalom_6_7`, 18 and 24 kt) into `.screenshots/rig/w3/<label>/`.
+"Before" pictures of this wave: `.screenshots/rig/w3/before/`, sheets `real_vs_game/before_*.png`.
+
+**Rebuilding the brand sails.** `tools/blender.sh tools/blender/build_gear_models.py --only=sails
+--models_only=1` (new option): the models only, not the panel pictures (track S's, this same wave).
+A full rebuild with today's builder changes every panel picture a little (the lettering; the alpha,
+so the clear film, is the same), and `gear_set.json` only by its line ends: so the pictures are not
+rebuilt or committed here. The glb files are generated: when tracks R and S both rebuild them, the
+joiner rebuilds them once after the merge (`--only=sails`, with pictures, from the merged builder).
+
+### Point 1: the luff, a wide, round sleeve (done)
+
+- `build_rig_models.py`: `sleeve_section()` and `sleeve_rings()`, shared by the default sail and every
+  brand sail (`build_gear_models.py build_sleeve` calls them with its depth law). Each ring: a round
+  nose (a circle of the sleeve's half thickness, the mast 4 mm inside it in front), the widest point
+  just behind the mast's centre, the two sides closing in on a smooth cubic to the seam, meeting the
+  cloth at 8 degrees. Half thickness = a fifth of the depth (0.04 m where 0.20 deep: 8 cm in all at
+  the boom; 0.052 on the XXL sleeve of point9), never tighter than the mast plus 6 mm; the depth
+  laws are the old ones (0.20 default; 0.12 to 0.26 per brand; 0.11 at the head). Was a 3.4 cm
+  circle with a thin straight fin. The UV layout is unchanged (u = x / chord, v, the chord in UV2).
+- `sail_cloth.gdshaderinc` `bend_sail`: ahead of the mast's centre the belly's line runs on straight
+  at the cloth's entry angle (no crease in the sleeve at the mast: before, u clamped at 0 put a 21
+  degree kink there); the sleeve's normal is sheared by the belly's slope, so its shading runs on
+  into the cloth's at the seam.
+- Test `test_the_sleeve_is_wide_and_round_at_the_boom_and_narrows_to_the_head` (default and
+  point9_slalom_7_8): 7 to 12 cm thick at the boom, 15 to 32 cm deep, its nose ahead of the mast,
+  round at the mast (at least 80 % of its thickness there), thinner and shallower near the head.
+  test_rig_visuals 49 of 49, test_gear_models 8 of 8, check 624 files.
+- Sheet `real_vs_game/1_sleeve_luff_18kt.png` (07 at 16.5 s against the default 8.0 and
+  tripletone_slalom_6_7 at 18 kt; before: `1_sleeve_before.png`). **What still differs**: the real
+  sleeve reads as a wide dark band because its cloth (and the luff panel behind it, about 0.3 m) is
+  dark navy; the default sail's sleeve is the same red as its cloth, so only the round edge and
+  its shading show it (the colour is track S's). The real luff also curves more (the rig is raked
+  and leans further to windward in the video: the physics' pose, not the sail).
+- Choices: no maker publishes the sleeve's section; its thickness and the seam's angle are estimates
+  (named constants with that word in `build_rig_models.py`). The cloth's grid still runs inside the
+  sleeve from the mast (hidden): starting it at the seam would change which cells exist, and the
+  seam's 8 degrees keeps the two apart without flicker.
+
+### Point 2: the profile, and the battens as rods (done)
+
+- **Depth up the sail** (`RigVisuals.drawn_camber`, `depth_share_at`; shader uniforms `deep_to_v`,
+  `head_depth_share`): the drawn belly is the flying shape's, not the physics' one number: 1.4 x
+  `SailConfig.camber` where the battens have cams (9.8 % on the 8.0), the same up to v 0.3, then
+  flatter on a smoothstep to half of it at the head (4.9 %). Taken between the tunnel's iQFOiL batten
+  just above the boom (6.3 to 7.6 %, drawn 9.5 % there) and the frames of fin slalom race sails read
+  by eye (12 to 15 % low down): an estimate. At 1.15 (8 %) the battens still read straight from
+  behind and above. The chord-wise profile stays the tunnel's (deepest at 0.26, a straight run aft).
+  The load's few per cent and the flutter's loss multiply it as before.
+- **Battens as rods** (`build_rig_models.py sail_battens`, `uv_of`, `default_batten_segments`; new
+  surface `sail_batten`, dark): flat ovals 22 x 10 mm round each batten's line, half in front of the
+  cloth and half behind, from inside the sleeve (6 cm behind the mast) to 4.5 cm past the leech; the
+  default sail's seven full and five short leech battens, the brands' full ones (six or seven). Each
+  ring carries its centre's (u, v) and chord, so the shader bends it with the cloth; past the leech
+  (u over 1) the shader runs the tip on straight at the cloth's exit angle. `RigVisuals` gives the
+  surface the cloth shader as one colour with its own round normal (`is_sleeve`; no fragment code
+  changed). `_read_leech` (the tufts) reads only the cloth and the film now.
+- Tests: `test_the_belly_is_deepest_low_down_and_flatter_toward_the_head`,
+  `test_the_battens_are_rods_with_their_tips_past_the_leech`; the camber tests read `drawn_camber`;
+  `test_gear_models` measures the clew on the cloth (the tips stand past it) and wants the batten
+  surface on every sail. test_rig_visuals 51/51, test_gear_models 8/8, test_load_view 4/4,
+  test_effects 19/19, test_sailor_figure 9/9.
+- Sheets: `real_vs_game/2_profile_behind.png` (video 14 at 53 s), `2_profile_above.png` (video 01
+  at 12.6 s, cut from the gybe sheet), `2_profile_ahead.png` (video 07 at 7.0 s); new view `ref_above`.
+  **What still differs**: the battens show as dark lines with their tips past the leech, as in the
+  frames, but they still look nearly straight from behind and above: the real sail's front third
+  curves more visibly (the whole real rig is also raked and leaned much further to windward, which
+  shows the curve against the sky; the physics' pose). The real slalom sails' dark luff panel and
+  tinted film make the wing read; the game's flat-coloured cloth does not (track S). The head's
+  fall-off is point 3.
+
+### Point 3: the twist and the loose leech as one curve (done)
+
+- **The twist's shape** (`RigFlex.twist_shape`, `TWIST_TOP_WEIGHT` 0.8; shader `twist_top_weight`):
+  the amount is still the physics' (the top batten keeps the strip sail's twist or the table's), the
+  shape is the frames': from strip_twist_start, (1 - w) s + w s^3 of the head's, so the middle of the
+  sail twists about a fifth of the head's (the straight line gave a half) and the top two or three
+  panels take most of it, as one smooth curve. `head_share` is now 1 / twist_shape(top batten's
+  share): 1.12 (was 1.045), so the head reads 20.1 degrees on the 18 kt reach where q is 110 to 150
+  Pa (was 18.8; video 07: 16 to 26).
+- **The leech opens, still** (`RigFlex.leech_open`, `leech_open_for`; instance uniform 14
+  `leech_open`): the old "twisted off" driver (the head's twist past the angle of attack) no longer
+  trembles anything. It turns the top panels a little further off, as one piece with their battens
+  (`LEECH_OPEN_TWIST_DEG` 8 at the head from v 0.6, a smoothstep), and lets the loose cloth between
+  the top battens fall away toward the free edge by up to 5 cm half way between two battens
+  (`leech_open_m`), still.
+- **The tremble only when eased** (`leech_slack_for(alpha, luff_deg, aws, flutter)`): from 6 degrees
+  of attack down to where the physics luffs (2), not from the load coefficient any more: in strong
+  wind the physics' twist lowers the load coefficient of a sail that is still fully loaded (the 24 kt
+  reach has 0.55 at 14 degrees of attack), and wave 1 trembled it there. Rule 12 (`rig_ranges.gd`,
+  new column "leech open"): leech slack 0 on every reach (was 0.46 middle at 18 kt, 0.96 at 24 kt),
+  up to 0.53 in the tack and the gybe; leech open 18 kt 0.27 / 0.68 / 0.85, 24 kt 0.76 / 0.91 /
+  0.95, chop 0.01 / 0.47 / 0.79, strips on 0.08 / 0.36 / 0.63, tack up to 0.92, gybe up to 0.87.
+- Tests: `test_the_twist_steepens_over_the_top_panels`, `test_leech_opens_still_when_the_head_twists_off`,
+  `test_leech_trembles_only_when_eased_and_the_flutter_takes_over` (with the 24 kt reach still),
+  `test_leech_opens_in_a_gust_and_closes_after` (no tremble all through the gust). 52/52.
+- Sheets: `real_vs_game/3_twist_ahead.png` (video 07 at 7.0 s against the default at 18 and 24 kt
+  and tripletone 6.7 at 24 kt), `3_twist_behind.png` (video 14 at 54.5 s), `3_leech_gust_18+8kt.png`
+  (the leech view through a gust of 8 kt: 0, 1, 2 s). **What still differs**: the head does turn off
+  and the upper leech lies in soft still waves between the battens, but from ahead the real head
+  shows much more of its face than the game's: either the real sail twists more than the strip sail
+  says (25 degrees at 57 % of the luff in video 07 against the boom's 15, the head's reading
+  uncertain), or the drone sat further to windward than the view; I kept the physics' amount and did
+  not move the camera to make it look right. The default sail's head is narrow (the iQFOiL's
+  outline); the slalom sails in the frames have wide heads that fall off like a flag. The real rigs
+  lean much further to windward (the physics' pose).
+
+### Point 4: the red ribbon at the masthead (done)
+
+- **What it was**: `Telltale` (`Game/world/effects/telltale.gd`), a 0.7 m red streamer made by
+  `WindsurferEffects` on every board, flying down the apparent wind, unshaded red. It hung from the
+  physics' straight mast's top (`sim.rig.foot_world + mast direction x mast_m`), while the drawn mast
+  is bent 0.85 m back by the luff curve and 0.26 to 0.3 m to leeward by the load: so it floated up
+  to a metre off the drawn masthead, "apart from the sail" in every picture.
+- **Does a race sail carry one?** No: slalom race sails carry no masthead streamer (none in videos
+  01, 07 or 14; sailors read the wind from the water and the sail's feel). Dinghies and keelboats do.
+- **What I did**: kept it for the F3 force view only (`_update_telltale`: shown when sailing and the
+  force view is on; `set_forces_visible` updates it at once), as a read-out of the apparent wind for
+  the physics' builders, and hung it from the drawn masthead (`RigVisuals.masthead_point()`: the
+  mast's top bent back and to leeward as mast.gdshader draws it). `telltale.gd` is unchanged.
+- Test `test_the_masthead_streamer_is_on_the_drawn_masthead_in_the_f3_view_only` (both tacks: on the
+  drawn masthead within 1 cm, the physics' straight top more than 0.5 m away, hidden without F3 and
+  after the next tick). test_load_view 5/5, test_effects 19/19.
+- Sheets: `real_vs_game/4_masthead_ribbon.png` (video 07 at 7.0 s: no streamer; the game before,
+  after, and after in the F3 view), `4_masthead_ribbon_above.png` (the masthead view). **What still
+  differs**: nothing at the masthead in the game's own view, as on the real sails; in the F3 view
+  the streamer flies down the apparent wind from the drawn tip (from ahead it points away from the
+  camera and is hard to see).
+
+### Point 5: the flip in a real tack and gybe (done)
+
+- **A real manoeuvre in the rig view** (`rig_view.gd --manoeuvre=tack|gybe --start=20
+  --frames_from=<s> --frame_count=<n> --frame_every=0.1`): the windsurfer stepped tick by tick as the
+  game does (`sail`, `step_physics`, `after_step`) with the player's keys (as `figure_view.gd` and
+  `tools/matrix.sh`), so DrawnRig swings the boom (round the tail in a tack, round the nose in a
+  gybe); new view `high_behind` (video 01's drone: high behind the board, fixed to it). Each frame
+  prints the sail's side, the boom, the battens' sides and the cloth (`rig_flip:`).
+- **The soft phase** (`RigVisuals._flip_held`, `flip_soft()`; `FLIP_HOLD_BOOM_X` sin 8 degrees,
+  `FLIP_HOLD_MAX_S` 1, `SOFT_RATE` 5, `SOFT_FILL_RATE` 2, `SOFT_FLATTEN` 0.75, `SOFT_FLUTTER` 0.55,
+  estimates): when the physics flips the sail while the drawn boom is still clearly on the old side
+  (the gybe: the boom swings round the nose for 0.66 s), the battens wait and the cloth is let go:
+  75 % of its depth gone in 0.2 s, the luff soft and the cloth flapping gently; as the boom comes
+  round (within 8 degrees of the nose) the battens go over from the bottom up with their snaps
+  (wave 2's chain) and the cloth fills in 0.5 s. A tack's boom crosses before the physics flips the
+  sail (it holds the backwind), so the sail pops over at once. The hands' side (`_belly_side`,
+  `windward_arm_offset`) and the mast's bend are untouched (test_sailor_figure 9/9).
+- In the real run (18 kt, the default sail): the gybe's flip at +6.7 s, the battens hold 0.3 s while
+  the boom swings, go over 7.0 to 7.5 s, the rig lies low on the new side and rises by 8.4 s; the
+  tack: the boom crosses the centreline at +6.0 s, the sail is backwinded until 7.5 s, then its
+  battens go over in 0.5 s.
+- Test `test_in_a_gybe_the_sail_goes_soft_until_the_boom_comes_round` (both tacks): the battens
+  wait while the boom is out on the old side, soft above 0.9 in 0.3 s, under 40 % of the depth, the
+  flutter above 0.5; the lowest batten goes over within 0.1 s of the boom coming round, the head
+  last; all over and full depth a second later; a boom that never comes round is waited for 1 s.
+  test_rig_visuals 53/53.
+- Sheets: `real_vs_game/5_flip_gybe_default.png` and `5_flip_gybe_brand.png` (video 01's planing
+  gybe every 0.1 s above, the game's gybe every 0.1 s below), `5_flip_tack_default.png` (no real
+  tack sequence exists in the set). **What still differs**: the game's gybe is not planing (the
+  player's controller slows to 10 kt before the flip; video 01 stays fast), so its rig lies low and
+  still for about a second after the flip (the physics' pose) where the real rig is pulled up at
+  once; in the real gybe the sail lies flat on the water side before it swings, in the game after.
+  Frames on the run before the flip and in the tack's backwind hold change little: the physics
+  holds the rig there. The batten-by-batten order is not readable in any real frame (too small).
+
+### Wave 3's cost and what is left
+
+- **Cost (rule 8): not measured.** The rig view printed "GPU 0.00 ms" in every run of this night
+  (also at 1280 x 720 without `--resolution`), with "Couldn't get Vulkan surface capabilities" in the
+  log: the screen was most likely locked, so the timing query had nothing to read (the pictures were
+  fine). What changed, counted from the glb files: the default sail 4 369 -> 7 065 vertices and
+  8 274 -> 13 602 triangles (the sleeve 2 002 -> 4 290, the battens 3 040 new), point9_slalom_7_8
+  4 700 -> 8 780 triangles; one more surface (a draw call) per sail, the battens'. With 21 boards
+  about 110 000 triangles and 21 draw calls more. The vertex shader adds a few multiplies (the nose's
+  and the tip's run-on, the twist's cubic, the opened leech's smoothstep and hollow). To do when
+  the screen is on: the rig view's GPU time before (2873121) and after with the same cap, and the 21
+  boards on the release build; if it is over 1 ms, hide the battens' surface on far boards.
+- **Next**: the brief's other wave 3 items wait (`wave3_R.md`: the board's and fin's cues, the small
+  parts, the surfaces). For this sail: the cost above; the head's fall-off against video 07 (the
+  real head shows much more of its face: more twist than the strip sail's, or the camera; a decision
+  for the team with Michiel, as the amount is the physics'); a battens LOD; the joiner rebuilds the
+  sails' models once after merging R and S (`--only=sails`, with pictures, from the merged builder).
+- **Not verified**: how any of it looks in motion on a person's screen (the soft flip, the opened
+  leech coming and going in gusts); the GPU cost.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one
@@ -290,7 +483,8 @@ gap), skipped on far boards, with the `boom` close-up.
 
 ## Next
 
-Wave 2 done except R2.3 (above). Left open: the gap with video 07 at 1.8 m above the boom (R2.0);
+Wave 3 (the sail's shape): points 1 to 5 done, see "Wave 3's cost and what is left" above. Wave 2
+done except R2.3 (above). Left open: the gap with video 07 at 1.8 m above the boom (R2.0);
 the belly's shape is one batten's measurement (P7); the luff's hollow and the stall's tremble are
 look numbers; the flip's timing is an estimate inside the videos' 0.6 to 0.75 s.
 

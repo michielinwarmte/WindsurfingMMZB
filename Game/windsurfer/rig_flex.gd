@@ -19,10 +19,10 @@ extends RefCounted
 ##   is the lift over the area). A short, damped spring follows that, so a gust or a landing shows.
 ##   Up the mast it has the shape of a beam on two supports, the foot's joint and the boom
 ##   (mast_bend_share(), R2.0): the part above the boom leans and curves.
-## - the loose leech (R1.3): the upper leech between the battens goes slack when the head has
-##   twisted off (turned further than the sail's angle of attack, so the head spills the wind: strong
-##   wind, a gust) or when the sail is eased toward luffing, and trembles there by centimetres; a
-##   loaded sail whose head still meets the wind stays still as a membrane.
+## - the loose leech (R1.3, wave 3): when the head has twisted off (turned further than the sail's
+##   angle of attack, so the head spills the wind: strong wind, a gust) the top panels turn off a
+##   little further and the loose cloth between the top battens falls away, still (leech_open); only
+##   when the sail is eased toward luffing does the leech tremble by centimetres (leech_slack).
 ## And from wave 2 (R2.1): the belly's depth breathes a few per cent with the load (the tunnel's
 ## Fig. 5d), the cloth behind the mast goes soft and then hollow by the angle of attack, and the
 ## flow's stall shows by thirds of the height (the strips' own, or the table of their steady answers).
@@ -31,6 +31,17 @@ extends RefCounted
 ## The most head twist drawn, degrees. A guard for a sail turned square to the wind on a run (the
 ## strip sail's steady answer past the stall); sailing to windward and on a reach stays far below.
 const TWIST_HEAD_MAX_DEG: float = 40.0
+## The twist's shape up the sail (graphics overhaul wave 3, point 3: "the twist and the loose leech
+## are one thing"). The amount is the physics' (the top batten's twist, above); the shape is the
+## frames': in video 14 at 52 to 54.5 s and video 07 at 7.0 s the top two or three panels fall away to
+## leeward as one smooth curve while the sail below stays nearly as sheeted (research/
+## sail_from_videos.md, b and c). So the twist grows slowly above strip_twist_start and steepens over
+## the top panels: at a share s of the way from strip_twist_start to the head, (1 - w) s + w s^3 of the
+## head's, w = TWIST_TOP_WEIGHT (the strip sail's own shape is the straight line, w = 0). The top
+## batten keeps the physics' twist (head_share()). w is an ESTIMATE read off the frames: the middle
+## of the sail twists about a fifth of the head's, where the straight line gave a half, and the top
+## two or three panels take most of it.
+const TWIST_TOP_WEIGHT: float = 0.8
 
 # --- The mast to leeward (R1.2) -------------------------------------------------------------
 ## The masthead's sideways set with almost no load, m: 109 to 112 mm off the plane of the sail's
@@ -66,9 +77,19 @@ const SPRING_SUBSTEP_S: float = 1.0 / 120.0
 const LEECH_SLACK_FROM_DEG: float = 0.0
 const LEECH_SLACK_FULL_DEG: float = 8.0
 ## The sail's load coefficient (RigVisuals.sail_load) at and above which the leech is held tight by
-## the pressure, and below which an eased sail's leech goes slack, down to where the luff starts to
-## flutter (RigVisuals.FLUTTER_NONE_LOAD). A powered sail has 0.8 to 1.1. A look number.
+## the pressure (kept for the tests and the record: wave 3 drives the tremble by the angle of attack,
+## LEECH_SOFT_FROM_DEG, because in strong wind the physics' twist lowers the load coefficient of a
+## sail that is still fully loaded, and a loaded sail does not tremble). A look number.
 const LEECH_TAUT_LOAD: float = 0.75
+## Below this angle of attack the eased sail's leech loses its pressure and trembles, degrees, full
+## where the physics' sail luffs (SailConfig.alpha_luff_deg); the leech goes a little before the luff
+## (RigFlex.LUFF_SOFT_FROM_DEG, 5). A look number.
+const LEECH_SOFT_FROM_DEG: float = 6.0
+## How much further the top panels turn off when the head has fully twisted off (leech_open 1),
+## degrees at the head, from LEECH_OPEN_FROM_V of the luff up on a smooth curve: the loose leech of the
+## top panels falling away like a flag of the same cloth (video 14 at 53 and 54.5 s). A look number.
+const LEECH_OPEN_TWIST_DEG: float = 8.0
+const LEECH_OPEN_FROM_V: float = 0.6
 ## The leech's tremble follows the flag's rule as the flutter does (RigVisuals.FLAP_HZ_PER_MS): a
 ## nearly constant Strouhal number, frequency x length / wind speed, 0.2 to 0.3 (Virot et al. 2013),
 ## here 0.25 over the free cloth between the battens at the leech, about the short leech battens'
@@ -124,7 +145,12 @@ var from_strips: bool = false
 ## how fast it moves, m/s.
 var mast_lee_m: float = MAST_SET_M
 var mast_lee_rate_ms: float = 0.0
-## How slack the upper leech is, 0 (tight) to 1, and its tremble's phase (rad).
+## How far the upper leech has opened (0 to 1, wave 3): the head twisted further than the sail meets
+## the wind, so the loose cloth of the top panels falls away to leeward between the battens, still
+## (a loaded sail does not tremble).
+var leech_open: float = 0.0
+## How slack the leech is as the sail is eased toward luffing, 0 (tight) to 1: there it trembles;
+## and the tremble's phase (rad).
 var leech_slack: float = 0.0
 var leech_phase_rad: float = 0.0
 ## The belly's depth over the rigged depth (1 with no load, a few per cent more loaded; R2.1).
@@ -227,9 +253,10 @@ func _update_mast(sail: SailModel, dt: float, snap: bool) -> void:
 
 
 func _update_leech(sail: SailModel, dt: float, snap: bool, flutter: float) -> void:
-	var load_coefficient: float = RigVisuals.sail_load(sail.cl, sail.cd)
 	var twisted_off_deg: float = rad_to_deg(head_twist_rad) - rad_to_deg(absf(sail.alpha_rad))
-	var target: float = leech_slack_for(twisted_off_deg, load_coefficient, sail.aws_ms, flutter)
+	var open_target: float = leech_open_for(twisted_off_deg, sail.aws_ms, flutter)
+	leech_open = open_target if snap else move_toward(leech_open, open_target, LEECH_SLACK_RATE * dt)
+	var target: float = leech_slack_for(rad_to_deg(sail.alpha_rad), sail.config.alpha_luff_deg, sail.aws_ms, flutter)
 	leech_slack = target if snap else move_toward(leech_slack, target, LEECH_SLACK_RATE * dt)
 	leech_phase_rad = fposmod(leech_phase_rad + TAU * leech_tremble_hz(sail.aws_ms) * dt, TAU)
 
@@ -242,12 +269,20 @@ static func strips_on(sail: SailModel) -> bool:
 	return sail._strip_on
 
 
-## The twist at the head over the twist at the top batten: the strip sail's shape is a straight line
-## from strip_twist_start of the luff to the top batten at strip_twist_top (shares of the straight
-## line from the tack to the head; power 1), and the head is that line's end (share 1).
+## The twist at the head over the twist at the top batten: the top batten sits at strip_twist_top of
+## the luff (a share of the straight line from the tack to the head), so at twist_shape() of its share
+## from strip_twist_start to the head, and the head at 1.
 static func head_share(config: SailConfig) -> float:
-	var span: float = maxf(config.strip_twist_top - config.strip_twist_start, 0.05)
-	return (1.0 - config.strip_twist_start) / span
+	var span: float = maxf(1.0 - config.strip_twist_start, 0.05)
+	var top_share: float = clampf((config.strip_twist_top - config.strip_twist_start) / span, 0.05, 1.0)
+	return 1.0 / twist_shape(top_share)
+
+
+## The twist's share of the head's at a share `s` (0 to 1) of the way from strip_twist_start to the
+## head: (1 - w) s + w s^3 (TWIST_TOP_WEIGHT; the same in sail_cloth.gdshaderinc).
+static func twist_shape(s: float) -> float:
+	var share: float = clampf(s, 0.0, 1.0)
+	return (1.0 - TWIST_TOP_WEIGHT) * share + TWIST_TOP_WEIGHT * share * share * share
 
 
 ## The strip sail's steady twist of its top batten (rad) in an even wind of `aws_ms` meeting the
@@ -316,15 +351,23 @@ static func mast_bend_share(height_m: float, boom_height_m: float, mast_m: float
 	return (4.0 * r * s + s * s * (6.0 - 4.0 * s + s * s)) / (4.0 * r + 3.0)
 
 
-## How slack the upper leech is (0 to 1): the further the head has twisted off (`twisted_off_deg`,
-## its twist less the angle of attack), or the more the sail is eased from a loaded sail toward
-## luffing (`load_coefficient`, RigVisuals.sail_load); none in no wind, and none where the whole
-## cloth flaps (`flutter` 1, drawn by the flutter).
-static func leech_slack_for(twisted_off_deg: float, load_coefficient: float, aws_ms: float, flutter: float) -> float:
+## How far the upper leech has opened (0 to 1, still: wave 3): the further the head has twisted off
+## (`twisted_off_deg`, its twist less the angle of attack), the more the loose cloth of the top panels
+## falls away between the battens; none in no wind, none where the whole cloth flaps.
+static func leech_open_for(twisted_off_deg: float, aws_ms: float, flutter: float) -> float:
 	var twisted_off: float = smoothstep(LEECH_SLACK_FROM_DEG, LEECH_SLACK_FULL_DEG, twisted_off_deg)
-	var unloaded: float = 1.0 - smoothstep(RigVisuals.FLUTTER_NONE_LOAD, LEECH_TAUT_LOAD, load_coefficient)
 	var air: float = clampf(aws_ms / 3.0, 0.0, 1.0)
-	return maxf(twisted_off, unloaded) * air * (1.0 - clampf(flutter, 0.0, 1.0))
+	return twisted_off * air * (1.0 - clampf(flutter, 0.0, 1.0))
+
+
+## How slack the leech is as the sail is eased (0 to 1, it trembles): from LEECH_SOFT_FROM_DEG of
+## attack down to where the physics' sail luffs (`luff_deg`) the leech loses its pressure; none on a
+## loaded sail (wave 3: a loaded sail does not tremble), none in no wind, and none where the whole
+## cloth flaps (`flutter` 1, drawn by the flutter). The angle's size counts (backwinded as well).
+static func leech_slack_for(alpha_deg: float, luff_deg: float, aws_ms: float, flutter: float) -> float:
+	var eased: float = 1.0 - smoothstep(luff_deg, maxf(LEECH_SOFT_FROM_DEG, luff_deg + 0.5), absf(alpha_deg))
+	var air: float = clampf(aws_ms / 3.0, 0.0, 1.0)
+	return eased * air * (1.0 - clampf(flutter, 0.0, 1.0))
 
 
 ## The belly's depth over the rigged depth at a load (the pressure across the cloth, Pa): the

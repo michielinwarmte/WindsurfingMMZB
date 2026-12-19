@@ -163,6 +163,8 @@ func test_hands_on_the_boom_and_soles_on_the_deck() -> void:
 
 ## The sole's heel, middle (under the ankle) and ball, from the rest model, carried by the posed foot:
 ## on the deck's plane under the foot (foot_basis through foot_grounds) and the lowest of them on the deck.
+## In a footstrap (wave 3) the sole tilts down to the rail about the ball of the foot, which stands on the
+## pad under the strap (FigureStraps: the pad's top under the strap's middle), so the ball is checked there.
 func _assert_sole_on_deck(figure: SailorFigure, s: FigureSkeleton, side: int, deck_y: float, where: String) -> void:
 	var body: SkinnedSailor = figure.skinned
 	var foot: int = body.joint_bone("ankle", side)
@@ -181,6 +183,13 @@ func _assert_sole_on_deck(figure: SailorFigure, s: FigureSkeleton, side: int, de
 		var posed: Vector3 = moved * point
 		assert_lt(absf((posed - s.foot_grounds[side]).dot(normal)), ON_DECK_M, "sole on the foot's plane, foot %d, %s" % [side, where])
 		lowest_y = minf(lowest_y, posed.y)
+	if s.in_straps:
+		var front: bool = side == s.front_side()
+		var pad_y: float = s.straps.middles[FigureStraps.index_of(s.windward_side(), front)].y
+		var ball: Vector3 = moved * sole_points[2]
+		assert_almost_eq(ball.y, pad_y, ON_DECK_M, "the ball of the foot on the strap's pad, foot %d, %s" % [side, where])
+		assert_lt(lowest_y, ball.y, "the heel lower, down to the rail, foot %d, %s" % [side, where])
+		return
 	assert_almost_eq(lowest_y, deck_y, ON_DECK_M, "sole on the deck, foot %d, %s" % [side, where])
 
 
@@ -510,3 +519,40 @@ func test_the_lycra_takes_the_race_colour() -> void:
 	node.change_gear(null)
 	lycra = node.find_child("Kit_Lycra", true, false) as GeometryInstance3D
 	assert_eq(lycra.get_instance_shader_parameter(SailorKit.LYCRA_COLOUR_UNIFORM), colour, "kept after a change of gear")
+
+
+## Each racer has a look of its own (wave 3; the join's review: every lycra showed the number 7): a race
+## number from 1 to 99, the kit's colours and glasses on about one racer in four, the same every time for
+## the same board, and a board takes it from its name above the mast (or its sail's colour), also after its
+## figure is built again.
+func test_each_racer_has_a_look_of_its_own() -> void:
+	var sim: WindsurferSim = _sim(12.0, 180.0)
+	var figure: SailorFigure = _figure(sim)
+	var first: Dictionary = figure.dress_racer(hash("Lena"))
+	assert_eq(figure.dress_racer(hash("Lena")), first, "the same look for the same board")
+	var lycra: GeometryInstance3D = figure.skinned.model.find_child("Kit_Lycra", true, false) as GeometryInstance3D
+	assert_eq(int(lycra.get_instance_shader_parameter("race_number")), int(first["race_number"]), "the number on the lycra")
+	var glasses: GeometryInstance3D = figure.skinned.model.find_child("Kit_Glasses", true, false) as GeometryInstance3D
+	assert_eq(float(glasses.get_instance_shader_parameter("glasses_worn")), 1.0 if first["glasses"] else 0.0, "the glasses worn or not")
+	var numbers: Dictionary = {}
+	var helmets: Dictionary = {}
+	var with_glasses: int = 0
+	for i: int in 40:
+		var look: Dictionary = figure.dress_racer(hash("racer %d" % i))
+		assert_between(int(look["race_number"]), 1, 99, "a race number")
+		numbers[look["race_number"]] = true
+		helmets[look.get("helmet_colours", "")] = true
+		with_glasses += 1 if look["glasses"] else 0
+	assert_gt(numbers.size(), 25, "numbers of their own")
+	assert_gt(helmets.size(), 4, "helmets of several colours")
+	assert_between(with_glasses, 4, 18, "glasses on about one racer in four")
+	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
+	node.effects_wanted = false
+	node.detailed_sailor = true
+	add_child_autofree(node)
+	node.set_name_label("Tobias")
+	var board_lycra: GeometryInstance3D = node.find_child("Kit_Lycra", true, false) as GeometryInstance3D
+	assert_eq(int(board_lycra.get_instance_shader_parameter("race_number")), 1 + posmod(hash("Tobias"), 99), "the board's number from its name")
+	node.change_gear(null)
+	board_lycra = node.find_child("Kit_Lycra", true, false) as GeometryInstance3D
+	assert_eq(int(board_lycra.get_instance_shader_parameter("race_number")), 1 + posmod(hash("Tobias"), 99), "kept after a change of gear")

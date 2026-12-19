@@ -22,7 +22,21 @@ variable of those parts). Ranges in real sailing: `notes_figure.md`, the range t
 | The tuck in the air | `launch_coupling` | The time the coupling stays above 0.7; tuck `smoothstep(0.2, 0.5 s, time) x 0.15 m` toward the feet | Estimates; video 01's jump (2.35 s in the air) by eye; a chop skip is about 0.1 s |
 | The hands open or closed | `FigureHands` holds | 1 free or regripping, 0 holding, eased at 20 rad/s | For the detailed body |
 
-## Wave 2: the detailed sailor (F2.1) and its kit (F2.2)
+## Wave 3: the feet in the straps and the seated stance (19 December 2026)
+
+Code: `Game/windsurfer/figure_straps.gd` (the board's straps, read from its model) and
+`figure_skeleton.gd` (`strap_foot`, `_tilt_foot`, `_seated_hips`, `_seated_neck`, `_place_torso`,
+`_keep_front_leg_long`, `_back_into_reach`). Nothing new is read from the physics; the hips' direction
+out from the boom still comes from the physics' centre of mass (the lean and the hang-back).
+
+| Drawn | From | Formula | Numbers from |
+|---|---|---|---|
+| Where each strap is | the board's `Footstraps` mesh (track R's builders), `BoardConfig` as a fallback | Per strap: the middle (mean of its points), the pad under it (the arch's top less 0.078 m), the strap's line (the long axis of its points seen from above), the foot square to it toward the board's middle | `build_rig_models.py`: `STRAP_HEIGHT` 0.065 + padding 0.013, `STRAPS` angles 10 / 18 deg, `PAD_THICK`; checked on `board.glb` (pad 5.1 / 1.2 cm, the screw plugs' tops) |
+| Each foot under its strap | `in_straps` (the stance, as before), the strap | Ankle on the pad, 0.110 m (bare) / 0.120 m (shoes) behind the strap's middle along the foot, scaled by the foot's length; the front foot turned 15 deg further toward the bow | 0.110 m: track B's `kit.strap.middle_from_ankle_m` (2 cm behind the ball, the strap's front edge at the toes' base); shoes 1 cm less deep: `kit.strap.foot_top_behind_ball_m` (the shoe's instep 1 cm higher, the board's strap not bigger); 15 deg: estimate between the strap's 10 deg and the research's 30 to 45 ("toward travel", `research/feet_straps.md`); 60 to 70 % of the foot in: `research/stance_from_videos.md` |
+| The sole tilted down to the rail | in the strap, not stepping | Heel down about the ball of the foot: front 19 deg, back 10 deg, eased at 15 rad/s; the toes curl onto the pad by the same | The default board's deck falls 5 cm from under the front ball to the rail's edge 12 cm out (22 deg), 2 cm over 11 cm at the back (10 deg), read off `board.glb`; video 07 shows 20 to 30 deg (low confidence) |
+| The seated stance (hanging in the harness: `seat` = the hike) | the hands on the boom, the centre of mass (direction only), `arms_work` | The shoulders a comfortable arm's reach (`lerp(0.71, 0.97, arm_extension)` x arm) from the hands' middle, 0.245 m below them, out from the boom toward the centre of mass; the hips 1 trunk below the shoulders, leaning back `lerp(22, 10 deg, arms_work)`, lowered by the knees' give and half the drop; the trunk then aims from wherever the hips end up to that shoulder place | Videos (`research/stance_from_videos.md`): trunk 20 to 27 deg light, 5 to 15 full; hands 0.03 to 0.49 of a trunk above the shoulders, here the top (0.245 m) because the game's boom is 0.2 m high (FQ9) |
+| The legs in the seated stance | the straps' ankles | Front leg at most 0.991, back at most 0.961 of the leg's length from hip to ankle; the front leg pushed out to at least 0.97 (less the sink); the legs' reach corrects the hips level when seated (keeping their height) | Videos: front knee 154 to 173 (165 typical), back 130 to 155 (148) |
+
 
 Code: `Game/windsurfer/skinned_sailor.gd` (the bones on the skeleton's joints), `sailor_kit.gd` (the
 outfit). Nothing new is read from the physics: the bones follow `FigureSkeleton`, whose fields are

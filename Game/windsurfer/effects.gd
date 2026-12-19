@@ -11,7 +11,8 @@ extends Node3D
 ##   sailor falls in, each leaving a patch of foam on the water,
 ## - on the player's own board (wind_flag_wanted), spray torn off the crests around it in a
 ##   wind above CREST_SPRAY_FROM_KT,
-## - a streamer at the masthead showing the apparent wind (telltale.gd),
+## - a streamer at the masthead showing the apparent wind (telltale.gd), in the F3 view only: a
+##   slalom race sail carries none (graphics overhaul wave 3, point 4; Telltale's header),
 ## - a wind flag on a buoy near the start showing the true wind (wind_flag.gd),
 ## - the debug view of the forces, switched with F3 or --forces=1 (force_arrows.gd): the board's
 ##   and the sailor's forces, a read-out of the trim, the bounce and what the rig draws, and with
@@ -257,6 +258,8 @@ func set_forces_visible(on: bool) -> void:
 	_forces.visible = on
 	if on and _sim != null:
 		_update_forces()
+	if _sim != null:
+		_update_telltale(_sim.telemetry, _sim.sailor_state == WindsurferSim.SailorState.SAILING)
 
 
 func force_arrows() -> ForceArrows:
@@ -431,13 +434,26 @@ func _on_water(point: Vector3) -> Vector3:
 	return Vector3(point.x, _sim.water.height_at(point.x, point.z, _sim.time_s), point.z)
 
 
+## The masthead streamer (graphics overhaul wave 3, point 4): shown only with the force view (F3),
+## for the physics' builders, as a read-out of the apparent wind; a slalom race sail carries none, and
+## in the game's own view it read as a loose red line above the head. It hangs from the drawn
+## masthead (RigVisuals.masthead_point(): the mast bent back and to leeward), not the physics'
+## straight mast's top, which lay up to a metre ahead of the drawn tip.
 func _update_telltale(t: Telemetry, sailing: bool) -> void:
-	_telltale.visible = sailing
-	if not sailing:
+	_telltale.visible = sailing and _forces.visible
+	if not _telltale.visible:
 		return
+	_telltale.place(_masthead_world(), t.awa_deg, t.heading_deg, t.aws_kt)
+
+
+## The drawn masthead in the world: the rig's (a sibling node), or the physics' straight mast's top
+## when there is no rig (a test's bare effects).
+func _masthead_world() -> Vector3:
+	var rig: RigVisuals = get_parent().get_node_or_null("Rig") as RigVisuals if get_parent() != null else null
+	if rig != null and rig.is_inside_tree():
+		return rig.global_transform * rig.masthead_point()
 	var mast_world: Vector3 = _sim.rig.basis * _sim.sail.mast_direction()
-	var masthead: Vector3 = _sim.rig.foot_world + mast_world * _sim.sail_config.mast_m
-	_telltale.place(masthead, t.awa_deg, t.heading_deg, t.aws_kt)
+	return _sim.rig.foot_world + mast_world * _sim.sail_config.mast_m
 
 
 ## The flag stands near the start (placed at the first tick, which is the start) and shows

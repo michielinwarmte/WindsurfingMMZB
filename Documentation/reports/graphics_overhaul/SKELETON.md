@@ -1,5 +1,65 @@
 # The sailor's skeleton: what the game lays on FigureSkeleton's joints
 
+> **New in wave 3's repair round 1, for track F** (added only; names, bones, poses, the hook's mouth
+> and every earlier shader number unchanged):
+>
+> 1. **Sunglasses are off by default**: new instance uniform `glasses_worn` (float, 0 or 1, default 0)
+>    on `Kit_Glasses`. At 0 the glasses are not drawn (their vertices collapse in the shader); set 1
+>    for about one racer in four (the review, after the videos: most race without). `visible` on the
+>    node still works too. The glasses are now a real pair: two lenses, a frame with a bridge,
+>    temples (420 triangles).
+> 2. **The harness** is a stiff grey shell tilted up at the back (front band 0.935 to 1.04 m, back
+>    plate 1.05 to 1.25 m), weighted to `pelvis` and `spine_01` only (no thigh weights), with a dark
+>    edge as a second surface. Its default `harness_colour` is now grey (0.30, 0.32, 0.35).
+> 3. **The spreader bar** is a padded plate 28 x 7 cm with a steel hook plate on it; the hook is flat
+>    steel 5 cm wide. `kit.hook.mouth` unchanged; `kit.hook.mouth_width_m` is now 0.027.
+> 4. **The eyes** have a white, an iris and a pupil (`CUSTOM1` on the eyeballs now holds the direction
+>    from the eyeball's middle; section 7b). One face for every racer.
+> 5. The vest covers the trunk again and is smooth outside; the lycra lies 5 mm over it, smooth, its
+>    hem just above the harness at the front (1.045 m) and under the back plate (1.03 m).
+> 6. `Kit_Helmet` has a seventh surface (the second tone over the crown, a shade of `helmet_colour`);
+>    its ear covers are in the shell's colour with hearing holes; slot vents; a flat dial in a cradle.
+> 7. **The builds changed** (`builds` in the list; section 11): lean 1.72 m / -0.006, medium
+>    1.80 m / +0.005, big 1.88 m / +0.012 (the top 20 slalom racers average 185 cm and 94 kg).
+
+> **New in wave 3, for track F** (added only: no bone, bone name, kit part name, kind, pose, json key
+> or shader number of wave 2 (1c6681d) was renamed or removed; code written for wave 2 still works):
+>
+> 1. **New per-sailor shader numbers** (instance uniforms; section 10 has their types and ranges):
+>    on `Body` `girth_m` and `panel_colour`; on `Kit_Lycra` `girth_m`; on the other kit parts (their new
+>    shader `Game/windsurfer/sailor_kit_part.gdshader`) `helmet_colour` (Kit_Helmet), `lens_colour`
+>    (Kit_Glasses), `shoe_colour` (Kit_Shoe_L, _R), `vest_colour` (Kit_Vest), `harness_colour`
+>    (Kit_Harness) and `girth_m` (Kit_Vest, Kit_Harness).
+> 2. **The race number's colour is automatic**: `number_colour`'s default alpha is now 0, meaning
+>    black on a light lycra and white on a dark one. A colour set with alpha 1 (`Color(...)`'s
+>    default) is used as before. The digits are a bold lettering of our own from
+>    `race_digits.png`; `race_number` is unchanged.
+> 3. **Where a footstrap lies** (`kit.strap.left` / `.right` in `sailor_bones.json`): on `foot_l` /
+>    `foot_r`, its middle **0.110 m from the ankle joint** along the foot (level, toward the toes),
+>    2 cm behind the ball of the foot (the head of `ball_l`), so its front edge (a 4.5 cm strap) is
+>    at the toes' base and only the toes show past it. Under it the bare foot stands **5.6 cm** high
+>    and the shoe **6.6 cm** (a boot adds its sole and upper: set the strap's loop about 1 cm higher
+>    in the cold outfit, as sailors do; research/feet_straps.md: the loop adjusts by 2 cm). The list
+>    also has the place in model space (`middle`) and the foot's height every centimetre behind the
+>    ball (`foot_top_behind_ball_m`: bare, shoe).
+> 4. **The hook's mouth did not move** (`kit.hook.mouth` (0, 0.96922, -0.16532)); new
+>    `kit.hook.mouth_width_m` (0.029: the gap the line rests in, between the bar and the hook's
+>    front leg). The harness is now open at the front between x = -0.10 and +0.10 m, where the
+>    spreader bar's pad lies on the belly (as a real waist harness closes).
+> 5. **More surfaces per part** (same names, kinds and bones): `Kit_Helmet` 6 (shell, liner, trim,
+>    ear pads, strap, buckle and dial), `Kit_Hook` 3 (bar, hook, pad), `Kit_Shoe_L` / `_R` 4 (upper,
+>    sole, cuff, seams). Every surface gets its material from the import by itself.
+> 6. **Body's mesh carries two more attributes** (`CUSTOM0`, `CUSTOM1`, section 7b) for the suit's
+>    panels, seams, knee pads, zip and mark; nothing for the game to do.
+> 7. Builds by numbers (section 11): height is the even scale of the whole model that
+>    `skinned_sailor.gd` already sets; girth is `girth_m` on Body, Kit_Lycra, Kit_Vest and
+>    Kit_Harness (the same number on all four). New list keys `variety` (skin tones and colour
+>    tables) and `builds` (lean 1.70 m / -0.005, medium 1.75 m / 0, big 1.85 m / +0.010).
+> 8. **The far sailor**: Godot's import makes levels of detail for the body and every kit part but
+>    the helmet, and uses them on the skinned meshes: 61 % of the 38 987 triangles at 5 m, 25 % at
+>    15 m, 15 % at 40 m, 12 % at 100 m (section 11). No lighter model is needed and none was built;
+>    the switch to the capsule figure far away stays track F's.
+
 > **New in wave 2, for track F** (the bones, their names and lengths did not change):
 >
 > 1. **The hands' poses** are in `sailor_bones.json` under `hand_poses` (section 9): for each hand a
@@ -188,6 +248,26 @@ fleet. The short suit: 0.457 and 0.406 (sleeves 6 cm above the elbow, legs 8 cm 
 the full suit: 0.974 and 0.977 (to just above the wrist and the ankle bones). Both are in the list's
 `outfits`. The shader's other numbers are in its own header.
 
+## 7b. The suit's detail coordinates (wave 3, B3.0)
+
+Four more UV maps in the glb (`TEXCOORD_2` to `_5`), which Godot's glTF import packs into the mesh's
+`CUSTOM0` and `CUSTOM1` (four floats each, not compressed; checked by the test):
+
+- `CUSTOM0` = (x, y, z, limb length): the vertex's place in the rest pose (model space, metres) and
+  the length of the limb it lies on (shoulder to wrist 0.581 m, hip to ankle 0.859 m; the neck's
+  base to the head's middle 0.133 m, which the torso carries too, for the collar band).
+- `CUSTOM1` = (middle share, outward, forward, distance): the elbow's or the knee's share of the
+  limb (0.560, 0.499), the unit direction from the limb's axis to the vertex as (outward: away from
+  the body's middle line on a limb, toward the right hand on the trunk; forward: the way he faces),
+  and the distance from that axis (metres). On the eyeballs (repair round 1): (forward, outward, up,
+  radius), the direction from the eyeball's middle, for the white, the iris and the pupil.
+
+The suit's shader draws from these, in metres of this mesh: the chest and back panels, the seams
+(shoulder, inner arm, outer and inner leg, panel edges, trunk sides), the accent stripe down the
+outer thigh, the knee pads (only where the suit covers the knee), the back zip and the made-up mark
+on the outer upper arm and lower leg. The band widths are divided by the mesh's own limb length, so
+they hold for a body of another build (the review of milestone 1).
+
 ## 8. Kit parts: the names the game finds them by
 
 Every part of the kit is a node of the glb found by its name (search the whole model:
@@ -210,6 +290,14 @@ without new code. The list's `kit_parts` holds this table.
 - **Rigid** parts are built parented to one bone; Godot's glTF import puts such a node under a
   `BoneAttachment3D` of that bone, so it follows the bone (checked in wave 2 with the helmet, the
   glasses and the hook: `test_every_kit_part_is_there_of_its_kind_on_its_bone`).
+- **Wave 3 (B3.0)** rebuilt four parts after the makers' pages (sources in `sources_body.md`): the
+  helmet is a compact skate-style shell 22 mm off the skin, low over the forehead, cut up round the
+  ears with soft ear pads hanging over them, down to the nape, seven vents, an edge trim, a chin
+  strap with a buckle, the fit dial at the back, no peak, matt dark by default; the shoes are one
+  round toe box (remeshed), a flat grey sole 8 mm high, a cuff, a seam round the toe box and one up
+  the heel; the spreader bar is a steel bar on a neoprene pad that bridges the harness's front
+  opening, its hook flat steel 22 x 10 mm bent in a J; the vest is cut away where the lycra covers
+  it deeply (it showed through with the arms raised).
 - **What each part is** (wave 2, `tools/blender/sailor_kit.py`; sizes and sources in
   `sources_body.md`): the vest, 12 mm foam in blocks with a high neck and padded shoulders, its hem
   just above the harness; the lycra over it (sleeveless, the number on the chest and the back), its
@@ -250,3 +338,68 @@ without new code. The list's `kit_parts` holds this table.
   axis would bend the toes sideways too: use these rotations.
 - `foot_poses.ankle_limits_deg`: up 20, down 30 (B2.0: 35 down pushes a small fin of skin out at the
   back of the ankle), roll 15 (not looked at: an estimate).
+
+## 10. The per-sailor numbers (instance uniforms; wave 3)
+
+Set with `MeshInstance3D.set_instance_shader_parameter(name, value)` on the part named. A part that
+is not shown ignores its numbers. Defaults in brackets; the ranges are what looks like real kit.
+
+| Part | Name | Type | Default | Sensible range |
+|---|---|---|---|---|
+| `Body` | `sleeve_to`, `leg_to` | float | 0.974, 0.977 | the outfits (section 7) |
+| `Body` | `skin_colour` | Color | (0.72, 0.50, 0.37) | the four tones in `sailor_bones.json` `variety.skin_tones` |
+| `Body` | `accent_colour` | Color | red (0.78, 0.13, 0.10) | any strong colour (cuffs, thigh stripe, mark) |
+| `Body` | `panel_colour` | Color | dark grey (0.16, 0.17, 0.18) | greys and dark colours (chest and back panels) |
+| `Body`, `Kit_Lycra`, `Kit_Vest`, `Kit_Harness` | `girth_m` | float | 0.0 | -0.006 (lean) to +0.012 (heavy); the same on all four |
+| `Kit_Lycra` | `lycra_colour` | Color | yellow | any (the race's colour) |
+| `Kit_Lycra` | `number_colour` | Color | alpha 0 = automatic | alpha 1 to force a colour |
+| `Kit_Lycra` | `race_number` | int | 7 | 0 to 99; below 0 none |
+| `Kit_Helmet` | `helmet_colour` | Color | matt dark grey (0.12, 0.13, 0.14) | dark matt colours and strong colours |
+| `Kit_Glasses` | `lens_colour` | Color | dark blue-black (0.02, 0.03, 0.05) | the mirror coat's tint: dark, blue, red, gold, green |
+| `Kit_Glasses` | `glasses_worn` | float | 0 (not worn) | 0 or 1; about one racer in four wears them |
+| `Kit_Shoe_L`, `Kit_Shoe_R` | `shoe_colour` | Color | near black (0.022, 0.023, 0.026) | blacks and dark greys, a dark blue |
+| `Kit_Vest` | `vest_colour` | Color | dark grey (0.10, 0.11, 0.12) | dark greys and black (shows at the collar and shoulders) |
+| `Kit_Harness` | `harness_colour` | Color | grey (0.30, 0.32, 0.35) | greys, blacks, dark blues (a matt shell) |
+
+## 11. Builds and the far sailor (wave 3, B3.1)
+
+**Builds by numbers** (`sailor_bones.json` `builds`; the game picks one per racer or any numbers in
+the ranges):
+
+| Build | `height_m` | `girth_m` |
+|---|---|---|
+| lean | 1.72 | -0.006 |
+| medium | 1.80 | +0.005 |
+| big | 1.88 | +0.012 |
+
+(The model itself is built at 1.75 m with girth 0; repair round 1 moved the builds toward the top
+racers' 185 cm and 94 kg, research/slalom_racer_look.md.)
+
+What the game does: (1) scale the whole model evenly by `height_m / 1.75` (`skinned_sailor.gd`
+already sets `scale = height_m / model height`; FigureSkeleton's joints scale with the height the
+same way, so nothing stretches); (2) set `girth_m` on `Body`, `Kit_Lycra`, `Kit_Vest` and
+`Kit_Harness`. The girth pushes the flesh out along its normals in the shaders: all of it on the
+trunk, the upper arms and the thighs, less down the forearms and shins, none on the hands, feet and
+head; the joints do not move, so the hands still close on the boom and the feet stand on the deck.
+The spreader bar and hook are rigid and do not take the girth: at +0.010 the harness's front ends
+come 1 cm further out and meet the bar's ends (the bar stands about 1 cm in front of them at 0).
+
+**The far sailor**, measured with `sailor_model_view.tscn --lod=1` (one sailor in the cold outfit,
+a perspective camera of 60 degrees at 1280 x 720, the viewport's default threshold of 1 pixel; the
+game's own threshold is the draw-distance setting's 2, 1, 0.5 or 0.25 pixels, `Game/world/draw_distance.gd`):
+
+| Distance | Triangles drawn | Share of full detail | Sailor's height on screen |
+|---|---|---|---|
+| 5 m | 23 885 | 61 % | 272 px |
+| 15 m | 9 889 | 25 % | 91 px |
+| 40 m | 5 771 | 15 % | 34 px |
+| 100 m | 4 545 | 12 % | 14 px |
+
+(LOD off: 38 987 at every distance, the model's own count.) The levels switch by size on screen, so
+at Max's 1263-pixel-high window each happens about 1.75 times further away. The helmet keeps its
+full mesh (2 724 triangles; the import option `generate/lods` = off for `sailor_Kit_Helmet`): its
+generated levels collapsed the thin shell and the head read as bare from 40 m. The check sheet is
+`pictures/body/wave3/sailor_lod.jpg` (top: levels on, bottom: off). No lighter body was built:
+Godot's levels give the quarter by 15 m that a second model would have. The capsule figure for
+boards far away, and its distance, stay track F's (F3.2).
+

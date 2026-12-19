@@ -80,6 +80,7 @@ func _start() -> void:
 	Engine.max_fps = 240
 	var capsules: bool = "--body=capsules" in OS.get_cmdline_user_args()
 	SkinnedSailor.draw_between_ticks = not "--bones_once_a_tick" in OS.get_cmdline_user_args()
+	SkinnedSailor.measure_cost = true
 	_windsurfer = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	_windsurfer.use_autopilot = true
 	_windsurfer.effects_wanted = false

@@ -24,6 +24,7 @@ const ZONE_ARM: int = 2
 const ZONE_LEG: int = 3
 const ZONE_HAND: int = 4
 const ZONE_FOOT: int = 5
+const ZONE_EYE: int = 6
 const ZONE_NAIL: int = 7
 const TWIST_BONES: PackedStringArray = [
 	"upperarm_twist_l", "lowerarm_twist_l", "thigh_twist_l", "upperarm_twist_r", "lowerarm_twist_r", "thigh_twist_r",
@@ -351,7 +352,9 @@ func test_the_grip_closes_round_the_boom_s_tube() -> void:
 
 ## B2.1: the race kit. Every part of the list's kit_parts is in the model by its name, of its kind
 ## (skinned on the skeleton, or rigid under a BoneAttachment3D of its bone), within the budget.
-const KIT_MAX_TRIANGLES: int = 10000
+## Wave 3: body and kit together at most 40 000 triangles at full detail (the body has 27 036).
+const KIT_MAX_TRIANGLES: int = 12964
+const BODY_AND_KIT_MAX_TRIANGLES: int = 40000
 const MAX_FILE_BYTES: int = 6 * 1024 * 1024
 const LYCRA_SHADER_PATH: String = "res://windsurfer/sailor_lycra.gdshader"
 
@@ -376,7 +379,10 @@ func test_every_kit_part_is_there_of_its_kind_on_its_bone() -> void:
 		if part_name != BODY_MESH:
 			for surface: int in node.mesh.get_surface_count():
 				triangles += (node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
-	assert_lte(triangles, KIT_MAX_TRIANGLES, "the kit has at most 10 000 triangles (%d)" % triangles)
+	assert_lte(triangles, KIT_MAX_TRIANGLES, "the kit has at most 12 964 triangles (%d)" % triangles)
+	var body_triangles: int = (_body.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	assert_lte(body_triangles + triangles, BODY_AND_KIT_MAX_TRIANGLES,
+		"body and kit together at most 40 000 triangles (%d)" % (body_triangles + triangles))
 	assert_gt(triangles, 3000, "the kit is all there (%d triangles)" % triangles)
 	var outfits_of_shoes: Array = (kit_parts["Kit_Shoe_L"] as Dictionary)["outfits"]
 	assert_false(outfits_of_shoes.has("warm"), "bare feet in the warm outfit")
@@ -425,6 +431,192 @@ func test_the_hook_s_mouth_is_where_figure_skeleton_puts_the_hook() -> void:
 		for vertex: Vector3 in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
 			nearest_m = minf(nearest_m, (place * vertex).distance_to(wanted))
 	assert_lt(nearest_m, 0.012, "the hook's bar passes at the mouth (%.1f mm)" % (1000.0 * nearest_m))
+
+
+## B3.0: the suit's detail coordinates (CUSTOM0, CUSTOM1) arrive in Godot: the rest place, the limb's
+## own length (so the bands hold for any build), the middle joint's share and the way round the limb.
+const KIT_PART_SHADER_PATH: String = "res://windsurfer/sailor_kit_part.gdshader"
+const DIGIT_ATLAS_PATH: String = "res://assets/models/sailor/race_digits.png"
+
+
+func test_the_suit_s_detail_coordinates_survive_into_godot() -> void:
+	var arrays: Array = _body.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var limb: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var custom0: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	var custom1: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM1]
+	assert_eq(custom0.size(), vertices.size() * 4, "every vertex has CUSTOM0 (four numbers)")
+	assert_eq(custom1.size(), vertices.size() * 4, "every vertex has CUSTOM1 (four numbers)")
+	if custom0.size() != vertices.size() * 4 or custom1.size() != vertices.size() * 4:
+		return
+	var lengths: Dictionary = _list["lengths"]
+	var arm_m: float = float((lengths["upper_arm_r"] as Dictionary)["model_m"]) + float((lengths["forearm_r"] as Dictionary)["model_m"])
+	var leg_m: float = float((lengths["thigh_r"] as Dictionary)["model_m"]) + float((lengths["shin_r"] as Dictionary)["model_m"])
+	var worst_place_m: float = 0.0
+	var outer_leg: int = 0
+	for index: int in range(0, vertices.size(), 7):
+		var rest: Vector3 = Vector3(custom0[4 * index], custom0[4 * index + 1], custom0[4 * index + 2])
+		worst_place_m = maxf(worst_place_m, rest.distance_to(vertices[index]))
+		var zone: int = _zone(limb[index])
+		var around: Vector2 = Vector2(custom1[4 * index + 1], custom1[4 * index + 2])
+		if zone != ZONE_EYE:
+			assert_almost_eq(around.length(), 1.0, 0.01, "the way round is a unit direction")
+		else:
+			# On the eyeballs CUSTOM1 is (forward, outward, up, radius): a unit direction from the middle.
+			var from_middle: Vector3 = Vector3(custom1[4 * index], custom1[4 * index + 1], custom1[4 * index + 2])
+			assert_almost_eq(from_middle.length(), 1.0, 0.01, "an eye vertex carries its direction from the eyeball's middle")
+		if zone == ZONE_ARM:
+			assert_almost_eq(custom0[4 * index + 3], arm_m, 0.002, "an arm vertex carries the arm's length")
+			assert_almost_eq(custom1[4 * index], 0.3255 / 0.581, 0.01, "and the elbow's share of it")
+		elif zone == ZONE_LEG:
+			assert_almost_eq(custom0[4 * index + 3], leg_m, 0.002, "a leg vertex carries the leg's length")
+			# The outer side of the leg (outward near 1) lies further from the body's middle line.
+			if around.x > 0.95:
+				outer_leg += 1
+				var hip: Vector3 = _bone_head("thigh_r" if vertices[index].x > 0.0 else "thigh_l")
+				var knee: Vector3 = _bone_head("calf_r" if vertices[index].x > 0.0 else "calf_l")
+				var on_axis: Vector3 = Geometry3D.get_closest_point_to_segment_uncapped(vertices[index], hip, knee)
+				assert_gt(absf(vertices[index].x), absf(on_axis.x), "an outer leg vertex is outward of the leg's axis")
+	assert_lt(worst_place_m, 0.001, "CUSTOM0 is each vertex's rest place (%.2f mm off at most)" % (1000.0 * worst_place_m))
+	assert_gt(outer_leg, 10, "some leg vertices face outward")
+
+
+## B3.0 and B3.1: every surface of every kit part gets its shader from the import (the kit's parts
+## shader, the lycra's, the suit's), and the per-sailor numbers SKELETON.md section 10 lists exist.
+func test_every_kit_surface_gets_a_shader_with_the_per_sailor_numbers() -> void:
+	var kit_parts: Dictionary = _list["kit_parts"]
+	for part_name: String in kit_parts:
+		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
+		if node == null:
+			continue
+		for surface: int in node.mesh.get_surface_count():
+			var material: ShaderMaterial = node.mesh.surface_get_material(surface) as ShaderMaterial
+			assert_not_null(material, "%s surface %d has a ShaderMaterial" % [part_name, surface])
+	var kit_shader: Shader = load(KIT_PART_SHADER_PATH) as Shader
+	for wanted: String in ["helmet_colour", "lens_colour", "shoe_colour", "vest_colour", "harness_colour", "girth_m"]:
+		assert_true(kit_shader.code.contains("instance uniform") and kit_shader.code.contains(" " + wanted + " "),
+			"the kit's shader has the per-sailor number " + wanted)
+	var suit: Shader = load(SUIT_SHADER_PATH) as Shader
+	for wanted: String in ["girth_m", "panel_colour"]:
+		assert_true(suit.code.contains(" " + wanted + " "), "the suit has the per-sailor number " + wanted)
+	assert_false(suit.code.contains("ARM_LENGTH_M"), "the suit's bands take the limb's length from the mesh, not a constant")
+	var helmet: MeshInstance3D = _model.find_child("Kit_Helmet", true, false) as MeshInstance3D
+	var shell: ShaderMaterial = helmet.mesh.surface_get_material(0) as ShaderMaterial
+	assert_eq(int(shell.get_shader_parameter("colour_from")), 1, "the helmet's shell takes the sailor's helmet colour")
+	var lycra: MeshInstance3D = _model.find_child("Kit_Lycra", true, false) as MeshInstance3D
+	var lycra_material: ShaderMaterial = lycra.mesh.surface_get_material(0) as ShaderMaterial
+	var atlas: Texture2D = lycra_material.get_shader_parameter("digit_atlas") as Texture2D
+	assert_not_null(atlas, "the lycra draws its number from the digits' atlas")
+	if atlas != null:
+		assert_eq(atlas.resource_path, DIGIT_ATLAS_PATH, "race_digits.png")
+		assert_eq(atlas.get_width(), atlas.get_height() * 10 * 5 / 8, "ten cells 0.625 as wide as high")
+
+
+## B3.0: the helmet comes down over the back of the head and leaves the face free; it is a shell of
+## several parts (ear pads, strap, buckle), not a bowl.
+func test_the_helmet_covers_the_back_of_the_head_and_leaves_the_face_free() -> void:
+	var helmet: MeshInstance3D = _model.find_child("Kit_Helmet", true, false) as MeshInstance3D
+	var bone_rest: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("head"))
+	var place: Transform3D = bone_rest * helmet.transform
+	var head_middle: Vector3 = _vector(((_list["joints"] as Dictionary)["head"] as Dictionary)["position"])
+	var lowest_back_m: float = INF
+	var lowest_front_m: float = INF
+	var shell: PackedVector3Array = helmet.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for vertex: Vector3 in shell:
+		var point: Vector3 = place * vertex
+		if point.z > head_middle.z + 0.04:
+			lowest_back_m = minf(lowest_back_m, point.y - head_middle.y)
+		if point.z < head_middle.z - 0.07 and absf(point.x) < 0.03:
+			lowest_front_m = minf(lowest_front_m, point.y - head_middle.y)
+	assert_lt(lowest_back_m, -0.05, "the shell reaches the nape (%.1f cm below the head's middle)" % (-100.0 * lowest_back_m))
+	assert_gt(lowest_front_m, 0.0, "the shell stays above the eyes at the front (%.1f cm above the head's middle)" % (100.0 * lowest_front_m))
+	assert_gte(helmet.mesh.get_surface_count(), 5, "shell, liner, trim, ear pads, strap and buckle (%d surfaces)" % helmet.mesh.get_surface_count())
+
+
+## B3.0 (for track F): where a footstrap lies on the foot, and that the foot and the shoe fit under a
+## strap of 5 to 6 cm (bare) and one notch higher with the shoe (a boot adds its sole and upper).
+func test_the_foot_fits_under_a_footstrap_where_the_list_says() -> void:
+	var straps: Dictionary = (_list["kit"] as Dictionary)["strap"]
+	for side: String in ["left", "right"]:
+		var strap: Dictionary = straps[side]
+		assert_eq(str(strap["bone"]), "foot_l" if side == "left" else "foot_r", "the strap lies on the foot bone")
+		var from_ankle_m: float = float(strap["middle_from_ankle_m"])
+		assert_true(from_ankle_m > 0.08 and from_ankle_m < 0.13, "its middle is %.1f cm from the ankle along the foot" % (100.0 * from_ankle_m))
+		assert_lte(float(strap["bare_foot_top_m"]), 0.06, "the bare foot fits under a 6 cm strap (%.1f cm)" % (100.0 * float(strap["bare_foot_top_m"])))
+		assert_lte(float(strap["shoe_top_m"]), 0.07, "the shoe fits under a strap one notch higher (%.1f cm)" % (100.0 * float(strap["shoe_top_m"])))
+
+
+## B3.1: variety by numbers. The list names four skin tones, colour tables for the parts and three
+## builds (a height the whole model is scaled to, a girth that pushes the flesh out without moving a
+## joint); the trunk's kit takes the girth with the body, the rest does not.
+const IMPORT_PATH: String = "res://assets/models/sailor/sailor.glb.import"
+
+
+func test_the_list_gives_skin_tones_colours_and_builds() -> void:
+	var variety: Dictionary = _list["variety"]
+	assert_eq((variety["skin_tones"] as Dictionary).size(), 4, "four skin tones")
+	for table: String in ["helmet_colours", "lens_colours", "shoe_colours", "panel_colours", "harness_colours"]:
+		assert_gte((variety[table] as Dictionary).size(), 3, "at least three %s" % table)
+	var girth_range: Array = variety["girth_m_range"]
+	var builds: Dictionary = _list["builds"]
+	assert_eq(builds.size(), 3, "three builds")
+	for build_name: String in builds:
+		var build: Dictionary = builds[build_name]
+		var height_m: float = float(build["height_m"])
+		var girth_m: float = float(build["girth_m"])
+		assert_true(height_m >= 1.65 and height_m <= 1.95, "%s: a racer's height (%.2f m)" % [build_name, height_m])
+		assert_true(girth_m >= float(girth_range[0]) and girth_m <= float(girth_range[1]), "%s: girth within the range" % build_name)
+	var lean: Dictionary = builds["lean"]
+	var big: Dictionary = builds["big"]
+	assert_gte(float(big["height_m"]) - float(lean["height_m"]), 0.1, "the builds differ in height by 10 cm or more")
+	assert_gte(float(big["girth_m"]) - float(lean["girth_m"]), 0.015, "and in girth by 1.5 cm or more")
+	for part_name: String in ["Kit_Vest", "Kit_Harness", "Kit_Helmet", "Kit_Shoe_L", "Kit_Hook"]:
+		var node: MeshInstance3D = _model.find_child(part_name, true, false) as MeshInstance3D
+		var material: ShaderMaterial = node.mesh.surface_get_material(0) as ShaderMaterial
+		# A material that leaves a uniform at its default does not store it (null): the shader's 0.
+		var value: Variant = material.get_shader_parameter("girth_share")
+		var share: float = 0.0 if value == null else float(value)
+		var wanted: float = 1.0 if part_name in ["Kit_Vest", "Kit_Harness"] else 0.0
+		assert_almost_eq(share, wanted, 0.001, "%s takes %.0f of the girth" % [part_name, wanted])
+	var lycra: Shader = load(LYCRA_SHADER_PATH) as Shader
+	assert_true(lycra.code.contains("instance uniform float girth_m"), "the lycra takes the girth too")
+
+
+## B3.1: the far sailor. Godot's import makes the levels of detail of the body and the kit (measured
+## with sailor_model_view --lod=1: 60 % of the triangles at 5 m, 25 % at 15 m); the helmet keeps its
+## full mesh (its lower levels collapsed the thin shell and the head read as bare from 40 m).
+func test_the_levels_of_detail_are_made_but_not_for_the_helmet() -> void:
+	var text: String = FileAccess.get_file_as_string(IMPORT_PATH)
+	assert_true(text.contains("meshes/generate_lods=true"), "the import makes levels of detail")
+	var helmet_at: int = text.find("\"sailor_Kit_Helmet\": {")
+	assert_gt(helmet_at, 0, "the import has the helmet's own mesh options")
+	if helmet_at > 0:
+		assert_true(text.substr(helmet_at, 240).contains("\"generate/lods\": 2"), "the helmet's levels of detail are off")
+
+
+## Repair round 1: the sunglasses are a real pair (lenses, frame, temples: more than a band) and are
+## not worn unless the game says so (glasses_worn, default 0); the harness rides on the pelvis and the
+## lowest spine bone only, never the thighs.
+func test_the_glasses_are_worn_only_when_asked_and_the_harness_skips_the_thighs() -> void:
+	var glasses: MeshInstance3D = _model.find_child("Kit_Glasses", true, false) as MeshInstance3D
+	var triangles: int = 0
+	for surface: int in glasses.mesh.get_surface_count():
+		triangles += (glasses.mesh.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		var material: ShaderMaterial = glasses.mesh.surface_get_material(surface) as ShaderMaterial
+		assert_true(bool(material.get_shader_parameter("hide_unless_worn")), "the glasses' surface %d hides unless worn" % surface)
+	assert_gt(triangles, 300, "a frame with two lenses and temples, not a band (%d triangles)" % triangles)
+	var kit_shader: Shader = load(KIT_PART_SHADER_PATH) as Shader
+	assert_true(kit_shader.code.contains("instance uniform float glasses_worn : instance_index(6) = 0.0;"), "glasses off by default")
+	var harness: MeshInstance3D = _model.find_child("Kit_Harness", true, false) as MeshInstance3D
+	var bones_used: Dictionary = {}
+	var arrays: Array = harness.mesh.surface_get_arrays(0)
+	var bone_ids: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	for index: int in bone_ids.size():
+		if weights[index] > 0.0:
+			bones_used[harness.skin.get_bind_name(bone_ids[index])] = true
+	for bone_name: String in bones_used:
+		assert_true(bone_name in ["pelvis", "spine_01"], "the harness follows only the pelvis and spine_01 (%s)" % bone_name)
 
 
 static func _quaternion(values: Variant) -> Quaternion:
