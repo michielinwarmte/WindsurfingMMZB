@@ -71,7 +71,11 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   and the stopwatch `test_the_weight_costs_little_per_board` under parallel load) and it is pushed. **Carried into V2** (R-pic's MINOR): the
   shoulder cap close from ahead reads as a big shiny stuck-on pad: take its shine off and darken
   it toward the frame's 0.30 to 0.35. **Next: P1** (rake-first steering, Opus) in `-graphics-figure`
-  on `physics/stance-p1`, once the join's checks pass. (V1-b: Opus, steps 2
+  on `physics/stance-p1`, once the join's checks pass. **P1-a (Opus) running since 20:32**
+  (steps 0 to 3 and 5: the "all off" guard extended with a fleet, a port-tack and another-gear
+  run first; the helm split; the switch reaching the fleet too; the scoreboard; the 97 l / 5.7
+  case; the pictures against the videos); then P1-b (Sonnet, step 4: the matrix and the push
+  check), R-phys, the join and the play folder. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -459,3 +463,4 @@ does not yet answer Max's "too thin".**
 | 19 Dec 20:09 to 20:24 | V1 repair (V1-b's agent resumed; 374 k tokens) | Opus 5.5 | 36 → 49 % | 32 → 34 % | done, pushed `ae74abf` |
 | 19 Dec 20:25 to 20:27 | R-pic's re-check of V1 (resumed; 185 k tokens) | Opus 5.5 | 49 → 54 % | 34 → 35 % | done; V1 joined `87b96a5` |
 | **V1 in all** | 3 builder runs, 1 repair, 1 review, 1 re-check | Sonnet and Opus | 4 → 54 % | 27 → 35 % | about 8 week points |
+| 19 Dec 20:32 | P1-a: rake-first steering | Opus 5.5 | 56 % | 35 % | running |
