@@ -2,6 +2,18 @@
 
 The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in a new chat (`/slalom night` works through the night). Newest first.
 
+## STOP, 19 December 2026 (decision of the team: the game is too early for this)
+
+The work on the slalom start AI is **paused here**. Reasons: the fork's board still differs from the game's (behaviour parity red, mean gap about 13 m after 30 s), the brain cannot see the shore, and the game's gybes, falls and board behaviour are still being built, so a brain trained now would learn a board that is going to change. Nothing is thrown away: sessions 1 to 7 and 9 are pushed, the card has the gybe measured at five entry angles, the shore look-out is in `tactics/9-shore-guard`, and the from-rest curves are in `start_training/rest_start_curves.json`.
+
+**To pick it up later:** (1) re-measure the board card after the game's board changes (`tools/board_card.sh`, then the gybe-only and rest-only modes of `run_board_card.gd`), (2) run `tools/parity/run_parity.sh` and look at the gap again, (3) only then train round 3 (the command is in the morning report), (4) judge it in the game with `random_suite.py` against `s4_rule_holdout_g0`. The shore guard's A/B run (`s9_run2_guard`, same brain, same 100 races) was **not finished** when this was written; its numbers are not in this file.
+
+## UPDATE 3, 19 December 2026 (the shore look-out for brain boards; Max/Michiel chose "game-side shore guard")
+
+**What was done:** the learned skipper's intent driver now has a shore look-out (`LearnedSkipper.Driver.keep_off_the_shore`, `Game/race/learned_skipper.gd`, branch `tactics/9-shore-guard`). After the brain's steering it looks along the heading as far as the board sails in 14 s (70 to 160 m); where the open water ends sooner it steers, on its own tack, to the angle with the most water ahead (in steps of 10 degrees), and from less than 25 m it heads for the most open water round it: the same idea as the rule skipper's look-out, in its simplest form. It does nothing on open water (no shore), in a manoeuvre, or while the water ahead is long enough. Nothing in `Game/sim/` changed; the brain, its 89 inputs and the fork are untouched. Three new tests (19 in the file pass); `tools/check.sh`: 0 failed; the whole unit suite: 1480 of 1482 pass; the two red ones: `test_feet_press` (already red before this change, a physics number test) and `test_tactics_observation` (its card numbers were from the old card: remade, passes now).
+
+**Judged in the game:** the same round-2 brain (`start_run2`) on the same 100 hold-out races, without the guard (`s8_brain_run2`: 40.3 % on time, 78.7 % of boards not aground) and with it (`s9_run2_guard`); the numbers are below once the run is done.
+
 ## UPDATE 2, 19 December 2026 (trying to fix the fork's board further: nothing worth keeping)
 
 **What I tried, each tested against the same nine parity cases (position gap after 30 s; baseline: mean 13.4 m, worst 27.4 m, 4 of 9 green):**
