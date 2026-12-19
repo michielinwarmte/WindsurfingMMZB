@@ -13,6 +13,36 @@ Template for new entries:
 **Next:** where the next session should pick up
 ```
 
+## 19 December 2026 - Session: the graphics overhaul, rounds 2 and 3 (after Max looked and played)
+**Phase:** graphics (roadmap GR17, GR18, GR21; PH47), branch `graphics/overhaul-18dec`, not merged
+**Done:** Round 2 (plan `Documentation/reports/graphics_overhaul/PLAN_ROUND2.md`): the gybe's flip at
+the videos' pace, the sailor's head held upright, the free hand at the chest through the flip, one
+brand's name clear of the sleeve, a rake study that answers the first half of Q55 (the sail's centre
+of effort sits 0.4 m too far back; `research/rig_rake_study.md`), measuring tools (the stance probe,
+the yaw budget), and four measured attempts at the stance that all stay switched off: the picture
+cannot mend it on today's physics. Max then played it and named six things. Round 3
+(`PLAN_ROUND3.md`): the flip let go, whipped and caught round a mast carried forward, the sailor
+clearer of the sail (a clash probe and gate in `tools/graphics/`), thickness on the arms, and small
+springs for the mast's top, the head and the leech. Two play folders:
+`WindsurfingMMZB-play-19dec2026-graphics-r2` and `-r3` (the last with a candidate launcher for the rig
+held steadier over chop).
+**Verified:** joined game `0906d09`: no file under `Game/sim`, `race`, `net`, `maps`, `config` or the
+player's controller differs from `main`; check 652 files, 0 failed; 1520 unit tests, 1519 passing (the
+one known red). An independent reviewer looked at each round's joined game with its own pictures:
+round 2 "a little better", round 3 "better, but only in the gybe". NOT mended, by its word: the sail
+still passes 6 to 11 cm into the sailor in the gybe (the aim was 3 cm), the tack is untouched (18 cm),
+the arms still look thin (the upper arm is pinched at the shoulder), the springs cannot be seen, the
+stance is unchanged. Measured on a quiet PC: 16 AI boards 39 frames a second, 20 AI boards 7. Not
+verified: how it feels; four of the seven launchers of the r3 folder were not started.
+**Decisions:** Max, 19 December: the stance is left alone for now; the gybe's fault is the sail going
+through the sailor; the weekly usage stop stays at 80 %. The lead: the stance trials and the strip
+sail stay off; the springs stay in at their real size although they cannot be seen.
+**Next:** `Documentation/reports/graphics_overhaul/PROGRESS.md`, the first bullet of "State": the
+shoulder's skinning, the gybe to the gate and the tack, weight that can be seen (with Max's decision
+on the rig's weld in pitch), the stance through the steering and the physics. BOARD.md and the epics
+were not updated for these two rounds.
+
+
 ## 18 to 19 December 2026 - The graphics overhaul: the picture shows what the physics does
 **Phase:** the project, branch `graphics/overhaul-18dec` (from main `c573829`, pushed, **not merged**) in the folder `WindsurfingMMZB-graphics` and three track folders, Max's PC. Fable led, Opus agents built, Sonnet joined; the map of the work is [reports/graphics_overhaul/README.md](reports/graphics_overhaul/README.md).
 **Asked:** the team (Max, Michiel) in the planning chat of 18 December: make every moving part the physics computes visible (the sail's twist and loose leech, the mast's bend, belly, luffing, the flip, the sailor's knees, hang-back, press and near-falls) and replace the sailor of capsules by a detailed one in a racer's kit. Picture only: no file under `Game/sim/`, `race`, `net`, `maps` or `config` changed (every join checked this).

@@ -5,7 +5,46 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Round 3 is joined (19 Dec 13:27), read this first: `0906d09`** on `graphics/overhaul-18dec`,
+- **Round 3's end (19 Dec 13:50), read this first.** The game is `0906d09` on
+  `graphics/overhaul-18dec` (pushed, nothing in `main`); the play folder is
+  `C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics-r3`. No agent is running.
+  **The independent look (`joined_r3`, 13:42; findings in `.screenshots/review/joined_r3/REVIEW.md`,
+  not in git): "better than the build Max played: yes, but only in the gybe."**
+  | Row | Verdict | Against the build Max played |
+  |---|---|---|
+  | The sail through the sailor in the gybe | FAIL (the 3 cm gate is met in none of 6 cases) | better: deepest 15/17 to 10/11.5 cm at 12 kt, 8/8 to 6/7 at 18 kt, 8/10 to 8/6 at 24 kt; the time spent more than 4 cm inside the rig fell from 6 s to 0.9 s at 12 kt and from 0.9-1.9 s to 0.13-0.3 s at 18 kt |
+  | The flip against video 01 | MINOR | better: "it is a flip now" (the mast near upright, slow, whip, catch; no jump at the end) |
+  | Weight | FAIL (nothing can be seen) | same |
+  | The arms | FAIL (still thin: the forearm 0.35 to 0.4 of the face's width, real 0.55 to 0.65; the pinch at the armhole unchanged) | same |
+  | Nothing else got worse | PASS | same |
+  | The tack | not judged (not worked on) | - |
+  Its word per track: **the gybe: keep. The arms: keep (no harm, but not the fix). Weight: take
+  it out or switch it off (it cannot be seen).** The lead's decision: the gybe and the arms stay;
+  weight stays in at its real size for now, because it does no harm and is tested, and is named
+  to Max as not answering his point; taking it out is one revert. What Max would still say, by
+  the reviewer: the mast still clips the arm and the leg as the sail comes over; he stands tall
+  through the flip with one arm hanging and the board stops; the arms are still way too thin;
+  nothing moves with weight.
+  **The cost with a full fleet, measured at last on a quiet PC (13:43, the release build of
+  `0906d09`, `tools/fleet_measure.sh --sizes=16,20 --seconds=15`):** 16 AI boards 39 frames a
+  second (a frame 25.7 ms; all boards' physics 13.3 ms a tick; the rest of a frame 6.1 ms);
+  20 AI boards 7 frames a second (a frame 138 ms; physics 15.8 ms a tick; the rest 6.7 ms).
+  With 20 boards the physics alone nearly fills the 16.7 ms tick, and the game falls behind.
+  There is no number from before the overhaul, so how much of "the rest of a frame" the new
+  picture added is not known; round 2 measured the detailed sailor's own share at 0.02 ms.
+  **Next, for whoever continues (round 4, on Max's word, after Monday's reset):**
+  (1) the arms: the shoulder's skinning in the raised pose (the collarbone lifting with the arm,
+  the weights round the armhole), measured in that pose; (2) the gybe to the 3 cm gate: the near
+  shoulder, hip and thigh make room late in the flip (the probe gives the ticks), a low compact
+  pose, then the tack (17.8 cm today); (3) weight that can be seen: the body's follow-through,
+  and Max's decision on the rig's weld in pitch (launcher 7 of the play folder shows the
+  candidate); (4) the stance, left alone by Max (D15): the steering switch for the player and
+  the rake study's physics are the way; (5) a build of `main` to measure what the picture costs
+  with 16 and 20 boards; (6) the roadmap's and the backlog's stories for rounds 2 and 3 (only
+  roadmap row GR21 and the progress log were written; BOARD.md and the epics were not);
+  (7) open with Max: remove `imageio-ffmpeg` from the AppleTvMirror Python environment or not;
+  exclude `source` from Windows search or not.
+- **Round 3 was joined (19 Dec 13:27): `0906d09`** on `graphics/overhaul-18dec`,
   pushed; `main` untouched (`c573829`). No file under `Game/sim`, `race`, `net`, `maps`,
   `config` or the player's controller differs from `main`; import 0 errors; check 652 files, 0
   failed; 1520 unit tests, 1519 passing (the one known red); 4 engine error lines in the test
