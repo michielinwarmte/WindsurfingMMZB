@@ -6,7 +6,7 @@
 resource_name = "kit_harness_edge"
 render_priority = 0
 shader = ExtResource("1_kit")
-shader_parameter/base_colour = Color(0.03, 0.03, 0.035, 1)
-shader_parameter/roughness = 0.75
+shader_parameter/base_colour = Color(0.42, 0.44, 0.47, 1)
+shader_parameter/roughness = 0.7
 shader_parameter/specular = 0.3
 shader_parameter/girth_share = 1.0

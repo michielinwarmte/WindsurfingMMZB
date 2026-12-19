@@ -13,21 +13,25 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 // it: helmet_colour on Kit_Helmet, lens_colour on Kit_Glasses, shoe_colour on Kit_Shoe_L and _R,
 // vest_colour on Kit_Vest, harness_colour on Kit_Harness, girth_m on Kit_Vest, Kit_Harness and
 // Kit_Hook (the same number as on Body and Kit_Lycra). Sensible ranges in SKELETON.md, section 10.
-instance uniform vec4 helmet_colour : source_color, instance_index(0) = vec4(0.12, 0.13, 0.14, 1.0);
+instance uniform vec4 helmet_colour : source_color, instance_index(0) = vec4(0.92, 0.92, 0.90, 1.0);
 instance uniform vec4 lens_colour : source_color, instance_index(1) = vec4(0.02, 0.03, 0.05, 1.0);
 instance uniform vec4 shoe_colour : source_color, instance_index(2) = vec4(0.022, 0.023, 0.026, 1.0);
 instance uniform vec4 vest_colour : source_color, instance_index(3) = vec4(0.10, 0.11, 0.12, 1.0);
-instance uniform vec4 harness_colour : source_color, instance_index(4) = vec4(0.30, 0.32, 0.35, 1.0);
+instance uniform vec4 harness_colour : source_color, instance_index(4) = vec4(0.035, 0.037, 0.045, 1.0);
 // The build's girth (metres, -0.006 to +0.012): the trunk's parts move out along their normals with
 // the body (Body's girth_m), so the vest and the harness stay on it. 0 on every other part.
 instance uniform float girth_m : instance_index(5) = 0.0;
 // Whether the sailor wears sunglasses (repair round 1): 0 (the default) hides Kit_Glasses, 1 shows it.
 // Most slalom racers race without (the review, after the videos): about one in four.
 instance uniform float glasses_worn : instance_index(6) = 0.0;
+// The helmet's band along its lower edge (repair round 3: real racers' helmets are mostly white or
+// bright and glossy, often with a band of another colour). With alpha below 0.5 (the default) it is
+// chosen from the helmet's colour: near black on a light helmet, a darker shade on a coloured one.
+instance uniform vec4 helmet_band_colour : source_color, instance_index(7) = vec4(0.05, 0.05, 0.06, 0.0);
 
 // Which per-sailor colour this surface takes: 0 none (base_colour), 1 the helmet's, 2 the lens's,
-// 3 the shoes', 4 the vest's, 5 the harness's.
-uniform int colour_from : hint_range(0, 5) = 0;
+// 3 the shoes', 4 the vest's, 5 the harness's, 6 the helmet's band.
+uniform int colour_from : hint_range(0, 6) = 0;
 uniform vec4 base_colour : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 // A shade of the sailor's colour (the helmet's second tone: 0.45 of its colour, toward black).
 uniform float colour_scale : hint_range(0.0, 2.0) = 1.0;
@@ -73,6 +77,12 @@ vec3 own_colour() {
 		return vest_colour.rgb;
 	} else if (colour_from == 5) {
 		return harness_colour.rgb;
+	} else if (colour_from == 6) {
+		if (helmet_band_colour.a >= 0.5) {
+			return helmet_band_colour.rgb;
+		}
+		float light = dot(helmet_colour.rgb, vec3(0.2126, 0.7152, 0.0722));
+		return light > 0.45 ? vec3(0.04, 0.04, 0.05) : helmet_colour.rgb * 0.4;
 	}
 	return base_colour.rgb;
 }

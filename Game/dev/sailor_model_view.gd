@@ -101,17 +101,17 @@ var _bone_list: Dictionary = {}
 ## colour, panels, skin tone, build, shoes, harness] (colours by their names in the list's "variety",
 ## the lycra and the accent as colours here: any colour works for those).
 const VARIETY_LOOKS: Array = [
-	["cold", 27, Color(0.95, 0.77, 0.05), "graphite", "blue", Color(0.80, 0.12, 0.10), "mesh grey", "tan", "medium", "black", "black"],
+	["cold", 27, Color(0.95, 0.77, 0.05), "white", "blue", Color(0.80, 0.12, 0.10), "mesh grey", "tan", "medium", "black", "black"],
 	["warm", 3, Color(0.80, 0.08, 0.08), "orange", "gold", Color(0.92, 0.92, 0.90), "charcoal", "brown", "lean", "black", "graphite"],
 	["cold", 14, Color(0.10, 0.30, 0.80), "red", "red", Color(0.10, 0.75, 0.85), "navy", "light", "big", "navy", "navy"],
-	["warm", 88, Color(0.20, 0.68, 0.22), "black", "green", Color(0.95, 0.80, 0.10), "mesh grey", "dark", "medium", "black", "black"],
+	["warm", 88, Color(0.20, 0.68, 0.22), "silver", "green", Color(0.95, 0.80, 0.10), "mesh grey", "dark", "medium", "black", "black"],
 	["cold", 51, Color(0.92, 0.92, 0.90), "blue", "dark", Color(0.10, 0.30, 0.85), "steel blue", "tan", "lean", "graphite", "navy"],
 	["warm", 9, Color(0.95, 0.50, 0.05), "white", "blue", Color(0.05, 0.05, 0.06), "charcoal", "brown", "big", "black", "black"],
 	["cold", 62, Color(0.85, 0.20, 0.55), "yellow", "gold", Color(0.85, 0.20, 0.55), "mesh grey", "dark", "medium", "black", "graphite"],
 	["warm", 70, Color(0.05, 0.05, 0.06), "lime", "green", Color(0.60, 0.85, 0.12), "charcoal", "light", "medium", "black", "black"],
-	["cold", 33, Color(0.10, 0.70, 0.80), "graphite", "red", Color(0.95, 0.45, 0.05), "navy", "brown", "big", "black", "navy"],
+	["cold", 33, Color(0.10, 0.70, 0.80), "cyan", "red", Color(0.95, 0.45, 0.05), "navy", "brown", "big", "black", "navy"],
 	["warm", 45, Color(0.45, 0.20, 0.70), "red", "blue", Color(0.45, 0.20, 0.70), "mesh grey", "tan", "lean", "black", "graphite"],
-	["cold", 7, Color(0.70, 0.90, 0.10), "navy", "gold", Color(0.05, 0.08, 0.30), "steel blue", "dark", "lean", "navy", "black"],
+	["cold", 7, Color(0.70, 0.90, 0.10), "pink", "gold", Color(0.05, 0.08, 0.30), "steel blue", "dark", "lean", "navy", "black"],
 	["warm", 99, Color(0.50, 0.50, 0.52), "orange", "dark", Color(0.95, 0.42, 0.06), "charcoal", "light", "big", "black", "navy"],
 ]
 ## The variety sheet: the sailors this far apart, four to a picture, turned this far toward the
