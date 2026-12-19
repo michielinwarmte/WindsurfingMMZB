@@ -217,4 +217,8 @@ running into the black sleeve).
   shoulder is now a light dome and the black arm leaves it with a clear edge, at the follow camera too; the light dome
   also shows the shoulder's size more. Sampled on the player's close picture (same pixel): the cap's lightness 0.18 -> 0.49,
   the sleeve stays black.
-- Tests: sailor 61/61, figure 30/30, check 655/0. Not verified: whether Max now reads the arms as thick enough.
+- The twelve sailors (`sailor_model_view.tscn --variety=1`, rest pose; before above, after below):
+  `.sim_output/stance_v1/sheets/repair_variety_front.jpg` and `_back.jpg`: every one now has a light shoulder
+  against the black sleeve (the navy panels the weakest, blue-grey).
+- Tests: sailor 61/61, figure 30/30, check 655/0, unit 1523/1524 (the known red). Not verified: whether Max now
+  reads the arms as thick enough.
