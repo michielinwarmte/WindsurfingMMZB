@@ -142,8 +142,8 @@ def suit_push_m(body, girth_m=0.0, sleeve_to=0.974, leg_to=0.977):
         elif zone == 2:  # ZONE_ARM
             p += girth_m * (1.0 - 0.5 * smoothstep(0.4, 0.75, x) - 0.4 * smoothstep(0.75, 1.0, x))
             p += 0.003 * smoothstep(0.7, 0.97, x)
-            p += 0.002 * (1.0 - min(max(girth_m / 0.012, 0.0), 1.0)) * ((smoothstep(0.1, 0.3, x) - smoothstep(0.42, 0.52, x))
-                                                                     + 1.3 * (smoothstep(0.52, 0.62, x) - smoothstep(0.75, 0.95, x)))
+            p += (1.0 - min(max(girth_m / 0.012, 0.0), 1.0)) * (ARM_BULK_M * (smoothstep(0.1, 0.3, x) - smoothstep(0.42, 0.52, x))
+                                                                 + FOREARM_BULK_M * (smoothstep(0.52, 0.62, x) - smoothstep(0.75, 0.95, x)))
             if x < sleeve_to:
                 p += 0.004 * smoothstep(0.03, 0.2, x)
         elif zone == 3 and x < leg_to:
@@ -153,6 +153,9 @@ def suit_push_m(body, girth_m=0.0, sleeve_to=0.974, leg_to=0.977):
 
 
 SUIT_PUSH = {"on": True, "cache": None}
+# sailor_suit.gdshader's arm_bulk_m and forearm_bulk_m (--forearm_bulk_m= for the value before a change)
+ARM_BULK_M = 0.002
+FOREARM_BULK_M = 0.0062
 
 
 def posed_skin(body):
@@ -189,6 +192,10 @@ def measure_pose(arm, body):
                 axis = ua if label[0] == "u" else la
                 width = silhouette_width(bm, w, a + (b - a) * f, axis, look)
                 out["silhouette_cm"][f"{view}_{s}_{label}"] = None if width is None else round(width * 100, 2)
+        warm = ag.arm_weights(body, s)
+        for label, a, b, f in (("u40", sh, el, 0.40), ("f20", el, wr, 0.20), ("f35", el, wr, 0.35), ("f50", el, wr, 0.50)):
+            g = ag.girth_at(bm, warm, a + (b - a) * f, (b - a).normalized())
+            out.setdefault("girth_cm", {})[f"{label}_{s}"] = None if g is None else round(g[0] * 100, 1)
         for f in (0.25, 0.33):
             point = sh + (el - sh) * f
             pts = cut_points(bm, None, point, ua)
@@ -326,6 +333,9 @@ def main():
             centre = a[len("--centre="):]
         elif a.startswith("--glb="):  # another build of the sailor (e.g. the one before a mend)
             ag.GLB = Path(a[len("--glb="):])
+        elif a.startswith("--forearm_bulk_m="):
+            global FOREARM_BULK_M
+            FOREARM_BULK_M = float(a[len("--forearm_bulk_m="):])
         elif a == "--bare":  # the mesh as built, without the suit shader's push
             SUIT_PUSH["on"] = False
     if not poses:
@@ -362,6 +372,7 @@ def main():
         hole = results[name]["armhole"]
         print("%-10s armhole (skin through: vertices, worst mm | rim off the skin: mean, worst mm): %s" % (
             name, "  ".join(f"{k} {v[0]}, {v[1]} | {v[2]}, {v[3]}" for k, v in sorted(hole.items()))))
+        print("%-10s girth with the suit's push, cm (hull): %s" % (name, "  ".join(f"{k} {v}" for k, v in sorted(results[name].get("girth_cm", {}).items()))))
         sec = results[name]["section_cm"]
         print("%-10s section narrowest/widest cm: %s" % (name, "  ".join(f"{k} {v[0]:.1f}/{v[1]:.1f}" for k, v in sorted(sec.items()))))
     if json_path:

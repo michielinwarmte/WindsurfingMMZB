@@ -84,8 +84,11 @@ VARIETY = {
     "lens_colours": {"dark": [0.02, 0.03, 0.05], "blue": [0.05, 0.25, 0.75], "red": [0.75, 0.12, 0.06],
                      "gold": [0.85, 0.60, 0.15], "green": [0.10, 0.55, 0.25]},
     "shoe_colours": {"black": [0.022, 0.023, 0.026], "graphite": [0.08, 0.085, 0.09], "navy": [0.03, 0.04, 0.10]},
-    "panel_colours": {"mesh grey": [0.16, 0.17, 0.18], "charcoal": [0.08, 0.085, 0.09], "navy": [0.05, 0.07, 0.16],
-                      "steel blue": [0.18, 0.24, 0.32]},
+    # Stance V1 repair: the chest-and-shoulder panel light enough to stand out from the black sleeve, as the
+    # grey panel of video 07 at 3.0 s does (sampled there: panel 0.30 to 0.63, black sleeve 0.10 to 0.12 in the same
+    # light, sRGB); the four kept, each at least about three times the neoprene's lightness (was 0.08 to 0.32).
+    "panel_colours": {"mesh grey": [0.46, 0.47, 0.49], "charcoal": [0.34, 0.35, 0.37], "navy": [0.20, 0.27, 0.46],
+                      "steel blue": [0.38, 0.48, 0.60]},
     "harness_colours": {"black": [0.03, 0.035, 0.05], "graphite": [0.10, 0.10, 0.11], "navy": [0.04, 0.06, 0.16]},
     "girth_m_range": [0.0, 0.022],
 }

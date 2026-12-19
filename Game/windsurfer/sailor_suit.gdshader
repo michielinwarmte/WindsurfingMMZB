@@ -57,9 +57,20 @@ uniform float wrist_extra_m : hint_range(0.0, 0.01) = 0.003;
 // (the forearm's 1.3 times), a bell over each, none at the joints; it fades out by +12 mm of girth, as the
 // bigger builds have their own muscle.
 uniform float arm_bulk_m : hint_range(0.0, 0.01) = 0.002;
+// The forearm's belly (stance V1 repair: the review measured the forearm about 28.4 cm round against ANSUR II's
+// 31.0 flexed for men of 1.70 to 1.80 m and 80 to 90 kg; +8 % round is +3.6 mm out): pushed out this much in the
+// forearm's bell (was 1.3 times arm_bulk_m, 2.6 mm), fading out by +12 mm of girth as arm_bulk_m does. The hand,
+// the wrist's joint and the bones do not move.
+uniform float forearm_bulk_m : hint_range(0.0, 0.012) = 0.0062;
+// The shoulder panel runs down the outside of the upper arm (stance V1 repair, after video 07 at 3.0 s: the grey
+// panel over the shoulder reaches about half way down the upper arm on its outer side and meets the armpit on its
+// inner side), so the light shoulder stands out from the black sleeve and the arm's line reads: the panel's seam
+// lies at this share of the arm (shoulder 0, wrist 1) on the arm's outer line, at the shoulder seam (0.1) on its
+// inner line, and between them round the arm (an estimate from the frame).
+uniform float shoulder_panel_outer_to : hint_range(0.1, 0.5) = 0.22;
 // The chest and back panels' colour (mesh neoprene: research/wetsuit_look.md "chest and back in mesh
 // grey"; variety: greys and dark colours).
-instance uniform vec4 panel_colour : source_color, instance_index(5) = vec4(0.16, 0.17, 0.18, 1.0);
+instance uniform vec4 panel_colour : source_color, instance_index(5) = vec4(0.46, 0.47, 0.49, 1.0);
 
 // Neoprene: near black (research/wetsuit_look.md: sides and arms black).
 uniform vec4 neoprene_colour : source_color = vec4(0.024, 0.025, 0.028, 1.0);
@@ -178,8 +189,10 @@ void vertex() {
 		VERTEX += NORMAL * wrist_extra_m * smoothstep(0.7, 0.97, UV2.x);
 	}
 	if (zone == ZONE_ARM) {
-		VERTEX += NORMAL * arm_bulk_m * (1.0 - clamp(girth_m / 0.012, 0.0, 1.0)) * ((smoothstep(0.1, 0.3, UV2.x) - smoothstep(0.42, 0.52, UV2.x))
-				+ 1.3 * (smoothstep(0.52, 0.62, UV2.x) - smoothstep(0.75, 0.95, UV2.x)));
+		float own_muscle = 1.0 - clamp(girth_m / 0.012, 0.0, 1.0);
+		float upper_arm_bell = smoothstep(0.1, 0.3, UV2.x) - smoothstep(0.42, 0.52, UV2.x);
+		float forearm_bell = smoothstep(0.52, 0.62, UV2.x) - smoothstep(0.75, 0.95, UV2.x);
+		VERTEX += NORMAL * own_muscle * (arm_bulk_m * upper_arm_bell + forearm_bulk_m * forearm_bell);
 	}
 	if (zone == ZONE_ARM && UV2.x < sleeve_to) {
 		VERTEX += NORMAL * suit_thickness_m * smoothstep(0.03, 0.2, UV2.x);
@@ -251,8 +264,9 @@ void fragment() {
 	if (zone == ZONE_ARM) {
 		covered_to = sleeve_to;
 		band_width = cuff_band_m / length_m;
-		// The shoulder seam, where the sleeve is sewn to the body's panels.
-		seam_at = 0.1;
+		// The shoulder seam, where the sleeve is sewn to the body's panels: down the outside of the upper arm
+		// (shoulder_panel_outer_to), at 0.1 on the inside.
+		seam_at = 0.1 + (shoulder_panel_outer_to - 0.1) * clamp(0.5 + 0.5 * outward, 0.0, 1.0);
 	} else if (zone == ZONE_LEG) {
 		covered_to = leg_to;
 		band_width = cuff_band_m / length_m;
@@ -294,6 +308,8 @@ void fragment() {
 			// The seam down the inner arm, and the mark on the outer upper arm.
 			float inner_m = atan(forward, -outward) * radius_m;
 			seams = max(seams, line_mask(inner_m, seam_width_m) * step(seam_at, limb_coordinate));
+			// The sleeve's cap above its shoulder seam is part of the panel (the mark lies over it).
+			colour = mix(colour, panel_colour.rgb, step(limb_coordinate, seam_at));
 			vec2 mark_p = vec2(along_m - mark_on_arm * length_m, around_m);
 			colour = mix(colour, accent_colour.rgb, mark_mask(mark_p, mark_size_m));
 		} else if (zone == ZONE_LEG) {
@@ -327,10 +343,6 @@ void fragment() {
 			float zip = line_mask(rest_place.x, zip_width_m) * step(zip_bottom_m, height_m) * step(forward, -0.6);
 			colour = mix(colour, vec3(0.012), zip);
 			colour += vec3(0.06) * zip * line_mask(rest_place.x, 0.25 * zip_width_m) * step(0.5, fract(height_m / 0.004));
-		}
-		if (zone == ZONE_ARM) {
-			// The sleeve's cap above its shoulder seam is part of the panel.
-			colour = mix(colour, panel_colour.rgb, step(limb_coordinate, seam_at));
 		}
 		colour += vec3(seam_lightness) * seams;
 		if (band_width > 0.0) {

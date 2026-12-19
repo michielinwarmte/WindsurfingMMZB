@@ -118,9 +118,9 @@ ARMHOLE_CUT_FROM_M = 1.2
 # Below the shoulder joint each armhole is cut deeper, by a second plane tilted this much from upright
 # (inward as it goes down; above the joint the upright plane cuts): stance V1 step 3, the arm's inside
 # pressed through the vest's and the lycra's armpit by up to 9 and 15 mm with the arm at the boom
-# (tools/stance/arm_picture.py's armhole check). Racing vests are cut deep under the arm; the angle is
+# (tools/stance/arm_picture.py's armhole check); 7 (was 5) for the front of the armpit at 24 kt (8 mm). Racing vests are cut deep under the arm; the angle is
 # this step's choice by that check, an estimate.
-ARMHOLE_TILT_DEG = 5.0
+ARMHOLE_TILT_DEG = 7.0
 VEST_NECK_UP_THE_NECK = 0.08
 LYCRA_NECK_UP_THE_NECK = -0.3
 # The spreader bar (research/harness.md: bars of 20 to 32 cm by waist size; "a steel bar of about a

@@ -190,3 +190,31 @@ about 7 px in Max's 3137x1263 window). Pose is not the cause (arms 14-42 degrees
 Suggested next step (not done, not mine): slim the vest's shoulder caps/width toward 2.5 faces, or widen the arms and keep the
 vest; check against v07 first. Not verified: the arm widths are by eye, a second reader should repeat them; v08 is too small for
 shoulders/chest; whether the vest is the real racers' kit is for Max.
+
+# V1 repair round (Claude Opus 5.5, 19 Dec 2026): contrast at the shoulder, the forearm, the vest
+
+After the review (ANSUR II: the sailor is the right size; the vest is not slimmed; what reads thin is the dark shoulder
+running into the black sleeve).
+
+- **The shoulder panel** (`sailor_suit.gdshader`): the light chest-and-shoulder panel now runs down the outside of the
+  upper arm, its seam at `shoulder_panel_outer_to` 0.22 of the arm on the outer line and 0.1 on the inner, as the grey
+  panel of video 07 at 3.0 s does (`full_v07_t3.0.png`, `.sim_output/review_V1/v07_t3_sailor.jpg`). The arm's mark lies
+  over it. The panel colours (`build_sailor.py` VARIETY, the names kept) are lighter, from the frame's sampled
+  lightness (panel 0.30-0.63, black sleeve 0.10-0.12, sRGB): mesh grey 0.46, charcoal 0.34, navy (0.20, 0.27, 0.46),
+  steel blue (0.38, 0.48, 0.60); was 0.08-0.32. Every one of the twelve sailors gets one of the four.
+- **The forearm** (`forearm_bulk_m` 6.2 mm, was 1.3 x `arm_bulk_m` = 2.6 mm; fades with the build's girth as before):
+  girth with the suit's push at rest (convex hull, `arm_picture.py`) f20 28.8 -> 31.1 cm (+8 %), f35 27.2 -> 29.5,
+  f50 24.5 -> 26.5 (ANSUR II flexed forearm 31.0). Hand, wrist joint and bones unchanged; upper arm u40 35.5 unchanged.
+  In the picture the forearm's belly is now 0.66-0.70 of the face (was 0.60-0.65), its middle 0.56-0.60: the belly is a
+  little over the plan's 0.65 (the plan's range and ANSUR disagree; the real frames by eye read 0.45-0.58).
+  Posed, the player's right f20 reads 22.1 (a cut beside the bent elbow; f35 27.9).
+- **The vest at 24 kt**: `ARMHOLE_TILT_DEG` 5 -> 7. Left (front of the armpit) 8.0 -> 1.0 mm; but the right armhole's
+  front at 24 kt (player) 2.8 -> 5.2 mm (one vertex, 7 cm below and 8 cm ahead of the joint, where the tilt cuts
+  little); 18 kt right 2.6 mm unchanged (the vest's shoulder strap, not the armhole); 12 kt 1.6-3.5 mm.
+- **Pictures** (Godot's own; before = the branch at 4f82d87, `gd/after`; after = `gd/repair`; real frame on the left):
+  `.sim_output/stance_v1/sheets/repair_ahead.jpg` (v07 3.0 s), `repair_close_from_ahead_windward.jpg` (v07 10.0 s),
+  `repair_follow_players_camera.jpg` (no real frame from that camera; v08 is a different angle). Judged by eye: the
+  shoulder is now a light dome and the black arm leaves it with a clear edge, at the follow camera too; the light dome
+  also shows the shoulder's size more. Sampled on the player's close picture (same pixel): the cap's lightness 0.18 -> 0.49,
+  the sleeve stays black.
+- Tests: sailor 61/61, figure 30/30, check 655/0. Not verified: whether Max now reads the arms as thick enough.
