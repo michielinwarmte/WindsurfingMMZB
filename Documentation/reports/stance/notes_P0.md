@@ -295,3 +295,14 @@ Not verified: the camera differs (the probe's side camera is 50 degrees off the 
    comment and PHYSICS_SPEC 17.20 corrected (comments only, no recorded number touched).
 5. Baseline run again (27 probe cases, 80 s): baseline.md and baseline.csv replaced; `tools/check.sh` 655 files, 0 failed;
    `test_stance_candidate`: all pass.
+
+### P0-c repair round (after R-pic; 19 December 2026)
+
+All seven points answered in [videos_stance.md](videos_stance.md), section "Repair round"; the marks changed in
+`tools/stance/video_stance.py` (08 at 2.8: the deck and the hip; 08 at 3.2: the eye, the hip, the mast foot flagged
+outside the frame; 05 at 9.5: the deck, the elbow, the eye; 05 at 34.5: R-pic's shoulder, hip, elbow and hand). Choices:
+the deck is the middle of the rail's band (the top and bottom edges differ by 3 to 8 degrees); the ranges are pooled
+with a line per rider; the side frames' yaw (40 and 55 degrees off square, lower bounds) comes from the nose-to-mast-
+foot length against the game's 72 cm board; the probe's `_cam50` picture (40 degrees) is named as the one to compare
+with; the probe's hips definition is given with the back ankle taken 0.59 m aft (the game's straps, an estimate).
+I did not edit the probe or the baseline (another agent's, e755a36).

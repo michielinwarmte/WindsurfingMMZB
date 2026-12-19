@@ -135,14 +135,27 @@ NEW = {
     # 05 at 34.5 ("sit down in your harness"): the caption hides the feet and the shins: the upper body only,
     # scaled by the trunk (hip to shoulder joint = 0.288 of stature, Drillis and Contini); re-read on a 5 px grid
     "v05_t34.5": dict(video="05", t=34.5, view="side_upper", power="full", q="f", top_cut=True,
-                      eye=(295, 340), sh=(292, 370), hip=(303, 430), el=(260, 368), ha=(221, 335),
-                      hook=(280, 396)),
+                      eye=(292, 341), sh=(305, 366), hip=(308, 429), el=(255, 362), ha=(213, 325),
+                      hook=(280, 396), one_hand=True),
 }
 # 08's hips, re-marked on gridded crops at the thigh's axis under the waist (the first pass sat on the shorts'
-# lower seam at 3.0 and 3.2)
-F["v08_t2.8"]["hip"] = (284, 367)
+# lower seam at 3.0 and 3.2); the repair round (R-pic's reading beside mine) moved 2.8 and 3.2 again
+F["v08_t2.8"]["hip"] = (289, 366)
 F["v08_t3.0"]["hip"] = (260, 378)
-F["v08_t3.2"]["hip"] = (232, 398)
+F["v08_t3.2"]["hip"] = (240, 395)
+# Repair round (R-pic, 19 Dec): the deck lines. The board's top edge and its bottom edge differ in slope by 3 to 8
+# degrees on 08 and 05 (the board thickens from its nose to its middle); the deck is the middle of the rail's band,
+# through the deck under the front foot: 08 at 2.8 about 2 degrees nose-up (top edge 0 to 1, bottom 3 to 4), 05 at
+# 9.5 about 4 (top edge 8, bottom 0). Uncertain by +-2 (08) and +-4 (05) degrees.
+F["v08_t2.8"]["deck"] = ((55, 389.5), (188, 394))
+F["v05_t9.5"]["deck"] = ((96, 433.2), (150, 437))
+# 08 at 3.2: the eye sat about 27 px in front of the face (R-pic); the mast foot is out of the frame on the left
+F["v08_t3.2"]["eye"] = (248, 306)
+F["v08_t3.2"]["mf_outside"] = True
+# 05 at 9.5: the front elbow re-read on a 5 px grid where the forearm's skin meets the sleeve (it sat at the hands'
+# height: 156; R-pic's reading gives 146 to 148), and the eye was on the back of the head (R-pic)
+F["v05_t9.5"]["el"] = (246, 334)
+F["v05_t9.5"]["eye"] = (270, 313)
 F.update(NEW)
 
 # Frames looked at and dropped (the reasons are in videos_stance.md): v03_t11.0, v03_t17.0 (seen from the bow
@@ -242,6 +255,13 @@ def along_body(m, p):
     return v[0] * u[0] + v[1] * u[1]
 
 
+STRAP_SPACING_M = 0.825 - 0.235  # front and back strap of the game's 72 cm board (board_default.tres)
+# The side frames' camera, degrees off square toward the bow (on the windward side), estimated from the board's
+# nose-to-mast-foot length in the picture (on the height scale) against the game's 72 cm board's 0.955 m: 08 at 2.8
+# reads 0.73 m (cos 0.77, 40 degrees), 05 at 9.5 0.55 m (cos 0.58, 55 degrees). Lower bounds: the height scale is
+# itself short when the body hangs toward the camera. tools/graphics/stance_probe.gd's old "cam50" picture stands
+# 40 degrees off square toward the bow on the windward side: the videos' side frames compare with it.
+YAW_DEG = {"08": 40.0, "05": 55.0}
 TRUNK_SHARE = 0.818 - 0.530  # hip joint to shoulder joint, share of stature (Drillis and Contini 1966)
 
 
@@ -291,7 +311,16 @@ def measure_side(m):
         r["loop_cm"] = (deck.up(m["ha"]) - deck.up(m["hook"])) * cm
     # the mast foot against the front strap: the front ankle stands over the strap (the strap holds the foot's
     # middle, about 5 cm ahead of the ankle: an estimate), along the deck; foreshortened when the view is not square
-    r["mastfoot_to_front_ankle_cm"] = (deck.along(m["an"]) - deck.along(m["mf"])) * cm
+    if not m.get("mf_outside"):  # a mast foot outside the frame is an extrapolation: no measurement
+        r["mastfoot_to_front_ankle_cm"] = (deck.along(m["an"]) - deck.along(m["mf"])) * cm
+    # the probe's own hips (tools/graphics/stance_probe.gd): the hips' middle against BOTH ankles' middle, in the
+    # mean leg's length. Only the front leg is seen: the back ankle is taken 0.59 m aft of the front one (the game's
+    # 72 cm board's straps, front 0.825 and back 0.235 m from the tail: an estimate for the riders' boards),
+    # foreshortened by the view's yaw like the deck (YAW below); its height is the deck's, so "up" is unchanged.
+    yaw = YAW_DEG.get(m["video"])
+    if yaw is not None:
+        half_px = 0.5 * STRAP_SPACING_M * math.cos(math.radians(yaw)) * 100.0 / cm
+        r["hips_out_leg_probe"] = (deck.along(m["hip"]) - (deck.along(m["an"]) + half_px)) / leg
     if m.get("bf") and m.get("bb") and m.get("l1"):
         boom = dist(m["bf"], m["bb"])
         r["line_front_share"] = dist(m["bf"], m["l1"]) / boom
@@ -363,14 +392,14 @@ COLUMNS = [
     ("hands_over_shoulders_torso", "hands over shoulders (torso)", "%+.2f"),
     ("hands_along_trunk_torso", "hands along trunk (torso)", "%+.2f"), ("arm_to_trunk", "arm to trunk", "%.0f"),
     ("elbow_front", "elbow f", "%.0f"), ("hips_up_leg", "hips up (leg)", "%.2f"),
-    ("hips_out_leg", "hips out (leg)", "%.2f"), ("trunk", "trunk deg", "%.0f"), ("trunk_img", "trunk (as seen)", "%.0f"),
+    ("hips_out_leg", "hips out (leg)", "%.2f"), ("hips_out_leg_probe", "hips out (leg), the probe's definition", "%.2f"), ("trunk", "trunk deg", "%.0f"), ("trunk_img", "trunk (as seen)", "%.0f"),
     ("hip_angle", "hip angle", "%.0f"), ("knee_front", "knee f", "%.0f"), ("loop_cm", "loop cm", "%.0f"),
     ("mastfoot_to_front_ankle_cm", "mast foot to front ankle cm", "%.0f"),
     ("mastfoot_to_front_foot_board", "mast foot to front foot (board lengths)", "%.2f"),
 ]
 
 
-def ranges(res):
+def ranges_by_power(res):
     """Per quantity and power: the range, the median and the frames it comes from (a Markdown table)."""
     lines = ["| quantity | lightly powered: range (median, n) | frames | fully powered: range (median, n) | frames |",
              "|---|---|---|---|---|"]
@@ -386,6 +415,35 @@ def ranges(res):
             cells.append("%s to %s (%s, %d)" % (fmt % nums[0], fmt % nums[-1], fmt % med, len(nums)))
             cells.append(", ".join(n for _, n in vals))
         lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
+RIDERS = {"08": "rider of 08 (Bonaire)", "05": "rider of 05 (the coach)", "07": "rider of 07",
+          "04": "rider of 04", "14": "riders of 14 (PWA)"}
+
+
+def _span(vals, fmt):
+    nums = sorted(vals)
+    n = len(nums)
+    med = nums[n // 2] if n % 2 else 0.5 * (nums[n // 2 - 1] + nums[n // 2])
+    return "%s to %s (%s, %d)" % (fmt % nums[0], fmt % nums[-1], fmt % med, n)
+
+
+def ranges(res):
+    """Per quantity, pooled over every frame (the light/full split was really two riders), with one line per
+    rider: the range (median, n) and the frames."""
+    lines = ["| quantity | all frames: range (median, n) | per rider | frames |", "|---|---|---|---|"]
+    for key, label, fmt in COLUMNS:
+        rows = [(r[key], n) for n, r in res.items() if key in r]
+        if not rows:
+            continue
+        per = []
+        for video, rider in RIDERS.items():
+            vals = [v for v, n in rows if n.startswith("v" + video + "_")]
+            if vals:
+                per.append("%s: %s" % (rider, _span(vals, fmt)))
+        lines.append("| %s | %s | %s | %s |" % (label, _span([v for v, _ in rows], fmt), "; ".join(per),
+                                                ", ".join(n for _, n in sorted(rows, key=lambda x: x[1]))))
     return "\n".join(lines) + "\n"
 
 
