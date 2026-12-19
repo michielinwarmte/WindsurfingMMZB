@@ -9,7 +9,8 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 - **NOW (19 December 16:08): going on to 90 % of the window** (Max, about 16:00: "you can go to
   90% but you need to check more often"; the watch now probes every 2 minutes and stops at 90 %
   of the window or 80 % of the week). Window 81 %, week 24 %; the window resets at 19:10 (a
-  wake-up is set for 19:14). **P0-e (Sonnet) running since 16:07.** The order: **(1) P0-e** (Sonnet, a
+  wake-up is set for 19:14). **P0-e done 16:12 (below); R-phys's re-check running since 16:13
+  (window 85 %).** The order: **(1) P0-e** (Sonnet, a
   short tool step, in `-graphics-figure` on `physics/stance-p0`): the probe gets a side camera at
   each video's own angle (`--view_yaw=`; video 08 about 40 degrees off square toward the bow,
   video 05 about 55, both lower bounds) and gives in that picture every number the videos were
@@ -147,6 +148,23 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   degrees off square toward the bow; compare each video at its own camera angle in the probe,
   `*_cam50` for 08 until then, never the square picture; the pooled targets usable with named
   limits.
+- **P0-e done (Sonnet, 16:07 to 16:12; commit `4ff4fdb`, pushed; `tools/check.sh` 655, 0
+  failed; the old columns identical in all 34 rows).** The probe takes `--view_yaw=40,55` and
+  `--view_side` (the camera on the sailor's windward side, as the frames show; 40 degrees for
+  video 08, 55 for 05, both lower bounds) and gives every videos' number in that picture, the
+  elbows and arm to trunk as picture angles beside the 3D ones (columns `_y40`, `_y55`); the
+  scoreboard compares video 08's ranges with the game at 40 and video 05's at 55; the square
+  picture is no longer compared. **The game at 08's angle, 18 kt, default gear (player / fleet /
+  autopilot against 08's range):** hang 53 / 53 / 55 against 62 to 70 (out); trunk 8 / 9 / 33
+  against 0 to 12 (in, in, out); hip angle 137 / 139 / 151 against 83 to 107 (out); front elbow
+  75 / 75 / 88 against 167 to 175 (out); arm to trunk 107 / 105 / 81 against 98 to 128 (in, in,
+  out); hands along the trunk -10 / -11 / -25 cm against -10 to +18 (edge, out, out); **boom share
+  0.77 / 0.77 / 0.67 of the height against 0.46 to 0.51 (out)**. At 05's angle nearly every row is
+  out (hang 55 / 55 / 56 against 55 to 62 is the near miss; hip angle 144 to 157 against 104 to
+  107; boom share 0.77 / 0.77 / 0.65 against 0.50 to 0.54). The hips: up about 0.9 of a leg
+  against 0.1 to 0.35, out about 0.4 against 0.7 and more. **In sailing words: the game's sailor
+  stands with straight hips and bent arms under a boom far too high; the videos' sailor sits low
+  in the harness with straight arms under a low boom.**
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -292,4 +310,5 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 15:38 to 15:43 | P0 repair (1), the tools (P0-b's agent resumed; 195 k tokens) | Sonnet 5.5 | 60 → 64 % | 21 → 22 % | done, pushed `e755a36` |
 | 19 Dec 15:44 to 15:50 | P0 repair (2), the frames (P0-c's agent resumed; 356 k tokens) | Opus 5.5 | 64 → 75 % | 22 → 23 % | done, pushed `99d5e63` |
 | 19 Dec 15:51 to 15:52 | R-pic's re-check (resumed; 216 k tokens, 7 tool calls) | Opus 5.5 | 75 → 80 % | 23 → 24 % | done; the window at 80 %: paused until 19:10 |
-| 19 Dec 16:07 | P0-e: the probe at the videos' camera angles (Max moved the line to 90 %) | Sonnet 5.5 | 81 % | 24 % | running |
+| 19 Dec 16:07 to 16:12 | P0-e: the probe at the videos' camera angles (Max moved the line to 90 %; 114 k tokens) | Sonnet 5.5 | 81 → 85 % | 24 → 25 % | done, pushed `4ff4fdb` |
+| 19 Dec 16:13 | R-phys's re-check (resumed) | Opus 5.5 | 85 % | 25 % | running |
