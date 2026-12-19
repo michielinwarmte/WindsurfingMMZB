@@ -1415,7 +1415,16 @@ OWN, PRINT, FRONT_PRINT, BACK_PRINT, FILM = 255, 191, 140, 90, 0
 
 def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
     """The sail's colours as a picture in (u, v): pixel column = u (luff on the left), pixel
-    row = 1 - v (head at the top). Everything is placed in metres on the flat sail."""
+    row = 1 - v (head at the top). Everything is placed in metres on the flat sail.
+
+    The alpha says what each part is made of (Game/windsurfer/sail_look.gdshaderinc, the same
+    steps as gear_liveries.py): the HGO's body is red tinted monofilm (Max's photo, the studio
+    photo: the sky and the rider show through it dimmed), with the clear panel around the boom and
+    the action window; the luff panel, the head and the foot are opaque (the woven or dense panels
+    a race sail has there, research/sail_from_videos.md); the pockets, the tapes, the patches and
+    the number boxes are opaque prints on it."""
+    # The material steps (sail_look.gdshaderinc).
+    CLEAR_FILM, TINTED_FILM, FILM_PRINT, BACK, FRONT, SOLID, CLOTH = 0, 40, 80, 120, 160, 200, 255
     u = (np.arange(width) + 0.5) / width
     v = 1.0 - (np.arange(height) + 0.5) / height
     luff = luff_point(v)                      # (H, 2)
@@ -1428,33 +1437,48 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
 
     image = np.empty((height, width, 4), dtype=np.uint8)
 
-    def paint(mask, colour, alpha=OWN):
+    def paint(mask, colour, alpha):
         image[mask] = (*colour, alpha)
 
-    image[:] = (*HGO_RED, OWN)
-    # The head panel above #1, the foot panel under its seam, the luff panel with its mesh.
-    paint(Y > batten_y(0, X), HEAD_RED)
+    def shade(colour, factor):
+        return tuple(int(min(255, max(0, round(c * factor)))) for c in colour)
+
+    image[:] = (*HGO_RED, TINTED_FILM)
+    # The head panel above #1, the foot panel under its seam, the luff panel with its mesh: cloth.
+    head = Y > batten_y(0, X)
+    paint(head, HEAD_RED, CLOTH)
     foot = Y < foot_panel_y(X)
-    paint(foot, FOOT_RED)
+    paint(foot, FOOT_RED, CLOTH)
     luff_panel = X < luff_panel_x(Y)
-    paint(luff_panel, LUFF_RED)
+    paint(luff_panel, LUFF_RED, CLOTH)
     mesh = ((np.mod(X + Y, 0.03) < 0.004) | (np.mod(X - Y, 0.03) < 0.004)) & luff_panel
-    paint(mesh, MESH_RED)
+    paint(mesh, MESH_RED, CLOTH)
+    # The seams where the film's panels meet the cloth (the film overlaps there: a darker band
+    # with a line of stitching in it) and between the film's horizontal panels at the battens #2
+    # to #5 (the HGO's drawing: the panels run between the battens).
+    seam_rgb = shade(HGO_RED, 0.78)
+    stitch_rgb = shade(HGO_RED, 1.25)
+    film = ~luff_panel & ~foot & ~head
+    seams = [X - luff_panel_x(Y), foot_panel_y(X) - Y, batten_y(0, X) - Y]   # 0 on the cloth's edge, > 0 on the film
+    seams += [Y - batten_y(i, X) - 0.025 for i in (1, 2, 3, 4)]
+    for from_seam in seams:
+        paint(film & (np.abs(from_seam - 0.009) < 0.009), seam_rgb, FILM_PRINT)
+        paint(film & (np.abs(from_seam - 0.009) < 0.0016), stitch_rgb, FILM_PRINT)
     # Big outlined letters in the foot panel, low on contrast, as the HGO's "GO".
     letters = lettering_mask(X, Y, "8.0", origin=(0.62, FOOT_AFT_Y + 0.02), height=0.30, stroke=0.035)
     inner = lettering_mask(X, Y, "8.0", origin=(0.62, FOOT_AFT_Y + 0.02), height=0.30, stroke=0.012)
-    paint(foot & letters & ~inner, FOOT_LETTERS)
+    paint(foot & letters & ~inner, FOOT_LETTERS, CLOTH)
     # The flag in the head panel.
     if HEAD_FLAG is not None:
         low, high = batten_y(1, X), batten_y(0, X)
         f = (Y - low) / np.maximum(high - low, 1e-6)
         between = (f >= 0.0) & (f <= 1.0) & (X > 0.06)
-        paint(between & (f >= 2 / 3), HEAD_FLAG[0], PRINT)
-        paint(between & (f >= 1 / 3) & (f < 2 / 3), HEAD_FLAG[1], PRINT)
-        paint(between & (f < 1 / 3), HEAD_FLAG[2], PRINT)
+        paint(between & (f >= 2 / 3), HEAD_FLAG[0], SOLID)
+        paint(between & (f >= 1 / 3) & (f < 2 / 3), HEAD_FLAG[1], SOLID)
+        paint(between & (f < 1 / 3), HEAD_FLAG[2], SOLID)
     # The sail numbers' boxes, one printed on each side.
-    for (x0, y0, x1, y1), alpha, mirrored in ((NUMBER_BOX_PORT, FRONT_PRINT, False),
-                                              (NUMBER_BOX_STARBOARD, BACK_PRINT, True)):
+    for (x0, y0, x1, y1), alpha, mirrored in ((NUMBER_BOX_PORT, FRONT, False),
+                                              (NUMBER_BOX_STARBOARD, BACK, True)):
         paint((X > x0) & (X < x1) & (Y > y0) & (Y < y1), BLACK, alpha)
         letter_h = 0.7 * (y1 - y0)
         half_text = 0.5 * text_length("MMZB", letter_h)
@@ -1464,15 +1488,16 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
                                  along=(-1.0, 0.0) if mirrored else (1.0, 0.0))
         paint(letters, WHITE, alpha)
     # The clear film, then the stripe printed over the panel and the red over the leech.
-    paint(clear_film(X, Y), CLEAR, FILM)
+    paint(clear_film(X, Y), CLEAR, CLEAR_FILM)
     window_distance = convex_distance(X, Y, WINDOW)
-    paint((window_distance >= 0.0) & (window_distance < WINDOW_BORDER), BLACK, PRINT)
+    paint((window_distance >= 0.0) & (window_distance < WINDOW_BORDER), BLACK, SOLID)
     start, end = stripe_ends()
     distance, _ = segment_distance(X, Y, start, end)
-    paint(distance < STRIPE_HALF_W, BLACK, PRINT)
-    paint(distance < STRIPE_WHITE_HALF_W, WHITE, PRINT)
+    paint(distance < STRIPE_HALF_W, BLACK, FILM_PRINT)
+    paint(distance < STRIPE_WHITE_HALF_W, WHITE, FILM_PRINT)
     # The batten pockets (full ones from the sleeve to the leech, the short ones in from the
-    # leech between the upper six), with the tensioners' black caps at the leech.
+    # leech between the upper six): a dark band with a stitch line along each edge, the batten
+    # darker down its middle; the tensioners' black caps at the leech.
     pockets = []
     for i in range(len(FULL_BATTENS)):
         a, b_end = batten_line(i)
@@ -1487,14 +1512,21 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
     for a, b_end in pockets:
         distance, along = segment_distance(X, Y, a, b_end)
         length = float(np.linalg.norm(b_end - a))
-        paint(distance < 0.016, POCKET_RED)
-        paint((distance < 0.02) & (along * length > length - 0.07), BLACK, PRINT)
-    # The leech tape and the clew's patch, the foot's black moulded edge, the head's cap.
+        paint(distance < 0.021, POCKET_RED, SOLID)
+        paint(np.abs(distance - 0.016) < 0.0018, shade(POCKET_RED, 1.5), SOLID)
+        paint(distance < 0.006, shade(POCKET_RED, 0.55), SOLID)
+        paint((distance < 0.024) & (along * length > length - 0.07), BLACK, SOLID)
+    # The leech tape and the clew's patch (with its radial stitching), the foot's black moulded
+    # edge, the head's cap, the tack's patch.
     above_foot = Y > FOOT_AFT_Y - 0.02
-    paint(above_foot & (from_edge < 0.014), TAPE_RED)
-    paint(~above_foot & (from_edge < 0.015), BLACK, PRINT)
-    paint(np.hypot(X - BOOM_M, Y - BOOM_H) < 0.16, TAPE_RED)
-    paint(np.hypot(X, Y - TOP_Y) < 0.10, BLACK, PRINT)
+    paint(above_foot & (from_edge < 0.014), TAPE_RED, SOLID)
+    paint(~above_foot & (from_edge < 0.015), BLACK, SOLID)
+    for (cx, cy), radius in (((BOOM_M, BOOM_H), 0.2), ((0.0, TACK_Y), 0.22)):
+        r = np.hypot(X - cx, Y - cy)
+        rays = np.abs(np.mod(np.degrees(np.arctan2(Y - cy, X - cx)) + 7.5, 15.0) - 7.5) < 0.9
+        paint(r < radius, TAPE_RED, SOLID)
+        paint(((r < radius - 0.02) & (r > 0.05) & rays) | (np.abs(r - (radius - 0.03)) < 0.003), shade(TAPE_RED, 1.45), SOLID)
+    paint(np.hypot(X, Y - TOP_Y) < 0.10, BLACK, SOLID)
     write_png(path, image)
 
 
