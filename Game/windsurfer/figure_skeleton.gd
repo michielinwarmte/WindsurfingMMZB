@@ -540,6 +540,8 @@ var _to_level: Basis = Basis.IDENTITY
 ## (--seat=search --ceiling=1). The same for every board.
 static var seat_from_search: bool = false
 static var ceiling_hold: bool = false
+## Round 2's F5 trial (off): the body anchored toward the physics' body point (_anchor_seat). --seat=anchored.
+static var seat_anchored: bool = false
 ## The search's state: the true wind at the sail this tick (kt), the power share and its spring, the trunk
 ## found (eased), the last out it worked out, and its answer (board axes).
 var _sail_wind_kt: float = 0.0
@@ -907,7 +909,10 @@ func _seated_hips(toward: Vector3, feet_middle: Vector3) -> Vector3:
 		_away_level = _away_level.lerp(away_now, 1.0 - exp(-AWAY_OMEGA * _last_dt)).normalized()
 	var neck_at: Vector3
 	var hips_at: Vector3
-	_search_used = seat_from_search and _search_seat(hands_middle, _away_level)
+	if seat_anchored:
+		_search_used = _anchor_seat(hands_middle, toward)
+	else:
+		_search_used = seat_from_search and _search_seat(hands_middle, _away_level)
 	if _search_used:
 		neck_at = _search_neck
 		hips_at = _search_hips
@@ -1024,6 +1029,64 @@ func _seat_out_m(hands_middle: Vector3, away: Vector3, trunk_deg: float) -> floa
 	var min_reach_m: float = SEAT_ARM_MIN_SHARE * arm_length_m()
 	var min_out_m: float = sqrt(maxf(min_reach_m * min_reach_m - rise_m * rise_m, 0.0))
 	return out_m if out_m >= min_out_m else -1.0
+
+
+## F5 trial: the body leans out from the feet toward the physics' body point (`toward`, board axes) as one
+## nearly straight line (the legs at SEAT_LEGS_REACH_SHARE, the trunk ANCHOR_TRUNK_UPRIGHT_DEG more upright),
+## as far as the arms reach the hands (ANCHOR_ARM_SHARE of the comfortable reach) and the eyes stay over the
+## higher hand: the largest lean that keeps both, found by halving. False if even standing straight the arms do
+## not reach (then round 1's seat).
+const ANCHOR_TRUNK_UPRIGHT_DEG: float = 5.0
+const ANCHOR_ARM_SHARE: float = 0.97
+const ANCHOR_MAX_LEAN_DEG: float = 70.0
+const ANCHOR_HALVINGS: int = 10
+## The eyes this far over the higher hand in the plan (m): the springs, the knees' give and the lines move the
+## drawn body by a few centimetres from it (the first try, with none, drew the hands 1 to 5 cm over the eyes).
+const ANCHOR_EYES_MARGIN_M: float = 0.07
+
+
+func _anchor_seat(hands_middle: Vector3, toward: Vector3) -> bool:
+	var front: int = front_side()
+	var hip_offset: Vector3 = _flat_pelvis_basis().x * (hip_half_m * (1.0 if front == RIGHT else -1.0))
+	var root: Vector3 = _to_level * (ankles[front] - hip_offset)
+	var aim: Vector3 = _to_level * toward - root
+	aim.y = 0.0
+	if aim.length() < 1e-3:
+		aim = Vector3(windward_side(), 0.0, 0.0)
+	aim = aim.normalized()
+	var hands_level: Vector3 = _to_level * hands_middle
+	var top_hand_y: float = maxf((_to_level * hand_targets[LEFT]).y, (_to_level * hand_targets[RIGHT]).y)
+	var reach_m: float = ANCHOR_ARM_SHARE * _comfortable_reach_m()
+	if not _anchor_fits(root, aim, 0.0, hands_level, top_hand_y, reach_m):
+		return false
+	var low: float = 0.0
+	var high: float = ANCHOR_MAX_LEAN_DEG
+	for halving: int in ANCHOR_HALVINGS:
+		var middle: float = 0.5 * (low + high)
+		if _anchor_fits(root, aim, middle, hands_level, top_hand_y, reach_m):
+			low = middle
+		else:
+			high = middle
+	var points: PackedVector3Array = _anchor_points(root, aim, low)
+	_search_hips = _to_level.transposed() * points[0]
+	_search_neck = _to_level.transposed() * points[1]
+	return true
+
+
+## The hips and the shoulders' middle (level frame) of the body leaning `lean_deg` from the vertical.
+func _anchor_points(root: Vector3, aim: Vector3, lean_deg: float) -> PackedVector3Array:
+	var t: float = deg_to_rad(lean_deg)
+	var hips_at: Vector3 = root + (aim * sin(t) + Vector3.UP * cos(t)) * (SEAT_LEGS_REACH_SHARE * leg_length_m())
+	var back: float = deg_to_rad(maxf(lean_deg - ANCHOR_TRUNK_UPRIGHT_DEG, 0.0))
+	return PackedVector3Array([hips_at, hips_at + (aim * sin(back) + Vector3.UP * cos(back)) * torso_m])
+
+
+## Whether that body's shoulders reach the hands and its eyes stay over the higher hand.
+func _anchor_fits(root: Vector3, aim: Vector3, lean_deg: float, hands_level: Vector3, top_hand_y: float, reach_m: float) -> bool:
+	var points: PackedVector3Array = _anchor_points(root, aim, lean_deg)
+	var back_up: Vector3 = (points[1] - points[0]).normalized()
+	var eyes_y: float = points[1].y + _head_up(back_up).y * neck_m
+	return points[1].distance_to(hands_level) <= reach_m and eyes_y >= top_hand_y + ANCHOR_EYES_MARGIN_M
 
 
 ## For the probe and the tests: what limits the shoulders' way out for a trunk `trunk_deg` this tick, in m:
@@ -1628,7 +1691,7 @@ func _keep_legs_in_reach() -> void:
 ## arms' reach is checked after this (_place_pelvis) and may bring them back.
 func _keep_front_leg_long() -> void:
 	# The search (_search_seat) already gives the legs as much length as the arms leave them.
-	if seat <= 0.0 or seat_from_search:
+	if seat <= 0.0 or seat_from_search or seat_anchored:
 		return
 	var front: int = front_side()
 	var leg: Vector3 = _to_level * (_hip_joint(front) - ankles[front])

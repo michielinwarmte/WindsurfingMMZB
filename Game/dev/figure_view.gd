@@ -70,6 +70,7 @@ var _fall_done: bool = false
 func _ready() -> void:
 	_options = _read_user_args()
 	FigureSkeleton.seat_from_search = _options.get("seat", "round1") == "search"
+	FigureSkeleton.seat_anchored = _options.get("seat", "round1") == "anchored"
 	FigureSkeleton.ceiling_hold = _options.get("ceiling", "0") == "1"
 	# The figure is posed by hand below; the engine's smoothing between ticks would blur it.
 	get_tree().physics_interpolation = false

@@ -168,3 +168,41 @@ upright over the rail, legs straight, hands at chest to chin, arms bent: not hun
 folded to about 90, trunk upright, hands at the face on bent arms. Neither is the videos' low seat with long
 straight legs, hips hung out over the water and long arms; the missing part is the hang-out (the physics' lean and
 speed on this rig in this run), not only the boom's height.
+
+## F5 The body anchored to the physics' body point (11:11 to 11:20): a trial, OFF
+
+**Step 1, measured** (probe `--times=20`, the long print's new "points" line; board axes as out to windward, up,
+aft, m; `.sim_output/stance/f5_points.txt`):
+
+| Case | physics' body point | figure hips | figure shoulders | figure eyes | hands (two) | hips from the point | hips inboard of it |
+|---|---|---|---|---|---|---|---|
+| player 18 stbd | +0.98, 0.57 | +0.64, 0.82 | +0.78, 1.30 | 1.50 | +0.33/+0.44 out, 1.39/1.45 up | 0.42 | 0.34 |
+| player 18 port | +0.97, 0.60 | +0.63, 0.82 | +0.79, 1.30 | 1.50 | +0.43/+0.32, 1.45/1.39 | 0.40 | 0.34 |
+| player 24 stbd | +0.95, 0.56 | +0.68, 0.80 | +0.87, 1.26 | 1.46 | +0.28/+0.44, 1.40/1.44 | 0.37 | 0.27 |
+| player 24 port | +0.94, 0.51 | +0.65, 0.80 | +0.84, 1.27 | 1.47 | +0.42/+0.26, 1.45/1.41 | 0.41 | 0.29 |
+| autopilot 18 stbd | +0.97, 0.55 | +0.87, 0.65 | +1.20, 1.03 | 1.23 | +0.62/+0.73, 1.15/1.23 | 0.15 | 0.11 |
+| autopilot 24 stbd | +0.97, 0.53 | +0.79, 0.72 | +1.08, 1.05 | 1.25 | +0.49/+0.65, 1.18/1.23 | 0.39 | 0.18 |
+
+The feet's point is at +0.22 out, 0.06 up. The premise holds: on the player's controller the figure's hips are
+0.27 to 0.34 m inboard of the physics' body point and 0.25 m higher. But no body of this size can be there: hips
+at the point (about 0.92 m from the feet's point) and a trunk in line put the shoulders about 1.1 m from the hands
+(arm reach 0.62 m). The point is where the physics' one-body model puts the centre of mass (its height halves at
+full lean), not a place a fixed body holding this boom can reach.
+
+**Step 2, the trial** (`FigureSkeleton.seat_anchored`, `--seat=anchored` in the probe and figure_view;
+`_anchor_seat`): one nearly straight line from the front ankle toward the physics' body point (legs 0.993, trunk
+5 degrees more upright), leaned as far as the arms reach (0.97 of the comfortable reach) while the eyes stay a
+margin over the higher hand.
+- Margin 0 (the first try): player elbows (space) 123/128, 123/126, 133/139, 141/144, but the higher hand
+  +0.01 to +0.05 m OVER the eyes; hips 0.33 to 0.36 m from the point. Autopilot elbows 103 to 115 (game now
+  101 to 112), hands +0.01 to +0.03 over the eyes (game now -0.01 to -0.02).
+- Margin 0.07 m (committed): the hands at or under the eyes (player 0.00 to -0.03, autopilot -0.04 to -0.06), but
+  the elbows fall back: player 84 to 105, autopilot 80 to 94 (worse than the game now's 101 to 112).
+
+**Step 3, the rule:** not met on any count (elbows 120 or more with the hands at or under the eyes: no; the hips
+within 0.2 m of the point: no, 0.33 or more; autopilot no row worse: no). OFF. On the player's rig, opening the
+elbows to 120 costs the hands going over the eyes, about 5 cm.
+
+Pictures, opened: `.screenshots/r2_figure/sheet_f5_anchored.jpg` (player now | player anchored | autopilot now |
+autopilot anchored; side, ahead, close; 18 and 24 kt). On the player's controller both stand nearly upright under
+the boom with bent arms; the anchored trial is hardly different. Neither hangs out.

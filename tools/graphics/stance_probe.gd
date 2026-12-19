@@ -59,6 +59,7 @@ func _initialize() -> void:
 	var twa: float = float(_opts.get("twa", "90"))
 	var port: bool = _opts.get("tack", "starboard") == "port"
 	FigureSkeleton.seat_from_search = _opts.get("seat", "round1") == "search"
+	FigureSkeleton.seat_anchored = _opts.get("seat", "round1") == "anchored"
 	FigureSkeleton.ceiling_hold = _opts.get("ceiling", "0") == "1"
 	var ws: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	ws.start_heading_deg = 270.0 + twa if port else 270.0 - twa
@@ -236,6 +237,13 @@ func _print_pose(t: float) -> void:
 	print("  side picture: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out; hands %+.2f torso over the shoulders" % [m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"], m["p_hands_over_shoulders_torso"]])
 	print("  harness loop %.2f m below the boom; hook height %.2f m" % [m["loop_m"], fig.hook.y])
 	print("  the rig as drawn: rake %.0f, lean %.0f degrees; the boom at the hands %.2f m over the deck" % [m["rake_deg"], m["lean_deg"], m["boom_m"]])
+	# Where things are, board axes as (outboard to windward, up, aft), m: the physics' body point (its centre of
+	# mass) against the figure's hips, shoulders and eyes.
+	var out_sign: float = signf(sim.lean) if sim.lean != 0.0 else 1.0
+	var flip: Callable = func(p: Vector3) -> String: return "(%+.2f, %.2f, %+.2f)" % [p.x * out_sign, p.y, p.z]
+	var com: Vector3 = SimMath.to_body(sim.body.basis, sim.sailor.position - sim.body.origin_world())
+	print("  points (out, up, aft): physics' body %s feet %s hands %s %s | figure hips %s shoulders %s eyes %s; the hips %.2f m from the physics' body point (%.2f m inboard of it)" % [
+		flip.call(com), flip.call(sim.feet_body), flip.call(fig.hands[0]), flip.call(fig.hands[1]), flip.call(fig.pelvis), flip.call(fig.neck), flip.call(fig.head), fig.pelvis.distance_to(com), (com.x - fig.pelvis.x) * out_sign])
 
 
 ## Per-tick tracking through a manoeuvre: the keys as figure_view presses them (start 25 s), every joint's
