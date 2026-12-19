@@ -1572,6 +1572,7 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
     the number boxes are opaque prints on it."""
     # The material steps (sail_look.gdshaderinc).
     CLEAR_FILM, TINTED_FILM, FILM_PRINT, BACK, FRONT, SOLID, CLOTH = 0, 40, 80, 120, 160, 200, 255
+    ON_CLOTH = 228   # a print on the front of opaque cloth: from behind only the cloth shows
     u = (np.arange(width) + 0.5) / width
     v = 1.0 - (np.arange(height) + 0.5) / height
     luff = luff_point(v)                      # (H, 2)
@@ -1614,7 +1615,7 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
     # Big outlined letters in the foot panel, low on contrast, as the HGO's "GO".
     letters = lettering_mask(X, Y, "8.0", origin=(0.62, FOOT_AFT_Y + 0.02), height=0.30, stroke=0.035)
     inner = lettering_mask(X, Y, "8.0", origin=(0.62, FOOT_AFT_Y + 0.02), height=0.30, stroke=0.012)
-    paint(foot & letters & ~inner, FOOT_LETTERS, CLOTH)
+    paint(foot & letters & ~inner, FOOT_LETTERS, ON_CLOTH)   # printed on the foot's cloth: front only
     # The flag in the head panel.
     if HEAD_FLAG is not None:
         low, high = batten_y(1, X), batten_y(0, X)
@@ -1623,17 +1624,29 @@ def draw_sail_panels(path: Path, width: int = 1024, height: int = 2048) -> None:
         paint(between & (f >= 2 / 3), HEAD_FLAG[0], SOLID)
         paint(between & (f >= 1 / 3) & (f < 2 / 3), HEAD_FLAG[1], SOLID)
         paint(between & (f < 1 / 3), HEAD_FLAG[2], SOLID)
-    # The sail numbers' boxes, one printed on each side.
-    for (x0, y0, x1, y1), alpha, mirrored in ((NUMBER_BOX_PORT, FRONT, False),
-                                              (NUMBER_BOX_STARBOARD, BACK, True)):
-        paint((X > x0) & (X < x1) & (Y > y0) & (Y < y1), BLACK, alpha)
-        letter_h = 0.7 * (y1 - y0)
+    # The sail numbers' boxes, one printed on each side (the starboard one higher, mirrored to read
+    # from behind), each between two battens and laid along them (video 07 at 7 s: the grey box along
+    # the batten's line), 0.26 m high (a little smaller than wave 2's 0.37 m), in muted colours.
+    box_rgb, letter_rgb = shade(BLACK, 2.4), (226, 226, 229)
+    for (lower, upper), alpha, mirrored in (((4, 3), FRONT, False), ((3, 2), BACK, True)):
+        (low_a, low_b), (up_a, up_b) = batten_line(lower), batten_line(upper)
+        centre = 0.5 * ((low_a + 0.47 * (low_b - low_a)) + (up_a + 0.47 * (up_b - up_a)))
+        direction = (low_b - low_a) / np.linalg.norm(low_b - low_a) + (up_b - up_a) / np.linalg.norm(up_b - up_a)
+        direction = direction / np.linalg.norm(direction)
+        normal = np.array([-direction[1], direction[0]])
+        box_h = 0.26
+        letter_h = 0.62 * box_h
+        width = text_length("MMZB", letter_h) + 0.6 * box_h
+        centre = centre + direction * max(0.0, 0.36 + 0.5 * width - centre[0]) / max(direction[0], 0.3)
+        along_m = (X - centre[0]) * direction[0] + (Y - centre[1]) * direction[1]
+        across_m = -(X - centre[0]) * direction[1] + (Y - centre[1]) * direction[0]
+        paint((np.abs(along_m) < 0.5 * width) & (np.abs(across_m) < 0.5 * box_h), box_rgb, alpha)
         half_text = 0.5 * text_length("MMZB", letter_h)
-        middle = 0.5 * (x0 + x1)
-        origin = (middle + half_text if mirrored else middle - half_text, y0 + 0.15 * (y1 - y0))
-        letters = lettering_mask(X, Y, "MMZB", origin=origin, height=letter_h, stroke=0.045,
-                                 along=(-1.0, 0.0) if mirrored else (1.0, 0.0))
-        paint(letters, WHITE, alpha)
+        run = -direction if mirrored else direction
+        origin = centre - half_text * run - 0.5 * letter_h * normal
+        letters = lettering_mask(X, Y, "MMZB", origin=tuple(origin), height=letter_h, stroke=0.04,
+                                 along=tuple(run), up=tuple(normal))
+        paint(letters, letter_rgb, alpha)
     # The clear film, then the stripe printed over the panel and the red over the leech.
     paint(clear_film(X, Y), CLEAR, CLEAR_FILM)
     window_distance = convex_distance(X, Y, WINDOW)
