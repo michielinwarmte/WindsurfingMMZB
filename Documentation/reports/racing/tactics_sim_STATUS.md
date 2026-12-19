@@ -1,6 +1,6 @@
 # The slalom AI: status
 
-Made by `tools/slalom_status.py` at every commit; do not edit. **19 December 2026, 13:02**
+Made by `tools/slalom_status.py` at every commit; do not edit. **19 December 2026, 14:50**
 
 **Now:** Build the slalom start world in the training simulator (the board card is in, provisional), then the Godot side, parity and the first training of the start. Deadline: 18:00 on 18 December.
 
@@ -29,20 +29,20 @@ Made by `tools/slalom_status.py` at every commit; do not edit. **19 December 202
 
 ## Usage
 
-Plan limits: **5-hour window 25% (resets Dec 19, 2:50pm), Week 4% (resets Dec 25, 11pm)**
+Plan limits: **5-hour window 0% (resets Dec 19, 7:50pm), Week 4% (resets Dec 25, 11pm)**
 
 **Last 24 hours**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
-| Sonnet 5.5 | 228 | 184k | 1.4M | 36.5M |
+| Sonnet 5.5 | 205 | 176k | 1.4M | 34.8M |
 
 **Since 17 December 2026**
 
 | Model | Answers | Written | Read new | Read again (cache) |
 |---|--:|--:|--:|--:|
 | Opus 5.5 | 337 | 530k | 1.8M | 76.3M |
-| Sonnet 5.5 | 581 | 605k | 3.0M | 113.6M |
+| Sonnet 5.5 | 587 | 608k | 3.0M | 114.2M |
 | Haiku 5.5 | 15 | 8k | 104k | 640k |
 
 Tokens, from the chats on the PC that made the commit.
