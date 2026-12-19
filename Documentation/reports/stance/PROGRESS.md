@@ -15,11 +15,16 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 - **Next:** package **P0** (the switches' home, the tools' missing options, the arm gap, the
   scoreboard, the baseline, the videos' numbers measured again on the frames, the usage
   calibration), in the home folder, by the start prompt of PLAN.md section 14.
-- **Running (19 December, since 14:05), on the overhaul's account:** P0 step 7, the videos'
-  numbers measured again on the frames (an Opus agent in the home folder; it writes
-  `videos_stance.md` here and its overlays under `.sim_output/stance/video_overlays/`). When it
-  is in, P0 starts at step 1 for the new account; step 7 is then done.
-- **Usage:** the overhaul's account ended the week at 78 % (its stop is 80 %; the week resets
+- **P0 step 7, first pass, done on the overhaul's account (19 December, 14:05 to 14:35):**
+  [videos_stance.md](videos_stance.md), commit `8685219`: 7 usable frames from videos 05, 07 and
+  08 (the aim was 12 from 4). Boom at the hands 0.80 to 0.89 m for a 1.75 m sailor; the body's
+  hang 61 to 74 degrees from square to the deck; hips 0.96 to 0.98 of a leg out; front elbow 156
+  to 175; trunk 0 to 14 degrees. Not to be trusted yet: the lean (one frame), the hips' height on
+  video 08. Not read: the lines' place on the boom, the mast foot against the straps. **It
+  changes rule 10:** straight up from the deck the hands of a far hung-out sailor are level with
+  or above his eyes; "chin to nose" holds along his body (PLAN.md section 3.1's note and rule 10).
+- **Nothing is running.** The new account starts P0 at step 1; step 7 needs its second pass.
+- **Usage:** the overhaul's account ended the week at about 79 % (its stop is 80 %; the week resets
   Monday 21 December 16:00). Not yet measured on the new account.
 - **Disk:** C: 53 GB free (Max freed space on 19 December).
 

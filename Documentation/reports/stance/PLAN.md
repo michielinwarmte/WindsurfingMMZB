@@ -177,6 +177,17 @@ needs the first PC, and the videos would have to be fetched again by the steps i
 | Wet length of the board | 0.5 to 0.7 m |
 | Body's up and down against the board's (video 07) | 0.71 |
 
+**A first new reading on the frames themselves (19 December, [videos_stance.md](videos_stance.md):
+7 usable frames from videos 05, 07 and 08, each with its marks drawn and checked; half of P0's
+step 7):** the boom at the hands 0.46 to 0.51 of the sailor's height, which is 0.80 to 0.89 m for
+1.75 m (lower than the 0.94 m above); the line from the ankles to the middle of the trunk 61 to
+74 degrees from square to the deck (he hangs far flatter than the game draws anyone); the hips
+0.96 to 0.98 of a leg out; the front elbow 156 to 175; the trunk more upright than the table
+above says (0 to 14 degrees). **And one thing that changes a rule:** measured straight up from
+the deck, the hands of a sailor hung that far out are level with his eyes or 6 to 11 cm above
+them; "between chin and nose" is true along his own body. The lean (17 degrees, one frame) and
+the hips' height on video 08 are not to be trusted yet. The second pass of step 7 finishes this.
+
 ### 3.2 The game today (measured 19 December 2026, default gear, beam reach, flat water)
 
 | | AI boards (autopilot) | Max's own board (beginner steering, hands off) | Real |
@@ -343,8 +354,13 @@ Picture:
 
 9. **The picture draws the physics' body.** Drawn later is allowed (a move the physics makes in
    one tick may take its real time on screen); drawn elsewhere is not.
-10. **The hands are never above the eyes**, at any wind, on either tack, on either controller.
-    Tested, not only looked at.
+10. **The hands stay between chin and nose as the sailor sees them** (along his own body: the
+    arms about square to the trunk, never reaching up past his head), at any wind, on either
+    tack, on either controller. Tested, not only looked at. The overhaul measured this limit as
+    a height above the deck ("hands never above the eyes"), and the first reading of the frames
+    shows that is too strict for a sailor who hangs far out (section 3.1's note). P0 step 7's
+    second pass settles the measure, and the stance probe then prints it both ways; until then
+    use both and say which one a result fails.
 11. **One ruler.** Builder and reviewer use `tools/graphics/stance_probe.gd`, and judge the
     videos' targets on its side-picture numbers (the videos were measured in the picture).
 12. **Look before you commit**: open every picture of a pose you hand over.
@@ -422,6 +438,12 @@ a decision that is Max's.
    on the boom as a share of its length, where the mast foot stands against the front straps.
    The overlays are saved as JPG sheets; the table replaces section 3.1 where it differs, with
    the frames' names as its source. These are the targets of every later package.
+   **A first pass exists** ([videos_stance.md](videos_stance.md), 19 December: 7 usable frames
+   from videos 05, 07 and 08, its script in `.sim_output/stance/measure.py` and its overlays in
+   `.sim_output/stance/video_overlays/` of the home folder). **The second pass:** the frames
+   that page lists, at least five more usable ones, a fourth video, two more from ahead or
+   astern for the lean, the hips of video 08 marked again, where the lines sit on the boom, where
+   the mast foot stands against the straps, and the measure for rule 10.
 8. The usage calibration of section 8 (on the account that will do the work).
 
 *Done when:* the baseline table and the videos' table are in git, each reproducible; the
@@ -764,7 +786,7 @@ an M package costs on this account and model. Write it into `PROGRESS.md`. Then:
 | Package | The builder agent | Another agent before or after it, never at the same time | The reviewer agent |
 |---|---|---|---|
 | P0 steps 1 to 6: the switches' home, the tools, the scoreboard, the baseline | B; step 2's design (where the switches live) on A | C to find where each board is made and where overrides are read | R-phys on A |
-| P0 step 7: the videos' numbers | done on the overhaul's account on 19 December (`videos_stance.md`); otherwise A | none | R-pic on A checks six overlays |
+| P0 step 7: the videos' numbers | a first pass was done on the overhaul's account on 19 December (`videos_stance.md`, 7 frames); the second pass on A | none | R-pic on A checks six overlays |
 | P0 step 8: the usage calibration | whichever model does P0 | none | none |
 | V1 the shoulder | A for step 2 (the skinning); B for step 1 (measuring) and step 4 (pictures) | none (Blender runs are short) | R-pic on A |
 | P1 rake-first steering | A | B to run the matrix and the push check and bring back two tables | R-phys on A |
