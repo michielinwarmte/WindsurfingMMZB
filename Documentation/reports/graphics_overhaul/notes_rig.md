@@ -404,6 +404,39 @@ joiner rebuilds them once after the merge (`--only=sails`, with pictures, from t
   Frames on the run before the flip and in the tack's backwind hold change little: the physics
   holds the rig there. The batten-by-batten order is not readable in any real frame (too small).
 
+### Repair round 1 (19 December 2026, after the independent look `review/sail_m3/REVIEW.md`)
+
+Merged the joined milestone 3 (3dd00dd) first, so the sail is seen with track S's look.
+- **Battens (the FAIL)**: the lead's decision "one batten is one dark line". The rods are gone:
+  the batten is the printed pocket (`draw_sail_panels`, `gear_liveries.py batten_pockets`, not
+  moved). Only a short tip with its cap stands out of the cloth, 2.5 cm inside the leech to 3 cm
+  past it (`sail_battens`, three rings), none on the top batten (its end is the head's corner). Why
+  the rods kinked and stood off was not found: their (u, v) lie exactly on their rows (probed in
+  Blender); the review's sheets show the kink where the leech's terms start (the stall's tremble
+  and the opened leech reach 0.56 to 0.7 m in). With 5 cm tips it cannot show.
+- **Outline**: the head cut wide and nearly level (`HEAD_SHARE` 0.975 of the luff, was 0.952;
+  default head 0.41 of the clew's chord back, the brands' x `HEAD_WIDEN` 1.12), the leech bowing out
+  more (default `ROACH_M` 0.065, brands x `ROACH_SCALE` 2.5, capped as before) and hollowing 1.5 cm
+  between the battens' tips (`leech_scallop`). The brands keep their configured areas (the fit); the
+  default's outline is 8.80 m2 (config 8.0, was 8.56; its foot 0.80 of the clew's chord to hold it).
+  The UV layout is unchanged; S's pictures stretch with the rows and still fit, but they were drawn
+  for the old outline: the joiner rebuilds them once (`build_gear_models.py --only=sails` with
+  pictures; `build_rig_models.py` for the default's). `build_rig_models.py --only=sail` (new) writes
+  sail.glb only.
+- **Sleeve**: a quarter of its depth thick (10 cm at the boom, at most 11 cm), ring points 30 -> 22.
+  **Belly**: the normals follow the bent surface (checked: `along_batten` x `up_mast`); the depth
+  stays 9.8 % low down.
+- **Spike beside the masthead**: the top batten's rod tip at the head's corner; gone (no tip there).
+- **Opened leech**: folds 0.05 -> 0.025 m (close up they read as a jagged leech).
+- Triangles: default 13 602 -> 9 822, point9 7.8 8 780 -> 5 620 (before wave 3: 8 274 and 4 700).
+- Tests: rig_visuals 53/53 (new `test_only_the_battens_tips_stand_out_at_the_leech`), gear_models
+  8/8, load_view 5/5, effects 19/19, sailor_figure 12/12; check 649 files.
+- Sheets (JPG): `real_vs_game/r1_battens_head_behind.jpg`, `r1_sleeve_luff.jpg`,
+  `r1_leech_masthead.jpg`; `w3r/player.jpg` (the player's camera, point9 24 kt and s3kauai 18 kt),
+  `w3r/behind.jpg`, `w3r/top.jpg`, `w3r/ahead.jpg`. Still differs: from behind the belly reads
+  shallow (the upright rig, the physics'); from ahead the real luff panel's dark band is wider (S's
+  print); the rigs lean far less than in the frames.
+
 ### Wave 3's cost and what is left
 
 - **Cost (rule 8): not measured.** The rig view printed "GPU 0.00 ms" in every run of this night
