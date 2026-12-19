@@ -36,6 +36,13 @@ extends Node3D
 ## The state "flip" (R2.2) is the sheeted state whose sail goes over to the other side at the first
 ## picture: no settling, the pictures run through the battens' flip from the bottom up (use
 ## --state_frames=8 --state_every=0.08 to see all of it; the boom does not swing in this view).
+## A real tack or gybe (graphics overhaul wave 3, point 5: the flip in the sailing scene, the boom
+## swinging): --manoeuvre=tack|gybe sails with the player's controller instead of the autopilot (the
+## keys a player presses, as Game/dev/figure_view.gd and tools/matrix.sh do: Space for a tack; for a
+## gybe a 0.6 s bear-away, then Space 2 s after the start), starting at --start (seconds of sailing,
+## default 12); then --frames_from=<s, 0> after the start, --frame_count=<n, 16> pictures
+## --frame_every=<s, 0.1> apart, each of the views; the pictures get "_<manoeuvre>_<seconds after the
+## start>". Each prints the sail's side, the battens' sides and the cloth (rig_flip: ...).
 
 const WINDSURFER_SCENE: PackedScene = preload("res://windsurfer/windsurfer.tscn")
 const OCEAN_SCRIPT: Script = preload("res://world/ocean.gd")
@@ -67,6 +74,24 @@ const VIEWS: Dictionary[String, Array] = {
 	# Looking down the mast from above the masthead: the batten lines show the belly's curve.
 	# The spot is worked out from the rig's pose (see _masthead_spot).
 	"masthead": [],
+	# The real frames' angles (graphics overhaul wave 3, track R: the game's picture next to a real
+	# frame from the same angle; research/sail_from_videos.md). Written for the starboard tack (the
+	# wind from starboard, the sail to port) and mirrored across on the port tack (_spot).
+	# Video 07 at 7.0 s: a drone low ahead of the board, a little to windward: the whole rig, the
+	# twist, the head falling off to leeward.
+	"ref_ahead": [Vector3(3.0, 1.5, -7.5), Vector3(0.0, 2.35, 0.2), 38.0],
+	# Video 07 at 16.5 s: very close ahead of the luff, low: the sleeve and the batten ends.
+	"ref_luff": [Vector3(-1.0, 1.2, -2.4), Vector3(0.2, 2.4, 0.2), 55.0],
+	# Video 14 at 53.0 s: an FPV drone behind the board and to leeward, above the boom: the whole
+	# wing from behind, the leech and the head falling off.
+	"ref_behind": [Vector3(-6.0, 3.3, 3.6), Vector3(-0.6, 2.6, 0.5), 44.0],
+	# Video 01 at 12.6 s: a drone high on the windward side, a little ahead, looking down on the
+	# windward face: the belly's curve along the battens, the head turned off.
+	"ref_above": [Vector3(8.5, 8.0, -2.5), Vector3(-0.3, 2.0, 0.6), 40.0],
+	# Video 01 at 12.6 to 15.0 s (the gybe): a drone high behind the board, following it: the sail let
+	# go, swinging round the mast and filling on the new side. Fixed behind the board (not mirrored on
+	# the port tack: the board turns under it in a manoeuvre).
+	"high_behind": [Vector3(0.0, 9.0, 8.0), Vector3(0.0, 1.6, -0.6), 45.0],
 }
 ## The angle of attack of each cloth state (--states), degrees: sheeted in (a powered reach), eased
 ## until the luff goes soft, luffing (under SailConfig.alpha_luff_deg) and stalled (past the strips'
@@ -78,16 +103,20 @@ const STATE_SETTLE_S: float = 0.6
 const UNDERWATER_VIEWS: Array[String] = ["fin"]
 ## How long a gust (--gust) takes to rise to its full strength, s: a gust's front passing the rig.
 const GUST_RAMP_S: float = 0.5
+## The time step of a manoeuvre's run (--manoeuvre), s: the game's tick.
+const MANOEUVRE_DT: float = 1.0 / 60.0
 
 var _windsurfer: WindsurferNode
 var _camera: Camera3D
 var _ocean: Node3D
+var _tack: String = "starboard"
 
 
 func _ready() -> void:
 	var options: Dictionary[String, String] = _read_user_args()
 	_add_world()
 	var tack: String = options.get("tack", "starboard")
+	_tack = tack
 	_windsurfer = WINDSURFER_SCENE.instantiate() as WindsurferNode
 	# The wind blows from the West: sailing South puts it on the right (starboard tack),
 	# sailing North on the left (port tack). The autopilot holds a beam reach.
@@ -137,6 +166,9 @@ func _ready() -> void:
 		var times: PackedFloat64Array = options.get("sequence", "0,0.25,0.5,1,2").split_floats(",")
 		_capture_gust(options.get("settle", "6").to_float(), options["gust"].to_float(), times, views, out_dir, tack, suffix)
 		return
+	if options.has("manoeuvre"):
+		_capture_manoeuvre(options, views, out_dir, tack, suffix)
+		return
 	if options.has("states"):
 		_capture_states(options.get("settle", "6").to_float(), options["states"].split(","), options.get("state_frames", "4").to_int(),
 			options.get("state_every", "0.05").to_float(), views, out_dir, tack, suffix)
@@ -167,7 +199,7 @@ func _capture_views(settle_s: float, views: PackedStringArray, out_dir: String, 
 		# The ripple behind the mast that the small flutter values showed before R2.1 (now from the
 		# angle of attack, RigFlex.luff_ripple), so --flutter=0.3 still shows it.
 		cloth.set_instance_shader_parameter("luff_ripple", smoothstep(0.0, 0.35, flutter))
-		cloth.set_instance_shader_parameter("camber", _windsurfer.sim.sail_config.camber * (1.0 - 0.6 * flutter))
+		cloth.set_instance_shader_parameter("camber", RigVisuals.drawn_camber(_windsurfer.sim.sail_config) * (1.0 - 0.6 * flutter))
 	for view: String in views:
 		if not VIEWS.has(view):
 			push_warning("rig_view: no view called '%s'." % view)
@@ -264,6 +296,65 @@ func _capture_states(settle_s: float, states: PackedStringArray, frames: int, ev
 	print("rig_view: done")
 
 
+## A real tack or gybe (--manoeuvre): the windsurfer stepped here tick by tick as the game does
+## (WindsurferNode.sail, step_physics, after_step), with the player's keys; pictures of the views at
+## the frames' times. The camera stays in the board's axes, so the rig's swing shows against the board.
+func _capture_manoeuvre(options: Dictionary[String, String], views: PackedStringArray, out_dir: String, tack: String,
+		suffix: String) -> void:
+	var manoeuvre: String = options["manoeuvre"]
+	var start_s: float = options.get("start", "12").to_float()
+	var frames_from_s: float = options.get("frames_from", "0").to_float()
+	var count: int = options.get("frame_count", "16").to_int()
+	var every_s: float = options.get("frame_every", "0.1").to_float()
+	_windsurfer.use_autopilot = false
+	_windsurfer.set_physics_process(false)
+	get_tree().physics_interpolation = false
+	var sim: WindsurferSim = _windsurfer.sim
+	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
+	for frame: int in count:
+		var at_s: float = start_s + frames_from_s + every_s * frame
+		while sim.time_s < at_s - 0.5 * MANOEUVRE_DT:
+			_press_keys(manoeuvre, sim.time_s, start_s, tack)
+			_windsurfer.sail(MANOEUVRE_DT)
+			_windsurfer.step_physics(MANOEUVRE_DT)
+			_windsurfer.after_step()
+		var t: Telemetry = _windsurfer.telemetry()
+		print("rig_flip: %s %+.2f s  sail side %d, boom %.0f deg, alpha %.1f deg, %.1f kt | belly %.2f, battens %s, flutter %.2f, luff %.2f/%.2f, camber %.3f" % [
+			manoeuvre, sim.time_s - start_s, t.sail_side, t.sail_angle_deg, t.alpha_deg, t.speed_kt, rig.cloth_value("belly_side"),
+			rig.batten_sides(), rig.cloth_value("flutter"), rig.cloth_value("luff_ripple"), rig.cloth_value("luff_hollow"),
+			rig.cloth_value("camber")])
+		for view: String in views:
+			if not VIEWS.has(view):
+				continue
+			_ocean.visible = not UNDERWATER_VIEWS.has(view)
+			_place_camera(_spot(view))
+			for k: int in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var path: String = out_dir.path_join("rig_%s_%s%s_%s_%.2f.png" % [tack, view, suffix, manoeuvre, sim.time_s - start_s])
+			get_viewport().get_texture().get_image().save_png(path)
+	for action: String in ["steer_left", "steer_right", "tack"]:
+		Input.action_release(action)
+	print("rig_view: done")
+
+
+## The keys a player would press for a manoeuvre (as figure_view.gd and tools/matrix.sh): Space for a
+## tack at the start; for a gybe a short bear-away first (away from the wind: to port on the starboard
+## tack), then Space 2 s after the start.
+func _press_keys(manoeuvre: String, now: float, start_s: float, tack: String) -> void:
+	var space_s: float = start_s if manoeuvre == "tack" else start_s + 2.0
+	if manoeuvre == "gybe":
+		if now >= start_s and now < start_s + 0.6:
+			Input.action_press("steer_left" if tack != "port" else "steer_right")
+		else:
+			Input.action_release("steer_left")
+			Input.action_release("steer_right")
+	if now >= space_s and now < space_s + 0.1:
+		Input.action_press("tack")
+	else:
+		Input.action_release("tack")
+
+
 ## A copy of the simulation's sail at another angle of attack: its side and apparent wind kept, the
 ## lift and drag coefficients from the sail's own curves at that angle, the lift from them.
 func _state_sail(sim: WindsurferSim, alpha_deg: float) -> SailModel:
@@ -284,8 +375,8 @@ func _print_flex(label: String) -> void:
 	var rig: RigVisuals = _windsurfer.get_node("Rig") as RigVisuals
 	var flex: RigFlex = rig.flex()
 	var sail: SailModel = _windsurfer.sim.sail
-	print("rig_flex: %s  head twist %.1f deg, mast to leeward %.3f m, leech slack %.2f | aws %.1f m/s, alpha %.1f deg, lift %.0f N" % [
-		label, rad_to_deg(flex.head_twist_rad), flex.mast_lee_m, rig.cloth_value("leech_slack"),
+	print("rig_flex: %s  head twist %.1f deg, mast to leeward %.3f m, leech open %.2f, slack %.2f | aws %.1f m/s, alpha %.1f deg, lift %.0f N" % [
+		label, rad_to_deg(flex.head_twist_rad), flex.mast_lee_m, rig.cloth_value("leech_open"), rig.cloth_value("leech_slack"),
 		sail.aws_ms, rad_to_deg(sail.alpha_rad), sail.lift_n])
 
 
@@ -299,12 +390,17 @@ func _place_camera(spot: Array) -> void:
 	_camera.reset_physics_interpolation()
 
 
-## A view's camera spot: the fixed ones, or the ones worked out from the rig's pose.
+## A view's camera spot: the fixed ones, or the ones worked out from the rig's pose. The real
+## frames' views ("ref_...") are written for the starboard tack and mirrored on the port tack.
 func _spot(view: String) -> Array:
 	if view == "masthead":
 		return _masthead_spot()
 	if view == "leech":
 		return _leech_spot()
+	if view.begins_with("ref_") and _tack == "port":
+		var eye: Vector3 = VIEWS[view][0]
+		var target: Vector3 = VIEWS[view][1]
+		return [Vector3(-eye.x, eye.y, eye.z), Vector3(-target.x, target.y, target.z), VIEWS[view][2]]
 	return VIEWS[view]
 
 
