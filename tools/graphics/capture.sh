@@ -31,6 +31,10 @@ stamp_before="$(cfg_stamp)"
 fail=0
 : > "$OUT/frame_numbers.txt"
 want() { [[ ",$only," == *",$1,"* ]]; }
+# The rig's groups sail a brand sail (the gear table, Game/gear/; the team: "it's not the brand
+# ones", 19 December 2026), a size that suits each wind, and the game's own sail as one extra row.
+declare -A BRAND_SAIL=([12]=nielstrots_slalom_8_2 [18]=savanna_slalom_7_5 [24]=s3kauai_slalom_6_7)
+PORT_SAIL=gg_sails_slalom_7_7
 now() { date +%s; }
 
 # check_files <group> <expected count> <folder> <pattern>: one line per picture set, fails when short.
@@ -55,16 +59,20 @@ if want rig; then
 	t0=$(now)
 	if [[ $quick == 1 ]]; then
 		V="port_close,starboard_close,three_quarter,bow"
-		n=$(rig_run quick starboard 18 "$V" | tail -1)
-		check_files "rig starboard 18 kt" "$n" "$OUT/rig" "rig_starboard_*_18kt.png"
+		n=$(rig_run quick starboard 18 "$V" --gear_sail="${BRAND_SAIL[18]}" | tail -1)
+		check_files "rig starboard 18 kt (${BRAND_SAIL[18]})" "$n" "$OUT/rig" "rig_starboard_*_gear_18kt.png"
 	else
 		V="port,starboard_close,port_close,three_quarter,bow,stern,drone_front,boom,mast_foot,masthead,fin"
 		for kt in 12 18 24; do
-			n=$(rig_run "starboard $kt" starboard "$kt" "$V" | tail -1)
-			check_files "rig starboard ${kt} kt" "$n" "$OUT/rig" "rig_starboard_*_${kt}kt.png"
+			n=$(rig_run "starboard $kt, ${BRAND_SAIL[$kt]}" starboard "$kt" "$V" --gear_sail="${BRAND_SAIL[$kt]}" | tail -1)
+			check_files "rig starboard ${kt} kt (${BRAND_SAIL[$kt]})" "$n" "$OUT/rig" "rig_starboard_*_gear_${kt}kt.png"
 		done
-		n=$(rig_run "port 18" port 18 "$V" | tail -1)
-		check_files "rig port 18 kt" "$n" "$OUT/rig" "rig_port_*_18kt.png"
+		n=$(rig_run "port 18, $PORT_SAIL" port 18 "$V" --gear_sail="$PORT_SAIL" | tail -1)
+		check_files "rig port 18 kt ($PORT_SAIL)" "$n" "$OUT/rig" "rig_port_*_gear_18kt.png"
+		# The game's own (plain) sail as one extra row.
+		n=$(rig_run "starboard 18, plain sail" starboard 18 "$V" | tail -1)
+		plain=$(find "$OUT/rig" -maxdepth 1 -name "rig_starboard_*_18kt.png" ! -name "*_gear_*" | wc -l)
+		if [[ "$plain" -lt "$n" ]]; then echo "FAIL  rig starboard 18 kt (plain sail): $plain of $n pictures" >&2; fail=1; else echo "ok    rig starboard 18 kt (plain sail): $plain pictures"; fi
 	fi
 	rm -f "$OUT/rig/_view.png"
 	echo "time  rig: $(( $(now) - t0 )) s" | tee -a "$OUT/timing.txt"
@@ -75,7 +83,7 @@ if want luff; then
 	V="port_close,three_quarter,drone_front,boom"
 	[[ $quick == 1 ]] && V="port_close,three_quarter"
 	for fl in 0.3 1; do
-		n=$(rig_run "luff $fl" starboard 18 "$V" --flutter="$fl" | tail -1)
+		n=$(rig_run "luff $fl, ${BRAND_SAIL[18]}" starboard 18 "$V" --flutter="$fl" --gear_sail="${BRAND_SAIL[18]}" | tail -1)
 		mkdir -p "$OUT/luff"
 		for f in "$OUT"/rig/rig_starboard_*_18kt_luff*.png; do [[ -f "$f" ]] && mv -f "$f" "$OUT/luff/"; done
 		check_files "luff flutter=$fl" "$n" "$OUT/luff" "rig_starboard_*_luff$([[ $fl == 1 ]] || echo "$fl").png"
