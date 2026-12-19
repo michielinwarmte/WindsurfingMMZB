@@ -184,9 +184,17 @@ const REST_WHIP_M: float = 1e-4
 const REST_SHAKE_RAD: float = 2e-4
 const REST_LEECH: float = 1e-3
 
-## The weight on (the game) or off: `--weight=0` after `--` on the command line draws the rig as
-## before round 3, for before-and-after pictures of the same run (tools/screenshot.sh passes it on).
-static var weight_on: bool = not OS.get_cmdline_user_args().has("--weight=0")
+## The weight's strength, for dev views only: `--weight=<x>` after `--` on the command line scales
+## the whip's and the shake's drive (0 off, as before round 3; 1 as built, the game's; 2, 3 ...), for
+## before-and-after pictures of the same run (tools/screenshot.sh passes it on). The caps stay.
+static var weight_strength: float = _strength_from_command_line()
+
+
+static func _strength_from_command_line() -> float:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--weight="):
+			return maxf(arg.trim_prefix("--weight=").to_float(), 0.0)
+	return 1.0
 
 ## The weight's state (weigh()): the masthead's whip, m, along the drawn mast's aft axis (x, toward
 ## the clew) and across the sail (y, along the sail's normal, the cloth's +z), and its rate, m/s.
@@ -263,7 +271,7 @@ func update(sail: SailModel, air_density_kg_m3: float, dt: float, flutter: float
 ## a gap of SNAP_FROM_S or more, or the clock going back, puts everything at rest.
 func weigh(holder: Node, mast: Node3D, belly_side: float, mast_m: float, quiet: bool) -> void:
 	var sim: WindsurferSim = holder.get("sim") as WindsurferSim if holder != null else null
-	if sim == null or not weight_on or sim.sailor_state == WindsurferSim.SailorState.FALLEN:
+	if sim == null or weight_strength <= 0.0 or sim.sailor_state == WindsurferSim.SailorState.FALLEN:
 		_rest_weight(NAN)
 		return
 	# The drawn mast's axes in the world: the holder stands on the board (WindsurferNode puts it at
@@ -286,15 +294,16 @@ func weigh(holder: Node, mast: Node3D, belly_side: float, mast_m: float, quiet: 
 		# `quiet`), the leech's tremble lent by the shake (written out here: one call less per board).
 		var whip_omega: float = WHIP_OMEGA
 		var shake_omega: float = SHAKE_OMEGA
-		var whip_target: Vector2 = -WHIP_M_PER_MS2 * rig_accel_ms2
+		var strength: float = weight_strength
+		var whip_target: Vector2 = -WHIP_M_PER_MS2 * strength * rig_accel_ms2
 		# (A tick of exactly one substep is one, not two by rounding.)
 		var steps: int = maxi(1, ceili(dt / WEIGHT_SUBSTEP_S - 1e-6))
 		var h: float = dt / steps
 		# The head's cloth lags its masthead: the masthead thrown to leeward leaves the head to windward.
 		# The masthead's own whip is taken from the step before (one substep late: invisible).
 		var side: float = signf(belly_side)
-		var lift_twist: float = 0.0 if quiet else SHAKE_RAD_PER_LIFT_RATE * lift_rate
-		var accel_twist: float = 0.0 if quiet else -SHAKE_RAD_PER_MS2 * side
+		var lift_twist: float = 0.0 if quiet else SHAKE_RAD_PER_LIFT_RATE * strength * lift_rate
+		var accel_twist: float = 0.0 if quiet else -SHAKE_RAD_PER_MS2 * strength * side
 		var whip_accel: Vector2 = Vector2.ZERO
 		for i: int in steps:
 			var shake_target: float = lift_twist + accel_twist * (rig_accel_ms2.y + whip_accel.y)

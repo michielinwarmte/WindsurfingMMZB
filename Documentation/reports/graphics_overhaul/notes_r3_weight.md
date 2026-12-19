@@ -58,3 +58,25 @@ in the same run; `zoom_24_side.jpg` the masthead at 3x with the difference. Fram
   15 minutes; the simplest dip of the trunk that keeps the hands on the boom needs the arms solved
   again after the dip (`_place_arms` keeps elbow state and swing limits, inside track G's part of
   `figure_skeleton.gd`), which could not be built, tested and looked at in that time.
+
+## Add-on: strength 1, 2, 3 on the roughest water (lead's ask, 12:53)
+
+`--weight=<x>` (dev views only; the game stays at 1) now scales the whip's and the shake's drive;
+the caps (0.25 m, 6 deg) stay. Tools: `tools/graphics/r3_weight/` (`capture_strength.sh`,
+`sheet_strength.py`, `strength_ranges.gd`, the strong-chop settings).
+
+Headless reach, strong chop preset, gusts, beginner's keys, 8 to 30 s (whip = the masthead's
+total, aft and across):
+
+| | strength 1 | 2 | 3 |
+|---|---|---|---|
+| 24 kt whip SD / 99 % / most, m | 0.038 / 0.16 / 0.19 | 0.063 / 0.26 / 0.29 | 0.077 / 0.31 / 0.33 |
+| 30 kt whip SD / 99 % / most, m | 0.037 / 0.15 / 0.18 | 0.065 / 0.25 / 0.28 | 0.082 / 0.31 / 0.32 |
+| head shake 99 % / most, deg (24 kt) | 4.0 / 5.0 | 5.5 / 5.8 | 5.8 / 5.8 |
+
+Sheets (`pictures/r3_weight/strength_*`): from the player's camera and from the side, strength 1,
+2 and 3 look the same at sheet scale; zoomed at the masthead at the player's camera, 3 differs
+from 1 by 2 to 4 px. From astern the fore-and-aft whip lies along the line of sight, so only the
+sideways part and the head's twist can show there. The soft caps saturate from strength 2, so
+strength alone cannot make it visible: the caps would have to rise too. Nothing looked like
+rubber or kept ringing at 3.
