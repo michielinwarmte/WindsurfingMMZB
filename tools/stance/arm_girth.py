@@ -285,4 +285,5 @@ def main():
         json_path.write_text(json.dumps(results, indent=1))
 
 
-main()
+if __name__ == "__main__":  # arm_picture.py imports the helpers above
+    main()

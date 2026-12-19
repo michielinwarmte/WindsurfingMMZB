@@ -43,6 +43,13 @@ const SUIT_SHADER_PATH: String = "res://windsurfer/sailor_suit.gdshader"
 const MODEL_HEIGHT_M: float = 1.75
 ## A twist bone takes this share of the roll between its limb bone and the next (SKELETON.md section 6).
 const TWIST_SHARE: float = 0.5
+## The collarbone lifts with the arm (stance V1 step 2a): the scapulohumeral rhythm, past the arm's first
+## 30 degrees of elevation the shoulder girdle gives one degree for every two the shoulder joint gives, so a
+## third of the arm's elevation above 30 degrees (Inman, Saunders and Abbott 1944, "Observations on the
+## function of the shoulder joint", J Bone Joint Surg 26(1):1-30; their clavicle rises about 4 degrees per
+## 10 of the arm's up to 90). The elevation is the upper arm's angle from the chest's own down.
+const CLAVICLE_RHYTHM_SHARE: float = 1.0 / 3.0
+const CLAVICLE_RHYTHM_FROM_DEG: float = 30.0
 ## For a model without hand poses in its bone list (a stand-in, not track B's): the middle of the fist
 ## this far from the wrist (FigureSkeleton.HAND_RATIO of 1.75 m), the boom's centre this far from the
 ## hand's middle line toward the palm (half the palm's thickness, about 1.2 cm, an estimate, and the
@@ -146,6 +153,8 @@ var _thigh_twist_offset: PackedVector3Array = PackedVector3Array([Vector3.ZERO, 
 # elbow's and the knee's hinge axis (the lower bone's own x axis, the way it bends); the lower bones'
 # frames on their hinge, transposed; the neck's direction.
 var _rest_upper_arm_dir: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
+# The upper arm's elevation (degrees from straight down) in the rest pose: the clavicle's rest already has its share.
+var _rest_arm_elevation_deg: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 var _rest_thigh_dir: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 var _rest_elbow_hinge: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
 var _rest_knee_hinge: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])
@@ -508,7 +517,7 @@ func _lay_bones(s: FigureSkeleton, snapped: bool) -> void:
 	_set_global(_head, head_turn, s.head * k + head_turn * _head_offset)
 	_lay_neck(neck_point + chest_turn * _neck_offset, chest_turn, head_turn)
 	for side: int in 2:
-		_set_global(_clavicle[side], chest_turn, neck_point + chest_turn * _clavicle_offset[side])
+		_lay_clavicle(s, side, chest_turn, neck_point)
 		_lay_arm(s, side, chest_turn, snapped)
 		_lay_leg(s, side, pelvis_turn, snapped)
 		if not far_away or snapped:
@@ -531,6 +540,23 @@ func _lay_neck(base: Vector3, chest_turn: Basis, head_turn: Basis) -> void:
 	if to_head.length() > 1e-4:
 		turn = Basis(Quaternion(middle * _rest_neck_dir, to_head.normalized())) * middle
 	_set_global(_neck, turn, base)
+
+
+## A collarbone: on the chest, turned about its own head (the breastbone's joint) by its share of the arm's
+## elevation (CLAVICLE_RHYTHM_SHARE above CLAVICLE_RHYTHM_FROM_DEG, less what the rest pose already has), in
+## the plane of the chest's down and the upper arm. The shoulder joint stays where FigureSkeleton has it:
+## only the skin over the collarbone and the top of the shoulder follows the arm.
+func _lay_clavicle(s: FigureSkeleton, side: int, chest_turn: Basis, neck_point: Vector3) -> void:
+	var turn: Basis = chest_turn
+	var down: Vector3 = chest_turn * Vector3.DOWN
+	var arm: Vector3 = s.elbows[side] - s.shoulders[side]
+	var axis: Vector3 = down.cross(arm)
+	if axis.length() > 1e-5:
+		var elevation_deg: float = rad_to_deg(down.angle_to(arm))
+		var lift_deg: float = CLAVICLE_RHYTHM_SHARE * (maxf(elevation_deg - CLAVICLE_RHYTHM_FROM_DEG, 0.0)
+			- maxf(_rest_arm_elevation_deg[side] - CLAVICLE_RHYTHM_FROM_DEG, 0.0))
+		turn = Basis(axis.normalized(), deg_to_rad(lift_deg)) * chest_turn
+	_set_global(_clavicle[side], turn, neck_point + chest_turn * _clavicle_offset[side])
 
 
 ## An arm: the upper arm swung from the chest's roll to the elbow, the forearm in the elbow's hinge, the
@@ -866,6 +892,7 @@ func _read_limbs(side: int) -> void:
 	var elbow: Vector3 = _head_of(_forearm[side])
 	var wrist: Vector3 = _head_of(_hand[side])
 	_rest_upper_arm_dir[side] = (elbow - shoulder).normalized()
+	_rest_arm_elevation_deg[side] = rad_to_deg(Vector3.DOWN.angle_to(_rest_upper_arm_dir[side]))
 	var forearm_dir: Vector3 = (wrist - elbow).normalized()
 	_rest_elbow_hinge[side] = _rest_hinge(_rest_upper_arm_dir[side], forearm_dir, _forearm[side])
 	_forearm_rest_t[side] = _frame(forearm_dir, _rest_elbow_hinge[side]).transposed()
