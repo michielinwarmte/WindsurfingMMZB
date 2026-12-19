@@ -112,7 +112,22 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   board does, not as the autopilot.** Seen square, the game's sailor hangs 36 to 41 degrees out
   where the videos show 58 to 70. Open: the probe's "hips up / out (leg)" are defined unlike the
   videos' (the frames' repair gives them in the probe's definition).
-- **Repair (2), the frames, sent to P0-c's agent (Opus) 15:44.**
+- **Repair (2), the frames, done (P0-c's agent, Opus, 15:44 to 15:50; commit `99d5e63`,
+  pushed; the probe and baseline untouched).** All seven of R-pic's points answered: 08 at 2.8
+  the deck read at the rail band's middle (about 2 degrees nose-up, +-2: rake 34 → 31, hang
+  67 → 64; the hip marked again: trunk 15 → 5, hip angle 108 → 102); 08 at 3.2 the eye on the
+  face (hands over the eyes +19 cm square, +18 along the trunk), its mast-foot distance dropped;
+  05 at 9.5 elbow 156 → 143; 05 at 34.5 arm to trunk 127 → 117. **The pooled targets:** boom
+  0.81 to 0.95 m; hang 55 to 70; hands over the eyes -5 to +19 cm square, -10 to +18 along the
+  trunk; trunk -4 to 12 (+-7); hip angle 83 to 107; hips up 0.09 to 0.35 of a leg (+-0.06), out in
+  the probe's definition 0.71 to 0.80 (an estimate: the hidden back ankle); rake 18 to 39 (31 +-5
+  kept, not confirmed by the frames). The arm-to-trunk upper bound 128 rests on one frame, the
+  along-trunk +18 on two. **A contradiction to settle:** the builder estimates the side frames
+  were filmed about 40 (08) and 55 (05) degrees off square toward the bow (lower bounds), so the
+  probe's old `*_cam50` picture, not the square one, would be the one to compare with; R-pic took
+  them as nearly square (its blocker). The game's hang is 55 to 57 in the `cam50` picture and 36
+  to 41 square: which ruler holds decides whether the game already hangs like the videos.
+- **R-pic's re-check sent 15:51** (the four frames, and the camera's angle settled on evidence).
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -235,4 +250,5 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 15:16 to 15:24 | R-phys of P0 (200 k tokens) | Opus 5.5 | 41 → 49 % | 18 → 19 % | done |
 | 19 Dec 15:25 to 15:37 | R-pic of P0 (step 7; 192 k tokens) | Opus 5.5 | 49 → 60 % | 19 → 21 % | done |
 | 19 Dec 15:38 to 15:43 | P0 repair (1), the tools (P0-b's agent resumed; 195 k tokens) | Sonnet 5.5 | 60 → 64 % | 21 → 22 % | done, pushed `e755a36` |
-| 19 Dec 15:44 | P0 repair (2), the frames (P0-c's agent resumed) | Opus 5.5 | 64 % | 22 % | running |
+| 19 Dec 15:44 to 15:50 | P0 repair (2), the frames (P0-c's agent resumed; 356 k tokens) | Opus 5.5 | 64 → 75 % | 22 → 23 % | done, pushed `99d5e63` |
+| 19 Dec 15:51 | R-pic's re-check (resumed) | Opus 5.5 | 75 % | 23 % | running; the last start of this window |
