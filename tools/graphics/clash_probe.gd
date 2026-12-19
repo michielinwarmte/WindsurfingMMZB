@@ -98,6 +98,8 @@ func _process(_delta: float) -> bool:
 				if h[2] > float(deepest.get(h[1], [0.0, 0.0, ""])[0]):
 					deepest[h[1]] = [h[2], sim.time_s, h[0]]
 			print("  t %.2f %s speed %.1f kt%s" % [sim.time_s, ws.controller.manoeuvre_name(), sim.telemetry.speed_ms / SimMath.KNOT_MS, line if line != "" else " | clear"])
+			if _opts.get("joints", "0") == "1":
+				_print_joints()
 	Input.action_release("steer_left")
 	Input.action_release("steer_right")
 	Input.action_release("tack")
@@ -130,6 +132,33 @@ func _press_keys(manoeuvre: String, port: bool, start_s: float, now: float) -> v
 		Input.action_press("tack")
 	else:
 		Input.action_release("tack")
+
+
+## With --joints=1: the drawn mast (its direction and where it passes at 1.0 m up) and the body's joints,
+## board axes (x right, y up, z aft), m, relative to the mast foot.
+func _print_joints() -> void:
+	var fig: FigureSkeleton = (_ws.find_child("SailorFigure", true, false) as SailorFigure).skeleton
+	var rig: RigVisuals = _ws.get_node("Rig") as RigVisuals
+	var foot: Vector3 = _ws.sim.sail_config.mast_foot_local
+	var md: Vector3 = rig._last_mast_dir
+	var at_1m: Vector3 = md * (1.0 / maxf(md.y, 0.1))
+	var drawn: DrawnRig = _ws.get("_drawn_rig") as DrawnRig
+	if drawn != null:
+		var level: Basis = DrawnRig.level_basis(_ws.sim.body.basis)
+		var to_level: Basis = level.transposed() * _ws.sim.body.basis
+		var ml: Vector3 = to_level * md
+		print("      flip %s %.2f of %.2f s | mast level (%.2f %.2f %.2f) | board pitch %.1f heel %.1f deg" % [
+			"nose" if drawn.flipping_round_nose() else ("tail" if drawn.flipping else "-"), drawn.flip_progress(),
+			drawn.flip_time_s(), ml.x, ml.y, ml.z, rad_to_deg(_ws.sim.body.basis.get_euler().x), rad_to_deg(_ws.sim.body.basis.get_euler().z)])
+	print("      boom dir (%.2f %.2f %.2f)" % [rig._last_boom_dir.x, rig._last_boom_dir.y, rig._last_boom_dir.z])
+	print("      mast dir (%.2f %.2f %.2f) at 1 m (%.2f %.2f) | pelvis %s neck %s head %s | knee L %s R %s | ankle L %s R %s | wrist L %s R %s" % [
+		md.x, md.y, md.z, at_1m.x, at_1m.z, _v(fig.pelvis - foot), _v(fig.neck - foot), _v(fig.head - foot),
+		_v(fig.knees[0] - foot), _v(fig.knees[1] - foot), _v(fig.ankles[0] - foot), _v(fig.ankles[1] - foot),
+		_v(fig.wrists[0] - foot), _v(fig.wrists[1] - foot)])
+
+
+func _v(p: Vector3) -> String:
+	return "(%.2f %.2f %.2f)" % [p.x, p.y, p.z]
 
 
 func _to_ws(n: Node) -> Transform3D:

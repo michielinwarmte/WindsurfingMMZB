@@ -51,8 +51,9 @@ func test_the_gybe_flip_takes_the_videos_time_on_both_tacks() -> void:
 		assert_almost_eq(slow[0], DrawnRig.FLIP_SLOW_S, 2.0 * DT, "%s off the plane: 1.6 s (video 03)" % pair[2])
 		# Round the nose, not through the tail: well over half a turn.
 		assert_gt(planing[4], PI, "%s: the clew goes round the nose" % pair[2])
-		# The middle of the swing is not a whip: 10 % to 90 % of the way takes over half the time.
-		assert_gt(planing[1], 0.55 * DrawnRig.FLIP_PLANING_S, "%s: the swing's middle is not a whip (%.2f s)" % [pair[2], planing[1]])
+		# Round 3, G2: let go, whipped over, caught (video 01): 10 % to 90 % of the way in 0.15 to 0.35 s of
+		# the 0.6 s flip (round 2's "not a whip" rule is replaced).
+		assert_between(planing[1], 0.15, 0.35, "%s: the swing whips over in its middle (%.2f s)" % [pair[2], planing[1]])
 		assert_lt(planing[3], 0.01, "%s: it ends where the physics has the boom" % pair[2])
 		assert_lt(slow[3], 0.01, "%s off the plane: it ends where the physics has the boom" % pair[2])
 
@@ -84,9 +85,46 @@ func test_the_flip_is_sane_at_tick_gaps() -> void:
 		var planing: Array[float] = _flip(PORT_BOOM, STARBOARD_BOOM, PLANING_SPEED_MS, gap)
 		assert_almost_eq(planing[0], DrawnRig.FLIP_PLANING_S, gap * DT + 1e-6, "gap %d: 0.6 s by the clock" % gap)
 		assert_lt(planing[3], 0.01, "gap %d: ends where the physics has the boom" % gap)
-		# The swing's pace at most 1.4 times its mean, times the gap.
-		var allowed_rad: float = 1.4 * planing[4] / DrawnRig.FLIP_PLANING_S * gap * DT + 0.02
+		# The swing's pace at most 4 times its mean, times the gap (the whip's fastest is 3 times the mean,
+		# round 3 G2; the boom also turns with the carried mast).
+		var allowed_rad: float = 4.0 * planing[4] / DrawnRig.FLIP_PLANING_S * gap * DT + 0.02
 		assert_lt(planing[2], allowed_rad, "gap %d: no frame jumps (%.2f rad)" % [gap, planing[2]])
+
+
+## Round 3, G1 (PLAN_ROUND3.md rule 3): through a gybe's flip the drawn mast does not jump to the physics'
+## new rake (thrown from 25 degrees forward to 25 back at the swap): it is carried near upright and forward,
+## goes to the physics' mast from the middle of the swing one way only, and is within 2 degrees of it when the
+## flip ends, with no lurch then and no drift after; on both tacks, at 1, 2 and 8 tick gaps, planing and slow.
+func test_the_gybe_mast_is_carried_and_ends_on_the_physics_mast() -> void:
+	var forward_mast: Vector3 = Vector3(0.0, cos(deg_to_rad(25.0)), -sin(deg_to_rad(25.0)))
+	var back_mast: Vector3 = Vector3(0.0, cos(deg_to_rad(25.0)), sin(deg_to_rad(25.0)))
+	for pair: Array in [[PORT_BOOM, STARBOARD_BOOM], [STARBOARD_BOOM, PORT_BOOM]]:
+		for speed_ms: float in [PLANING_SPEED_MS, SLOW_SPEED_MS]:
+			for gap: int in [1, 2, 8]:
+				var rig: DrawnRig = DrawnRig.new()
+				var dt: float = DT * gap
+				rig.update(forward_mast, (pair[0] as Vector3).normalized(), Basis.IDENTITY, -1.0, speed_ms)
+				var label: String = "%s kt-ish %.0f m/s gap %d" % ["port" if pair[0] == PORT_BOOM else "stb", speed_ms, gap]
+				var most_back_deg: float = 0.0
+				var last_angle: float = INF
+				var turned_back: bool = false
+				var was_flipping: bool = false
+				for i: int in int(2.5 / dt):
+					rig.update(back_mast, (pair[1] as Vector3).normalized(), Basis.IDENTITY, dt, speed_ms)
+					if rig.flipping:
+						was_flipping = true
+						if rig.flip_progress() < DrawnRig.GYBE_MAST_RETURN_FROM:
+							most_back_deg = maxf(most_back_deg, rad_to_deg(atan2(rig.mast_dir.z, rig.mast_dir.y)))
+						else:
+							var angle: float = rig.mast_dir.angle_to(back_mast)
+							turned_back = turned_back or angle > last_angle + 1e-4
+							last_angle = angle
+					elif was_flipping:
+						assert_lt(rad_to_deg(rig.mast_dir.angle_to(back_mast)), 2.0, "%s: on the physics' mast when the flip ends" % label)
+						was_flipping = false
+				assert_lt(most_back_deg, 1.0, "%s: never raked back over the sailor while the sail turns (%.1f deg)" % [label, most_back_deg])
+				assert_false(turned_back, "%s: the mast goes to the physics' one way only" % label)
+				assert_lt(rad_to_deg(rig.mast_dir.angle_to(back_mast)), 1.0, "%s: no drift after the flip" % label)
 
 
 ## A gap of more than half a second, or a reset, puts the boom straight where the physics has it.

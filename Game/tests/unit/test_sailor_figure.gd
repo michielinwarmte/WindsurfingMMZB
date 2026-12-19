@@ -524,7 +524,8 @@ func test_drawn_boom_swings_across_instead_of_jumping() -> void:
 		flipping_ticks += 1 if rig.flipping else 0
 		largest_step_rad = maxf(largest_step_rad, before.angle_to(rig.boom_dir))
 	assert_almost_eq(flipping_ticks * DT, DrawnRig.FLIP_PLANING_S, 2.0 * DT, "it swings across in the videos' 0.6 s on the plane")
-	assert_lt(largest_step_rad, 0.2, "never more than about 11 degrees in a tick")
+	# Round 3, G2: the gybe whips over in its middle (DrawnRig.whip_ease, fastest 2.5 times the mean pace).
+	assert_lt(largest_step_rad, 0.32, "never more than about 18 degrees in a tick")
 	assert_almost_eq(rig.boom_dir.distance_to(starboard), 0.0, 0.01, "and ends where the physics has it")
 
 

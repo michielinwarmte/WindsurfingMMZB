@@ -84,6 +84,19 @@ const FLIP_HOLD_BOOM_X: float = 0.14
 const FLIP_HOLD_MAX_S: float = 1.0
 const SOFT_RATE: float = 5.0
 const SOFT_FILL_RATE: float = 2.0
+## Round 3, G2 (video 01 at 0.1 s steps: the sail is slack while it turns and fills with a snap on the new
+## side). When the windsurfer passes the drawn gybe's flip (drawn_flip_progress), the belly and the battens
+## wait until GYBE_FILL_AT of the flip's time (the catch), then go over quickly: a batten in
+## GYBE_FILL_SNAP_S (7 x 0.025 + 0.05 = 0.23 s from the lowest to the head) and the belly at
+## GYBE_FILL_BELLY_RATE (from side to side in 0.22 s, with the battens). The cloth fills through a lightly
+## damped spring (GYBE_FILL_OMEGA, GYBE_FILL_DAMPING): one small overshoot, about 12 % of the soft phase,
+## so the belly comes about 9 % deeper than its set for a tenth of a second and settles. ESTIMATES fitted
+## to the frames.
+const GYBE_FILL_AT: float = 0.8
+const GYBE_FILL_SNAP_S: float = 0.05
+const GYBE_FILL_BELLY_RATE: float = 9.0
+const GYBE_FILL_OMEGA: float = 12.0
+const GYBE_FILL_DAMPING: float = 0.55
 const SOFT_FLATTEN: float = 0.75
 const SOFT_FLUTTER: float = 0.55
 ## How fast the flutter comes and goes, per second.
@@ -203,9 +216,16 @@ var _batten_sides: PackedFloat32Array = PackedFloat32Array()
 var _leech_v: PackedFloat32Array = PackedFloat32Array()
 var _leech_xy: PackedVector2Array = PackedVector2Array()
 var _battens_were_flipping: bool = false
-# The flip's soft phase (0 to 1) and how long the battens have waited for the boom, s.
+# The flip's soft phase (0 to 1; a little under 0 in the fill's overshoot), its speed (per second), and how
+# long the battens have waited for the boom, s.
 var _soft: float = 0.0
+var _soft_speed: float = 0.0
 var _hold_s: float = 0.0
+# Whether the cloth is filling after the drawn gybe's flip held it (the quick snap of GYBE_FILL_*).
+var _gybe_filling: bool = false
+## The drawn gybe's flip, as the windsurfer passes it before shape_sail(): the share of its time gone (0 to
+## 1), or -1 when no gybe flip is drawn (DrawnRig.flip_progress(); round 3, G2).
+var drawn_flip_progress: float = -1.0
 # The mast's sideways bend at the masthead last given to the tube, m (toward the mast's +z).
 var _mast_bend_across_m: float = 0.0
 
@@ -397,12 +417,8 @@ func pose_sailing(mast_dir: Vector3, boom_dir: Vector3) -> void:
 func shape_sail(sail: SailModel, time_s: float, air_density_kg_m3: float = NAN) -> void:
 	var dt: float = _cloth_time_step(time_s)
 	var target_side: float = belly_side_for(sail.sail_side, sail.is_backwinded)
-	_belly_side = move_toward(_belly_side, target_side, BELLY_SWITCH_RATE * dt)
 	var holding: bool = _flip_held(target_side, sail.sail_side, dt)
-	if not holding:
-		_flip_battens(target_side, dt)
-	var soft_target: float = 1.0 if holding else 0.0
-	_soft = soft_target if dt >= RigFlex.SNAP_FROM_S else move_toward(_soft, soft_target, (SOFT_RATE if holding else SOFT_FILL_RATE) * dt)
+	_update_flip_cloth(target_side, holding, dt)
 	_flutter = move_toward(_flutter, flutter_for(sail), FLUTTER_RATE * dt)
 	# A sail flaps faster in more wind.
 	var flap_hz: float = FLAP_HZ_PER_MS * sail.aws_ms
@@ -429,11 +445,43 @@ func _flip_battens(target_side: float, dt: float) -> void:
 		_batten_sides.resize(count)
 		_batten_sides.fill(target_side)
 		return
-	var step: float = 2.0 / BATTEN_SNAP_S * dt
+	var step: float = 2.0 / (GYBE_FILL_SNAP_S if _gybe_filling else BATTEN_SNAP_S) * dt
 	for k: int in count:
 		if k > 0 and absf(_batten_sides[k - 1] - target_side) > 2.0 * (1.0 - BATTEN_CHAIN_SHARE) + 1e-6:
 			break
 		_batten_sides[k] = move_toward(_batten_sides[k], target_side, step)
+
+
+## The belly's side, the battens and the soft phase this tick: while `holding` the cloth is let go (soft,
+## the belly and the battens on the old side); then the battens go over from the bottom up and the cloth
+## fills. After the drawn gybe's flip held it the belly and the battens go over quickly and the fill
+## overshoots once (GYBE_FILL_*); otherwise as round 2 drew it.
+func _update_flip_cloth(target_side: float, holding: bool, dt: float) -> void:
+	if not holding:
+		var belly_rate: float = GYBE_FILL_BELLY_RATE if _gybe_filling else BELLY_SWITCH_RATE
+		_belly_side = move_toward(_belly_side, target_side, belly_rate * dt)
+		_flip_battens(target_side, dt)
+	if dt >= RigFlex.SNAP_FROM_S:
+		_soft = 1.0 if holding else 0.0
+		_soft_speed = 0.0
+		_gybe_filling = false
+		return
+	if holding:
+		_soft = move_toward(_soft, 1.0, SOFT_RATE * dt)
+		_soft_speed = 0.0
+		return
+	if _gybe_filling:
+		# A lightly damped spring toward full: one small overshoot past it (_soft a little under 0).
+		var accel: float = -GYBE_FILL_OMEGA * GYBE_FILL_OMEGA * _soft - 2.0 * GYBE_FILL_DAMPING * GYBE_FILL_OMEGA * _soft_speed
+		_soft_speed += accel * dt
+		_soft += _soft_speed * dt
+		var settled: bool = absf(_soft) < 0.005 and absf(_soft_speed) < 0.05 and not battens_flipping() and is_equal_approx(_belly_side, target_side)
+		if settled:
+			_soft = 0.0
+			_soft_speed = 0.0
+			_gybe_filling = false
+		return
+	_soft = move_toward(_soft, 0.0, SOFT_FILL_RATE * dt)
 
 
 ## Whether the battens wait for the boom (the flip's soft phase): a flip is due (the lowest batten
@@ -447,6 +495,10 @@ func _flip_held(target_side: float, sail_side: int, dt: float) -> bool:
 	if not not_started:
 		_hold_s = 0.0
 		return false
+	# The drawn gybe's flip under way: slack until the catch (round 3, G2), however long the flip takes.
+	if drawn_flip_progress >= 0.0:
+		_gybe_filling = true
+		return drawn_flip_progress < GYBE_FILL_AT
 	var boom_on_old_side: bool = _last_boom_dir.x * float(sail_side) < -FLIP_HOLD_BOOM_X
 	if boom_on_old_side and _hold_s < FLIP_HOLD_MAX_S:
 		_hold_s += dt
@@ -456,7 +508,7 @@ func _flip_held(target_side: float, sail_side: int, dt: float) -> bool:
 
 ## How soft the cloth is in the flip (0 to 1), for tests and dev views.
 func flip_soft() -> float:
-	return _soft
+	return maxf(_soft, 0.0)
 
 
 ## Which side each batten's belly is on now (-1 to +1), the lowest batten first, the head last, for
