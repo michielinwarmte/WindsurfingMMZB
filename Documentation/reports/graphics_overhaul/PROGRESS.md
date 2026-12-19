@@ -18,8 +18,8 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 04:02):** three repairs, round 1 (Opus, the same agents resumed, each told
-  to merge the joined game into its branch first). Track R in folder `-rig` since 03:48 (the
+- **Runs out (19 Dec 04:08):** repairs, round 1 (Opus, the same agents resumed, each told
+  to merge the joined game into its branch first). Track R in folder `-rig` 03:48 to 04:05, done (the
   battens: one dark line per batten lying on S's printed pocket, or the rods removed; the head
   wider and roach on the leech within the gear table's luff, boom and area; the sleeve round from
   ahead, the belly showing from behind; the spike at the masthead). Track S in folder `-sail`
@@ -31,10 +31,21 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   lines' loop 0.3 to 0.45 m; the gybe's knee and elbow snaps; `girth_m` on the hook). The usage
   watch runs in the background (stops at 5-hour 86 %, week 78 %), and a disk guard (logs to
   `.logs/usage/disk.csv`, warns under 2.0 GB free).
-- **Waiting for a free Opus place and disk (a sail folder's cache gone):** the kit's repair
-  round 3 to the body agent (`a85de02759659ab26`): the harness reads as a grey tub with no
-  visible spreader bar or hook; the vest pokes through at the arms close up; the face a
-  mannequin; and the lead's doubt about the black helmet with dark glasses.
+- **Track R's repair round 1 reported at 04:05:** `5eebf6f` on `graphics/rig`, pushed (it holds
+  the joined game). The rods are gone: each batten is S's printed pocket with a short dark tip
+  and cap at the leech; the head cut wider, the leech bowed out; the sleeve 10 cm thick at the
+  boom; the masthead spike gone (it was the top rod's tip); the default sail 13,602 to 9,822
+  triangles. Its own verdict: battens match; outline closer, not a match; belly from behind still
+  shallow. Tests green, check 649 files. **For the joiner: rebuild the sails WITH their pictures
+  (`build_gear_models.py --only=sails` and `build_rig_models.py` for the default sail): S's
+  pictures were drawn for the old outline and now stretch.** The default sail's drawn outline is
+  8.80 m2 against 8.0 configured (drawn only). The lead's look at its sheet: the battens are
+  clean single lines now; the head still looks narrow next to the real frame. The rig folder's
+  cache is removed again.
+- **Also out since 04:08:** the kit's repair round 3 (Opus, the body agent resumed, folder
+  `-body`): the harness slim and dark with a visible bar and hook (it read as a grey tub); the
+  vest poking through at the arms; the helmet light or bright by default and the glasses a real
+  wrap (the lead's doubts); the face if cheap.
 - **After the three repairs:** remove each track folder's cache when its agent is done; join
   (Sonnet, as `join_m3.md`, the brand sails rebuilt once, the lead's cache rebuilt); then the
   re-check by two independent looks at the joined game (`sail_m3_r1`, `sailor_m3_r1`); a second
