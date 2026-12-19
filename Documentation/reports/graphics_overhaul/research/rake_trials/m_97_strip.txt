@@ -1,0 +1,6 @@
+overrides: { "sail.strip_sail": "1", "sail.max_rake_deg": "40" }
+gear: PJ New Sealand Slalom T-SEC 97 L  ·  GG Sails Vapour 5.7 m²  ·  PJ New Sealand Whisker 38 cm
+fin: 38 cm deep, 365 cm², root chord 14.0 cm; 100 N at 80 % of its depth bends it 11.0 mm (the test fin: 20.0 mm); root EI 157 N m²
+case          kt | fall             | cross  done settle  m.end |  speed   hdg  heel   yaw  rev leanSD |  endV endTWA
+straight      24 | -                |     -     -      -      - |  13.25   0.2   1.8   0.5    0  0.01 | 13.37   90.0
+1 cases: 0 with a fall, 0 with NaN, 0 manoeuvres not completed
