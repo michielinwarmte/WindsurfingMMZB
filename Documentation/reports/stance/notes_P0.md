@@ -187,3 +187,30 @@ with the 7.4 on the 117 l: 22.8 kt, rake 13, lean 10, the boom at 1.37 m, the bo
 
 **The suites after step 3:** `tools/check.sh` 655 files, 0 failed; `tools/test_parallel.sh unit --jobs=8`:
 **Tests 1524, passing 1523, failing 1** (the known red only; the stopwatch test passed this time).
+
+## P0-b (steps 4 to 6; Claude Sonnet 5.5, the plan's "B" model; 19 December 2026)
+
+### Step 4: the arm gap
+
+Defined in `tools/graphics/stance_probe.gd` (`_arm_gap()`, constants `SHOULDER_HEIGHT_SHARE`, `ARM_REACH_M`), in body axes:
+
+- **shoulders' middle** = the feet's middle (`sim.feet_body`) + the unit vector from there to the physics' body point
+  (the centre of mass, `sim.sailor.position`) x 0.818 x stature (`sailor_config.height_m`, 1.75 m: 1.43 m).
+- **hands' middle** = the physics' grip (`sim.hand_grip_body`: `hand_grip_m` along the boom at `boom_height_m`) moved
+  0.285 m toward the hanging side, onto the wishbone's windward arm.
+- **gap** = |shoulders - hands| - reach (0.62 m at 1.75 m, scaled with height). Positive: the hands are further than
+  the arms reach.
+- Source: Drillis and Contini 1966, *Biomechanics of human body segments* (the standard table; shares of stature):
+  shoulder height 0.818, upper arm 0.186, forearm 0.146, hand 0.108. Arm to the wrist 0.332 H = 0.58 m, to the
+  fingertips 0.68 m; 0.62 m = wrist + 0.04 m of hand (a boom is held at the fingers' base). The 0.62 is the brief's
+  number, checked against the table (inside 0.58 to 0.68); it is an estimate of where on the hand the grip is.
+
+**Check, and why the first try missed.** With the grip exactly on the boom's centre line the player's shoulder-to-hands
+distance was 1.41 m (gap +0.79), not about 1.1 m. Cause: the simulation's grip is on the boom's centre line, but the
+hands hold the wishbone's windward arm, 0.285 m out (`RigVisuals.windward_arm_offset()`; `FigureHands.point_of()`), and
+the drawn hands' middle is 0.34 to 0.35 m to windward of the grip on both controllers. With that arm (above): 18 kt,
+default gear, median 15 to 40 s: **player 1.17 m, gap +0.55 m** (the brief: about 1.1 and +0.5: met); **autopilot
+0.81 m, gap +0.19 m** (the brief: about 0: **not met**, 0.2 m over). The AI's hands sit 0.35 m inboard of the drawn
+shoulders' line... the line through the body point puts the shoulders 0.35 m further out than the drawn shoulders do
+(drawn shoulders 1.25 m out at the player; the line's 1.30), and the AI's bent arms (elbow about 100 degrees) reach only
+about 0.5 m, so no reading of "reach" would make it exactly 0; the number is the plan's ruler, taken as defined.

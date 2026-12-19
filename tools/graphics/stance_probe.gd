@@ -41,6 +41,11 @@ extends SceneTree
 ##                              _ready(), as main.gd sets the player's gear and RaceRunner a persona's; as
 ##                              Game/dev/yaw_budget.gd takes them); an unknown or missing id gives that kind's default;
 ##                              the --sail. and --fin. overrides then change that gear's sail and fin
+##   --score=1                  the scoreboard's line (tools/stance/scoreboard.py): "SCORE key=value ..." with the MEDIAN of
+##                              each number over every tick from --score_from (15 s) to the last of --times: the
+##                              side-picture numbers of _measure() plus the physics' numbers (rake, lean, the body
+##                              point, the hang angle, the arm gap, speed, wet length, heel). The arm gap's definition
+##                              is _arm_gap() and Documentation/reports/stance/baseline.md
 ##   --stance.<field>=<n>       the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20), as in the game: on
 ##                              every board and the player's controller (StanceCandidate.active() reads the command
 ##                              line when the first board is made)
@@ -57,6 +62,21 @@ var _opts: Dictionary = {}
 var _done: bool = false
 var _cost_usec: int = 0
 var _cost_ticks: int = 0
+## The scoreboard's samples (--score=1): each key's value of every tick from --score_from.
+var _score: Dictionary = {}
+
+## The arm gap's definition (the same words in Documentation/reports/stance/baseline.md). Drillis and Contini 1966
+## (Biomechanics of human body segments, the standard segment table): shoulder (acromion) height 0.818 of the
+## stature, upper arm 0.186, forearm 0.146, hand 0.108. For the sailor's height (SailorConfig.height_m, 1.75 m):
+## the shoulders' middle is 1.43 m up the line from the feet's middle through the physics' body point; the arm
+## to the wrist is 0.58 m, to the fingertips 0.68 m; ARM_REACH_M 0.62 m is the arm to the grip on the boom
+## (the wrist and 0.04 m of the hand: the boom is gripped at the fingers' base). The gap is the distance from the
+## shoulders' middle to the hands' middle (the grip on the boom: hand_grip_m along it at boom_height_m, the
+## physics' own point sim.hand_grip_body, moved 0.285 m to windward onto the wishbone's windward arm, where the
+## hands hold it, RigVisuals.BOOM_ARM_HALF_WIDTH_AT_GRIP_M) minus the reach: positive = the hands are further than
+## the arms reach. Without the arm's 0.285 m the player's gap reads +0.79 m instead of +0.56 m.
+const SHOULDER_HEIGHT_SHARE: float = 0.818
+const ARM_REACH_M: float = 0.62
 
 
 func _initialize() -> void:
@@ -118,10 +138,14 @@ func _process(_delta: float) -> bool:
 		var until_s: float = float(t_text)
 		while sim.time_s < until_s - 0.5 * DT:
 			_tick()
+			if _opts.get("score", "0") == "1" and sim.time_s >= float(_opts.get("score_from", "15")):
+				_collect_score()
 		if _opts.get("table", "0") == "1":
 			print(_table_row(until_s))
 		else:
 			_print_pose(until_s)
+	if _opts.get("score", "0") == "1":
+		_print_score()
 	if _opts.get("cost", "0") == "1" and _cost_ticks > 0:
 		print("cost: the board's picture (after_step) %.4f ms a tick over %d ticks" % [_cost_usec / 1000.0 / _cost_ticks, _cost_ticks])
 	quit(0)
@@ -321,3 +345,56 @@ func _free_hand_text(fig: FigureSkeleton) -> String:
 		if fig.grips.holds[side] == FigureHands.Hold.FREE or (fig.grips.is_reaching(side) and fig.grips.holds[side] == FigureHands.Hold.FREE):
 			return "%d at %.2f m (the flip %.2f s)" % [side, fig.hands[side].y, fig.rig_flip_time_s]
 	return "none"
+
+
+## The shoulders' middle, the hands' middle and the arm gap in the board's body axes (see ARM_REACH_M's note).
+func _arm_gap() -> Dictionary:
+	var sim: WindsurferSim = _ws.sim
+	var com: Vector3 = SimMath.to_body(sim.body.basis, sim.sailor.position - sim.body.origin_world())
+	var feet: Vector3 = sim.feet_body
+	var along: Vector3 = (com - feet).normalized()
+	var shoulders: Vector3 = feet + along * SHOULDER_HEIGHT_SHARE * sim.sailor_config.height_m
+	# The simulation's grip is on the boom's centre line; the hands hold the wishbone's windward arm, 0.285 m out
+	# from it at the grip (RigVisuals.BOOM_ARM_HALF_WIDTH_AT_GRIP_M), toward the side the sailor hangs.
+	var hands: Vector3 = sim.hand_grip_body + Vector3(signf(com.x) * RigVisuals.BOOM_ARM_HALF_WIDTH_AT_GRIP_M, 0.0, 0.0)
+	var d: float = shoulders.distance_to(hands)
+	return {"com": com, "feet": feet, "shoulders": shoulders, "hands": hands, "shoulder_hand_m": d, "gap_m": d - ARM_REACH_M * sim.sailor_config.height_m / 1.75}
+
+
+## One tick's numbers for the scoreboard: _measure() (the picture) and the physics' own.
+func _collect_score() -> void:
+	var m: Dictionary = _measure()
+	var sim: WindsurferSim = _ws.sim
+	var g: Dictionary = _arm_gap()
+	var out_sign: float = signf(sim.lean) if sim.lean != 0.0 else 1.0
+	var com: Vector3 = g["com"]
+	var feet_w: Vector3 = sim.body.point_world(g["feet"])
+	var com_w: Vector3 = sim.body.point_world(com)
+	var row: Dictionary = {
+		"rake_deg": m["rake_deg"], "lean_deg": m["lean_deg"], "boom_m": m["boom_m"],
+		"sim_rake_deg": sim.telemetry.rake * sim.sail_config.max_rake_deg, "sim_rig_lean_deg": absf(sim.telemetry.rig_lean_deg),
+		"body_out_m": com.x * out_sign, "body_up_m": com.y, "body_aft_m": com.z,
+		"hang_deg": rad_to_deg((com_w - feet_w).angle_to(Vector3.UP)),
+		"shoulder_hand_m": g["shoulder_hand_m"], "arm_gap_m": g["gap_m"],
+		"lean_share": absf(sim.lean), "speed_kt": m["speed_kt"], "wet_len_m": sim.telemetry.wetted_length_m, "heel_deg": absf(sim.telemetry.heel_deg),
+		"harness_n": sim.harness_tension_n,
+		"p_hand_over_eyes_m": m["hand_over_eyes_m"], "p_hands_mid_minus_head_m": m["hands_mid_minus_head_m"],
+		"p_elbow_f": m["p_elbow_f"], "p_elbow_b": m["p_elbow_b"], "p_hips_up_leg": m["p_hips_up_leg"], "p_hips_out_leg": m["p_hips_out_leg"],
+		"p_trunk": m["p_trunk"], "p_hands_over_shoulders_torso": m["p_hands_over_shoulders_torso"],
+		"hooked": 1.0 if m["hooked"] else 0.0, "hips_off_com_m": m["hips_off_com_m"],
+	}
+	for k: String in row:
+		var list: PackedFloat64Array = _score.get(k, PackedFloat64Array())
+		list.append(float(row[k]))
+		_score[k] = list
+
+
+func _print_score() -> void:
+	var parts: PackedStringArray = PackedStringArray()
+	var n: int = 0
+	for k: String in _score:
+		var sorted: PackedFloat64Array = (_score[k] as PackedFloat64Array).duplicate()
+		n = sorted.size()
+		sorted.sort()
+		parts.append("%s=%.4f" % [k, sorted[n / 2]])
+	print("SCORE ticks=%d %s" % [n, " ".join(parts)])
