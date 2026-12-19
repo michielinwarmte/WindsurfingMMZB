@@ -87,7 +87,7 @@ VARIETY = {
     "panel_colours": {"mesh grey": [0.16, 0.17, 0.18], "charcoal": [0.08, 0.085, 0.09], "navy": [0.05, 0.07, 0.16],
                       "steel blue": [0.18, 0.24, 0.32]},
     "harness_colours": {"black": [0.03, 0.035, 0.05], "graphite": [0.10, 0.10, 0.11], "navy": [0.04, 0.06, 0.16]},
-    "girth_m_range": [-0.008, 0.022],
+    "girth_m_range": [0.0, 0.022],
 }
 # Builds by numbers (B3.1): the height is the even scale of the whole model (the game's
 # skinned_sailor.gd sets height_m / 1.75 already: the joints scale with it, as FigureSkeleton's do);
@@ -99,7 +99,7 @@ VARIETY = {
 # be clearly two people): the big build's girth +2 cm on the trunk, the upper arms and the thighs
 # (about +12 cm round the chest), the medium +8 mm.
 BUILDS = {
-    "lean": {"height_m": 1.72, "girth_m": -0.006},
+    "lean": {"height_m": 1.72, "girth_m": 0.0},
     "medium": {"height_m": 1.80, "girth_m": 0.008},
     "big": {"height_m": 1.88, "girth_m": 0.020},
 }

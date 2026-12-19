@@ -1177,14 +1177,14 @@
    ]
   },
   "girth_m_range": [
-   -0.008,
+   0.0,
    0.022
   ]
  },
  "builds": {
   "lean": {
    "height_m": 1.72,
-   "girth_m": -0.006
+   "girth_m": 0.0
   },
   "medium": {
    "height_m": 1.8,

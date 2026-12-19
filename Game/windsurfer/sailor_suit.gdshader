@@ -46,6 +46,12 @@ instance uniform vec4 skin_colour : source_color, instance_index(3) = vec4(0.72,
 // head. The joints do not move. Set the same number on Kit_Vest, Kit_Lycra and Kit_Harness. -0.006
 // (lean) to +0.012 (heavy); sailor_bones.json "builds".
 instance uniform float girth_m : instance_index(4) = 0.0;
+// The neoprene's own thickness (round 3, track A: the suit was drawn as the skin with none, while a real
+// 3-5 mm suit adds 3-5 mm all round a limb): the arms' neoprene is pushed out this many metres (the legs
+// half of it), fading in over the first part of the arm so the sleeve does not run through the vest's
+// armhole, and out again over the last stretch before the sleeve's end (a cuff's edge is a small step).
+uniform float suit_thickness_m : hint_range(0.0, 0.01) = 0.004;
+uniform float wrist_extra_m : hint_range(0.0, 0.01) = 0.0025;
 // The chest and back panels' colour (mesh neoprene: research/wetsuit_look.md "chest and back in mesh
 // grey"; variety: greys and dark colours).
 instance uniform vec4 panel_colour : source_color, instance_index(5) = vec4(0.16, 0.17, 0.18, 1.0);
@@ -137,7 +143,12 @@ float girth_share(int zone, float along) {
 	if (zone == ZONE_TORSO) {
 		return 1.0;
 	}
-	if (zone == ZONE_ARM || zone == ZONE_LEG) {
+	if (zone == ZONE_ARM) {
+		// Round 3, track A (the arms were "way too thin"): the forearm keeps most of the build's girth
+		// (0.6 at mid-forearm, was 0.4) and the wrist some (0.1, was 0).
+		return 1.0 - 0.5 * smoothstep(0.4, 0.75, along) - 0.4 * smoothstep(0.75, 1.0, along);
+	}
+	if (zone == ZONE_LEG) {
 		return 1.0 - 0.6 * smoothstep(0.35, 0.65, along) - 0.4 * smoothstep(0.75, 1.0, along);
 	}
 	if (zone == ZONE_HEAD) {
@@ -156,6 +167,16 @@ void vertex() {
 	limb_detail = CUSTOM1;
 	int zone = int(floor(UV2.y * ZONE_SLOTS));
 	VERTEX += NORMAL * girth_m * girth_share(zone, UV2.x);
+	if (zone == ZONE_ARM) {
+		// The wrist is the arm's thinnest part and read as a stick (real 16 to 17.5 cm round, the
+		// model 14.4): its bone and the sleeve's cuff add this much, skin or neoprene.
+		VERTEX += NORMAL * wrist_extra_m * smoothstep(0.7, 0.97, UV2.x);
+	}
+	if (zone == ZONE_ARM && UV2.x < sleeve_to) {
+		VERTEX += NORMAL * suit_thickness_m * smoothstep(0.03, 0.2, UV2.x);
+	} else if (zone == ZONE_LEG && UV2.x < leg_to) {
+		VERTEX += NORMAL * 0.5 * suit_thickness_m;
+	}
 	// In the full suit the feet are in the neoprene shoes (plan decision D1): drawn feet_in_shoes_m
 	// smaller, so no toenail shows through the thin boot (repair round 2). The short suit's bare feet
 	// keep their size.
