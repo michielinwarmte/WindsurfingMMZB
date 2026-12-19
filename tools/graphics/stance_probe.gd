@@ -36,6 +36,14 @@ extends SceneTree
 ##   --sail.<field>=<n>         physics numbers set from the command line as main.tscn takes them (PhysicsOverrides:
 ##                              --sim., --sail., --fin., --sailor.), for example the raked rig of track P's study:
 ##                              --sail.strip_sail=1 --sail.max_rake_deg=40. The game's defaults do not change
+##   --gear_board=<id> --gear_sail=<id> --gear_fin=<id>
+##                              a gear page item as the game builds it (the node's gear: GearChoice.sim_with() in its
+##                              _ready(), as main.gd sets the player's gear and RaceRunner a persona's; as
+##                              Game/dev/yaw_budget.gd takes them); an unknown or missing id gives that kind's default;
+##                              the --sail. and --fin. overrides then change that gear's sail and fin
+##   --stance.<field>=<n>       the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20), as in the game: on
+##                              every board and the player's controller (StanceCandidate.active() reads the command
+##                              line when the first board is made)
 
 const DT: float = 1.0 / 60.0
 ## main.gd's starting push for the player (DEFAULT_PUSH_LEVEL).
@@ -69,6 +77,11 @@ func _initialize() -> void:
 	var manoeuvre_keys: bool = _opts.has("manoeuvre") and _opts["manoeuvre"] != "reach"
 	ws.use_autopilot = not manoeuvre_keys and _opts.get("controller", "autopilot") != "player"
 	ws.detailed_sailor = true
+	ws.gear = _gear()
+	if ws.gear != null:
+		print("gear: " + ws.gear.names_line())
+	for line: String in StanceCandidate.command_line_lines():
+		print("stance (every board): ", line)
 	root.add_child(ws)
 	_ws = ws
 
@@ -113,6 +126,17 @@ func _process(_delta: float) -> bool:
 		print("cost: the board's picture (after_step) %.4f ms a tick over %d ticks" % [_cost_usec / 1000.0 / _cost_ticks, _cost_ticks])
 	quit(0)
 	return true
+
+
+## The gear of --gear_board=, --gear_sail= and --gear_fin= (GearChoice.from_ids(): a missing id gives that kind's
+## default); null without any of them: the default gear of Game/config/, as the AI fleet's boards sail.
+func _gear() -> GearChoice:
+	var board_id: String = String(_opts.get("gear_board", ""))
+	var sail_id: String = String(_opts.get("gear_sail", ""))
+	var fin_id: String = String(_opts.get("gear_fin", ""))
+	if board_id == "" and sail_id == "" and fin_id == "":
+		return null
+	return GearChoice.from_ids(board_id, sail_id, fin_id)
 
 
 ## One tick of the game's own loop (WindsurferNode._physics_process), the picture's part timed.

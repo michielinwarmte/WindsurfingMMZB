@@ -21,6 +21,15 @@ extends SceneTree
 ##   --csv=<file>        also write every case's numbers (p5, median, p95) to this file
 ##   --body=capsules     the capsule figure instead of the detailed sailor
 ##   --pilot=player      the player's controller hands-off (beginner mode) instead of the autopilot
+##   --gear_board=<id> --gear_sail=<id> --gear_fin=<id>
+##                       a gear page item as the game builds it (the node's gear: GearChoice.sim_with() in its
+##                       _ready(), as main.gd sets the player's gear and RaceRunner a persona's; as yaw_budget.gd
+##                       takes them); an unknown or missing id gives that kind's default
+##   --sim.<field>= --sail.<field>= --fin.<field>= --sailor.<field>=
+##                       physics numbers, as main.gd hands them to the player's board (PhysicsOverrides); with a
+##                       gear they change that gear's sail and fin
+##   --stance.<field>=   the stance plan's switches (StanceCandidate, PHYSICS_SPEC.md 17.20), as in the game: on
+##                       every board and the player's controller
 
 const DT: float = 1.0 / 60.0
 
@@ -64,6 +73,11 @@ func _process(_delta: float) -> bool:
 
 func _run_all() -> void:
 	_options = _read_user_args()
+	var gear: GearChoice = _gear()
+	if gear != null:
+		print("gear: " + gear.names_line())
+	for line: String in StanceCandidate.command_line_lines():
+		print("stance (every board): ", line)
 	var csv: String = _options.get("csv", "")
 	for wind_text: String in _options.get("winds", "12,18,24").split(","):
 		for tack: String in _options.get("tacks", "starboard,port").split(","):
@@ -83,6 +97,7 @@ func _run_case(wind_kt: float, tack: String, csv: String) -> void:
 	ws.use_autopilot = _options.get("pilot", "autopilot") != "player"
 	ws.effects_wanted = false
 	ws.detailed_sailor = _options.get("body", "detailed") != "capsules"
+	ws.gear = _gear()
 	root.add_child(ws)
 	ws.set_physics_process(false)
 	var sim: WindsurferSim = ws.sim
@@ -90,6 +105,11 @@ func _run_case(wind_kt: float, tack: String, csv: String) -> void:
 	sim.wind_config.speed_kt = wind_kt
 	sim.wind = WindField.new(sim.wind_config)
 	ws.reset()
+	# Physics numbers from the command line, as main.gd hands them to the player's board (kept through a change of
+	# gear); the --stance. switches already reached this board and its controller when they were made.
+	ws.physics_overrides = PhysicsOverrides.pick(_options)
+	for line: String in PhysicsOverrides.apply(sim, ws.physics_overrides):
+		print("override: ", line)
 	var skeleton: FigureSkeleton = (ws.find_child("SailorFigure", true, false) as SailorFigure).skeleton
 	var from_s: float = _options.get("from", "15").to_float()
 	var until_s: float = from_s + _options.get("seconds", "25").to_float()
@@ -136,6 +156,17 @@ func _run_case(wind_kt: float, tack: String, csv: String) -> void:
 				"%d,%s,%s,%.4f,%.4f,%.4f,%.3f,%.3f" % [int(wind_kt), tack, key, p5, median, p95, target.x, target.y])
 	ws.queue_free()
 	root.remove_child(ws)
+
+
+## The gear of --gear_board=, --gear_sail= and --gear_fin= (GearChoice.from_ids(): a missing id gives that kind's
+## default); null without any of them: the default gear of Game/config/, as the AI fleet's boards sail.
+func _gear() -> GearChoice:
+	var board_id: String = _options.get("gear_board", "")
+	var sail_id: String = _options.get("gear_sail", "")
+	var fin_id: String = _options.get("gear_fin", "")
+	if board_id == "" and sail_id == "" and fin_id == "":
+		return null
+	return GearChoice.from_ids(board_id, sail_id, fin_id)
 
 
 static func _percentile(sorted: PackedFloat64Array, share: float) -> float:

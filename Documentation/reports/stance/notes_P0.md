@@ -128,3 +128,62 @@ code path, not a scoreboard row.)
   and fully planing; speeds in the real-world range; speeds settle; top speed), `test_push_warning.gd` (the
   sailor strains before a catapult), `test_skipper.gd` (the all-rounder finishes T1 without a fall at 12, 18 and
   24 kt), `test_waves.gd` (broad reach on waves). No red that was green.
+
+### Step 3: the tools take the gear, the physics overrides and the stance switches
+
+`Game/dev/figure_stance.gd` and `tools/graphics/stance_probe.gd` now take:
+
+- `--gear_board=<id>`, `--gear_sail=<id>`, `--gear_fin=<id>`: a gear page item **as the game builds it**: the
+  windsurfer node's `gear` set before it is added (its `_ready()` then makes the simulation with
+  `GearChoice.sim_with()`, as `main.gd` does for the player's chosen gear and `RaceRunner` for a persona's);
+  `yaw_budget.gd` takes the same three options. A missing or unknown id gives that kind's default
+  (`GearChoice.from_ids()`). Without any of them: the default gear of `Game/config/` (the 8.0 sail on the 117 l
+  board), as before. The gear's names are printed first ("gear: ...").
+- the physics overrides `--sim.`, `--sail.`, `--fin.`, `--sailor.` and `--stance.` (`PhysicsOverrides`, as
+  `main.gd` hands them to the player's board; the probe had them already, `figure_stance.gd` is new to them),
+  applied after the node's reset, kept through a change of gear (`physics_overrides` on the node);
+- `--stance.<field>=`: the shared instance reads it when the first board is made, so it is on every board and
+  the controller; printed as "stance (every board): ...".
+
+**figure_stance, the gear set at 18 kt** (the autopilot; `--sim.substeps=3` is the default, given only to show an
+override line; `--stance.player_rake_first=1` has no effect yet):
+
+    tools/godot.sh --headless --no-header --path Game -s res://dev/figure_stance.gd -- --winds=18 --tacks=starboard --gear_board=pj_new_sealand_slalom_117 --gear_sail=nielstrots_slalom_7_4 --sim.substeps=3 --stance.player_rake_first=1
+
+    gear: PJ New Sealand Slalom T-SEC 117 L  ·  NielsTrots RT:Racing 7.4 m²  ·  PJ New Sealand Whisker 38 cm
+    stance (every board): player_rake_first false -> true
+    override: sim.substeps 3 -> 3
+    override: stance.player_rake_first true -> true
+
+    === 18 kt, starboard tack, TWA 90: 1502 of 1502 ticks hooked in with the feet in the straps
+      value                                 p5    median       p95   target (videos)
+      mast_rake_deg                     19.401    20.770    22.900   33.00 .. 41.00 OUT
+      mast_lean_deg                     19.433    23.292    26.043   23.00 .. 29.00 ok
+      boom_above_deck_m                  1.084     1.112     1.146
+      hip_height_legs                    0.652     0.696     0.752   0.20 .. 0.43 OUT
+
+(10 s; the whole print in `.sim_output/p0a_figure_stance_gear.log`, not in git.)
+
+**stance_probe, the gear set at 18 kt** (the player's controller hands-off, at t = 20 s; `--sail.max_rake_deg=25`
+is the default, given only to show an override line):
+
+    tools/godot.sh --headless --no-header --path Game -s res://../tools/graphics/stance_probe.gd -- --wind=18 --controller=player --times=20 --gear_board=pj_new_sealand_slalom_117 --gear_sail=nielstrots_slalom_7_4 --sail.max_rake_deg=25 --stance.player_rake_first=1
+
+    gear: PJ New Sealand Slalom T-SEC 117 L  ·  NielsTrots RT:Racing 7.4 m²  ·  PJ New Sealand Whisker 38 cm
+    stance (every board): player_rake_first false -> true
+    override: sail.max_rake_deg 25.0 -> 25.0
+    override: stance.player_rake_first true -> true
+    t 20.0 wind 18 speed 22.8 kt lean 0.93 stance 1.00 hooked true harness 823 N controller player
+      the higher hand over the eyes -0.04 m (the ceiling: <= 0); hands' middle minus head centre (board y) -0.08 m; hips 0.46 m off the physics' body
+      space: trunk 20; hip front 137 back 163; knee front 157 back 161; elbow front 76 back 78; hips 0.87 leg up, 0.39 out
+      side picture: trunk 8; hip front 140 back 176; knee front 159 back 162; elbow front 59 back 54; hips 0.90 leg up, 0.37 out; hands -0.03 torso over the shoulders
+      harness loop 0.54 m below the boom; hook height 0.90 m
+      the rig as drawn: rake 13, lean 10 degrees; the boom at the hands 1.37 m over the deck
+
+**The gear is taken:** the same probe without the gear options (the default 8.0 on the 117 l) gives 22.0 kt,
+rake 12, lean 11, the boom at the hands 1.39 m, and the physics' body point (+0.98 out, 0.57 up), the hands
+(+0.33, 1.39) and (+0.44, 1.45), the eyes 1.50 m up: **exactly PLAN.md section 3.2's numbers for Max's board**;
+with the 7.4 on the 117 l: 22.8 kt, rake 13, lean 10, the boom at 1.37 m, the body point (+1.00, 0.58).
+
+**The suites after step 3:** `tools/check.sh` 655 files, 0 failed; `tools/test_parallel.sh unit --jobs=8`:
+**Tests 1524, passing 1523, failing 1** (the known red only; the stopwatch test passed this time).
