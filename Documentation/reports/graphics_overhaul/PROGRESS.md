@@ -69,6 +69,29 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   answer on D14 (the steering switch) is open. Usage 11:31: 5-hour 1 % (new window, resets
   16:30), week 71 %; C: 9.3 GB free. (The times of the two reports below were written a few
   minutes ahead: S's last stretch came in at about 11:22 and F5 at about 11:20.)
+- **The independent look at the joined game (`joined_r2`, 19 Dec 11:50, 20 minutes, 0.30 M
+  tokens): "better than this morning: yes, a little. Keep the flip: yes. Keep the head: yes."**
+  Findings in `.screenshots/review/joined_r2/REVIEW.md` (not in git). Rows: the flip MINOR,
+  better (at 18 kt the sail sweeps over in about 0.8 s, was a 0.3 s whip, video 0.6 s; from
+  above the clew goes round the nose like video 01; off the plane about 1.2 s; the mast lying
+  back is the physics' and not worse); the head PASS, better (was tipped back at the sky, now
+  level); the film PASS (the builder is right about tripletone); the southsails name PASS,
+  better; the autopilot's stance MINOR, same; the loose leech MINOR, same, kind b (twist 21 to
+  23.5 degrees, hidden by the upright rig); the 20 sails never sampled MINOR, same, nothing
+  laughable (confirmed: savanna freerace 7.0's back third black from leeward, from a dark brown
+  leech panel in its livery; soft pocket steps on five sails seen close; new: the gg sails'
+  leech print pale from leeward); the whole MINOR, same. **Two FAIL rows, neither new:**
+  (1) the gybe's body and hands: the hands up to 0.35 m over the eyes in the carve and 0.30 m
+  on the way out (0.25 this morning), and through the flip the free hand hangs at the hip, now
+  lower (0.55 m over the deck, was 0.82) and for longer; (2) **the player's own board, looked at
+  for the first time:** at 18 kt he stands upright with the boom at his face, elbows 55 to 75
+  degrees, boom 1.39 m, rake 12; mostly kind b. Its word on the raked-rig sheet: the boom comes
+  12 cm lower but the sailor stands taller; what is missing is the hang. The lead opened sheets
+  01 and 04 and decided (rule 5): both changes stay. **Running (11:52): F6**, the same stance
+  agent, 25 minutes: the free hand through the slower flip (up at the chest and reaching for the
+  new side, as in video 01). Track M is still out. Then: a second join by the lead, a short
+  re-check of the gybe by the same reviewer, M's rebuild from the final commit. Usage 11:51:
+  5-hour 5 %, week 72 %.
 - **S's last stretch reported (19 Dec 11:31, 27 minutes): no code changed.** `61c8972` on
   `graphics/r2-sail`, pushed (notes and sheets only). (1) The mast lying back through the flip
   is the physics': at the boom's swap its rake goes from -25 to +25 degrees in one tick, and the
