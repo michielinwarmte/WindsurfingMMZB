@@ -36,6 +36,9 @@ extends Node3D
 ##                      pressed it holds its start heading), at main.gd's starting push 0.75: what the player
 ##                      sees in res://main.tscn without --autopilot=1 (graphics overhaul round 2, rule 3).
 ##                      A key typed while the window is open reaches it: take such a run again
+##   --controller=fleet  a board built and steered as the race's AI boards are (RaceRunner: own config copies, a
+##                      PlayerController with AiHands holding --twa by LearnedSkipper.steer_toward_twa, push 0.75),
+##                      as tools/graphics/stance_probe.gd's --controller=fleet (stance package P1)
 ##   --sail.<field>=<n> physics numbers from the command line as main.tscn takes them (PhysicsOverrides: --sim.,
 ##                      --sail., --fin., --sailor.), e.g. track P's raked rig --sail.strip_sail=1 --sail.max_rake_deg=40
 ##   --seat=search --ceiling=1  round 2's trial seat worked out from the boom and the hard ceiling (off in the
@@ -57,6 +60,10 @@ const VIEW_HEIGHT: int = 360
 ## The cameras: name, where the camera is (board axes, metres, "windward" x is flipped to
 ## the sailor's side), and how far up the camera looks at the sailor's chest.
 const VIEWS: Array[String] = ["bow", "stern", "windward", "leeward", "close", "top"]
+## --controller=fleet: the AI skipper's hands, the tack and the wind angle they hold.
+var _fleet_hands: AiHands = null
+var _fleet_tack: float = 1.0
+var _fleet_twa: float = 90.0
 
 @onready var _camera: Camera3D = $Camera
 @onready var _label: Label = $Overlay/Label
@@ -80,10 +87,22 @@ func _ready() -> void:
 	# The wind comes from the West (270): starboard tack has it over the right side.
 	_windsurfer.start_heading_deg = 270.0 + twa if port else 270.0 - twa
 	_windsurfer.autopilot_twa_deg = twa
-	_windsurfer.use_autopilot = not _options.has("manoeuvre") and _options.get("controller", "autopilot") != "player"
+	var controller_name: String = _options.get("controller", "autopilot")
+	_windsurfer.use_autopilot = not _options.has("manoeuvre") and controller_name == "autopilot"
+	if controller_name == "fleet":
+		# A board built as RaceRunner builds an AI board (race_runner.gd): its own config copies, AiHands on its controller.
+		_windsurfer.own_config_copies = true
+		_windsurfer.stepped_by_runner = true
 	_windsurfer.detailed_sailor = _options.get("body", "detailed") != "capsules"
 	add_child(_windsurfer)
 	_windsurfer.set_physics_process(false)
+	if controller_name == "fleet":
+		_fleet_hands = AiHands.new()
+		_fleet_hands.push = PLAYER_PUSH_LEVEL
+		_windsurfer.hands = _fleet_hands
+		_windsurfer.controller.hands = _fleet_hands
+		_fleet_tack = -1.0 if port else 1.0
+		_fleet_twa = twa
 	var sim: WindsurferSim = _windsurfer.sim
 	sim.wind_config = sim.wind_config.duplicate()
 	sim.wind_config.speed_kt = _options.get("wind", "18").to_float()
@@ -208,6 +227,8 @@ func _sail_until(until_s: float, start_s: float) -> void:
 			_fall_done = true
 		# The game's own tick (WindsurferNode._physics_process), with the forced fields set between
 		# the physics and the picture.
+		if _fleet_hands != null:
+			_fleet_hands.steer = LearnedSkipper.steer_toward_twa(sim.telemetry.twa_deg, _fleet_tack, _fleet_twa)
 		_windsurfer.sail(DT)
 		_windsurfer.step_physics(DT)
 		_force_fields(sim, start_s)
