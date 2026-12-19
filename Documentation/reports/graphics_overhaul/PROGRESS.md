@@ -52,6 +52,24 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   **Running (11:05): F4**, the same agent: the seat search on the raked rig that track P found
   (the existing strip sail on by command line only), as tables and one sheet for the team's
   decision. Track S is still out. Usage 11:01: 5-hour 46 %, week 70 %.
+- **F4 reported (19 Dec 11:12, 6 minutes): the raked rig alone does not give the stance.**
+  `6bdb5da` on `graphics/r2-figure`, pushed; the probe and the figure view now take
+  `--sail.<field>=` through the shared `Game/dev/physics_overrides.gd`; nothing under `Game/sim`
+  or `Game/config` changed. With the strip sail on by command line (autopilot, open water) the
+  rake is 30 to 31 degrees and the boom 1.04 to 1.06 m at the hands (0.12 m lower), but the lean
+  falls to 16 to 21, the board sails 16.5 kt at 18 kt of wind (23.2 today) and the physics hangs
+  the body out less (share 0.62 against 0.89). The sheet
+  (`.screenshots/r2_figure/sheet_candidate_raked_rig.jpg` in F's folder; the lead opened it):
+  (b) round 1's pose on the raked rig stands tall over the rail with straight legs; (c) the new
+  seat there is a crouch with the hands at the face. Neither reads like the videos' low seat with
+  long arms. **What is missing is the hang-out itself, not only the boom's height.** So the
+  strip sail by itself is not the cure for the stance (PLAN_ROUND2 D14 changed). The lead's hand
+  geometry (estimate): the videos' stance needs the boom near 1.0 m at the hands AND the body
+  hung out about 45 degrees; on today's rig (1.16 to 1.19 m) a straight body can lean about 35
+  degrees before the hands pass the eyes, which gives elbows near 108 degrees: round 1's pose.
+  **Running (11:14): F5**, the same agent, 25 minutes: the player's own board, the body anchored
+  to where the physics has it (there the figure's elbows are 69 to 77 degrees and its hips 0.44 m
+  from the physics' body point); on only if clearly better there and no worse on the autopilot.
 - **Track S reported (19 Dec 11:03, 50 minutes, 0.36 M tokens): the flip is mended.** `1392e6c`
   on `graphics/r2-sail`, pushed. **S1:** the drawn boom's clew crossed the board in 0.20 s (the
   whip); now a gybe's flip takes 0.6 s on the plane and 1.6 s off it, by the board's speed when
