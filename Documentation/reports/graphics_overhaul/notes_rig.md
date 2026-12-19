@@ -231,6 +231,54 @@ pictures of this wave: `tools/graphics/capture.sh r2_before --only=rig,luff`
   and the tufts; the read-out at 18 kt: hands 684 N, harness 682 N, legs 624 N, mast foot 477 N,
   trim 4.2 deg, bounce 9 deg/s), legend crop `.screenshots/rig/compare/r2_4_legend_crop.png`.
 
+## Wave 3: the sail's shape, made like the real thing (from 19 December 2026, night)
+
+Brief `briefs/wave3_R_shape.md`. Started by merging `origin/graphics/overhaul-18dec` (2873121, a fast
+forward); check 624 files passed. The real frames are in the lead's folder,
+`.sim_output/sail_ref/` (read only). New in the rig view: the real frames' angles `ref_ahead` (video
+07 at 7.0 s), `ref_luff` (07 at 16.5 s), `ref_behind` (14 at 53 s), mirrored on the port tack. The
+sheets (real on the left, the game from the same angle on the right):
+`python -E -P tools/graphics/rig_real_vs_game.py <out> <real> <game>[:label] ...` into
+`.screenshots/rig/real_vs_game/`; the captures `.sim_output/rig3/capture_refs.sh <label> [views]`
+(git-ignored; default and `tripletone_slalom_6_7`, 18 and 24 kt) into `.screenshots/rig/w3/<label>/`.
+"Before" pictures of this wave: `.screenshots/rig/w3/before/`, sheets `real_vs_game/before_*.png`.
+
+**Rebuilding the brand sails.** `tools/blender.sh tools/blender/build_gear_models.py --only=sails
+--models_only=1` (new option): the models only, not the panel pictures (track S's, this same wave).
+A full rebuild with today's builder changes every panel picture a little (the lettering; the alpha,
+so the clear film, is the same), and `gear_set.json` only by its line ends: so the pictures are not
+rebuilt or committed here. The glb files are generated: when tracks R and S both rebuild them, the
+joiner rebuilds them once after the merge (`--only=sails`, with pictures, from the merged builder).
+
+### Point 1: the luff, a wide, round sleeve (done)
+
+- `build_rig_models.py`: `sleeve_section()` and `sleeve_rings()`, shared by the default sail and every
+  brand sail (`build_gear_models.py build_sleeve` calls them with its depth law). Each ring: a round
+  nose (a circle of the sleeve's half thickness, the mast 4 mm inside it in front), the widest point
+  just behind the mast's centre, the two sides closing in on a smooth cubic to the seam, meeting the
+  cloth at 8 degrees. Half thickness = a fifth of the depth (0.04 m where 0.20 deep: 8 cm in all at
+  the boom; 0.052 on the XXL sleeve of point9), never tighter than the mast plus 6 mm; the depth
+  laws are the old ones (0.20 default; 0.12 to 0.26 per brand; 0.11 at the head). Was a 3.4 cm
+  circle with a thin straight fin. The UV layout is unchanged (u = x / chord, v, the chord in UV2).
+- `sail_cloth.gdshaderinc` `bend_sail`: ahead of the mast's centre the belly's line runs on straight
+  at the cloth's entry angle (no crease in the sleeve at the mast: before, u clamped at 0 put a 21
+  degree kink there); the sleeve's normal is sheared by the belly's slope, so its shading runs on
+  into the cloth's at the seam.
+- Test `test_the_sleeve_is_wide_and_round_at_the_boom_and_narrows_to_the_head` (default and
+  point9_slalom_7_8): 7 to 12 cm thick at the boom, 15 to 32 cm deep, its nose ahead of the mast,
+  round at the mast (at least 80 % of its thickness there), thinner and shallower near the head.
+  test_rig_visuals 49 of 49, test_gear_models 8 of 8, check 624 files.
+- Sheet `real_vs_game/1_sleeve_luff_18kt.png` (07 at 16.5 s against the default 8.0 and
+  tripletone_slalom_6_7 at 18 kt; before: `1_sleeve_before.png`). **What still differs**: the real
+  sleeve reads as a wide dark band because its cloth (and the luff panel behind it, about 0.3 m) is
+  dark navy; the default sail's sleeve is the same red as its cloth, so only the round edge and
+  its shading show it (the colour is track S's). The real luff also curves more (the rig is raked
+  and leans further to windward in the video: the physics' pose, not the sail).
+- Choices: no maker publishes the sleeve's section; its thickness and the seam's angle are estimates
+  (named constants with that word in `build_rig_models.py`). The cloth's grid still runs inside the
+  sleeve from the mast (hidden): starting it at the seam would change which cells exist, and the
+  seam's 8 degrees keeps the two apart without flicker.
+
 ## Choices made (where I would have asked)
 
 - The twist's shape by v (the row's share of the drawn luff), not by height: battens turn as one

@@ -1355,23 +1355,71 @@ def build_sail_cloth() -> bpy.types.Object:
 
 
 def build_sleeve(b: MeshBuilder) -> None:
-    """The luff sleeve: a teardrop tube around the mast that runs into the sail, deep where the
-    battens have cams (#4 to #7). It is part of the cloth (same (u, v) and chord), so the shader
-    bends it with the sail."""
-    radius = 0.034
+    """The default sail's luff sleeve (sleeve_rings): 0.20 m deep behind the mast where the battens
+    have cams (#4 to #7), tapering above them to 0.11 m at the head."""
+    def depth_at(y: float) -> float:
+        if y <= CAMBERED_BELOW_Y:
+            return 0.20
+        return 0.20 - 0.09 * (y - CAMBERED_BELOW_Y) / (TOP_Y - CAMBERED_BELOW_Y)
+    sleeve_rings(b, depth_at)
+
+
+# The luff sleeve's section (graphics overhaul wave 3, track R). A race sail's front is a wing's
+# nose: the sleeve wraps round the mast, the camber inducers on the lower battens sit against the
+# mast inside it and push its two sides apart, and the two sides run back and meet the sail's body
+# at the sleeve's seam, so the cloth leaves the sleeve smoothly (the makers: "the luff sleeve is
+# wide in the boom area for a smooth transition from the thick mast to the thin sail body", Duotone's
+# S_Pace; "cambers need a certain space, which requires a wider mast sleeve"; video 07 at 7.0 and
+# 16.5 s and video 14 at 53 s: a wide, round band at the luff, narrowing toward the head). No maker
+# publishes the section's size, so these are ESTIMATES: the sleeve is as thick as a fifth of its
+# depth behind the mast's centre on each side (0.08 m in all where it is 0.20 m deep: a 49 mm mast
+# and a cam's arms on its two sides), never tighter than the mast and the cloth; its nose is round
+# (a circle of the sleeve's half thickness, the mast inside); its sides close in to the seam on a
+# smooth curve and meet the cloth there at SLEEVE_SEAM_ANGLE_DEG (a sewn seam, not a crease).
+SLEEVE_HALF_THICKNESS_PER_DEPTH = 0.2
+SLEEVE_SEAM_ANGLE_DEG = 8.0
+SLEEVE_CLOTH_GAP_M = 0.004      # the cloth over the mast's front and sides, m
+SLEEVE_NOSE_POINTS = 15         # round the nose, from one side to the other
+SLEEVE_SIDE_POINTS = 8          # along each side from the nose to the seam
+
+
+def sleeve_section(depth: float, mast_r: float, chord: float) -> list:
+    """The sleeve's section at one height as (x, z) points in the flat sail's axes (x back from the
+    mast's centre, z across): from the seam along the +z side to the nose, round the nose, and
+    back along the -z side (the ring closes at the seam). `depth` is how far back the seam is from
+    the mast's centre (m), `mast_r` the mast's radius there (m), `chord` the row's length (m)."""
+    seam_x = max(0.05, min(depth, 0.7 * chord))
+    front_x = -(mast_r + SLEEVE_CLOTH_GAP_M)
+    half = max(mast_r + SLEEVE_CLOTH_GAP_M + 0.002, SLEEVE_HALF_THICKNESS_PER_DEPTH * depth)
+    # The nose is a circle of radius `half` through the front; the sides start at its widest point.
+    half = min(half, seam_x - 0.02 - front_x)
+    widest_x = front_x + half
+    seam_slope = math.tan(math.radians(SLEEVE_SEAM_ANGLE_DEG))
+    span = seam_x - widest_x
+
+    def side(t: float) -> float:
+        """Half the thickness a share t of the way from the widest point to the seam: a cubic that
+        leaves the nose level and meets the seam at the seam's angle."""
+        return half * (2 * t ** 3 - 3 * t ** 2 + 1) - seam_slope * span * (t ** 3 - t ** 2)
+
+    plus_side = [(widest_x + span * t, side(t)) for t in np.linspace(1.0, 0.0, SLEEVE_SIDE_POINTS + 1)[1:-1]]
+    nose = [(widest_x + half * math.cos(a), half * math.sin(a))
+            for a in np.linspace(0.5 * math.pi, 1.5 * math.pi, SLEEVE_NOSE_POINTS)]
+    minus_side = [(x, -z) for x, z in reversed(plus_side)]
+    return [(seam_x, 0.0)] + plus_side + nose + minus_side
+
+
+def sleeve_rings(b: MeshBuilder, depth_at) -> None:
+    """The luff sleeve along the whole luff, one ring per row of the cloth (sleeve_section),
+    `depth_at(y)` its depth behind the mast at the height y. It is part of the cloth (each point has
+    its row's v and chord and the u of its place along the row), so the cloth's shader bends it
+    with the sail; its front, ahead of the mast's centre, has u = 0."""
     rings = []
     for v in ROW_VS:
         chord = float(np.linalg.norm(outer_point(v) - luff_point(v)))
         y = float(luff_point(v)[1])
-        depth = 0.20 if y <= CAMBERED_BELOW_Y else 0.20 - 0.09 * (y - CAMBERED_BELOW_Y) / (TOP_Y - CAMBERED_BELOW_Y)
-        tail_x = max(0.05, min(depth, 0.7 * chord))
-        tangent_angle = math.acos(radius / tail_x)
-        pts = [(tail_x, 0.0)]
-        for i in range(13):
-            a = tangent_angle + (2 * math.pi - 2 * tangent_angle) * i / 12
-            pts.append((radius * math.cos(a), radius * math.sin(a)))
         ring = []
-        for x, z in pts:
+        for x, z in sleeve_section(depth_at(y), mast_radius(y), chord):
             u = max(x, 0.0) / chord if chord > 0.01 else 0.0
             ring.append(b.vertex(vec(x, y, z), (u, v), (chord, 0.0)))
         rings.append(ring)

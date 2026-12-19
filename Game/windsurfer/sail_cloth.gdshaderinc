@@ -255,6 +255,14 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 		slope += leech_size * (edge_slope * sin(leech_phase) + edge * leech_k * cos(leech_phase));
 	}
 
+	// Ahead of the mast's centre (the sleeve's round nose, all at u = 0) the belly's line runs on
+	// straight at the cloth's entry angle: the nose points along the cloth that leaves it, with no
+	// crease in the sleeve at the mast (the mast stays inside: the nose is 4 mm clear of it in front
+	// and more on the sides).
+	if (vertex.x < 0.0) {
+		offset += slope * vertex.x;
+	}
+
 	// Twist about the mast (the y axis): each batten line (a row of constant v) turns as one piece,
 	// none below twist_start_v, then in a straight line up the luff to the full twist at the head.
 	// `angle_per_m` is how fast it grows per metre up the luff (for the normal).
@@ -277,7 +285,11 @@ void bend_sail(inout vec3 vertex, inout vec3 normal, vec2 uv, vec2 uv2, bool sha
 		vec3 up_mast = vec3(-bent.z * angle_per_m, 1.0, bent.x * angle_per_m);
 		normal = normalize(cross(along_batten, up_mast));
 	} else {
-		normal = vec3(normal.x * c - normal.z * s, normal.y, normal.x * s + normal.z * c);
+		// The sleeve: its own round normal, sheared as the belly shears the cloth (the offset across
+		// grows by `slope` per metre back), so its shading runs on into the cloth's at the seam,
+		// then turned with the twist.
+		vec3 sheared = normalize(vec3(normal.x - slope * normal.z, normal.y, normal.z));
+		normal = vec3(sheared.x * c - sheared.z * s, sheared.y, sheared.x * s + sheared.z * c);
 	}
 	// The whole sail moves with the bent mast.
 	vertex = bent + mast_bend(vertex.y);

@@ -126,6 +126,42 @@ func test_sail_has_the_surfaces_and_chords_the_shader_needs() -> void:
 	assert_almost_eq(uv2[clew_index].x, sail_config.boom_m, 0.02, "The chord at the boom")
 
 
+## The luff sleeve is a wing's nose (graphics overhaul wave 3, track R, point 1): round round the
+## mast, about 8 cm thick and a hand and a half to two hands deep at the boom (build_rig_models.py
+## sleeve_section), narrower toward the head, its nose ahead of the mast. The default sail and a
+## brand sail (both from the same builder).
+func test_the_sleeve_is_wide_and_round_at_the_boom_and_narrows_to_the_head() -> void:
+	var brand: SailConfig = (load("res://gear/sails/point9_slalom_7_8.tres") as GearItem).config as SailConfig
+	var sails: Dictionary[String, float] = {
+		SAIL_PATH: sail_config.boom_height_m, "res://assets/models/gear/point9/point9_slalom_7_8.glb": brand.boom_height_m,
+	}
+	for path: String in sails:
+		var sleeve: PackedVector3Array = _points(path, "SailCloth", "sail_sleeve")
+		var boom_y: float = sails[path]
+		var top_y: float = _bounds(sleeve).end.y
+		var low: AABB = _bounds(_points_between(sleeve, boom_y - 0.08, boom_y + 0.08))
+		var high: AABB = _bounds(_points_between(sleeve, top_y - 0.55, top_y - 0.35))
+		assert_between(low.size.z, 0.07, 0.12, "%s: about 8 cm thick at the boom" % path)
+		assert_between(low.end.x - low.position.x, 0.15, 0.32, "%s: a hand and a half to two hands (and more) deep at the boom" % path)
+		assert_lt(low.position.x, -0.0245, "%s: its nose is ahead of the mast's front" % path)
+		assert_lt(high.size.z, 0.75 * low.size.z, "%s: thinner toward the head" % path)
+		assert_lt(high.end.x, low.end.x, "%s: and shallower" % path)
+		# Round: at the mast's centre (x = 0) it is still at least 80 % of its greatest thickness.
+		var at_mast: float = 0.0
+		for p: Vector3 in _points_between(sleeve, boom_y - 0.08, boom_y + 0.08):
+			if absf(p.x) < 0.012:
+				at_mast = maxf(at_mast, absf(p.z))
+		assert_gt(2.0 * at_mast, 0.8 * low.size.z, "%s: round at the mast, not a thin tube with a fin" % path)
+
+
+func _points_between(points: PackedVector3Array, y_from: float, y_to: float) -> PackedVector3Array:
+	var result: PackedVector3Array = PackedVector3Array()
+	for p: Vector3 in points:
+		if p.y >= y_from and p.y <= y_to:
+			result.append(p)
+	return result
+
+
 func test_boom_reaches_from_the_mast_to_the_clew() -> void:
 	var box: AABB = _bounds(_points(BOOM_PATH))
 	assert_between(box.position.x, -0.25, -0.1, "The boom head in front of the mast")

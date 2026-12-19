@@ -67,6 +67,17 @@ const VIEWS: Dictionary[String, Array] = {
 	# Looking down the mast from above the masthead: the batten lines show the belly's curve.
 	# The spot is worked out from the rig's pose (see _masthead_spot).
 	"masthead": [],
+	# The real frames' angles (graphics overhaul wave 3, track R: the game's picture next to a real
+	# frame from the same angle; research/sail_from_videos.md). Written for the starboard tack (the
+	# wind from starboard, the sail to port) and mirrored across on the port tack (_spot).
+	# Video 07 at 7.0 s: a drone low ahead of the board, a little to windward: the whole rig, the
+	# twist, the head falling off to leeward.
+	"ref_ahead": [Vector3(3.0, 1.5, -7.5), Vector3(0.0, 2.35, 0.2), 38.0],
+	# Video 07 at 16.5 s: very close ahead of the luff, low: the sleeve and the batten ends.
+	"ref_luff": [Vector3(-1.0, 1.2, -2.4), Vector3(0.2, 2.4, 0.2), 55.0],
+	# Video 14 at 53.0 s: an FPV drone behind the board and to leeward, above the boom: the whole
+	# wing from behind, the leech and the head falling off.
+	"ref_behind": [Vector3(-2.8, 3.1, 7.2), Vector3(-0.4, 2.6, 0.2), 42.0],
 }
 ## The angle of attack of each cloth state (--states), degrees: sheeted in (a powered reach), eased
 ## until the luff goes soft, luffing (under SailConfig.alpha_luff_deg) and stalled (past the strips'
@@ -82,12 +93,14 @@ const GUST_RAMP_S: float = 0.5
 var _windsurfer: WindsurferNode
 var _camera: Camera3D
 var _ocean: Node3D
+var _tack: String = "starboard"
 
 
 func _ready() -> void:
 	var options: Dictionary[String, String] = _read_user_args()
 	_add_world()
 	var tack: String = options.get("tack", "starboard")
+	_tack = tack
 	_windsurfer = WINDSURFER_SCENE.instantiate() as WindsurferNode
 	# The wind blows from the West: sailing South puts it on the right (starboard tack),
 	# sailing North on the left (port tack). The autopilot holds a beam reach.
@@ -299,12 +312,17 @@ func _place_camera(spot: Array) -> void:
 	_camera.reset_physics_interpolation()
 
 
-## A view's camera spot: the fixed ones, or the ones worked out from the rig's pose.
+## A view's camera spot: the fixed ones, or the ones worked out from the rig's pose. The real
+## frames' views ("ref_...") are written for the starboard tack and mirrored on the port tack.
 func _spot(view: String) -> Array:
 	if view == "masthead":
 		return _masthead_spot()
 	if view == "leech":
 		return _leech_spot()
+	if view.begins_with("ref_") and _tack == "port":
+		var eye: Vector3 = VIEWS[view][0]
+		var target: Vector3 = VIEWS[view][1]
+		return [Vector3(-eye.x, eye.y, eye.z), Vector3(-target.x, target.y, target.z), VIEWS[view][2]]
 	return VIEWS[view]
 
 
