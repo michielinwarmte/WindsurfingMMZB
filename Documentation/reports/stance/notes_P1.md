@@ -277,3 +277,7 @@ there, so rake-first stays off: step 2's 20.7 kn is lost, not below off**); 97_5
 (step 2: 23.1), fleet 3.9 -> 17.8 / 27.5 -> 26.7 (-0.8). Arm gap +0.09 to +0.22 (97_5.7 18: 0.00 / +0.03).
 
 `test_stance_candidate`: 5 of 5 (the ten all-off runs bit for bit; on: player lean 21.4, fleet 23.4, port 20.7).
+
+The validation suite after the Decide round (switch off; `tools/test_parallel.sh validation --jobs=10`, 4.2 min): **Tests 50,
+passing 40, failing 8**, the same five files as before (waves, push warning, polar sweep 4, skipper, living skipper
+fleet). No red that was green.
