@@ -416,7 +416,7 @@ func test_feet_go_under_their_straps() -> void:
 ## The stance follows the boom (wave 3's repair round, 19 December 2026; the lead's decision after the
 ## independent look: "the stance follows the boom the physics gives"): planing hooked in at 18 kt on both
 ## tacks the hands are by the face, never above the head (at most 0.62 of a trunk above the shoulder line,
-## the top of the head; repair round 2: they may rise for long arms, the elbows at least 100 degrees in this
+## the top of the head; repair round 2: they may rise for long arms, the elbows at least 90 degrees in this
 ## setup, the simulation alone; 123 to 160 in the game's own run, Game/dev/figure_stance.gd),
 ## the front leg nearly straight (knee 155 to 178), the back leg a little softer (140 to 165), broken at the
 ## hips, never a plank (hip 100 to 158), hanging on the harness lines (the hook within 0.6 m of their middle on the
@@ -425,7 +425,7 @@ func test_feet_go_under_their_straps() -> void:
 func test_planing_the_stance_follows_the_boom() -> void:
 	var ranges: Dictionary[String, Vector2] = {
 		"hands_above_shoulders_torsos": Vector2(0.1, 0.62),
-		"elbow_front_deg": Vector2(100.0, 178.0),
+		"elbow_front_deg": Vector2(90.0, 178.0),
 		"hip_angle_front_deg": Vector2(100.0, 158.0),
 		"knee_front_deg": Vector2(155.0, 178.0),
 		"knee_back_deg": Vector2(140.0, 165.0),

@@ -5,6 +5,30 @@ Graphics overhaul, wave 1 and wave 2, 18 December 2026; wave 3, 19 December 2026
 `briefs/wave2_F.md` and `briefs/wave3_F_stance.md` in the lead's folder. Updated at every commit, so a
 stopped run can be picked up.
 
+## Wave 3, repair round 2 (19 December 2026, after the re-check)
+
+The re-check passed round 1 and named a stiff tall plank with bent arms (elbows 101 to 117), 24 kt
+flatter than 18 kt. Round 2 (`_seated_neck`, `power`): how powered the rig is = the force the apparent
+wind could put on the sail (0.5 rho aws^2 x area) against the sailor's weight, smoothstep 1.0 to 1.6,
+eased at SEAT_OMEGA. Arms first: the shoulders out at a 150-degree elbow's reach, lowered (the hands rising)
+before the elbows close past 135; the hands rise with the power from the chin (0.10 m) toward the top of the
+head (0.28 m + the sink), the eyebrows at most lightly powered; the body's reach in one line (0.965 ->
+0.925) and the legs' reach (front 0.993 -> 0.97, back 0.976 -> 0.95) shrink with the power; the lines
+give way to the seat at full power. Stance tool, medians, starboard / port (round 1 in brackets):
+
+| | 18 kt | 24 kt |
+|---|---|---|
+| Hands above the shoulders (m) | 0.21 / 0.22 (0.13) | 0.29 / 0.31 (0.13 to 0.14) |
+| Elbows front | 123 / 127 (107) | 124 / 149 (98 to 114) |
+| Hip's angle front | 140 / 143 (166 to 171) | 122 / 121 (167 to 171) |
+| Hips above the ankles (legs) | 0.57 (0.73) | 0.45 (0.77) |
+| Trunk from the vertical | 27 / 29 (41 to 42) | 19 / 21 (42 to 43) |
+| Hook to the lines (m) | 0.63 to 0.64 (0.48) | 0.74 to 0.76 (0.47 to 0.52) |
+
+12 kt: elbows 78 to 84 (63 to 68), hands 0.18 to 0.19 m above the shoulders: not the asked 110 and
+chest to chin. The gybe (probe, 18 kt): worst knee 4.0 to 4.4 cm, elbow 7.2 to 8.9 cm, hips 0.44 m from
+the centre of mass. Not done in the time: the pictures of round 2, the shake run.
+
 ## Wave 3, repair round 1 (19 December 2026, after the independent look)
 
 The review (`.screenshots/review/sailor_m3/REVIEW.md` in the lead's folder) passed the feet, the hands
