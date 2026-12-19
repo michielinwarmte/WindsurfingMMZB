@@ -51,7 +51,12 @@ instance uniform float girth_m : instance_index(4) = 0.0;
 // half of it), fading in over the first part of the arm so the sleeve does not run through the vest's
 // armhole, and out again over the last stretch before the sleeve's end (a cuff's edge is a small step).
 uniform float suit_thickness_m : hint_range(0.0, 0.01) = 0.004;
-uniform float wrist_extra_m : hint_range(0.0, 0.01) = 0.0025;
+uniform float wrist_extra_m : hint_range(0.0, 0.01) = 0.003;
+// The arm's muscle (round 3, track A: the investigation's upper arm 31 cm and forearm 26 against a strong
+// athlete's 33 to 38 and 27 to 30): the biceps and triceps and the forearm's belly are pushed out this much
+// (the forearm's 1.3 times), a bell over each, none at the joints; it fades out by +12 mm of girth, as the
+// bigger builds have their own muscle.
+uniform float arm_bulk_m : hint_range(0.0, 0.01) = 0.002;
 // The chest and back panels' colour (mesh neoprene: research/wetsuit_look.md "chest and back in mesh
 // grey"; variety: greys and dark colours).
 instance uniform vec4 panel_colour : source_color, instance_index(5) = vec4(0.16, 0.17, 0.18, 1.0);
@@ -171,6 +176,10 @@ void vertex() {
 		// The wrist is the arm's thinnest part and read as a stick (real 16 to 17.5 cm round, the
 		// model 14.4): its bone and the sleeve's cuff add this much, skin or neoprene.
 		VERTEX += NORMAL * wrist_extra_m * smoothstep(0.7, 0.97, UV2.x);
+	}
+	if (zone == ZONE_ARM) {
+		VERTEX += NORMAL * arm_bulk_m * (1.0 - clamp(girth_m / 0.012, 0.0, 1.0)) * ((smoothstep(0.1, 0.3, UV2.x) - smoothstep(0.42, 0.52, UV2.x))
+				+ 1.3 * (smoothstep(0.52, 0.62, UV2.x) - smoothstep(0.75, 0.95, UV2.x)));
 	}
 	if (zone == ZONE_ARM && UV2.x < sleeve_to) {
 		VERTEX += NORMAL * suit_thickness_m * smoothstep(0.03, 0.2, UV2.x);

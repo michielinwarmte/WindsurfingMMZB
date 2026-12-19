@@ -42,8 +42,8 @@ then run tools/blender.sh tools/blender/build_sailor.py again.
 BODY_MACROS = {
     "gender": 1.0,
     "age": 0.5,
-    "muscle": 0.75,
-    "weight": 0.4,
+    "muscle": 0.9,
+    "weight": 0.45,
     "proportions": 0.8,
     "height": 0.5,
     "cupsize": 0.5,
