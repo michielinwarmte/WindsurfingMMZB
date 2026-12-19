@@ -53,7 +53,12 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   cap; at the follow camera the sailor is about 75 px tall, an arm about 4 px. **R-pic (Opus)
   running since 20:01**: V1's lines, and the trunk-width finding checked in centimetres against
   an anthropometric table before any repair (the plan lets the lead decide visual matters by the
-  videos; no stop for Max). Then the repair, the join and P1. (V1-b: Opus, steps 2
+  videos; no stop for Max). **R-pic done 20:08** (verdict below: keep V1; the trunk is *not* too
+  wide in centimetres; the arms read thin from too little contrast between the dark shoulder and
+  the black sleeve, and the forearm is about 8 % under the anthropometric table). **The repair,
+  by V1-b's agent (Opus), running since 20:09:** a lighter shoulder panel as on video 07's
+  wetsuit, the forearm about 8 % thicker in girth, the vest's 8 mm poke at 24 kt; then R-pic's
+  re-check, the join and P1. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -351,6 +356,35 @@ limits:** the "all off" guard needs a fleet, a port-tack and another-gear run be
 arm gap reads about 2 to 7 cm high (estimate); the fleet's push 0.75 is an estimate. Not re-run:
 the validation suite and the camera-angle columns.
 
+### V1
+
+**R-pic (Opus, 19 December 20:01 to 20:08; at `4f82d87`; changed no file; its files in
+`-graphics-body/.sim_output/review_V1/`). Verdict: keep V1: a little better, nothing worse; it
+does not yet answer Max's "too thin".**
+- No cut loses over 10 %: **met, only just** (the left 25 % cut 9.5 % on both controllers). Upper
+  arm 0.75 to 0.95 of the face: **met** (0.75 to 0.85 in every view at 18 kt; 0.78 to 0.97 at 12
+  and 24 kt); forearm 0.5 to 0.65: **met** (0.51 to 0.65; from windward it is end-on). Tests and
+  "the builder opened every picture": **cannot tell** (not run, not seen).
+- The mend against `7a9e5ec`: better at the armpit (skin through the left armhole 8.4 mm vest and
+  9.5 to 12.7 mm lycra → 0; the right upper arm's narrowest section 9.2 → 11.3 cm); still open:
+  8 mm through the vest at 24 kt on the player's board, the right vest 1.9 → 2.6 mm (measured, not
+  seen); the lycra's rim 21 to 26 mm off the skin as before; silhouettes unchanged; the twelve
+  sailors intact. **PASS.**
+- **In centimetres against ANSUR II** (men 1.70 to 1.80 m, 80 to 90 kg, n = 716, the public CSV):
+  bideltoid 48.3 (ANSUR mean 51.0, 5th percentile 48.3); chest breadth 29.5 to 30.6 (29.0), with
+  the vest 34.3; chest depth 22.6, with the vest 25.0 (25.5); face 14.1 (14.3); upper arm about 35
+  round (36.0 flexed); **forearm about 28.4 (31.0 flexed)**; the vest 2.2 cm above the shoulder's
+  skin (a real vest 1 to 2 cm, an estimate). **The trunk is not too wide**: the vest's edge at
+  shoulder height (16.7 cm from the middle) is inside the shoulder joint (18.8 cm), so the
+  deltoids make the outline; V1-c's "+57 %" came from real trunks turned toward the boom (the
+  game's chest turned 45 degrees from the camera goes from 3.1 to 2.2 faces, V1-c's real range;
+  none of v07 3.0, v05 36.0, v08 3.4 shows a square trunk).
+- **The repair it recommends:** do not slim the vest; give the arm contrast against the shoulder
+  (a lighter shoulder panel, as on v07's wetsuit: the shoulders are dark and run into the black
+  sleeves); the forearm about 8 % thicker (to ANSUR's 31 cm); the upper arm is fine; compare game
+  and real pictures only from matching camera angles.
+- Not checked: the tests, the head's width, a real frame with a square trunk.
+
 ## Decisions
 
 | When | Who | His words, or the decision |
@@ -393,4 +427,5 @@ the validation suite and the camera-angle columns.
 | 19 Dec 19:14 to 19:19 | V1-a: the arm's girth (97 k tokens) | Sonnet 5.5 | 4 → 7 % (resets 20 Dec 00:10) | 27 → 27 % | done, pushed `35ac73a` |
 | 19 Dec 19:20 to 19:51 | V1-b: the shoulder's mend (310 k tokens, 137 tool calls) | Opus 5.5 | 7 → 25 % | 27 → 30 % | done, pushed `ee00015` |
 | 19 Dec 19:52 to 20:00 | V1-c: the pictures and the real arms measured (135 k tokens) | Sonnet 5.5 | 25 → 29 % | 30 → 31 % | done, pushed `4f82d87` |
-| 19 Dec 20:01 | R-pic of V1 | Opus 5.5 | 29 % | 31 % | running |
+| 19 Dec 20:01 to 20:08 | R-pic of V1 (155 k tokens) | Opus 5.5 | 29 → 36 % | 31 → 32 % | done: keep, the repair named |
+| 19 Dec 20:09 | V1 repair (V1-b's agent resumed) | Opus 5.5 | 36 % | 32 % | running |
