@@ -18,11 +18,23 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 01:45):** three Opus rebuilds, since 01:32 to 01:45: F (folder `-figure`,
+- **Runs out (19 Dec 03:00):** two Opus rebuilds since 01:32: F (folder `-figure`,
   `briefs/wave3_F_stance.md`; also told to merge the body's `74e255c` and to give each board its
-  own number, colours and glasses), R (folder `-rig`, `briefs/wave3_R_shape.md`), S (folder
-  `-sail`, `briefs/wave3_S_look.md`). The usage watch runs in the background (stops at 5-hour
-  86 %, week 78 %).
+  own number, colours and glasses) and R (folder `-rig`, `briefs/wave3_R_shape.md`); and since
+  02:58 the independent look at track S (Opus, review name `sail_look_s1`, in folder `-sail`).
+  The usage watch runs in the background (stops at 5-hour 86 %, week 78 %).
+- **Track S (the sail's look) reported at 02:45:** `cfd0b70` on `graphics/sail-look`, pushed.
+  The sail is now film and cloth (clear, tinted and printed film, woven cloth at the luff, head
+  and foot; all 36 brand sails repainted), with batten pockets, seams, patches and both numbers;
+  check 628 files, its tests green. Its own sheets, real frame against game, are in
+  `WindsurfingMMZB-graphics-sail/.screenshots/sail/real_vs_game/` and its notes in
+  `notes_sail.md` on its branch. **The lead's look: the material is better close up, but from
+  behind and to leeward the sail still reads as a dark, solid print where the real one is mostly
+  see-through film, and the sun behind the sail does not make it glow as in the real frame.**
+  Not measured: the graphics card's time (reads 0.00 ms tonight). Not committed on purpose: the
+  36 rebuilt sail models (track R's) and `gear_set.json`.
+- **Disk:** C: has 5.4 GB free at 02:55 (the floor is 4 GB; a play folder needs 6 GB). The
+  agents are told to keep pictures few and small.
 - **The kit (track B):** B3 `8b235cc`; the first independent look failed it (the sunglasses a
   visor band, the harness a band on the buttocks); repair round 1 `74e255c`; the re-check says
   **ready to show** (`WindsurfingMMZB-graphics-body/.screenshots/review/kit_b3_r1/REVIEW.md`).
@@ -60,8 +72,8 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
     41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
     sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
     measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
-- **Usage at the last probe:** 19 Dec 00:19: 5-hour 74 % (resets 01:30), week 47 % (resets Mon
-  21 Dec 16:00), top model's week 13 %. About 5 points of the 5-hour window cost 1 point of the
+- **Usage at the last probe:** 19 Dec 02:47: 5-hour 26 % (resets 06:30), week 53 % (resets Mon
+  21 Dec 16:00), top model's week 15 %. About 5 points of the 5-hour window cost 1 point of the
   week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
   Documentation/reports/graphics_overhaul/PROGRESS.md on branch graphics/overhaul-18dec".
@@ -80,6 +92,8 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 18 Dec 22:50-23:05 | The join of milestone 1 | Sonnet | 0.16 M | in wave 2's row | `9ad7a9a`, join_m1.md |
 | 18 Dec 22:23-23:22 | Wave 2 so far: B2 (50 min), R2 (49 min); F2 still out | Opus xhigh x3 | 0.51 M + 0.44 M | 14 (44 to 58) with the join and the lead's turns | The kit `1c6681d`, the rig `90c0ea5` |
 | 18 Dec 22:50-00:03 | F2 (73 min), the join of milestone 2, B3 started, two research runs on the videos (stance, sail), the showcase page | Opus xhigh, Sonnet x3 | 0.59 M + 0.15 M + 0.13 M + 0.13 M | 16 (58 to 74) with the lead's turns | The skinned sailor `2ee111e`; the join `02d061e`; the two research notes |
+| 19 Dec 00:05-01:30 | B3 (the kit's detail), the independent look at the kit, repair round 1, the lead's briefs for wave 3 | Opus xhigh x3, Fable | not noted | about 10 (74 to the window's end at 83 to 85) | The kit `8b235cc`, then `74e255c`; the look failed it, then passed it |
+| 19 Dec 01:32-02:47 | Wave 3: S (73 min, done), F and R still out; the kit's re-check | Opus xhigh x4 | S 0.50 M | 26 (0 to 26); the week 49 to 53 | The sail's look `cfd0b70` |
 
 ## Log
 
