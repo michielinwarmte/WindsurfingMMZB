@@ -30,7 +30,12 @@ Kept up to date at every commit by the track's agent (PLAN.md rule 14). Wave 3, 
   the battens: estimates read from video 07), drawn sharp close up and blurred into their mean
   cover where a pixel spans more than about half the spacing (a sheen far away, no flicker).
 - Cloth: opaque, matt (roughness 0.8), a faint ripstop square every 6 mm (close up only).
-- Prints: half matt (0.6), so the pockets and the number boxes stay dark against a bright sky.
+- Prints: nearly matt (roughness 0.75, specular 0.25), so the pockets and the number boxes stay
+  dark against a bright sky (at 0.35 they caught the sky's glare and read as pale glass rods).
+- A darker dye stops more light: a tinted film's opacity runs from 0.6 (a white tint) to 0.9 (black
+  smoke film) with 1 - sqrt(its colour's brightness, linear) (estimate). Without it the black,
+  navy and smoke sails (Tripletone, Point.9, SouthSails, NielsTrots) read washed-out grey against
+  the sky in the gear view; the red default sail is now about 0.79, the orange Savanna 0.76.
 - Draw order: the sail is in the see-through pass with `depth_prepass_alpha`: its opaque parts
   (cloth, prints, the sleeve) are drawn into the depth first, so they hide what is behind them and
   cast shadows; the film parts blend. The sea is drawn before the sail on purpose (`ocean.gd`,
@@ -76,6 +81,46 @@ Kept up to date at every commit by the track's agent (PLAN.md rule 14). Wave 3, 
   Vulkan surface: "Couldn't get Vulkan surface capabilities", the screen is probably locked). The
   cost before and after could not be measured; see the report.
 
+## The real-against-game sheets and what still differs
+
+`tools/graphics/sail_sheets.sh final` -> `.screenshots/sail/real_vs_game/<sail>_<shot>.png` (real
+frame left, game right), for the default sail, NielsTrots 7.4, Savanna 7.5 and s3kauai 7.6, from
+three angles: `behind_lee` (video 14 at 53 s), `windward_backlit` (video 07 at 7 s), `luff_close`
+(video 07 at 16.5 s). The 36 brand sails: `.screenshots/sail/real_vs_game/all_36_brand_sails.png`
+(gear view, `tools/graphics/sail_contact.py`; the brand sheets with both sides in
+`.screenshots/gear/<brand>_sails.png`). Before: `.screenshots/sail/before/real_vs_game/`.
+
+What still differs, per angle (worst first):
+
+- **behind_lee (from behind and to leeward)**: the real sail is closer and more square to the
+  camera (it fills the frame), shows a much bigger share of clear film in its middle and lower
+  panels (grey, the sea through it) with the graphics printed on that clear film, and the sailor
+  beside the clew. The game's Savanna is tinted orange film all over by its brand design (Severne's
+  all-red look), so it reads more solid than the real sail from this angle; s3kauai shows clear film
+  only in its lower third. The sky is a clear blue in the game where the real day is hazy, so the
+  colours are harder and the film's sheen is less. The profile, the leech and the twist are track
+  R's. The camera is still a little further than the drone was.
+- **windward_backlit (the windward side, sun behind the sail)**: the film now glows in its colour
+  with the sun behind it and the opaque luff panel, head and foot stand out dark, as on the real
+  frame; the real pink film is lighter and more even (a light tint), the game's red and orange films
+  are deeper; the real luff sleeve is wider (track R). The real frame has a green shore behind; the
+  game has sky, so the film is seen against a brighter background.
+- **luff_close**: the threads show as a fine diagonal grid in the film close up, the pockets are
+  dark bands with stitching, the luff panel is opaque cloth with the brand's print; the real frame's
+  sleeve is navy and wider (the default and NielsTrots sleeves are red and black: brand design and
+  track R's width). The real number box is dark with light letters; NielsTrots' is white (the
+  research's rule: white boxes on dark sails).
+- **The 36 brand sails (gear view, plain sky)**: every sail is film with its cloth where it is
+  needed; against the bright sky the dark smoke films (Tripletone, Point.9, SouthSails) read dark
+  grey, the light ones (Savanna, s3kauai, GG) pastel: that is how tinted film looks against the
+  light, but it is lighter than the brands' studio pictures (taken against white with the light in
+  front).
+
 ## Next
 
-See the end of this file at each commit.
+- A filtering tint (the background through red film should turn red, not pink): a second pass or
+  a screen-texture trick; not done (see "Choices").
+- The cost: the GPU time could not be measured tonight (the window has no surface); measure the rig
+  view and the 8-AI sailing scene before and after on Max's screen.
+- The sun's glare: comes from the engine's light (roughness 0.13 on the film); seen as streaks on
+  the head in `behind_lee`; not checked in motion.

@@ -25,6 +25,7 @@ func test_the_shader_has_the_same_numbers() -> void:
 	var wanted: Dictionary[String, float] = {
 		"CLEAR_FILM_OPACITY": SailLook.CLEAR_FILM_OPACITY, "TINTED_FILM_OPACITY": SailLook.TINTED_FILM_OPACITY,
 		"FILM_PRINT_OPACITY": SailLook.FILM_PRINT_OPACITY, "FILM_REFLECTANCE": SailLook.FILM_REFLECTANCE,
+		"DARK_FILM_OPACITY": SailLook.DARK_FILM_OPACITY,
 	}
 	for name: String in wanted:
 		var found: RegExMatch = RegEx.create_from_string("const float %s = ([0-9.]+);" % name).search(text)
@@ -122,3 +123,15 @@ func _count_steps(image: Image) -> Dictionary[String, int]:
 					counts["near_step"] += 16
 					break
 	return counts
+
+
+func test_a_darker_tint_stops_more_light() -> void:
+	assert_almost_eq(SailLook.tinted_film_opacity(1.0), SailLook.TINTED_FILM_OPACITY, 1e-6, "a white tint")
+	assert_almost_eq(SailLook.tinted_film_opacity(0.0), SailLook.DARK_FILM_OPACITY, 1e-6, "black smoke film")
+	var previous: float = 2.0
+	for i: int in 11:
+		var opacity: float = SailLook.tinted_film_opacity(i / 10.0)
+		assert_true(opacity <= previous, "brighter, more see-through (%.1f)" % (i / 10.0))
+		previous = opacity
+	# Smoke film still shows the sailor and the horizon through it, square on.
+	assert_gt(SailLook.transmission(SailLook.DARK_FILM_OPACITY, 1.0), 0.08, "smoke film")

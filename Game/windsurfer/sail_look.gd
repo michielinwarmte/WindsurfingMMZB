@@ -20,8 +20,11 @@ const STEPS: Array[int] = [CLEAR_FILM, TINTED_FILM, FILM_PRINT, BACK_PRINT, FRON
 
 ## How much light each kind stops square on (sail_look.gdshaderinc; estimates, see there).
 const CLEAR_FILM_OPACITY: float = 0.16
-const TINTED_FILM_OPACITY: float = 0.7
+const TINTED_FILM_OPACITY: float = 0.6
 const FILM_PRINT_OPACITY: float = 0.85
+## A black smoke film's opacity; a tinted film's runs from TINTED_FILM_OPACITY (a light tint) to
+## this with its colour's darkness (tinted_film_opacity).
+const DARK_FILM_OPACITY: float = 0.9
 ## The film's reflection straight on (Schlick's R0 for polyester).
 const FILM_REFLECTANCE: float = 0.06
 
@@ -47,3 +50,9 @@ static func transmission(opacity: float, cos_view: float) -> float:
 ## Whether a step is film (clear, tinted or printed on): glossy, with the x-ply's threads.
 static func is_film(alpha_step: float) -> bool:
 	return alpha_step < (FILM_PRINT + BACK_PRINT) * 0.5
+
+
+## How much light a film tinted in a colour of this brightness (linear light, 0 to 1) stops
+## square on: a darker dye stops more.
+static func tinted_film_opacity(brightness: float) -> float:
+	return lerpf(TINTED_FILM_OPACITY, DARK_FILM_OPACITY, 1.0 - sqrt(clampf(brightness, 0.0, 1.0)))

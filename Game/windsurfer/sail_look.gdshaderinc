@@ -28,8 +28,12 @@
 // each, a light grey tint: estimate); a tinted film about 40 % (the videos' pink and red film
 // show the sky and the sailor's arm through them, dimmed: estimate); a print on film about 15 %.
 const float CLEAR_FILM_OPACITY = 0.16;
-const float TINTED_FILM_OPACITY = 0.7;
+const float TINTED_FILM_OPACITY = 0.6;
 const float FILM_PRINT_OPACITY = 0.85;
+// A darker dye stops more light: a tinted film's opacity rises from TINTED_FILM_OPACITY (a light
+// tint) toward DARK_FILM_OPACITY (black smoke film) with its colour's darkness, 1 - sqrt(brightness)
+// in linear light (estimate: smoke films show the sky through them dark, pink and orange ones bright).
+const float DARK_FILM_OPACITY = 0.9;
 // The film's reflection straight on (Schlick's R0 for polyester, refractive index about 1.64).
 const float FILM_REFLECTANCE = 0.06;
 // The x-ply's threads (research: a criss-cross of polyester or aramid threads between two film
@@ -40,7 +44,7 @@ const float THREAD_SPACING_M = 0.009;
 const float THREAD_WIDTH_M = 0.0009;
 const float THREAD_ANGLE_RAD = 1.05;
 // How much a thread lightens the film it crosses, and how much light it stops.
-const float THREAD_CONTRAST = 0.35;
+const float THREAD_CONTRAST = 0.3;
 const float THREAD_OPACITY = 0.5;
 // The woven cloth's ripstop squares (a heavier thread every few millimetres): spacing, width,
 // how much they darken. Estimates; seen only close up.
@@ -48,13 +52,13 @@ const float RIPSTOP_SPACING_M = 0.006;
 const float RIPSTOP_WIDTH_M = 0.0008;
 const float RIPSTOP_CONTRAST = 0.08;
 // How rough each surface is (0 a mirror, 1 matt) and how strongly it reflects: the film is glossy
-// (the sun's glare runs over it as the sail moves), prints (ink, vinyl, pocket cloth) half matt,
+// (the sun's glare runs over it as the sail moves), prints (ink, vinyl, pocket cloth) nearly matt,
 // woven cloth matt.
 const float FILM_ROUGHNESS = 0.13;
-const float PRINT_ROUGHNESS = 0.6;
+const float PRINT_ROUGHNESS = 0.75;
 const float CLOTH_ROUGHNESS = 0.8;
 const float FILM_SPECULAR = 0.5;
-const float PRINT_SPECULAR = 0.35;
+const float PRINT_SPECULAR = 0.25;
 const float CLOTH_SPECULAR = 0.25;
 // How much of the light on the other side shines through and lights the material itself (Godot's
 // BACKLIGHT): a tinted film glows in its colour with the sun behind it (video 07), cloth a little,
@@ -111,6 +115,12 @@ float luma(vec3 c) {
 }
 
 
+// How much light a film tinted in a colour of this brightness (linear, 0 to 1) stops square on.
+float tinted_film_opacity(float brightness) {
+	return mix(TINTED_FILM_OPACITY, DARK_FILM_OPACITY, 1.0 - sqrt(clamp(brightness, 0.0, 1.0)));
+}
+
+
 // The sail's own colour where the picture shows it, in a race's (or a gear item's) colour: as
 // light or dark as the picture is there compared with the cloth's own colour (so a darker seam
 // stays darker). A white tint, or the cloth's own colour (a brand sail is given its own colour as
@@ -132,7 +142,8 @@ float line_cover(float along, float spacing, float width) {
 	float pixel = max(fwidth(along), 1e-6);
 	float from_line = abs(fract(along / spacing + 0.5) - 0.5) * spacing;
 	float sharp = 1.0 - smoothstep(0.5 * width - 0.5 * pixel, 0.5 * width + 0.5 * pixel, from_line);
-	float mean = width / spacing;
+	// Far away the blurred threads show as a faint sheen: half their mean cover (look number).
+	float mean = 0.5 * width / spacing;
 	return mix(sharp, mean, smoothstep(0.2 * spacing, 0.6 * spacing, pixel));
 }
 
@@ -181,12 +192,15 @@ void sail_look(vec4 picture, vec2 uv, vec2 uv2, vec3 normal, vec3 view, bool fro
 	// Where the point is on the cloth, m: along the batten line and up the luff.
 	float s = clamp(uv.x, 0.0, 1.0) * max(uv2.x, 0.0);
 	float t = (1.0 - uv.y) * max(head_height_m - tack_height_m, 0.5);
+	// The tinted film's opacity by its dye's darkness (before the threads lighten it).
+	float tinted = near_code(picture.a * 255.0, 40.0, 20.0);
+	float base_opacity = mix(m.opacity, tinted_film_opacity(luma(colour)), tinted);
 	float threads = thread_cover(s, t) * m.film;
 	colour = mix(colour, mix(colour, vec3(0.92, 0.92, 0.9), THREAD_CONTRAST), threads);
 	float ripstop = ripstop_cover(s, t) * m.cloth;
 	colour *= 1.0 - RIPSTOP_CONTRAST * ripstop;
 
-	float opacity = clamp(m.opacity + THREAD_OPACITY * threads * (1.0 - m.opacity), 0.0, 1.0);
+	float opacity = clamp(base_opacity + THREAD_OPACITY * threads * (1.0 - base_opacity), 0.0, 1.0);
 	float cos_view = abs(dot(normalize(normal), normalize(view)));
 	alpha = 1.0 - sail_transmission(opacity, cos_view);
 	albedo = colour;

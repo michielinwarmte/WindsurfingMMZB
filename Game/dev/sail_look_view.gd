@@ -24,7 +24,7 @@ const OCEAN_SCRIPT: Script = preload("res://world/ocean.gd")
 const SHOTS: Dictionary[String, Array] = {
 	# Video 14 at 53 s (v14_t53.0_sail_behind_crop.png): an FPV drone behind the board, above it and
 	# a little to leeward, the whole sail from behind with the sailor at its foot; hazy sun, high.
-	"behind_lee": [Vector3(3.5, 3.7, 3.2), Vector3(0.8, 2.6, 0.6), 64.0, 55.0, 30.0],
+	"behind_lee": [Vector3(3.9, 3.3, 2.1), Vector3(0.9, 2.7, 0.5), 66.0, 55.0, 30.0],
 	# The windward side with the sun behind the sail (video 07 at 7 s, v07_t7.0_full.png): low and
 	# ahead of the board on the windward side, the sailor in front of the sail, the sun shining
 	# through the cloth toward the camera.
