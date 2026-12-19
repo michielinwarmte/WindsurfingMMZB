@@ -2,6 +2,18 @@
 
 The plan: [tactics_sim_plan.md](tactics_sim_plan.md). Carry on with `/slalom` in a new chat (`/slalom night` works through the night). Newest first.
 
+## UPDATE 2, 19 December 2026 (trying to fix the fork's board further: nothing worth keeping)
+
+**What I tried, each tested against the same nine parity cases (position gap after 30 s; baseline: mean 13.4 m, worst 27.4 m, 4 of 9 green):**
+
+1. **Measured the start from rest** (new mode `run_board_card.gd --rest_only=1 --driver=1`; data in `start_training/rest_start_curves.json`, all 15 blocks). It reproduces the game's start exactly (18 kt: 2.75, 5.16, 7.73, 10.20 m/s at 2, 4, 6, 8 s). The card's own timings come from a board held at 3 m/s and let go, which is slower than a standing start. Fitting the fork's time constants to this curve (one, then three constants, with a quick climb and a slow creep) fixed the first 5 s well (0.13 m/s error at 18 kt), but the 30 s gaps got **worse** (worst 43 m, mean 20 m): later in the scripts, at deeper or higher angles and after turns, the game accelerates more slowly than the 100-degree start says. The start is not one number; how fast the board gets going depends on the wind angle and on what it did before. **Not used.**
+2. **The game's heading settles 1.3 degrees off-wind of the wanted angle** (at 8 m/s and more), the fork stops up to 2 degrees on either side. Putting that offset into the fork changed the mean gap from 13.4 to 12.9 m. **Not used** (too small to matter).
+3. **Speed lost in turns** (a loss proportional to the angle turned): helps script 3 (gaps 7 m, 4 m, 7 m down to 1 m) and hurts scripts 1 and 2; the mean does not move (13.4 to 12.8 m at best). **Not used.**
+
+**What this says:** the three effects named in the parity report are real but each is small; together with the angle-dependent acceleration they add up to about 13 m (4 to 5 % of the 300 m sailed in 30 s). A gap that size also comes from a timing difference of about 1 second. Getting every case under 10 m would need a physics model of the board's acceleration by angle and state (the card has one number for it), which is much more than the fork's simple speed model, or a card measured at many angles and states. I do not recommend it before round 3.
+
+**Recommendation for Max:** accept the behaviour parity as "close enough, with the gap known" and judge the fork by the outcome that matters: the same race sailed by the rule skipper in the fork (81.6 % on time) and in the game (75.3 %) is 6 points apart; a brain's result must be confirmed in the game anyway (rule 9.5). If you want a stricter test, a better one is the **fork-versus-game gap of the rule skipper's start results on the hold-out set**, not positions after 30 s of a scripted string. The things that really hurt the brain in the game are different: no shore look-out (21 % of its boards ran aground) and falls (17 %).
+
 ## UPDATE, 19 December 2026 (gybe card re-measured)
 
 **What was wrong:** the board card measured every gybe entered at 115 degrees. That is the worst case. Real slalom gybes start deeper, so at 22 to 30 kt the card said "every gybe falls", while the game's gybes did not.

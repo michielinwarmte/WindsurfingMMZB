@@ -57,6 +57,8 @@ const SECOND_SHIFT_S: float = 1.15
 const TURN_REPEATS: int = 5
 const TURN_MOMENT_S: float = 1.3
 const LIMIT_S: float = 90.0
+const REST_SECONDS: float = 30.0
+const REST_CURVE_S: Array[float] = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 25.0, 30.0]
 const AGREE_SHARE: float = 0.02
 
 var _options: Dictionary[String, String] = {}
@@ -136,7 +138,9 @@ func _initialize() -> void:
 		if _sea == "lake":
 			var lake: EnvironmentConfig = load(TrainingDrops.LAKE_ENVIRONMENT_PATH)
 			_wind_from_deg = lake.map_wind().lake_from_deg(14.5 * 3600.0)
-		if _options.get("gybe_only", "0") == "1":
+		if _options.get("rest_only", "0") == "1":
+			_measure_rest_only()
+		elif _options.get("gybe_only", "0") == "1":
 			_measure_gybe_only()
 		else:
 			_measure_block()
@@ -158,6 +162,85 @@ func _measure_gybe_only() -> void:
 	file.close()
 	print("gybe block %s %s entry %s: %d gybes, fall share %.2f, kept %.2f" % [_wind_kt, _sea, _gybe_entry_deg,
 		int(gybe["count"]), float(gybe["fall_share"]), float(gybe["kept_share"])])
+
+
+## Only the start from rest (session 9: the card's timings are from a board held at 3 m/s and let go, but a board that
+## starts from rest in a slalom start gets going faster at 18 and 24 kt, so the fork's time constants need both).
+## The board lies at 100 deg off the wind with full power (nothing held), five times at different moments of the sea.
+## It writes the seconds to 3 and to 5 m/s, to the plane (held PLANING_HELD_S) and to 0.9 of the polar at 100 deg
+## (--polar_100_ms=), and the speed every 2 s up to 20 s (median of the repeats).
+##   --rest_only=1 --polar_100_ms=13.9 --wind_kt=18 --sea=flat --out=<file.json>
+func _measure_rest_only() -> void:
+	var polar_100: float = _options["polar_100_ms"].to_float()
+	var to_3: Array[float] = []
+	var to_5: Array[float] = []
+	var to_plane: Array[float] = []
+	var to_90: Array[float] = []
+	var at_s: Array = []
+	for i: int in REST_CURVE_S.size():
+		at_s.append([] as Array[float])
+	# On a flat sea every start is the same, so one is enough; on waves the board lies (held to 0.3 m/s) for some seconds
+	# first so the starts fall at different moments of the sea.
+	for k: int in (1 if _sea == "flat" else 5):
+		var board: Sailed = _new_board(100.0)
+		var wait_s: float = k * MOMENT_S
+		if wait_s > 0.0:
+			board.hands.hold_speed_ms = 0.3
+			board.hold(100.0, wait_s)
+			board.hands.hold_speed_ms = 0.0
+		var start_s: float = board.time_s
+		var found_3: float = -1.0
+		var found_5: float = -1.0
+		var found_plane: float = -1.0
+		var found_90: float = -1.0
+		var planing_since: float = -1.0
+		var next_curve: int = 0
+		# --driver=1: the board is steered the way the learned skipper's intent driver does it (what a start brain gets),
+		# one decision every 0.5 s, "full power" first and then "hold".
+		var driver: LearnedSkipper.Driver = null
+		if _options.get("driver", "0") == "1":
+			driver = LearnedSkipper.Driver.new(board.hands, LearnedSkipper.ActionMode.INTENT)
+		var ticks: int = 0
+		while board.time_s - start_s < REST_SECONDS:
+			var t: Telemetry
+			if driver == null:
+				t = board.step(100.0)
+			else:
+				if ticks % 30 == 0:
+					driver.decide_intent(TacticsObservation.Intent.FULL_POWER if ticks == 0 else TacticsObservation.Intent.HOLD, board.sim.telemetry, false)
+				driver.steer(board.sim.telemetry, false, DT)
+				t = board.tick()
+				ticks += 1
+			var elapsed: float = board.time_s - start_s
+			if found_3 < 0.0 and t.speed_ms >= 3.0:
+				found_3 = elapsed
+			if found_5 < 0.0 and t.speed_ms >= 5.0:
+				found_5 = elapsed
+			if found_90 < 0.0 and t.speed_ms >= 0.9 * polar_100:
+				found_90 = elapsed
+			if not t.is_planing:
+				planing_since = -1.0
+			elif planing_since < 0.0:
+				planing_since = board.time_s
+			if found_plane < 0.0 and planing_since >= 0.0 and board.time_s - planing_since >= PLANING_HELD_S:
+				found_plane = planing_since - start_s
+			if next_curve < REST_CURVE_S.size() and elapsed >= REST_CURVE_S[next_curve]:
+				(at_s[next_curve] as Array[float]).append(t.speed_ms)
+				next_curve += 1
+		_keep(to_3, found_3)
+		_keep(to_5, found_5)
+		_keep(to_plane, found_plane)
+		_keep(to_90, found_90)
+	var curve: Array[float] = []
+	for values: Array[float] in at_s:
+		curve.append(_median(values))
+	var rest: Dictionary = {"t_3_s": _median(to_3), "t_5_s": _median(to_5), "t_onset_s": _median(to_plane),
+		"t90_s": _median(to_90), "curve_s": REST_CURVE_S, "curve_ms": curve}
+	var file: FileAccess = FileAccess.open(_options["out"], FileAccess.WRITE)
+	file.store_string(JSON.stringify({"wind_kt": _wind_kt, "sea": _sea, "rest": rest}, "\t"))
+	file.close()
+	print("rest block %s %s: to 3 m/s %s s, to 5 m/s %s s, plane %s s, 90 %% %s s, speed at 8 s %.2f" % [_wind_kt, _sea,
+		rest["t_3_s"], rest["t_5_s"], rest["t_onset_s"], rest["t90_s"], curve[3]])
 
 
 func _measure_block() -> void:
