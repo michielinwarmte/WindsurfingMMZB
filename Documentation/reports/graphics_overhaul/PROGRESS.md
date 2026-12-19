@@ -42,10 +42,22 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   8.80 m2 against 8.0 configured (drawn only). The lead's look at its sheet: the battens are
   clean single lines now; the head still looks narrow next to the real frame. The rig folder's
   cache is removed again.
-- **Also out since 04:08:** the kit's repair round 3 (Opus, the body agent resumed, folder
-  `-body`): the harness slim and dark with a visible bar and hook (it read as a grey tub); the
-  vest poking through at the arms; the helmet light or bright by default and the glasses a real
-  wrap (the lead's doubts); the face if cheap.
+- **The kit's repair round 3 reported at 04:13:** `9671537` on `graphics/sailor-model`, pushed
+  (23 tests green, check passes, 39,997 triangles, no name changed). The harness a slim dark band
+  with a silver spreader bar and hook; the vest and lycra weighted from the nearest skin (nothing
+  shows through with the arms forward); the default helmet glossy white with a dark band, only
+  white and bright colours in the table; the glasses one curved shield with thick arms; brows.
+  Checked in its dev view only, not in the game. Sheets in the body folder's
+  `Documentation/reports/graphics_overhaul/pictures/body/repair3/`. The lead's look: reads right.
+- **Track S's repair round 1 reported at 04:25:** `6058859` on `graphics/sail-look`, pushed (it
+  holds the joined game; its tests green, check 649 files). Light tints let 56 % through, smoke
+  30 %; the sailor and the horizon show through from leeward; the film glows with the sun behind
+  while cloth and pockets stay dark; the far side's prints at a third of their contrast; number
+  boxes smaller, along the battens; the sleeve dark cloth on every brand. Not done: a true colour
+  filter (an orange film over the bright sky turns lilac). Sheets in the sail folder's
+  `.screenshots/sail/real_vs_game/r1_*.jpg`. The lead's look: the backlit glow and the
+  see-through now read like the real frames. The sail folder's cache is removed again.
+- **Still out:** track F's repair round 1 (folder `-figure`, since 04:01).
 - **After the three repairs:** remove each track folder's cache when its agent is done; join
   (Sonnet, as `join_m3.md`, the brand sails rebuilt once, the lead's cache rebuilt); then the
   re-check by two independent looks at the joined game (`sail_m3_r1`, `sailor_m3_r1`); a second
@@ -203,8 +215,8 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
     41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
     sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
     measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
-- **Usage at the last probe:** 19 Dec 03:17: 5-hour 37 % (resets 06:30), week 54 % (resets Mon
-  21 Dec 16:00), top model's week 17 %. About 5 points of the 5-hour window cost 1 point of the
+- **Usage at the last probe:** 19 Dec 04:18: 5-hour 65 % (resets 06:30), week 59 % (resets Mon
+  21 Dec 16:00), top model's week 18 %. Tonight about 4 points of the 5-hour window cost 1 of the week. About 5 points of the 5-hour window cost 1 point of the
   week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
   Documentation/reports/graphics_overhaul/PROGRESS.md on branch graphics/overhaul-18dec".
