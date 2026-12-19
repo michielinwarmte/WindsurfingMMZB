@@ -73,7 +73,7 @@ def cut_points(bm_src, weights, point, normal):
 def silhouette_width(bm, weights, point, axis, look):
     """Width (m) of the part's outline across the picture at `point`, or None when the bone points at the camera."""
     a = axis - look * axis.dot(look)
-    if a.length < 0.35:  # within about 20 degrees of end on: no width across the bone to speak of
+    if a.length < 0.5:  # within 30 degrees of end on: the cut runs along the limb, not across it
         return None
     a.normalize()
     n = look.cross(a).normalized()
@@ -184,7 +184,8 @@ def measure_pose(arm, body):
         wl = part_weights(body, [n.format(s=s) for n in LOWER])
         ua, la = (el - sh).normalized(), (wr - el).normalized()
         for view, look in views.items():
-            for label, w, a, b, f in (("u50", wu, sh, el, 0.50), ("f25", wl, el, wr, 0.25), ("f50", wl, el, wr, 0.50)):
+            for label, w, a, b, f in (("u30", wu, sh, el, 0.30), ("u50", wu, sh, el, 0.50), ("f25", wl, el, wr, 0.25),
+                                      ("f50", wl, el, wr, 0.50)):
                 axis = ua if label[0] == "u" else la
                 width = silhouette_width(bm, w, a + (b - a) * f, axis, look)
                 out["silhouette_cm"][f"{view}_{s}_{label}"] = None if width is None else round(width * 100, 2)
@@ -273,6 +274,8 @@ def main():
             CLOSE_M = float(a[len("--close_m="):])
         elif a.startswith("--centre="):
             centre = a[len("--centre="):]
+        elif a.startswith("--glb="):  # another build of the sailor (e.g. the one before a mend)
+            ag.GLB = Path(a[len("--glb="):])
         elif a == "--bare":  # the mesh as built, without the suit shader's push
             SUIT_PUSH["on"] = False
     if not poses:
@@ -296,13 +299,13 @@ def main():
         write_sheet(rows, sheet_path)
         print("sheet", sheet_path, "rows rest,", ",".join(n for n, _ in poses), "columns ahead, side45, windward, follow")
     print("face width %.1f cm" % face_cm)
-    print("silhouette width / face width (upper arm u50, forearm f25 | f50); '-' = end on")
+    print("silhouette width / face width (upper arm u30 u50, forearm f25 f50); '-' = end on")
     for name in ["rest"] + [n for n, _ in poses]:
         sil = results[name]["silhouette_cm"]
         for view in ("ahead", "side45", "windward", "follow"):
             line = []
             for s in ("l", "r"):
-                vals = [sil.get(f"{view}_{s}_{lab}") for lab in ("u50", "f25", "f50")]
+                vals = [sil.get(f"{view}_{s}_{lab}") for lab in ("u30", "u50", "f25", "f50")]
                 line.append(s + " " + " ".join("  -  " if v is None else "%.2f" % (v / face_cm) for v in vals))
             print("%-10s %-9s %s" % (name, view, "   ".join(line)))
         sec = results[name]["section_cm"]

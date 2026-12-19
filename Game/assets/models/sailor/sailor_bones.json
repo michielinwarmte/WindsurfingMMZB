@@ -9,9 +9,9 @@
   "triangles": 27036,
   "vertices": 13524,
   "zones": {
-   "torso": 1607,
+   "torso": 1611,
    "head": 4256,
-   "arm": 1048,
+   "arm": 1044,
    "leg": 1183,
    "hand": 3036,
    "foot": 1812,
