@@ -98,8 +98,23 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   "Decide"). In waves: faster, heel 4 → 11. At 12 kt the default player loses 1.9 kn (outside the
   done-when lines). Pictures (`-graphics-figure/.sim_output/p1/pictures/sheets/`): the rig leans
   over the sailor with a lower boom; at the videos' angles the trunk, hips and hands move away
-  from the targets (the drawn seat: V2). **P1-b (Sonnet) running since 21:00:** the matrix and the
-  push check, off and on. (V1-b: Opus, steps 2
+  from the targets (the drawn seat: V2). **P1-b (Sonnet, 21:00 to 21:12, commit `7e1a88f`):** the
+  matrix (27 cases, 12 / 18 / 24 kt) and the push check, off and on. The switch takes effect in
+  the matrix (straight at 18 kt 13.17 → 13.55 m/s, 24 kt 14.80 → 15.23; the "No field" error is
+  `run_matrix.gd` line 428's override groups, harmless; the matrix prints no "Stance switch"
+  line). **Flat:** all 24 manoeuvres complete both ways; falls 2 → 4 (new: gybe_beam 24 kt at
+  26.3 s, and run_left 18 kt at 38.5 s after the run was done at 27.0 s). **Waves:** 0 falls both
+  ways, but **gybe_broad at 12 kt never crosses with it on** (ends at TWA 128; it completes off at
+  34.8 s): **the done-when line "no manoeuvre that completed off fails on" is not met.** Tacks 0.4
+  to 1.1 s slower, gybes 0.6 to 3 s (gybe_beam_key at 12 kt in waves 6.8 s); after run_left at 18
+  kt the speed falls 3.2 → 0.4 m/s flat and 4.3 → 0.4 in waves. **The push check** (gusts and
+  waves, 0 falls in all 8): speed made good off → on 12.36 → 12.92 (18 kt, TWA 100), 8.37 → 8.37
+  (18, 135), 13.82 → 14.48 (24, 100), 15.04 → 14.93 (24, 135). **"Just go":** the straight case
+  holds its course (heading range off → on: flat 0.5 → 0.8, 0.2 → 0.7, 0.1 → 0.2 degrees; waves
+  1.7 → 2.0, 2.2 → 2.5, 2.1 → 4.0); the 24 kt wave run is less calm on (yaw 27.7 against 15.7,
+  heel 9.0 against 4.6, 12 sheet reversals against 0). **Next: P1's "Decide" by its builder (P1-a's
+  agent), before R-phys:** the failed gybe, the two new falls and the stall after the run (the
+  trim's wind-up, or rake-first in a manoeuvre's ends), then R-phys reviews the whole. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -488,4 +503,4 @@ does not yet answer Max's "too thin".**
 | 19 Dec 20:25 to 20:27 | R-pic's re-check of V1 (resumed; 185 k tokens) | Opus 5.5 | 49 → 54 % | 34 → 35 % | done; V1 joined `87b96a5` |
 | **V1 in all** | 3 builder runs, 1 repair, 1 review, 1 re-check | Sonnet and Opus | 4 → 54 % | 27 → 35 % | about 8 week points |
 | 19 Dec 20:32 to 20:59 | P1-a: rake-first steering (282 k tokens, 130 tool calls) | Opus 5.5 | 56 → 71 % | 35 → 38 % | done, pushed `f792c65` |
-| 19 Dec 21:00 | P1-b: the handling runs | Sonnet 5.5 | 71 % | 38 % | running |
+| 19 Dec 21:00 to 21:12 | P1-b: the handling runs (83 k tokens) | Sonnet 5.5 | 71 → 73 % | 38 → 38 % | done, pushed `7e1a88f` |
