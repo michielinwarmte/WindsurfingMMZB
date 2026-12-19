@@ -100,3 +100,13 @@ No case is worse than before; the 3 cm gate is still not met. On: G1 (the mast c
 and back onto the physics' mast), G2 (the whip, the slack sail and the snap), G3 (the hand on the mast, the
 catch near the mast at the arriving grip, the foot limit, the mast and late cloth clearances). Off: nothing
 of G3 beyond the early cloth clearance. The tack is unchanged.
+
+## Second repair (13:14 to 13:25): test_skinned_sailor's bone jump
+
+The joined suite found `test_manoeuvres_run_without_a_bone_jumping` red in the gybe: `lowerarm_l` (the elbow)
+moved 0.112 m in one tick at 7.52 s after the keys (limit 0.094), as the hand on the mast went back to the boom
+at the catch. Eased by carrying the mast just under the boom (`GYBE_MAST_HAND_BELOW_BOOM_M` 0.2 to 0.05):
+0.089 m. The cloth push now also comes and goes at most 0.8 m/s (`CLOTH_PUSH_RATE_MS`; it did not cause the
+jump). Gate (`.sim_output/r3_gybe/r2`): 12 kt 0.102 / 0.115, 18 kt 0.062 / 0.074, 24 kt 0.076 / 0.063
+(starboard / port): all under "before", but 18 kt rose from the first repair's 0.048 / 0.038. All five test
+files and the check pass.

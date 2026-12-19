@@ -906,9 +906,13 @@ func _clear_of_mast(hips: Vector3, mast_foot: Vector3) -> Vector3:
 	if mast_level.y < 0.3:
 		return hips
 	var at: Vector3 = _to_level * (hips - mast_foot)
-	# Off the arriving sail first (late in a gybe's flip), then off the mast (which wins).
+	# Off the arriving sail first (late in a gybe's flip), then off the mast (which wins). The push comes and goes
+	# at most CLOTH_PUSH_RATE_MS (it ended in one tick with the flip and the elbow jumped 11 cm).
+	var cloth_push: Vector3 = Vector3.ZERO
 	if CLOTH_CLEAR_ON and _gybe_flip_progress >= CLOTH_CLEAR_FROM:
-		at += _clear_of_cloth(at, mast_level)
+		cloth_push = _clear_of_cloth(at, mast_level)
+	_cloth_push_level = cloth_push if _last_dt < 0.0 else _cloth_push_level.move_toward(cloth_push, CLOTH_PUSH_RATE_MS * _last_dt)
+	at += _cloth_push_level
 	var push: Vector2 = Vector2.ZERO
 	for rise_m: float in [0.0, MAST_CLEAR_CHEST_M]:
 		var mast_point: Vector3 = mast_level * ((at.y + rise_m) / mast_level.y)
@@ -934,6 +938,10 @@ const CLOTH_CLEAR_FROM: float = 0.5
 const CLOTH_LUFF_MARGIN_M: float = 0.3
 # The share of the gybe's flip gone (0 to 1; -1 outside a gybe's flip), set by _place_hands.
 var _gybe_flip_progress: float = -1.0
+## The hips' push off the sail moves at most this fast (m/s; 1.3 cm a tick at 60 Hz). ESTIMATE.
+const CLOTH_PUSH_RATE_MS: float = 0.8
+# The push off the sail now (level frame, m).
+var _cloth_push_level: Vector3 = Vector3.ZERO
 
 
 func _clear_of_cloth(at: Vector3, mast_level: Vector3) -> Vector3:
@@ -1743,8 +1751,9 @@ func _foot_aft_limit_z(mast_foot: Vector3) -> float:
 	return limit_z
 
 
-## Round 3, G3: in a gybe's flip the holding hand carries the mast this far below the boom (as a tack's).
-const GYBE_MAST_HAND_BELOW_BOOM_M: float = 0.2
+## Round 3, G3: in a gybe's flip the holding hand carries the mast this far below the boom (0.2 m, as a tack's, moved
+## the elbow 11 cm in one tick as the hand went back to the boom at the catch: test_skinned_sailor).
+const GYBE_MAST_HAND_BELOW_BOOM_M: float = 0.05
 ## Whether that hand goes onto the mast (measured both ways in the clash probe: see notes_r3_gybe.md).
 const GYBE_HAND_ON_MAST: bool = true
 ## In a gybe the free hand takes the arriving boom this far from the mast (round 3, G3). ESTIMATE from video 01.
