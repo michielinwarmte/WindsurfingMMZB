@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://windsurfer/sailor_kit_part.gdshader" id="1_kit"]
+
+[resource]
+resource_name = "kit_glasses_lens"
+render_priority = 0
+shader = ExtResource("1_kit")
+shader_parameter/colour_from = 2
+shader_parameter/base_colour = Color(0.02, 0.03, 0.05, 1)
+shader_parameter/roughness = 0.08
+shader_parameter/mirror_lens = true
+shader_parameter/hide_unless_worn = true

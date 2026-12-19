@@ -147,13 +147,90 @@ Branch `graphics/sailor-model`, folder `WindsurfingMMZB-graphics-body`. Brief:
   the wetsuit's panels, seams, knee pads, zip and made-up mark. The body under the kit is not
   hidden: nothing showed through in the rest, boom and hiked poses.
 
-## Next
+## Wave 3 (brief `briefs/wave3_B.md`; started before milestone 2's join): B3.0, then B3.1
 
-- Wave 3 (B3.1): kit colours per racer (the lycra's are shader numbers already), builds by scale,
-  levels of detail. The wetsuit's panels, knee pads, zip and mark (left from B2.1). A helmet with ear
-  pieces and a chin strap. Two twist bones per forearm if the game's wrist rolls show the thinning.
-- Suit panels, knee pads, zip, logo (from the body's UV map); a hair or stubble look is not needed
-  under the helmet.
+Started from the merge of `origin/graphics/overhaul-18dec` (milestone 1 joined, 1246f0d). Track F
+builds on wave 2's model (1c6681d): nothing of it is renamed or removed, only added (SKELETON.md, top).
+The lead's message mid-run (the team: "the helmet is now a WW2 one, Michiel dislikes it", "details like
+real life") put the helmet first and asked for every part to be built from references.
+
+- **B3.0, done** (commit after this note): the helmet (skate-style shell after ION Hardcap Select,
+  GUN Gust, Simba Sentinel, Decathlon KS 500: cut round the ears, ear pads, vents, strap and buckle,
+  dial, matt dark, no peak), the shoes (voxel-remeshed round toe box, flat sole band, cuff, seams,
+  weights from the nearest skin), the race digits (Pillow, our own bold lettering, automatic black or
+  white), the spreader bar (steel bar on a pad over the harness's new front opening, a flat 22 x 10 mm
+  J hook; the mouth did not move: test), the vest cut away under the lycra (no patch in the boom
+  pose), the wetsuit's panels, seams, stripe, knee pads, zip and mark from new mesh attributes
+  (CUSTOM0/1: rest place, limb length, way round), the bands from the mesh's own limb length, the
+  licence wording checked word for word. New kit shader `sailor_kit_part.gdshader` and 17 materials
+  (`tools/blender/sailor_materials.py` writes them and the import's list). Where the footstrap lies
+  (`kit.strap`): bare foot 5.6 cm, shoe 6.6 cm under it. 20 tests green. Pictures:
+  `pictures/body/wave3/`.
+- Tried and changed: a 1.2 cm helmet peak (read as a loose plate from the side: removed); a ring
+  crossed by a wave as the mark (read as a "no entry" sign: two stacked waves now); the strap 3 cm
+  behind the ball (the bare foot stood 6.6 cm under it: 2 cm now); shoes 4 mm off the skin (6.6 ->
+  shoe 7.3 cm under the strap: 2.5 mm now).
+- **Choice: no second forearm twist bone** this wave. The 90 degree roll thins the forearm about 8 %
+  with one bone at half, but the game rolls about 50 degrees on the boom (3 %), and a second bone
+  needs track F's code. The design that keeps wave 2's code working, for later: two new bones,
+  children of `lowerarm_twist_*` (same axis), one at a third of the forearm and one at its end;
+  weights split so that, left at rest, they turn with `lowerarm_twist_*` (half the roll: the same
+  picture as now); the game then turns the first by minus a quarter of the roll and the second by
+  plus a quarter, giving 0, 1/4, 1/2, 3/4, 1 along the forearm (about 2 % thinning at 90 degrees).
+- Found: `tools/screenshot.sh` once ran 3 minutes and saved nothing while another Godot ran on the PC
+  (track F's); running Godot directly with the same arguments took 6 seconds. The commands are in
+  the next section.
+
+- **B3.1, done** (commit after this note): the per-sailor colour numbers on every part
+  (SKELETON.md section 10), four skin tones and colour tables (`variety`) and three builds (`builds`:
+  height by scale, `girth_m` by shader) in the list; the view's `--variety=1` sheet of 12 and
+  `--lod=1` table (61 / 25 / 15 / 12 % of the triangles at 5 / 15 / 40 / 100 m; Godot's own levels
+  are used on the skinned meshes, so no lighter model was built); the helmet keeps its full mesh
+  (its generated levels lost the shell at 40 m). Body and kit 38 987 triangles, glb 1.9 MB. 22 tests.
+- Fixed on the way: the shoe's cuff band sat above the shoe (a sign); the toes poked through the
+  thinner shoe (now a 2 mm clearance along the skin's normal after the smoothing); a faint box round
+  the race digits (texture derivatives inside a branch: textureGrad with p's own derivatives); the
+  view's pictures were narrower than asked on this screen (the sheet now takes the picture's size).
+
+## Repair round 1 (the independent review of 8b235cc: `.screenshots/review/kit_b3/REVIEW.md`)
+
+- Sunglasses (FAIL): rebuilt as a real pair (two superellipse lenses wrapped round the face with a nose
+  cut, a frame with a bridge, temples back under the helmet's strap; gradient mirror lens) after the
+  video 08 frame (wraparound sports glasses); off by default (`glasses_worn`), on for 3 of the 12 in
+  the variety sheet. Mended.
+- Eyes: white, iris and pupil from the eyeball's own direction (CUSTOM1). Mended (one face for all).
+- Harness (FAIL): raised and tilted (back 1.05 to 1.25 m, 8 cm above the hook), made stiff (each way
+  round as far out as its furthest point: it bridges the small of the back and the buttocks),
+  weighted to pelvis and spine_01 only, matt grey with a dark edge; it stands over the lycra at the
+  back. The bar a padded plate 28 x 7 cm with a 5 x 6.5 cm steel plate; the hook flat steel 5 cm wide.
+  After the video 05 frames (grey hard shell above the hips) and the reviewer's harness references.
+  The mouth did not move (test). Mended; the hiked pose no longer shows a nappy.
+- Suit material: rougher (0.72 dry, 0.66 wet), specular 0.25, a weak broad water film, a little
+  darker wet: satin, after video 05 and 07. The grey panel is now the chest-and-shoulder yoke of video
+  07, bounded by a seam, with the sleeves' caps. Mended (judge on the pictures).
+- Vest and lycra: the vest covers the trunk again and both are smoothed (12 steps, then pushed back to
+  their distance from the skin): no chest, abs or navel; the lycra 5 mm loose over the vest, its hem
+  flared 4 mm, just above the harness at the front. Mended.
+- Item 6, done in part: the helmet's ear covers in the shell's colour reaching up under its edge with
+  nine hearing holes (after the Forward WIP's clip-in ear pieces), slot vents, a flat dial in a
+  cradle, a second tone over the crown (a shade of the helmet colour; its edges follow the shell's
+  grid, a little stepped up close); builds 1.72 / 1.80 / 1.88 m with girth -6 / +5 / +12 mm; the
+  shoes decimated less (1 000 triangles a side before the cuts; the vest, hidden under the lycra,
+  pays with fewer). Not done: the shoe's sole (still a flat band), the helmet's vents as real holes
+  (they are dark slots on the shell).
+- The wrist in the "on the boom" test pose droops because the pose aims the hand down; the grip pose
+  itself (fingers and thumb) needs no other wrist: the game should keep the wrist near straight
+  (video 07).
+
+## Next (for a later wave)
+
+- The second forearm twist bone (design above), once track F can drive it.
+- The toe box keeps a faint shape of the toes and one toe tip shows a speck of skin with the toes
+  pressed down (`--feet=1`): smooth the toe box once more after the clearance pass, or weight its
+  front to the toe bone alone.
+- The hook and bar do not take the girth: at +0.010 the harness's front ends meet the bar's ends.
+- The glasses are still wave 2's straight band (not in this brief): a shaped frame and two lenses.
+- How it all looks in motion in the game (track F lays the bones): not seen by this track.
 
 ## Choices made (and why)
 
