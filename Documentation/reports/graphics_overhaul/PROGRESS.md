@@ -18,15 +18,31 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 06:40):** track F's repair round 2, the last (Opus, the same agent, folder
-  `-figure`; started 05:59, paused by the lead 06:10 to 06:33 to stay under the 5-hour limit,
-  capped at 40 minutes from 06:33): the seat grows with the power and the arms stay long (elbows
-  at least about 135 degrees; at full power seated and tucked with the hands up to the top of the
-  head, never a plank), the squat after the gybe's flip, the folded arms at 12 kt; if it cannot
-  be done well in the time, round 1's pose stays. And the documents (Sonnet, in the lead's
-  folder, since 06:36, 30 minutes): a README for this folder, ROADMAP's GR items, the backlog's
-  stories, `Documentation/PROGRESS_LOG.md`; it does not touch PROGRESS, PLAN or SHOWCASE. The
-  usage watch (stops at 5-hour 86 %, week 78 %) and the disk guard run in the background.
+- **Runs out (19 Dec 07:00):** the sailor's reviewer, its last word (Opus, the same reviewer
+  resumed, in folder `-figure` at `78e00c1`, review name `sailor_m3_r2`, since 06:55): track F's
+  round 2 pose against the round 1 pose it passed; it decides which one the team gets. The usage
+  watch (stops at 5-hour 86 %, week 78 %) and the disk guard run in the background.
+- **The sail's last word (`sail_m3_r2`, 06:48, on the sail folder's `8704642`): READY to show.**
+  Findings in the sail folder's `.screenshots/review/sail_m3_r2/REVIEW.md`. Checked: the battens
+  on 16 sails (all seven brands, the smallest and largest of each, 18 and 24 kt, both tacks), the
+  player's camera on the lake and open water, the gybe from above. No FAIL left. PASS: savanna
+  8.0's prints, the head and roach, the masthead, the glow, the far side's number boxes. MINOR:
+  the battens (no zig-zag anywhere; a soft bend at the belly on nielstrots 6.5 and 9.0 and gg
+  5.7, a small step on southsails 6.0 and savanna 5.5, s3kauai 6.1's top pocket folds near the
+  head); southsails 6.0's name runs under the sleeve; a few show-through texts still crisp;
+  tinted film over dark water still reads as glass on tripletone; the sleeve a thin wedge close
+  from ahead; the profile from behind (slightly better). The physics': the rig about 15 degrees
+  too upright, the rig whipping over in 0.2 s in the gybe, the board stopping. Not judged: the 20
+  brand sails outside the sample; tack, gust and chop were not shot again.
+- **Track F's repair round 2 reported at 06:53:** `78e00c1` on `graphics/sailor-figure`, pushed
+  (its four test files green, check passes). **Its builder did not look at it in any picture**
+  (the 40 minutes ran out) and did not run the shake measurement. By its numbers: the seat follows
+  the sail's force against the sailor's weight; 18 kt: hands 0.21 m above the shoulders, front
+  elbow 123 to 127 degrees, hip angle 140, trunk 27 to 29; 24 kt: lower and more upright (hips
+  0.45 leg, hip angle 121, trunk 19 to 21) with the hands 0.29 to 0.31 m above the shoulders and
+  the hook 0.74 to 0.76 m from the boom (it was 0.47 to 0.52); 12 kt elbows 78 to 84 (not
+  mended); the gybe's worst knee tick 4.0 to 4.4 cm. So it is NOT joined: the reviewer decides
+  between it and round 1's pose, which passed and is in the joined game.
 - **The sail's repair round 2 reported at 06:11:** `8704642` on `graphics/sail-look`, pushed (it
   holds the joined `a8b4ce9` line; its five test files green, check 649 files). The kinked
   battens had two roots: the printed pocket did not lie on the batten's own row of the cloth (the
@@ -40,12 +56,20 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   in the game's own view); the sleeve close from ahead not done. It committed the six savanna
   models and all 37 pictures. Sheets in the sail folder's `.screenshots/sail/real_vs_game/`
   (`r2_player_cam.jpg`, `sails_large_1.jpg` to `_4.jpg`). The sail folder's cache is removed.
-- **Next:** when F reports and the documents are committed: the third join (Sonnet, as
-  `join_m3_r1.md`: merge `8704642` and F's commit; the sails need no rebuild this time, S
-  committed them; check, all unit tests, six pictures), then the reviewers' last word on the
-  joined game (`sail_m3_r2`, and a light `sailor_m3_r2` only if F changed the pose); what fails
-  then is reported to the team as failing. Then the showcase page with the final pictures, the
-  lines the documents agent left for the lead, and the summary for the team.
+- **The documents are written (06:41):** by a Sonnet agent, three commits `8b4a829`, `db0fd71`,
+  `175126c`: [README.md](README.md) for this folder, ROADMAP (new GR17 the detailed sailor, GR18
+  the sail and rig, GR19 the load view, GR20 what is left open, PH47 the rig's rake with Q55; GR3
+  and GR5 updated), the backlog (E08.S02 to review; new E08.S07 blocked on Q55, E16.S10 the sail,
+  E16.S11 the postponed parts and the cost; the dashboard page rebuilt), a new entry in
+  `Documentation/PROGRESS_LOG.md`, the map in `Documentation/README.md`. **Lines the lead must
+  still correct after the last reviews** (they say "pending" or "still running"): ROADMAP GR18;
+  E16.S10's status, tasks and notes; README's "Where it stands"; PROGRESS_LOG's sail line;
+  BOARD's "Done this sprint"; the sailor's round 2.
+- **Next:** when the sailor's reviewer has spoken: the third join in the lead's folder (Sonnet,
+  as `join_m3_r1.md`: merge the sail's `8704642`, and F's `78e00c1` only if the reviewer says
+  ship it; no sail rebuild needed, S committed models and pictures; check, all unit tests, the
+  final pictures for the showcase); remove the figure folder's cache; then the documents agent
+  resumed for the pending lines and the showcase page; then the summary for the team.
 - **The re-check of the sail (`sail_m3_r1`, 05:47): still NOT ready.** Findings in
   `.screenshots/review/sail_m3_r1/REVIEW.md`. FAIL: the battens on savanna 8.0 (the player's
   default sail by the reviewer's word): the printed pockets zig-zag with three or four kinks, and
@@ -260,7 +284,7 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
     41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
     sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
     measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
-- **Usage at the last probe:** 19 Dec 06:32: 5-hour 0 % (new window, resets 11:30; the last one ended at about 88 %), week 63 % (resets Mon
+- **Usage at the last probe:** 19 Dec 06:42: 5-hour 7 % (resets 11:30; the last window ended at about 88 %), week 64 % (resets Mon
   21 Dec 16:00), top model's week 18 %. Tonight about 4 points of the 5-hour window cost 1 of the week. About 5 points of the 5-hour window cost 1 point of the
   week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
