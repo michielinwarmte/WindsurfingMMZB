@@ -1,0 +1,123 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Pitch budget, 24 kt, TWA 90, flat water, steady wind; means over 900 substeps. + lifts the bow.
+
+1. The hull alone, pitch moment about its centre of mass (N m):
+   gravity                       0.0   yaw      0.0
+   buoyancy                     -6.5   yaw      0.2
+   hull water                 -428.4   yaw      7.1
+   fin                         -73.2   yaw    673.5
+   mast foot                   -14.9   yaw      6.5
+   feet (force + moment)       523.0   yaw   -689.3
+   attachment                   -0.0   yaw      2.0
+   sum                           0.1
+   clip withheld                 0.0   (the pulls the clip withheld, not applied; the water without the clip = hull water + this)
+
+2. The whole windsurfer, pitch moment about the centre of the water's push (N m):
+   sail                       -301.3
+   windage                      61.8
+   hull weight                 -65.6
+   sailor weight               372.7
+   rig weight                  -16.5
+   fin                         -11.3
+   sum                          39.9   (the hull's water forces act at the push: nothing about it but the friction's small lever)
+
+3. The numbers:
+   sail forward N             242.36
+   sail up N                  424.88
+   sail side N               -598.83
+   windage forward N         -104.03
+   mast foot down N            77.43
+   mast foot forward N         63.85
+   legs down N                416.49
+   feet moment pitch Nm       148.10
+   harness N                  686.63
+   hands up N                 409.26
+   hands forward N            174.23
+   line forward m               0.41
+   line up m                    0.68
+   line starboard m            -0.63
+   line length m                1.01
+   sailor above deck m          0.49
+   hands above deck m           1.17
+   hands starboard N         -549.49
+   sailor starboard m           1.00
+   ce starboard m               0.38
+   rig lean deg                22.77
+   rake control                 0.66
+   hang back m                  0.40
+   trim press m                 0.37
+   pitch deg                    2.63
+   heel deg                    -1.77
+   speed m/s                   16.69
+   planing lift N             488.05
+   buoyancy N                   6.27
+   fin up N                    89.75
+   friction N                  64.79
+   planing drag N              21.95
+   residuary N                  0.00
+   fin drag N                  52.97
+   friction area m2             0.15
+   wet-width area m2            0.12
+   grid wet area m2             0.09
+   chine dry m                  0.05
+   wet aft m                    0.00
+   wet length m                 0.38
+   x push                       0.28
+   x hull com                   1.14
+   x sailor                    -0.14
+   x rig com                    0.53
+   x system com                 0.02
+   x ce                         0.30
+   x mast foot                  1.26
+   x feet                       0.24
+   x fin                        0.18
+   x hands                      0.27
+   z ce                         1.29
+   z sailor                     0.62
+   z system com                 0.67
+   z fin                       -0.15
+
+4. What feeds the bounce: each stage's power into the hull's oscillation, the mean of
+   M' q' (pitch) and F' w' (heave) over the window, in W. + pumps it, - damps it.
+   The pitch rate's RMS 0.45 deg/s, the vertical speed's RMS 0.010 m/s.
+   gravity                  pitch     0.00   heave    -0.00
+   buoyancy                 pitch    -0.00   heave     0.00
+   hull water               pitch    -0.02   heave     0.06
+   fin                      pitch     0.00   heave    -0.01
+   mast foot                pitch     0.00   heave     0.01
+   feet (force + moment)    pitch     0.02   heave    -0.03
+   attachment               pitch     0.00   heave     0.00
+   sum                      pitch    -0.00   heave     0.02
+   clip withheld            pitch    -0.00   heave     0.00   (not applied: what the clipped pulls would put in)
+   water without the clip   pitch    -0.02   heave     0.06   (hull water + clip withheld)
+
+5. The pitch over the window: mean 2.63 deg, SD 0.11 deg, the bounce at 0.20 Hz (upward crossings of the mean); the wet front from 0.34 to 0.40 m from the tail.
+
+6. The whole windsurfer, yaw moment about the hull's centre of mass (N m; + turns the bow to port):
+   sail, sideways part              -500.1
+   sail, forward part                 92.3
+   sail, the rest                      0.0
+   windage                          -198.6
+   fin, sideways part                673.5
+   fin, the rest                      -0.0
+   weights (the hull's tilt)         -76.3
+   hull water (section 1)              7.1
+   buoyancy (section 1)                0.2
+   sum                                -2.1   (the sailor's and the rig's inertia and the rounding: should be near 0)
+   back foot couple                    0.0   (inside the windsurfer: not in the sum)
+
+7. The levers and forces behind section 6 (means):
+   V sail                         -468.487
+   V windage                      -199.030
+   V fin                           663.311
+   fin side N                      701.516
+   hull lateral N                    0.000
+   rail grip N                       0.000
+   ce ahead of fin m                 0.125
+   ce to windward m                  0.381
+   mast foot ahead of fin m          1.085
+   ce behind mast foot m             0.960
+   ce along the mast m               1.480
+   rake deg                         26.300
+   back foot push                    0.000

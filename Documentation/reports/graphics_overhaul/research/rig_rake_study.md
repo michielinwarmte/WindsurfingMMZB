@@ -6,6 +6,19 @@ of effort, the point where its whole pull acts. Every number names its run (the 
 root of `WindsurfingMMZB-graphics-rig`, Git Bash, `$GODOT` = Godot 4.7.2) or its source; guesses are
 marked "estimate". The facts before today are in `rig_rake_for_the_team.md`; they are not repeated here.
 
+## The answer to Q55 in short
+
+- On a straight course the whole windsurfer's turning balance needs the sail's pull to act over the fin
+  (within about 0.1 m): the fin carries all the sideways load, and the other turning forces nearly cancel.
+  The rake is simply the angle that carries the sail's centre of effort back over the fin. (Proven: section 2.)
+- The game's sail puts its centre of effort 0.71 m behind the mast at zero rake (a fixed 35 % of the boom,
+  old code, no measurement). The game's own pressure-based sail model (the strip sail, fitted to tunnel and
+  CFD data) puts it 0.3 to 0.35 m behind. With the pull 0.4 m too far back, 13 to 17 degrees of rake is
+  enough to bring it over the fin; with it in the right place it takes 26 to 32. (Proven by runs: section 3.)
+- The mast foot also stands 0.07 m behind the real track's middle: about 2.6 degrees. (Measured.)
+- The internal path of the force (hands, feet, mast foot) and the lean's forward pull are not the cause.
+- Still a guess: the real centre of effort's place on the water; the mast's bend in the videos' 31.
+
 ## 1. What the player sees (P1)
 
 Beam reach (TWA 90), flat water, steady wind, starboard tack, the default gear (`board_default.tres`
@@ -115,3 +128,121 @@ sail. At zero rake the game's CE sits 0.71 m behind the mast; the pressure-based
 behind. The 0.4 m the game's CE is too far aft is 0.4 m the rider does not have to rake: about 15 deg. A
 second, small term: the mast foot stands about 0.07 m behind the real track's middle (about 3 deg). The lean
 is about right (23 against 24) and its term the same size.
+
+## 3. Trials (P3)
+
+No physics file was edited for any trial: every one is a command-line override of an existing setting, so
+there are no patches in `rake_trials/`. The strip sail is the game's existing switch `SailConfig.strip_sail`
+(`Game/sim/config/sail_config.gd:232`, off by default; built and tested 8 to 12 December, `PHYSICS_SPEC.md`
+"With the switch on in the game"). The stop is raised with `--sail.max_rake_deg=40` because the strip sail
+balances above the 25 deg stop.
+
+**Autopilot, flat water, beam reach** (`yaw_budget.gd`, the base command of section 2 plus the options
+shown; hands = height of the hands above the deck at the feet, the pitch budget's own measure, a little
+higher than the drawn boom of section 1):
+
+| Trial (options) | Gear, wind | Rake | Lean | Hands | Speed m/s | Wet length | CE ahead of fin |
+|---|---|---|---|---|---|---|---|
+| none | default 8.0 m², 18 kt | 13.6 | 23.3 | 1.29 m | 14.47 | 0.79 m | -0.01 m |
+| none | default, 24 kt | 12.6 | 22.7 | 1.34 | 15.87 | 0.80 | +0.05 |
+| `--sail.strip_sail=1 --sail.max_rake_deg=40` | default, 18 kt | **28.4** | 23.7 | 1.11 | 13.22 | 0.57 | +0.01 |
+| same | default, 24 kt | **26.3** | 22.8 | 1.17 | 16.69 | 0.38 | +0.13 |
+| same | default, 12 kt | 29.5 | 19.3 | 1.08 | 8.32 (none: 11.83) | 1.22 | -0.17 |
+| `--sail.strip_sail=1` (stop 25) | default, 18 kt | 25.0, at the stop | 16.8 | 1.19 | 13.72 | 0.61 | +0.07 |
+| `--sail.mast_foot_local=0,0.081,-0.195` (mast foot 0.07 m forward) | default, 18 kt | 16.2 | 23.4 | 1.25 | 14.69 | 0.77 | -0.01 |
+| `--sail.ce_boom_fraction=0.15 --sail.max_rake_deg=40` | default, 18 / 24 kt | 33.0 / 39.0 | 7.3 / 4.5 | 1.04 / 0.91 | 8.75 / 10.31 | 1.39 / 1.10 | -0.05 / -0.02 |
+| `--gear_board=pj_new_sealand_slalom_117 --gear_sail=nielstrots_slalom_7_4` | 117 l + 7.4, 18 kt | 16.2 | 23.5 | 1.23 | 15.19 | 0.76 | -0.01 |
+| same + strip + stop 40 | 117 l + 7.4, 18 kt | **28.8** | 22.4 | 1.10 | 12.98 | 0.58 | +0.01 |
+| `--gear_board=pj_new_sealand_slalom_97 --gear_sail=gg_sails_slalom_5_7` | 97 l + 5.7, 24 kt | 16.9 | 22.5 | 1.15 | 18.67 | 0.62 | +0.11 |
+| same + strip + stop 40 | 97 l + 5.7, 24 kt | **32.2** | 19.8 | 0.99 | 16.04 | 0.41 | +0.11 |
+
+Heel stays at 1.6 to 1.9 deg in every row. No falls in any run (these runs are short and steady; gusts were
+not tested: none of these tools has a gust option).
+
+**The player's controller** (`run_matrix.gd --only=straight`, beginner, `Helm.steer`; rake = control x stop):
+
+| Trial | Gear, wind, water | Rake | Lean | Speed m/s | Wet length |
+|---|---|---|---|---|---|
+| none | 117 l + 7.4, 18 kt, flat | 10.9 | 11.5 | 13.57 | 0.81 |
+| strip + stop 40 | same | 21.5 | 8.6 | 11.27 | 0.86 |
+| none | 97 l + 5.7, 24 kt, flat | 12.3 | 9.3 | 16.78 | 0.72 |
+| strip + stop 40 | same | 23.3 | 3.6 | 13.27 | 0.80 |
+| none | 97 l + 5.7, 24 kt, `--waves=1` | 13.9 | 3.3 | 13.08 | 1.30 |
+| strip + stop 40 | same | 22.7 | -0.7 | 10.55 | 1.40 |
+
+Command, e.g. the second row: `"$GODOT" --headless --no-header --path Game -s res://dev/run_matrix.gd --
+--out_dir=../.sim_output/rake_study/m_117_strip --only=straight --winds=18 --every=6
+--gear_board=pj_new_sealand_slalom_117 --gear_sail=nielstrots_slalom_7_4 --sail.strip_sail=1
+--sail.max_rake_deg=40`; means of the CSV's last 15 s (`rake_trials/csv_means.py`, whose `rake_deg`
+column assumes a 25 deg stop: for the strip rows multiply `rake` by 40).
+
+The 25 November rake-first trial for the player is a code edit in `player_controller.gd` (no override
+exists), so it was not re-run.
+
+**What the trials show.**
+1. The strip sail moves the autopilot's balanced rake from 13 to 17 deg to **26 to 32 deg** on all three
+   gear sets, inside the videos' 31 +- 5, with the lean unchanged (20 to 24 against 24), and the CE again
+   over the fin. The hand balance of section 2 predicted 28.8 deg; measured 28.4 and 28.8. This is the
+   proof that the CE's place behind the mast is the cause.
+2. The hands come 0.13 to 0.18 m lower (FQ9's gap to the videos: about 0.19 m), and the wet length falls
+   from 0.62 to 0.80 m to **0.38 to 0.58 m** (videos 0.5 to 0.7): the other strict red moves too.
+3. The mast foot 0.07 m forward (the gear table's track middle) adds 2.6 deg (13.6 to 16.2), as predicted.
+4. The CE's fraction alone on today's sail rakes the rig (33 to 39 deg) but the rider cannot hold it: lean
+   4 to 7 deg, speed down 30 to 40 %. The hands at 0.70 m are then far behind the pull's line, the cause
+   the spec found on 11 December. The strip sail carries the matching hands (measured from the bowed mast);
+   a single number does not.
+5. The cost: speed. Autopilot, flat: -8.6 % at 18 kt and +5 % at 24 kt on the default gear, -14.5 % on
+   117 + 7.4 at 18 kt, -14 % on 97 + 5.7 at 24 kt, -30 % at 12 kt. Most of it is the strip sail's own drag,
+   not the rake: at the 25 deg stop it is 13.72 m/s, at 28.4 deg 13.22 (the spec: the strip sail has 4 to 6
+   of lift per 1 of drag where today's sail has 8, and today's drag is "under every measurement").
+6. On the player's controller the rake doubles (11 to 12 -> 21 to 23 deg) but the lean collapses (to 4 to 9
+   deg flat, -1 in chop) and the speed falls 17 to 21 %: `Helm.steer` tilts the rig to leeward by as much as
+   it rakes. The player needs rake-first steering with it (backlog E07.S12 T8), as the spec found for the
+   tacks (`Documentation/reports/sail_strips/proposals/head_up_by_rake.patch`: falls 7 -> 1 in 27 tacks).
+
+## 4. The proposed change (for Michiel and Max to decide)
+
+1. **One switch, off by default:** the strip sail (`SailConfig.strip_sail`, exists) plus a stop of 40 deg
+   that applies only with it on (a new field, e.g. `SailConfig.strip_max_rake_deg = 40`, read in
+   `sail_model.gd` where `max_rake_deg` is read; off: every number bit for bit as today).
+2. **With the same switch, the player's helm rake-first:** `player_controller.gd:1160` calls
+   `Helm.hold_rake_first` instead of `Helm.steer` when the switch is on (the tried patch above).
+3. **Small and separate:** the mast foot from the board's own track (`mast_track_*_from_tail_m`, middle)
+   instead of the board's middle + 0.125 m for every board: +2.6 deg, +1.5 % speed (measured).
+
+What it does: rake 26 to 32 deg, lean 20 to 24, hands 0.13 to 0.18 m lower, wet length 0.38 to 0.58 m
+(autopilot, measured). What it costs: 8 to 15 % of speed in 18 to 24 kt, 30 % at 12 kt (measured, flat);
+the start of a broad reach nose-dives at 18 and 24 kt (spec, not re-run). What it breaks: 50 of 1427 tests
+fail with the strip sail as default against 7 (spec, 11 December); the validation tests that fix today's
+lean (`test_rig_lean_and_fin_loading.gd`, `test_hooked_in_rig_lean.gd`); the AI skippers' trained numbers
+(`race/skipper.gd` reads rake and lean) need retraining; in multiplayer every PC must have the same switch.
+The speed must be won back elsewhere (the hull and the chop, E01.S08 and E01.S20) or accepted if it is real.
+Validation before it could go on: `tools/test.sh validation`; `tools/video/reality_check.py` (rake, lean,
+wet length, speed rows); hold-out runs on gear not used here (e.g. 125 l + 8.6, a wave board); gusts and
+chop with the player's controller; Max's play-test; Michiel's OK.
+
+## 5. What was ruled out
+
+- **The rake stop.** Today's sail settles at 0.5 to 0.7 of the 25 deg stop; the stop is not the limit
+  (also 26 November: 35 deg changes nothing).
+- **The path of the force (mast foot about 0, feet carry it).** Inside the windsurfer; it cancels. The
+  balance closes on outside forces (section 2).
+- **The lean's forward pull at 0.8 m (the lead's guess).** It is there at its size, 0.47 m to windward in
+  the game, about 0.57 m on a real board (estimate), answered by the windage and the weights. Not the gap.
+- **The hull's sideways force.** 0 N in every run: the fin carries the whole side load on a planing reach.
+- **A single number (`ce_boom_fraction`).** It moves the rake but breaks the rider's hold (section 3, 4).
+
+## 6. Proven, and still a guess
+
+Proven by runs: the balance closes on outside forces; the CE sits over the fin in every balanced run; the
+CE's place behind the mast sets the rake (by hand 13.1 and 28.8 deg, measured 13.6 and 28.4 / 28.8); the
+mast foot's place adds 2.6 deg; the costs listed in section 3.
+
+Still a guess: where the real CE sits (0.23 to 0.35 m behind the mast is the strip model, fitted to tunnel
+and CFD on rigid model sails; nobody measured it on the water; the videos' 31 deg agrees with it but does not
+measure it). The real side and forward forces (not measured; the game's used). The mast's bend: the videos
+measure the rake on the luff chord (head to foot, `video/PROGRESS.md:39`); a bent mast holds the CE ahead
+of that chord, so the lower mast may stand a few degrees under 31 (estimate, not measured). Why the
+player's rake (9 to 11 deg) is under the autopilot's (17 to 18). Falls in gusts with the switch on (not
+tested here; the spec's realism suite: falls on a straight course 20 -> 3).
+Not studied: Q55's second half (the hull porpoising at 3 to 4 deg of trim).
