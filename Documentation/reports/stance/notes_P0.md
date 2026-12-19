@@ -210,7 +210,27 @@ distance was 1.41 m (gap +0.79), not about 1.1 m. Cause: the simulation's grip i
 hands hold the wishbone's windward arm, 0.285 m out (`RigVisuals.windward_arm_offset()`; `FigureHands.point_of()`), and
 the drawn hands' middle is 0.34 to 0.35 m to windward of the grip on both controllers. With that arm (above): 18 kt,
 default gear, median 15 to 40 s: **player 1.17 m, gap +0.55 m** (the brief: about 1.1 and +0.5: met); **autopilot
-0.81 m, gap +0.19 m** (the brief: about 0: **not met**, 0.2 m over). The AI's hands sit 0.35 m inboard of the drawn
-shoulders' line... the line through the body point puts the shoulders 0.35 m further out than the drawn shoulders do
-(drawn shoulders 1.25 m out at the player; the line's 1.30), and the AI's bent arms (elbow about 100 degrees) reach only
-about 0.5 m, so no reading of "reach" would make it exactly 0; the number is the plan's ruler, taken as defined.
+0.81 m, gap +0.19 m** (the brief: about 0: **not met**, 0.2 m over). Why: the line through the body point puts the
+shoulders 1.25 m out (the drawn shoulders are further inboard), and the AI's drawn arms are bent (elbows about 90 degrees)
+so they never reach 0.62 m; no honest reading of "reach" makes the AI's gap exactly 0. The number is the plan's ruler,
+taken as defined; I did not tune the definition to hit 0.
+
+### Steps 5 and 6: the scoreboard and the baseline
+
+- `tools/stance/scoreboard.py` (plain Python, `python -I`; `--switches=`, `--jobs=12`, `--label=`, `--gears=`, `--winds=`,
+  `--controllers=`, `--no-push`, `--also-md=`, `--also-csv=`; its header lists them). Full run (18 probe cases on 12
+  processes, push_check's 2 on top): **about 70 s** (44 s with 2 push cases). `--switches="stance.x=1 --sail.y=40"` is handed to
+  every tool run (checked: both reach the probe's board and controller).
+- **Tool change (no physics):** `tools/graphics/stance_probe.gd` got `--score=1 --score_from=15`: it prints one
+  `SCORE key=value ...` line, the median over every tick from `score_from` to the last of `--times`, with the physics' own
+  numbers (rake, rig lean, body point, hang, wet length, heel), the arm gap and the side-picture numbers. The scoreboard
+  does not need `figure_stance.gd` (the probe gives all columns); it still takes the same options.
+- push_check rows: 18 and 24 kt, TWA 100 and 135, 150 s with gusts and waves, the beginner controller; at baseline 0 falls.
+  Its `--stance.` switches reach it through `StanceCandidate.active()` reading the command line (not printed in its log).
+- The baseline: `Documentation/reports/stance/baseline.md` and `baseline.csv`. Its 18 kt rows agree with section 3.2
+  within 0.5 degrees and 2 cm (the table is in baseline.md).
+- For the next packages: the light-air gear sets (117 l + 7.4, 97 l + 5.7) do not plane at 12 kt in the probe's window
+  (`hooked` 0): read those rows as "not planing". The window starts from rest at 15 s; at 24 kt the player's rake differs
+  from section 3.2 by 0.9 degrees (a different window). Tool runs side by side in one project folder worked (12 at once).
+- Not verified: the 3-minute full `tools/test_parallel.sh unit` after this step (only a tool and docs changed; no code
+  under `Game/`).
