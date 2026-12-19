@@ -5,7 +5,19 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Where we are (19 Dec 00:20):** milestones 1 and 2 are joined and pushed (`02d061e`: the
+- **Where we are (19 Dec 07:20), read this first:** milestone 3 is joined, repaired twice and
+  pushed: **`4ee465a`** on `graphics/overhaul-18dec` (reports [join_m3.md](join_m3.md),
+  [join_m3_r1.md](join_m3_r1.md), [join_m3_r2.md](join_m3_r2.md); check 649 files, 0 failed;
+  1504 unit tests, only the one known red; no file under `Game/sim`, `race`, `net`, `maps` or
+  `config` changed since the start). Both independent reviewers gave their last word:
+  **the sail: ready to show** (`sail_m3_r2`); **the sailor: ready to show as "the stance on
+  today's rig"** (`sailor_m3_r1`), with round 1's pose. What still differs most from real life
+  is the physics' rig standing about 15 degrees too upright (PH47, Q55,
+  [research/rig_rake_for_the_team.md](research/rig_rake_for_the_team.md)): a decision for Max and
+  Michiel. Eleven final pictures are in `pictures/showcase/m3/`. Nothing is merged to `main`. No
+  play folder was built: C: has about 3.3 GB free and one needs 6. No agent is running except
+  the documents agent (the pending lines and the showcase page).
+- **Before that (19 Dec 00:20):** milestones 1 and 2 are joined and pushed (`02d061e`: the
   detailed sailor in the game, the kit, the sail's twist, mast bend, belly and flip from the
   physics, the load view on F3; check 624 files, 1480 unit tests with the one known red; the
   reports are [join_m1.md](join_m1.md) and [join_m2.md](join_m2.md)). **The team then looked and
@@ -18,10 +30,29 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 07:00):** the sailor's reviewer, its last word (Opus, the same reviewer
-  resumed, in folder `-figure` at `78e00c1`, review name `sailor_m3_r2`, since 06:55): track F's
-  round 2 pose against the round 1 pose it passed; it decides which one the team gets. The usage
-  watch (stops at 5-hour 86 %, week 78 %) and the disk guard run in the background.
+- **Runs out (19 Dec 07:20):** the documents agent (Sonnet, resumed, in the lead's folder):
+  the lines it left pending, and SHOWCASE.md rewritten with the final pictures. The usage watch
+  (stops at 5-hour 86 %, week 78 %) and the disk guard run in the background. All five work
+  folders' import caches are removed except the lead's (remove it when no Godot run is needed).
+- **The third join (07:17):** `4ee465a`, pushed; report [join_m3_r2.md](join_m3_r2.md). It
+  merged only the sail's `8704642` (clean); the forbidden-files diff is empty; import 0 errors;
+  check 649 files, 0 failed; 1504 unit tests, 1503 passing (the known red). Eleven final game
+  pictures (1600 x 900 JPG) in `pictures/showcase/m3/`, 01 to 11; the twelfth, a fleet, was left
+  out (two tries showed only the player's board). The lead looked at 01, 04, 07 and 11: the
+  player's camera reads as windsurfing; the feet are under the straps (the joiner's line "beside
+  the strap loops" is a misreading of picture 07); three brand sails read as film race sails.
+- **The sailor's last word (`sailor_m3_r2`, 06:57, on the figure folder's `78e00c1`): keep the
+  pose it passed.** Findings in the figure folder's `.screenshots/review/sailor_m3_r2/REVIEW.md`.
+  F's round 2 pose is better at 18 kt (MINOR: hands 7 to 9 cm above the eyes, front elbow 145,
+  hips 0.51 to 0.54 leg, "more like a racer") and fails at 24 kt (hands 11 to 18 cm above the
+  centre of the head: the pull-up look again; the loop 0.70 to 0.76 m). So `78e00c1` is NOT in
+  the joined game; it stays as the head of `graphics/sailor-figure` only, a candidate for when
+  the rig's rake is decided. One bounded extra try by the lead's choice, outside the plan's two
+  rounds (07:00, 5 minutes): round 2's seat with the hands held at eye level in every wind: not
+  clearly better than the passed pose (the arms stay bent, elbows 95 to 115), so nothing was
+  committed; the try is saved in the figure folder's
+  `.sim_output/stance/figure_skeleton_r2_lasttry.gd`. The lesson: with the boom where the physics
+  holds it, the pose cannot have both the hands at the face and long arms.
 - **The sail's last word (`sail_m3_r2`, 06:48, on the sail folder's `8704642`): READY to show.**
   Findings in the sail folder's `.screenshots/review/sail_m3_r2/REVIEW.md`. Checked: the battens
   on 16 sails (all seven brands, the smallest and largest of each, 18 and 24 kt, both tacks), the
@@ -34,7 +65,7 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   from ahead; the profile from behind (slightly better). The physics': the rig about 15 degrees
   too upright, the rig whipping over in 0.2 s in the gybe, the board stopping. Not judged: the 20
   brand sails outside the sample; tack, gust and chop were not shot again.
-- **Track F's repair round 2 reported at 06:53:** `78e00c1` on `graphics/sailor-figure`, pushed
+- **Track F's repair round 2 reported at 06:49:** `78e00c1` on `graphics/sailor-figure`, pushed
   (its four test files green, check passes). **Its builder did not look at it in any picture**
   (the 40 minutes ran out) and did not run the shake measurement. By its numbers: the seat follows
   the sail's force against the sailor's weight; 18 kt: hands 0.21 m above the shoulders, front
@@ -65,11 +96,17 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   still correct after the last reviews** (they say "pending" or "still running"): ROADMAP GR18;
   E16.S10's status, tasks and notes; README's "Where it stands"; PROGRESS_LOG's sail line;
   BOARD's "Done this sprint"; the sailor's round 2.
-- **Next:** when the sailor's reviewer has spoken: the third join in the lead's folder (Sonnet,
-  as `join_m3_r1.md`: merge the sail's `8704642`, and F's `78e00c1` only if the reviewer says
-  ship it; no sail rebuild needed, S committed models and pictures; check, all unit tests, the
-  final pictures for the showcase); remove the figure folder's cache; then the documents agent
-  resumed for the pending lines and the showcase page; then the summary for the team.
+- **Next, for whoever continues:** (1) the team's look at the showcase page and the branch;
+  (2) the team's decision on the rig's rake (PH47, Q55); with it the figure track's seat can be
+  tuned again (`78e00c1` and the last try are the starting points); (3) a play folder once C: has
+  6 GB free (L6 of the plan: launchers after `WindsurfingMMZB-play-18dec2026-realism`, each also
+  with the mouse body on; the release build must be made on the branch); (4) the cost: the
+  graphics card's time and the frame with 21 boards on the release build (not measurable
+  tonight); (5) the reviewers' left-over minors (film over dark water, a few pocket lines, one
+  name under the sleeve, the sleeve from ahead, the gybe's squat, 12 kt's folded arms, the face);
+  (6) the postponed parts of wave 3 (`briefs/wave3_R.md`, the rest of `briefs/wave3_B.md`, the
+  gybe's foot change, limp falls). Roadmap GR17 to GR20 and backlog E16.S10, E16.S11, E08.S07
+  hold these.
 - **The re-check of the sail (`sail_m3_r1`, 05:47): still NOT ready.** Findings in
   `.screenshots/review/sail_m3_r1/REVIEW.md`. FAIL: the battens on savanna 8.0 (the player's
   default sail by the reviewer's word): the printed pockets zig-zag with three or four kinks, and
@@ -284,7 +321,7 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
     41 degrees and leaned about 28 degrees to windward, which brings the boom to the chin of a
     sailor who sits low; in the game the boom is above the head of a sailor in that seat. Track F
     measures the game's rake, lean and boom height first in wave 3 and reports the numbers.
-- **Usage at the last probe:** 19 Dec 06:42: 5-hour 7 % (resets 11:30; the last window ended at about 88 %), week 64 % (resets Mon
+- **Usage at the last probe:** 19 Dec 07:12: see the last line of `.logs/usage/usage.csv`; at 06:52 5-hour 10 % (resets 11:30; the last window ended at about 88 %), week 64 % (resets Mon
   21 Dec 16:00), top model's week 18 %. Tonight about 4 points of the 5-hour window cost 1 of the week. About 5 points of the 5-hour window cost 1 point of the
   week. No wake-up is set for after Mon 21 Dec 15:30.
 - **To continue in a new chat:** "continue the graphics overhaul from
@@ -309,6 +346,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 19 Dec 02:54-03:22 | Three per-track looks started and stopped for the disk (3 to 8 min each); the join of milestone 3 (13 min); the rake research (2 min) | Opus xhigh x3 (stopped), Sonnet x2 | join 0.09 M, research 0.13 M | 7 (30 to 37); the week 53 to 54 | `cea5c87`, join_m3.md; research/rig_rake_for_the_team.md |
 | 19 Dec 03:23-05:37 | Two independent looks at the joined game (17 and 34 min); repair round 1: R (22 min), S (41 min), F (79 min), the kit's rounds 2 and 3 (12 and 6 min); the second join (18 min) | Opus xhigh x7 runs, Sonnet x1 | looks 0.21 M + 0.30 M; the join 0.09 M; the builders' counts are running totals | 35 (37 to 72); the week 54 to 60 | Both looks said not ready; `a8b4ce9`, join_m3_r1.md |
 | 19 Dec 05:38-06:30 | The two re-checks (9 and 18 min), the sail's repair round 2 (23 min), F's round 2 started and paused | Opus xhigh x4 | re-checks 0.05 M + 0.09 M more; the sail 0.10 M more | 14 (72 to 86 at 06:08, about 88 at the reset); the week 60 to 63 | The sailor passes; the sail `8704642` |
+| 19 Dec 06:33-07:17 | F's round 2 (16 min) and its extra try (5 min), the sail's last review (15 min), the sailor's last review (5 min), the documents (5 min), the third join with the final pictures (15 min) | Opus xhigh x4 runs, Sonnet x2 | the join 0.13 M, the documents 0.16 M | see `.logs/usage/usage.csv`; the week 63 to about 65 | The sail passes; the sailor keeps the passed pose; `4ee465a` |
 
 ## Log
 
