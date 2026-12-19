@@ -5,7 +5,56 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Round 3 (19 Dec 12:36), read this first.** Max played round 2's build (the play folder
+- **Round 3 is joined (19 Dec 13:27), read this first: `0906d09`** on `graphics/overhaul-18dec`,
+  pushed; `main` untouched (`c573829`). No file under `Game/sim`, `race`, `net`, `maps`,
+  `config` or the player's controller differs from `main`; import 0 errors; check 652 files, 0
+  failed; 1520 unit tests, 1519 passing (the one known red); 4 engine error lines in the test
+  logs, the tests' own. **What the three tracks brought** (PLAN_ROUND3):
+  - **G, the gybe** (`bbd30d6`, 29 minutes and two repairs): through the flip the drawn mast is
+    carried 17 degrees forward and is back on the physics' mast when the flip ends (a test:
+    within 2 degrees); the swing whips (10 to 90 % of it in 0.26 s of a 0.6 s flip); the belly and
+    battens go over at 0.8 of the flip with one small overshoot; the hand holds the mast, the free
+    hand reaches for where the boom will land, feet, hips and trunk keep off the mast and the
+    arriving sail. The clash probe is now `tools/graphics/clash_probe.gd` with
+    `tools/graphics/clash_gate.sh`. Deepest clash in the gybe, before to now: 12 kt 13.2 to 10.2
+    and 14.1 to 11.5 cm; 18 kt 7.6 to 6.2 and 8.0 to 7.4; 24 kt 8.6 to 7.6 and 9.8 to 6.3.
+    **The 3 cm gate is met in no case.** Left: knees and shins on the mast at 12 kt, the arms at
+    24 kt, the trunk at the catch. The first hand-over had one case worse and a red test; the
+    second left a bone jumping 11.2 cm in a tick (found by the whole suite, in a file the builder
+    had not run); both mended. The tack was cut for the budget (17.8 and 18.0 cm, unchanged).
+  - **I, weight** (`809b345`, 16 minutes and a 6-minute add-on): the mast's top lags and springs
+    back (2 Hz, 5 mm per m/s2, capped at 0.25 m), the head shakes (3 Hz, capped at 6 degrees),
+    the leech trembles for about 0.3 s after a shake; zero in still sailing; the rig's frames and
+    the hands unchanged (tests in the new `test_rig_flex.gd`, 9); 2.1 to 2.5 microseconds a board.
+    Measured: the masthead moves 2.5 cm (SD) at 18 kt and 5 cm at 24 kt, up to 15 cm.
+    **It cannot be seen at the player's camera, not even at three times the strength on the
+    roughest water** (the dev views take `--weight=<multiplier>`; sheets in
+    `pictures/r3_weight/`). The body's follow-through was not built (it needs the arms solved
+    again after the dip). So Max's point is not answered by the picture: what a player would see
+    is the physics' rig welded to the deck in pitch (`rig_pitch_with_deck`).
+  - **A, the arms** (`a351399`, 12 minutes, Sonnet): 4 mm of suit thickness on the arms (2 on
+    the legs), a forearm that keeps more girth, muscle 0.75 to 0.9 and weight 0.4 to 0.45, the
+    variety's lowest girth 0. At rest: upper arm 31.1 to 35.1 cm round, forearm 25.0 to 29.1,
+    wrist 14.4 to 16.8. The pose costs the forearm only 6 %. **The lead opened the builder's
+    before and after (`.sim_output/arms/sheet_arms.jpg` in `-graphics-body`): almost no
+    difference in the picture.** With the arms raised to the boom the upper arm is pinched at the
+    shoulder into a thin band that comes out of the vest's armhole; that is how the shoulder is
+    skinned (the collarbone does not lift with the arm), it was there before, and it is not
+    mended. It is the first job of a next round.
+  **The play folder:** `C:/Users/Max de Dikke/source/WindsurfingMMZB-play-19dec2026-graphics-r3`
+  (630 MB), a release build of `0906d09`, made by the lead: round 2's six launchers and settings
+  files, and a seventh, an EXTRA candidate on the lake with the rig held steadier over chop
+  (`--sailor.rig_pitch_with_deck=0.25 --sailor.rig_pitch_with_deck_nose_down=1`, the player's
+  board only, the 18 December folder's pattern; off in the game). Launchers 1, 3 and 7 were
+  started once on the console exe for 22 s: alive, no error line; 2, 4, 5 and 6 were not
+  started; no clips. Round 2's folder is untouched. **Running (13:28):** the independent look
+  at the joined game (Opus, name `joined_r3`, [briefs/r3_REVIEW.md](briefs/r3_REVIEW.md)).
+  **The disk:** at 13:05 C: fell from 7.3 to 1.1 GB in minutes and came back to 8 GB by itself:
+  the Windows search indexer writes its index in bursts (measured 48 MB a second). The lead
+  removed the import caches of `-graphics-sail` and `-graphics-body` (rebuildable) and set the
+  guard to 1.5 GB. 13:29: 6.6 GB free. **Usage:** the week reached 76 % at about 13:15; only
+  the closing steps run now. Still to do on a quiet PC: the frame rate with 21 boards.
+- **Round 3 started (19 Dec 12:36).** Max played round 2's build (the play folder
   `WindsurfingMMZB-play-19dec2026-graphics-r2`, `5e1d349`) and named six things (PLAN_ROUND3
   D18). Four investigations measured them (PLAN_ROUND3 section 2); Max then answered: leave the
   stance for now (D15), the gybe's fault is the sail going through the sailor (D16), keep the
