@@ -852,21 +852,25 @@ func _cloth_material(shader: Shader, sail_config: SailConfig, panels: Texture2D)
 ## Sets the cloth's shape, and the mast's bend: back by the luff curve, and to leeward (the
 ## belly's side) by `mast_lee_m` at the masthead (m, RigFlex.mast_lee_m).
 func _set_cloth(belly_side: float, camber: float, twist_head_rad: float, flutter: float, mast_lee_m: float) -> void:
-	var bend_across_m: float = belly_side * mast_lee_m
+	# Weight (round 3, track I): the mast's whip and the head's shake, the picture's own (RigFlex.weigh()).
+	_flex.weigh(get_parent(), _mast, belly_side, _sail_config.mast_m, battens_flipping() or _soft > 0.0)
+	var whip_m: Vector2 = _flex.whip_drawn_m()
+	var bend_aft_m: float = MAST_BEND_AFT_M + whip_m.x
+	var bend_across_m: float = belly_side * mast_lee_m + whip_m.y
 	# The sail's model may be stretched along the boom and across (fit_sail()): its bend is given
 	# in its own axes, so that on the water it bends as far as the mast.
 	_cloth_values = {
-		"belly_side": belly_side, "camber": camber, "twist_head_rad": twist_head_rad,
+		"belly_side": belly_side, "camber": camber, "twist_head_rad": twist_head_rad + _flex.head_shake_drawn_rad(),
 		"flutter": flutter, "flutter_phase_rad": _flutter_phase_rad,
-		"mast_bend_aft_m": MAST_BEND_AFT_M / _sail_stretch.x, "mast_bend_across_m": bend_across_m / _sail_stretch.x,
-		"leech_slack": _flex.leech_slack, "leech_phase_rad": _flex.leech_phase_rad, "leech_open": _flex.leech_open,
+		"mast_bend_aft_m": bend_aft_m / _sail_stretch.x, "mast_bend_across_m": bend_across_m / _sail_stretch.x,
+		"leech_slack": maxf(_flex.leech_slack, _flex.leech_shake), "leech_phase_rad": _flex.leech_phase_rad, "leech_open": _flex.leech_open,
 		"luff_ripple": _flex.luff_ripple, "luff_hollow": _flex.luff_hollow,
 		"stall_low": _flex.stall_bands.x, "stall_mid": _flex.stall_bands.y, "stall_high": _flex.stall_bands.z,
 	}
 	for parameter: String in _cloth_values:
 		_cloth.set_instance_shader_parameter(parameter, _cloth_values[parameter])
 	_send_batten_sides()
-	_mast_tube.set_instance_shader_parameter("mast_bend_aft_m", MAST_BEND_AFT_M)
+	_mast_tube.set_instance_shader_parameter("mast_bend_aft_m", bend_aft_m)
 	_mast_tube.set_instance_shader_parameter("mast_bend_across_m", bend_across_m)
 	_mast_bend_across_m = bend_across_m
 
