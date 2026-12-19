@@ -5,17 +5,129 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Round 2 (19 Dec 10:25), read this first:** Max asked for a second plan on 19 December
+- **Round 2, read this first: the bullets below run in time order; the newest state is the one
+  that starts "Round 2 is joined".**
+- **Round 2 started (19 Dec 10:13):** Max asked for a second plan on 19 December
   (09:50): mend what is still not what the team wants, with independent looks, and start by
   itself. The plan is [PLAN_ROUND2.md](PLAN_ROUND2.md); its independent review is answered in its
   section 12. **Runs out:** track F (the stance, folder `-graphics-figure`, branch
   `graphics/r2-figure`), track S (the sail, `-graphics-sail`, `graphics/r2-sail`), track P (the
-  rake study, `-graphics-rig`, `physics/rig-rake-study-19dec`), all Opus, launched 10:25, capped
+  rake study, `-graphics-rig`, `physics/rig-rake-study-19dec`), all Opus, launched 10:13, capped
   at 75, 75 and 50 minutes. **Next:** an independent look at F and at S in their own folders
   ([briefs/r2_REVIEW.md](briefs/r2_REVIEW.md)); join what passes; a repair round only if the week
   is at 73 % or less; then track M (the play folder, clips, cost) in `-graphics-body` on
   `graphics/r2-measure`. Usage at 10:09: 5-hour 33 % (resets 11:30), week 68 %, stop at 78 %.
   The usage watch and the disk guard run in the background (C: 11 GB free).
+- **Track P reported (19 Dec 10:29, 15 minutes, 0.22 M tokens): the rake study is done,**
+  `91e0326` on `physics/rig-rake-study-19dec`, pushed; the page is
+  `research/rig_rake_study.md` on that branch (it comes into this branch at the join). No file
+  under `Game/sim`, `config`, `race`, `net`, `maps` or the player's controller differs (the lead
+  checked the diff: empty). **The answer to Q55:** on a straight course the sail's pull must act
+  over the fin; the game's sail puts its centre of effort 0.71 m behind the mast (a fixed 35 % of
+  the boom, old code), the game's own pressure-based strip sail 0.3 to 0.35 m; that 0.4 m is about
+  15 degrees of rake. With the existing switch `SailConfig.strip_sail` on and the stop at 40 the
+  autopilot's rake is 26 to 32 degrees, the hands 0.13 to 0.18 m lower, the wet length 0.38 to
+  0.58 m; the cost is 8 to 15 % of speed at 18 to 24 kt and 30 % at 12 kt. **What Max sees on his
+  own board** (beginner, hands-off): rake about 10.6, lean about 9.7 degrees, the boom 1.38 m at
+  the hands (the autopilot: 17.6, 21.6, 1.16 m), because the beginner's steering tilts the rig to
+  leeward by as much as it rakes. The lead re-ran the study's first number: rake 13.642 degrees,
+  centre of effort 0.013 m behind the fin, the balance's sum -3.5 N m: the same. P also changed
+  `Game/dev/figure_stance.gd` (a `--pilot=player` option, 5 lines), a file track F may touch too:
+  the join minds it. Not built: any physics change (PLAN_ROUND2 section 11).
+- **Track F reported (19 Dec 11:01, 48 minutes, 0.31 M tokens): the new seat is built but not
+  on.** `7fc4e14` on `graphics/r2-figure`, pushed; figure tests 29 and sailor tests 60 pass, the
+  check passes; no forbidden file differs (the lead checked). In the game: round 1's pose with
+  the head held nearly upright (`HEAD_UPRIGHT_SHARE` 0.8, was 0.5). Behind two switches, off:
+  the seat worked out from the boom, and the hard ceiling (hands never above the eyes). With them
+  on, 7 of the figure's own tests fail (knee give, drop, hang-back, pull-in, catapult sink, back
+  leg softer, standing elbows at 6 kt): the pose then sits at the ceiling, so every sink the
+  physics asks for would lift the hands over the eyes. The trial tucks in at 24 kt as the videos
+  do (trunk in the picture 18 to 22 at 18 kt, 8 to 14 at 24 kt; round 1 leaned back further), but
+  the elbows are no longer (98 to 107 at 18 kt against 103 to 112; 83 to 90 at 24 kt port), and
+  on the player's controller they stay at 69 to 77. **The lead opened the side and close sheets
+  (`.screenshots/r2_figure/` in F's folder) and decided: the switches stay off.** On today's
+  rig the trial reads as standing tall with bent arms, not better. F2 (12 kt) and F3 (the gybe's
+  way out) are not met and cannot be by the picture: the boom stands 1.55 m over the deck at
+  12 kt and 1.58 to 1.74 m after the gybe, and a 1.75 m sailor's eyes are at 1.63 m. New tools
+  that stay: `tools/graphics/stance_probe.gd` (angles in space and in the side picture, the
+  player's controller, the gybe, gusts, cost) and `--controller=player` in the figure view.
+  **Running (11:05): F4**, the same agent: the seat search on the raked rig that track P found
+  (the existing strip sail on by command line only), as tables and one sheet for the team's
+  decision. Track S is still out. Usage 11:01: 5-hour 46 %, week 70 %.
+- **Round 2 is joined (19 Dec 11:30): `5e1d349`** on `graphics/overhaul-18dec`, pushed; report
+  [join_r2.md](join_r2.md). Three clean merges (the rake study `91e0326`, the sail `61c8972`,
+  the figure `e19d656`); no file under `Game/sim`, `race`, `net`, `maps` or `config` differs
+  from `main`; import 0 errors; check 651 files, 0 failed; 1509 unit tests, 1508 passing (the
+  one known red). Four pictures in `pictures/showcase/r2/`; the joiner's own word on them: 02
+  (the player's controller) shows the board luffing head to wind, because the sailing scene
+  does not sail a reach hands-off, and 04 is not a proven mid-flip. **Running (11:31):** the
+  independent look at the joined game (Opus, name `joined_r2`, in this folder, "before" in
+  `-graphics-body`; [briefs/r2_REVIEW.md](briefs/r2_REVIEW.md), D13) and track M (Sonnet, in
+  `-graphics-rig` on a new branch `graphics/r2-play`: the play folder
+  `WindsurfingMMZB-play-19dec2026-graphics-r2`, clips, the cost last). **Next:** the reviewer's
+  word decides whether the flip and the head stay; then the documents and the summary. Max's
+  answer on D14 (the steering switch) is open. Usage 11:31: 5-hour 1 % (new window, resets
+  16:30), week 71 %; C: 9.3 GB free. (The times of the two reports below were written a few
+  minutes ahead: S's last stretch came in at about 11:22 and F5 at about 11:20.)
+- **S's last stretch reported (19 Dec 11:31, 27 minutes): no code changed.** `61c8972` on
+  `graphics/r2-sail`, pushed (notes and sheets only). (1) The mast lying back through the flip
+  is the physics': at the boom's swap its rake goes from -25 to +25 degrees in one tick, and the
+  mast stays 38 to 43 degrees off upright for about 1.2 s; the drawn mast catches up in 0.3 s and
+  then follows within 1 to 2 degrees. The drawn rig adds nothing, so nothing was changed; a
+  physics request is written. (2) savanna freerace 7.0's black back half is round 1's; cause not
+  found (ruled out: the panel picture, the materials, camber, stall; its sail stands at a wider
+  angle to the board, so the back half may be seen from its shaded side). (3) s3kauai 6.1's top
+  pocket: not reached. (4) The pocket bends on five sails: cause not found (the pockets do lie
+  on the mesh's batten rows). Left for a next round: these, the slalom savannas' dark clew
+  corner, show-through on two sails, the sleeve from close ahead.
+- **F5 reported (19 Dec 11:29, 17 minutes): the body anchored to the physics stays off.**
+  `e19d656` on `graphics/r2-figure`, pushed; no test changed; figure 29 and sailor 60 tests pass
+  with it off. On the player's controller at 18 kt the physics' body point is 0.98 m outboard
+  and 0.57 m up; the figure's hips are 0.64 m out and 0.82 m up (0.27 to 0.34 m inboard of the
+  point, 0.25 m higher); the hands are 0.33 to 0.44 m out and 1.39 to 1.45 m up; the eyes at
+  1.50 m. Hips at that point with the trunk in line would leave the shoulders about 1.1 m from
+  the hands; the arms reach 0.62 m. **So on the player's board the physics' body and its boom
+  cannot be joined by a person** (on the autopilot the hips are only 0.09 to 0.18 m inboard).
+  The trial: elbows 123 to 141 only with the hands 1 to 5 cm over the eyes; with a 7 cm margin
+  elbows 84 to 105 on the player's board (the game now: 69 to 79) but 80 to 94 on the autopilot
+  (now 101 to 112): worse there, so off. In the pictures the game now and the trial look almost
+  the same. **The stance work of round 2 ends here:** the seat search, the ceiling and the
+  anchored seat are in `figure_skeleton.gd` behind switches that are off; the game's sailor
+  differs from round 1 only by the head held nearly upright.
+- **F4 reported (19 Dec 11:12, 6 minutes): the raked rig alone does not give the stance.**
+  `6bdb5da` on `graphics/r2-figure`, pushed; the probe and the figure view now take
+  `--sail.<field>=` through the shared `Game/dev/physics_overrides.gd`; nothing under `Game/sim`
+  or `Game/config` changed. With the strip sail on by command line (autopilot, open water) the
+  rake is 30 to 31 degrees and the boom 1.04 to 1.06 m at the hands (0.12 m lower), but the lean
+  falls to 16 to 21, the board sails 16.5 kt at 18 kt of wind (23.2 today) and the physics hangs
+  the body out less (share 0.62 against 0.89). The sheet
+  (`.screenshots/r2_figure/sheet_candidate_raked_rig.jpg` in F's folder; the lead opened it):
+  (b) round 1's pose on the raked rig stands tall over the rail with straight legs; (c) the new
+  seat there is a crouch with the hands at the face. Neither reads like the videos' low seat with
+  long arms. **What is missing is the hang-out itself, not only the boom's height.** So the
+  strip sail by itself is not the cure for the stance (PLAN_ROUND2 D14 changed). The lead's hand
+  geometry (estimate): the videos' stance needs the boom near 1.0 m at the hands AND the body
+  hung out about 45 degrees; on today's rig (1.16 to 1.19 m) a straight body can lean about 35
+  degrees before the hands pass the eyes, which gives elbows near 108 degrees: round 1's pose.
+  **Running (11:14): F5**, the same agent, 25 minutes: the player's own board, the body anchored
+  to where the physics has it (there the figure's elbows are 69 to 77 degrees and its hips 0.44 m
+  from the physics' body point); on only if clearly better there and no worse on the autopilot.
+- **Track S reported (19 Dec 11:03, 50 minutes, 0.36 M tokens): the flip is mended.** `1392e6c`
+  on `graphics/r2-sail`, pushed. **S1:** the drawn boom's clew crossed the board in 0.20 s (the
+  whip); now a gybe's flip takes 0.6 s on the plane and 1.6 s off it, by the board's speed when
+  it starts (the 3 and 8 m/s limits are estimates), at an even pace; the largest clew step is
+  0.10 to 0.13 m a tick (was 0.25); new `test_drawn_rig.gd`; one line in `windsurfer.gd` passes
+  the speed to the drawn rig. The tack has no one-step swap and is unchanged. **S2:** no change:
+  films with a colour keep it on the lake (s3kauai teal, savanna orange); tripletone 7.7 is a
+  smoke livery by its own colours, not a teal film (the lead opened `S2_film_lake.jpg` and
+  agrees). **S2b:** the picture draws all the twist the physics has (17.6 degrees at the head);
+  only the upright rig hides the head falling off from astern. **S3:** southsails' name moved
+  clear of the sleeve; left: pocket bends on five sails, s3kauai 6.1's top pocket, show-through
+  on two, and new: savanna freerace 7.0's back half reads black from leeward. The lead opened
+  `S1_gybe_vs_v01_side.jpg`: the pace is right, but the drawn mast lies far back while it goes
+  over, where video 01's stays near upright. **Running (11:10): S's last stretch** (25 minutes:
+  the mast through the flip, savanna freerace 7.0, the top pocket, the pocket bends) and **F4**.
+  Then, by decision D13 of PLAN_ROUND2: one join, one independent look at the joined game, M.
 - **Where round 1 ended (19 Dec 07:20):** milestone 3 is joined, repaired twice and
   pushed: **`4ee465a`** on `graphics/overhaul-18dec` (reports [join_m3.md](join_m3.md),
   [join_m3_r1.md](join_m3_r1.md), [join_m3_r2.md](join_m3_r2.md); check 649 files, 0 failed;
@@ -363,7 +475,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 19 Dec 03:23-05:37 | Two independent looks at the joined game (17 and 34 min); repair round 1: R (22 min), S (41 min), F (79 min), the kit's rounds 2 and 3 (12 and 6 min); the second join (18 min) | Opus xhigh x7 runs, Sonnet x1 | looks 0.21 M + 0.30 M; the join 0.09 M; the builders' counts are running totals | 35 (37 to 72); the week 54 to 60 | Both looks said not ready; `a8b4ce9`, join_m3_r1.md |
 | 19 Dec 05:38-06:30 | The two re-checks (9 and 18 min), the sail's repair round 2 (23 min), F's round 2 started and paused | Opus xhigh x4 | re-checks 0.05 M + 0.09 M more; the sail 0.10 M more | 14 (72 to 86 at 06:08, about 88 at the reset); the week 60 to 63 | The sailor passes; the sail `8704642` |
 | 19 Dec 06:33-07:17 | F's round 2 (16 min) and its extra try (5 min), the sail's last review (15 min), the sailor's last review (5 min), the documents (5 min), the third join with the final pictures (15 min) | Opus xhigh x4 runs, Sonnet x2 | the join 0.13 M, the documents 0.16 M | see `.logs/usage/usage.csv`; the week 63 to about 65 | The sail passes; the sailor keeps the passed pose; `4ee465a` |
-| 19 Dec 09:50-10:25 | Round 2: the lead's reading, PLAN_ROUND2.md, five briefs, the plan's independent review (9 min) | Fable, Opus xhigh x1 | review 0.17 M | 6 (27 to 33); the week 67 to 68 | Five blockers and eleven should-fixes answered (PLAN_ROUND2 section 12) |
+| 19 Dec 09:50-10:13 | Round 2: the lead's reading, PLAN_ROUND2.md, five briefs, the plan's independent review (9 min) | Fable, Opus xhigh x1 | review 0.17 M | 6 (27 to 33); the week 67 to 68 | Five blockers and eleven should-fixes answered (PLAN_ROUND2 section 12) |
 
 ## Log
 

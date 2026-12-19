@@ -892,6 +892,19 @@ def luff_panel_edge(s: Sail, boom_width: float, head_width: float):
     return k * (boom_width + (head_width - boom_width) * up - 0.15 * boom_width * down)
 
 
+def luff_panel_edge_at(s: Sail, y: float, boom_width: float, head_width: float) -> float:
+    """luff_panel_edge at one height `y` (m above the tack's picture row), m from the mast."""
+    k = s.chord_scale()
+    up = min(max((y - s.boom_height) / (s.g.top_y - s.boom_height), 0.0), 1.0)
+    down = min(max((s.boom_height - y) / max(s.boom_height - s.g.tack_y, 0.1), 0.0), 1.0)
+    return k * (boom_width + (head_width - boom_width) * up - 0.15 * boom_width * down)
+
+
+# How far behind the luff panel's edge the southsails name starts, m (clear of the sleeve, which
+# is 0.15 to 0.20 m deep behind the mast and 0.1 m thick: build_rig_models.py).
+SOUTHSAILS_NAME_CLEAR_M = 0.40
+
+
 def luff_panel(p: Picture, s: Sail, rgb, boom_width: float = 0.45, head_width: float = 0.2, alpha=OWN):
     """The luff panel: the band behind the sleeve, of cloth or dense laminate, from the tack to the
     head (a race sail's "vertical luff panels", brand_research.md section 1.3), with the seam
@@ -1158,8 +1171,12 @@ def southsails_sail(p: Picture, s: Sail, c: dict) -> None:
     p.shape(np.hypot(X - disc[0], Y - disc[1]) - 0.17 * s.scale(), WHITE, FRONT_PRINT)
     p.stamp(logo("southsails", "mark"), disc, 0.30 * s.scale(), alpha=FRONT_PRINT)
     y = s.height(0.71)
-    width = min(0.95 * s.scale(), 0.75 * s.leech_x(y))
-    p.stamp(logo("southsails", "wordmark"), (0.20 + 0.5 * width + 0.05, y), width, alpha=FILM_PRINT)
+    # The name starts clear of the sleeve: SOUTHSAILS_NAME_CLEAR_M behind the luff panel's edge at its
+    # height (round 2, S3: on the 6.0 it started at the panel's edge and its first letters ran
+    # under the sleeve, "UTHSAILS"), and keeps clear of the leech.
+    start = max(0.25, luff_panel_edge_at(s, y, 0.30, 0.14) + SOUTHSAILS_NAME_CLEAR_M)
+    width = min(0.95 * s.scale(), 0.75 * s.leech_x(y), 0.85 * (s.leech_x(y) - start))
+    p.stamp(logo("southsails", "wordmark"), (start + 0.5 * width, y), width, alpha=FILM_PRINT)
     y = s.boom_height + 0.42 * s.scale()
     p.text(s.item["model_name"].upper(), (0.5 * s.leech_x(y) + 0.1, y), 0.05 * s.scale(), WHITE, bold=0.03,
            spacing=1.2, alpha=FILM_PRINT)

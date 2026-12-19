@@ -20,6 +20,7 @@ extends SceneTree
 ##   --from=15 --seconds=25   record from this time for this long (s)
 ##   --csv=<file>        also write every case's numbers (p5, median, p95) to this file
 ##   --body=capsules     the capsule figure instead of the detailed sailor
+##   --pilot=player      the player's controller hands-off (beginner mode) instead of the autopilot
 
 const DT: float = 1.0 / 60.0
 
@@ -77,7 +78,9 @@ func _run_case(wind_kt: float, tack: String, csv: String) -> void:
 	var ws: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
 	ws.start_heading_deg = 270.0 + twa if tack == "port" else 270.0 - twa
 	ws.autopilot_twa_deg = twa
-	ws.use_autopilot = true
+	# --pilot=player: the player's controller hands-off (beginner, auto-sheet on, no keys, no mouse body),
+	# as Max's round 1 launchers start it (control_mode=0); the rig rake study, 19 December 2026.
+	ws.use_autopilot = _options.get("pilot", "autopilot") != "player"
 	ws.effects_wanted = false
 	ws.detailed_sailor = _options.get("body", "detailed") != "capsules"
 	root.add_child(ws)

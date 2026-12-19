@@ -1,0 +1,123 @@
+
+=== 12 kt, starboard tack, TWA 90: 1502 of 1502 ticks hooked in with the feet in the straps
+  value                                 p5    median       p95   target (videos)
+  mast_rake_deg                      4.725     7.892    10.491   33.00 .. 41.00 OUT
+  mast_lean_deg                      5.602     7.433     8.711   23.00 .. 29.00 OUT
+  boom_above_deck_m                  1.420     1.454     1.506   
+  hip_height_legs                    0.863     0.898     0.928   0.20 .. 0.43 OUT
+  hip_to_feet_legs                   0.930     0.950     0.956   0.90 .. 0.96 ok
+  leg_line_deg                      60.315    62.546    67.193   12.00 .. 25.00 OUT
+  thigh_front_deg                   45.863    51.293    56.007   
+  hip_angle_front_deg              126.463   130.461   136.672   100.00 .. 125.00 OUT
+  hip_angle_back_deg               138.222   144.676   151.722   100.00 .. 125.00 OUT
+  trunk_from_vertical_deg           15.102    19.497    24.229   5.00 .. 27.00 ok
+  knee_front_deg                   147.493   153.727   157.351   154.00 .. 173.00 OUT
+  knee_back_deg                    146.983   160.677   164.633   130.00 .. 155.00 OUT
+  elbow_front_deg                   49.119    55.484    64.675   145.00 .. 169.00 OUT
+  elbow_back_deg                    50.545    58.033    67.690   115.00 .. 150.00 OUT
+  hands_above_shoulders_torsos       0.303     0.355     0.423   0.03 .. 0.49 ok
+  boom_chin_to_nose                  0.810     1.149     1.588   0.00 .. 1.00 OUT
+  hands_apart_shoulders              1.173     1.173     1.173   1.00 .. 1.50 ok
+  line_forearms                      2.313     2.422     2.602   1.00 .. 1.40 OUT
+  line_below_level_deg              65.527    68.262    72.669   25.00 .. 30.00 OUT
+  feet_apart_legs                    0.676     0.676     0.676   0.00 .. 0.27 OUT
+  hands_from_feet_level_m            0.018     0.066     0.204   
+  hips_from_hands_level_m            0.282     0.325     0.369   
+  hips_below_hands_m                 0.634     0.655     0.680   
+  hook_from_boom_m                   0.591     0.619     0.665   
+  hips_from_stance_target_m          0.006     0.017     0.037   
+  seat                               0.996     1.000     1.000   
+  neck_from_its_target_m             0.024     0.044     0.072   
+  neck_to_hands_m                    0.290     0.326     0.375   
+  comfortable_reach_m                0.570     0.615     0.630   
+  target_neck_to_hands_m             0.271     0.305     0.356   
+  front_leg_reach                    0.960     0.974     0.981   
+  back_leg_reach                     0.959     0.986     0.991   
+  target_front_leg_reach             0.964     0.983     1.007   
+  sim.lean                           0.386     0.613     0.673   
+  sim.rig_lean_deg                   5.557     7.299     8.720   
+  sim.rake_deg                       3.565     6.364     7.758   
+  sim.harness_n                    461.841   532.992   573.297   
+  speed_kt                           9.725    12.494    13.217   
+
+=== 18 kt, starboard tack, TWA 90: 1502 of 1502 ticks hooked in with the feet in the straps
+  value                                 p5    median       p95   target (videos)
+  mast_rake_deg                     10.617    11.675    12.521   33.00 .. 41.00 OUT
+  mast_lean_deg                      8.807     9.843    11.512   23.00 .. 29.00 OUT
+  boom_above_deck_m                  1.358     1.376     1.393   
+  hip_height_legs                    0.834     0.863     0.878   0.20 .. 0.43 OUT
+  hip_to_feet_legs                   0.934     0.953     0.960   0.90 .. 0.96 ok
+  leg_line_deg                      56.897    58.845    60.029   12.00 .. 25.00 OUT
+  thigh_front_deg                   43.202    48.440    51.584   
+  hip_angle_front_deg              144.043   151.705   157.915   100.00 .. 125.00 OUT
+  hip_angle_back_deg               153.270   161.381   167.976   100.00 .. 125.00 OUT
+  trunk_from_vertical_deg           15.226    18.876    21.581   5.00 .. 27.00 ok
+  knee_front_deg                   149.836   157.902   162.693   154.00 .. 173.00 ok
+  knee_back_deg                    147.353   158.344   164.366   130.00 .. 155.00 OUT
+  elbow_front_deg                   66.417    87.162   100.979   145.00 .. 169.00 OUT
+  elbow_back_deg                    68.217    89.470   103.376   115.00 .. 150.00 OUT
+  hands_above_shoulders_torsos       0.235     0.250     0.277   0.03 .. 0.49 ok
+  boom_chin_to_nose                  0.405     0.518     0.691   0.00 .. 1.00 ok
+  hands_apart_shoulders              1.173     1.173     1.173   1.00 .. 1.50 ok
+  line_forearms                      2.143     2.206     2.288   1.00 .. 1.40 OUT
+  line_below_level_deg              54.945    58.499    63.173   25.00 .. 30.00 OUT
+  feet_apart_legs                    0.676     0.676     0.676   0.00 .. 0.27 OUT
+  hands_from_feet_level_m            0.026     0.049     0.080   
+  hips_from_hands_level_m            0.255     0.312     0.353   
+  hips_below_hands_m                 0.594     0.604     0.618   
+  hook_from_boom_m                   0.547     0.564     0.584   
+  hips_from_stance_target_m          0.005     0.014     0.029   
+  seat                               1.000     1.000     1.000   
+  neck_from_its_target_m             0.005     0.016     0.035   
+  neck_to_hands_m                    0.380     0.478     0.534   
+  comfortable_reach_m                0.661     0.666     0.666   
+  target_neck_to_hands_m             0.378     0.479     0.542   
+  front_leg_reach                    0.966     0.981     0.989   
+  back_leg_reach                     0.960     0.982     0.991   
+  target_front_leg_reach             0.961     0.987     1.009   
+  sim.lean                           0.869     0.898     0.934   
+  sim.rig_lean_deg                   8.516     9.685    11.508   
+  sim.rake_deg                       9.491    10.564    11.516   
+  sim.harness_n                    723.895   797.971   860.603   
+  speed_kt                          21.880    22.046    22.372   
+
+=== 24 kt, starboard tack, TWA 90: 1502 of 1502 ticks hooked in with the feet in the straps
+  value                                 p5    median       p95   target (videos)
+  mast_rake_deg                      9.170    10.410    11.622   33.00 .. 41.00 OUT
+  mast_lean_deg                      7.124     9.977    11.776   23.00 .. 29.00 OUT
+  boom_above_deck_m                  1.380     1.404     1.423   
+  hip_height_legs                    0.848     0.881     0.899   0.20 .. 0.43 OUT
+  hip_to_feet_legs                   0.929     0.955     0.962   0.90 .. 0.96 ok
+  leg_line_deg                      58.839    60.945    62.947   12.00 .. 25.00 OUT
+  thigh_front_deg                   45.723    52.481    55.936   
+  hip_angle_front_deg              141.732   156.441   163.731   100.00 .. 125.00 OUT
+  hip_angle_back_deg               152.405   163.552   171.008   100.00 .. 125.00 OUT
+  trunk_from_vertical_deg           11.437    17.655    21.105   5.00 .. 27.00 ok
+  knee_front_deg                   150.636   160.933   166.376   154.00 .. 173.00 ok
+  knee_back_deg                    144.109   157.247   164.077   130.00 .. 155.00 OUT
+  elbow_front_deg                   66.242    95.076   117.678   145.00 .. 169.00 OUT
+  elbow_back_deg                    69.302    98.652   123.900   115.00 .. 150.00 OUT
+  hands_above_shoulders_torsos       0.239     0.268     0.293   0.03 .. 0.49 ok
+  boom_chin_to_nose                  0.405     0.630     0.788   0.00 .. 1.00 ok
+  hands_apart_shoulders              1.173     1.173     1.173   1.00 .. 1.50 ok
+  line_forearms                      2.285     2.372     2.540   1.00 .. 1.40 OUT
+  line_below_level_deg              49.888    56.577    62.688   25.00 .. 30.00 OUT
+  feet_apart_legs                    0.676     0.676     0.676   0.00 .. 0.27 OUT
+  hands_from_feet_level_m            0.014     0.046     0.139   
+  hips_from_hands_level_m            0.286     0.351     0.416   
+  hips_below_hands_m                 0.603     0.616     0.629   
+  hook_from_boom_m                   0.584     0.606     0.649   
+  hips_from_stance_target_m          0.007     0.017     0.048   
+  seat                               1.000     1.000     1.000   
+  neck_from_its_target_m             0.006     0.019     0.071   
+  neck_to_hands_m                    0.384     0.513     0.597   
+  comfortable_reach_m                0.645     0.665     0.666   
+  target_neck_to_hands_m             0.376     0.513     0.597   
+  front_leg_reach                    0.967     0.986     0.993   
+  back_leg_reach                     0.951     0.980     0.990   
+  target_front_leg_reach             0.971     0.991     1.018   
+  sim.lean                           0.756     0.856     0.893   
+  sim.rig_lean_deg                   6.779     9.870    11.864   
+  sim.rake_deg                       8.303     9.493    11.416   
+  sim.harness_n                    686.315   779.606   836.304   
+  speed_kt                          22.166    24.437    24.712   
