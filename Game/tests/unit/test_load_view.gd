@@ -116,3 +116,25 @@ func test_tufts_sit_on_the_leech_with_the_strips_on_only() -> void:
 		var along: Vector3 = lines[2 * mid + 1] - lines[2 * mid]
 		along.y = 0.0
 		assert_gt(along.normalized().dot(out.normalized()), 0.5, "Streaming on away from the mast (heading %.0f)" % heading)
+
+
+## Wave 3, point 4: the red streamer at the masthead shows only in the F3 view (a slalom race sail
+## carries none), and there it hangs from the drawn masthead (the mast bent back and to leeward), not
+## from the physics' straight mast's top, which lies most of a metre ahead of it: so it no longer
+## floats loose above the head. Both tacks.
+func test_the_masthead_streamer_is_on_the_drawn_masthead_in_the_f3_view_only() -> void:
+	for heading: float in [180.0, 0.0]:
+		var windsurfer: WindsurferNode = _sailing(heading)
+		var effects: WindsurferEffects = windsurfer.get_node("Effects") as WindsurferEffects
+		var rig: RigVisuals = windsurfer.get_node("Rig") as RigVisuals
+		var telltale: Telltale = effects.telltale()
+		assert_true(telltale.visible, "Shown with the force view (heading %.0f)" % heading)
+		var drawn: Vector3 = rig.global_transform * rig.masthead_point()
+		assert_almost_eq(telltale.global_position.distance_to(drawn), 0.0, 0.01, "On the drawn masthead (heading %.0f)" % heading)
+		var sim: WindsurferSim = windsurfer.sim
+		var straight: Vector3 = sim.rig.foot_world + sim.rig.basis * sim.sail.mast_direction() * sim.sail_config.mast_m
+		assert_gt(straight.distance_to(drawn), 0.5, "The physics' straight mast's top is far from the drawn one (heading %.0f)" % heading)
+		effects.set_forces_visible(false)
+		assert_false(telltale.visible, "Hidden in the game's own view (heading %.0f)" % heading)
+		effects.update(sim)
+		assert_false(telltale.visible, "and stays hidden (heading %.0f)" % heading)

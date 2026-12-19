@@ -744,6 +744,8 @@ def build_sail_cloth(geometry: SailGeometry) -> bpy.types.Object:
                 b.face([rows[r][k], rows[r][k + 1], rows[r + 1][k + 1], rows[r + 1][k]], material)
     b.face_toward(0, len(b.faces), rig.vec(0, 0, 1))
     build_sleeve(b, geometry)
+    # The full battens as rods with their tips past the leech (build_rig_models.py sail_battens).
+    rig.sail_battens(b, [(start + np.array([rig.BATTEN_START_M, 0.0]), end) for start, end in geometry.battens])
     area, _, centre_y = rig.polygon_area_centroid(rig.sail_outline())
     print(f"Sail {geometry.item['id']}: outline area {area:.2f} m2 (config {rig.SAIL['area_m2']:.2f}), "
           f"{len(rig.ROW_VS)} rows x {rig.COLUMNS} columns, area centre {centre_y / rig.SAIL['luff_m']:.2f} of the luff up")
@@ -754,31 +756,19 @@ def build_sleeve(b, geometry: SailGeometry) -> None:
     """The luff sleeve around the mast, as build_rig_models.py's build_sleeve: deep (the shape's
     sleeve depth) down from the highest batten with a cam, tapering above; an air cam sleeve (no
     hard cams) is deep all the way up."""
-    radius = 0.034
     depth_full = geometry.shape["sleeve"]
     if geometry.cam_battens:
         deep_below = geometry.battens[geometry.cam_battens[0]][0][1]
     else:
         deep_below = rig.TOP_Y if geometry.item["cams"] == "air" else rig.FULL_BATTENS[len(rig.FULL_BATTENS) - 2][0]
-    rings = []
-    for v in rig.ROW_VS:
-        chord = float(np.linalg.norm(rig.outer_point(v) - rig.luff_point(v)))
-        y = float(rig.luff_point(v)[1])
+
+    def depth_at(y: float) -> float:
         above = max(0.0, (y - deep_below) / max(rig.TOP_Y - deep_below, 0.01))
-        depth = depth_full - (depth_full - 0.11) * above
-        tail_x = max(0.05, min(depth, 0.7 * chord))
-        tangent_angle = math.acos(radius / tail_x)
-        profile = [(tail_x, 0.0)]
-        for i in range(13):
-            a = tangent_angle + (2 * math.pi - 2 * tangent_angle) * i / 12
-            profile.append((radius * math.cos(a), radius * math.sin(a)))
-        ring = []
-        for x, z in profile:
-            u = max(x, 0.0) / chord if chord > 0.01 else 0.0
-            ring.append(b.vertex(rig.vec(x, y, z), (u, v), (chord, 0.0)))
-        rings.append(ring)
-    rig.loft(b, rings, "sail_sleeve")
-    rig.point_cap(b, rings[-1], rig.vec(0.0, rig.TOP_Y + 0.012, 0.0), "sail_sleeve", tip_uv=(0.0, 1.0))
+        return depth_full - (depth_full - 0.11) * above
+
+    # The same section as the default sail's (build_rig_models.py sleeve_section: round, as thick as
+    # a fifth of its depth on each side, closing smoothly into the cloth).
+    rig.sleeve_rings(b, depth_at)
 
 
 def build_clew_rings(count: int) -> bpy.types.Object:
@@ -793,7 +783,10 @@ def build_clew_rings(count: int) -> bpy.types.Object:
     return b.build()
 
 
-def build_sail(item: dict, out_dir: Path) -> None:
+def build_sail(item: dict, out_dir: Path, pictures: bool = True) -> None:
+    """The sail's model, and with `pictures` its panel picture (gear_liveries.py). The picture is in
+    the sail's (u, v), so a change of the mesh alone (the sleeve, the battens' tips) needs no new
+    picture: --models_only=1."""
     shape = fit_sail_outline(item["config"], SAIL_SHAPES[item["shape"]])
     reset_scene()
     use_sail_numbers(item["config"], shape)
@@ -802,7 +795,8 @@ def build_sail(item: dict, out_dir: Path) -> None:
     geometry = SailGeometry(item, shape)
     objects = [build_sail_cloth(geometry), build_clew_rings(shape.get("clew_rings", 1)), rig.build_tack_fairing()]
     rig.export_glb(objects, out_dir / f"{item['id']}.glb")
-    livery.draw_sail_picture(item, geometry, out_dir / f"{item['id']}_panels.png")
+    if pictures:
+        livery.draw_sail_picture(item, geometry, out_dir / f"{item['id']}_panels.png")
 
 
 # --------------------------------------------------------------------------------------------
@@ -888,7 +882,7 @@ def main() -> None:
         if item["kind"] == "board":
             fixed[item["id"]] = build_board(item, out_dir)
         elif item["kind"] == "sail":
-            build_sail(item, out_dir)
+            build_sail(item, out_dir, pictures=options.get("models_only", "0") != "1")
         else:
             build_fin(item, out_dir)
     write_table(fixed)

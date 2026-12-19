@@ -39,10 +39,14 @@ LOGOS_DIR = rig.REPO / "Game" / "assets" / "brands"
 BOARD_PICTURE = (512, 2048)
 SAIL_PICTURE = (1024, 2048)
 
-# The sail picture's alpha code (sail_cloth.gdshaderinc): the brand's own cloth, which a race's
-# colour may replace; a print that keeps its colours; a print on the front (port) side only; on
-# the back (starboard) side only; clear film.
-OWN, PRINT, FRONT_PRINT, BACK_PRINT, FILM = 255, 191, 140, 90, 0
+# The sail picture's alpha: what each part is made of (Game/windsurfer/sail_look.gdshaderinc, the
+# same steps), from the clearest to the most opaque. FILM clear film; TINTED film in the brand's
+# own colour (which a race's colour may replace); FILM_PRINT a print on the film that keeps its
+# colours and lets some light through; BACK_PRINT and FRONT_PRINT an opaque print on the back
+# (starboard) or the front (port) side only; PRINT an opaque print or patch that keeps its colours;
+# OWN woven cloth in the brand's own colour. A current race sail is mostly film with cloth only
+# where it is needed (research/sail_from_videos.md): the base of every sail is TINTED.
+FILM, TINTED, FILM_PRINT, BACK_PRINT, FRONT_PRINT, PRINT, OWN = 0, 40, 80, 120, 160, 200, 255
 
 # The fins are plain black carbon, as the default fin (no brand colours: Montag's fins).
 FIN_MATERIAL = ((0.06, 0.06, 0.07), 0.3, 0.0)
@@ -151,28 +155,49 @@ def text_font():
     return bpy.data.fonts.load(str(path), check_existing=True)
 
 
-def text_triangles(text: str, bold: float, italic: float, spacing: float) -> np.ndarray:
-    """The letters of `text` as triangles (n, 3, 2), in font sizes."""
+def text_segments(text: str, italic: float, spacing: float) -> np.ndarray:
+    """The outlines of the letters of `text` as line segments (n, 2, 2), in font sizes. (The
+    outlines, not Blender's filled triangles: Blender 4.5 on Max's PC drops some of a letter's
+    triangles, so the letters are filled here, text_picture.)"""
     curve = bpy.data.curves.new("label", type="FONT")
     font = text_font()
     if font is not None:
         curve.font = font
     curve.body = text
-    curve.offset = bold
     curve.shear = italic
     curve.space_character = spacing
+    curve.fill_mode = "NONE"
+    curve.resolution_u = 8
     obj = bpy.data.objects.new("label", curve)
     bpy.context.scene.collection.objects.link(obj)
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     mesh = evaluated.to_mesh()
-    mesh.calc_loop_triangles()
     points = np.array([v.co[:2] for v in mesh.vertices], dtype=float)
-    corners = np.array([t.vertices[:] for t in mesh.loop_triangles], dtype=int)
-    triangles = points[corners] if len(corners) else np.zeros((0, 3, 2))
+    ends = np.array([e.vertices[:] for e in mesh.edges], dtype=int)
+    segments = points[ends] if len(ends) else np.zeros((0, 2, 2))
     evaluated.to_mesh_clear()
     bpy.data.objects.remove(obj)
     bpy.data.curves.remove(curve)
-    return triangles
+    return segments
+
+
+def fill_outlines(segments: np.ndarray, left: float, top: float, columns: int, rows: int, scale: float,
+                  grow: float) -> np.ndarray:
+    """How much of each pixel the closed outlines cover (0 to 1), filled even-odd and grown by
+    `grow` (font sizes) on every side, with soft edges. Pixel (0, 0) starts at (left, top), `scale`
+    pixels per unit, rows going down."""
+    px = left + (np.arange(columns) + 0.5) / scale
+    py = top - (np.arange(rows) + 0.5) / scale
+    X, Y = np.meshgrid(px, py)
+    inside = np.zeros(X.shape, dtype=bool)
+    nearest = np.full(X.shape, np.inf)
+    for (ax, ay), (bx, by) in segments:
+        if ay != by:
+            crosses = ((ay > Y) != (by > Y)) & (X < (bx - ax) * (Y - ay) / (by - ay) + ax)
+            inside ^= crosses
+        nearest = np.minimum(nearest, segment_distance(X, Y, (ax, ay), (bx, by)))
+    signed = np.where(inside, -nearest, nearest) - grow
+    return soft(signed, 1.0 / scale)
 
 
 def rasterise(triangles: np.ndarray, left: float, top: float, columns: int, rows: int, scale: float,
@@ -206,15 +231,15 @@ def text_picture(text: str, bold: float = 0.0, italic: float = 0.0, spacing: flo
     font sizes high around the baseline."""
     key = (text, bold, italic, spacing)
     if key not in _texts:
-        triangles = text_triangles(text, bold, italic, spacing)
-        if len(triangles) == 0:
+        segments = text_segments(text, italic, spacing)
+        if len(segments) == 0:
             _texts[key] = np.zeros((4, 4, 4), dtype=np.float32)
         else:
-            left = triangles[..., 0].min() - 0.05
-            right = triangles[..., 0].max() + 0.05
+            left = segments[..., 0].min() - 0.05 - max(bold, 0.0)
+            right = segments[..., 0].max() + 0.05 + max(bold, 0.0)
             columns = int(math.ceil((right - left) * EM_PIXELS))
             rows = int(math.ceil((TEXT_TOP - TEXT_BOTTOM) * EM_PIXELS))
-            cover = rasterise(triangles, left, TEXT_TOP, columns, rows, EM_PIXELS)
+            cover = fill_outlines(segments, left, TEXT_TOP, columns, rows, EM_PIXELS, bold)
             picture = np.ones((rows, columns, 4), dtype=np.float32)
             picture[..., 3] = cover
             _texts[key] = picture
@@ -224,7 +249,7 @@ def text_picture(text: str, bold: float = 0.0, italic: float = 0.0, spacing: flo
 def cap_height() -> float:
     """The height of a capital letter, in font sizes (measured once on an H)."""
     if not _cap_height:
-        _cap_height.append(float(text_triangles("H", 0.0, 0.0, 1.0)[..., 1].max()))
+        _cap_height.append(float(text_segments("H", 0.0, 1.0)[..., 1].max()))
     return _cap_height[0]
 
 
@@ -714,7 +739,12 @@ class Sail:
         self.luff_h = geometry.luff_h
 
     def picture(self, base) -> Picture:
-        return Picture(self.X, self.Y, base, self.pixel, alpha=OWN)
+        """The picture, all of it film tinted in `base` (the brand's own colour) to start with."""
+        return Picture(self.X, self.Y, base, self.pixel, alpha=TINTED)
+
+    def chord_scale(self) -> float:
+        """The sail's boom over a 2.2 m boom: widths across the sail grow with it."""
+        return self.boom_m / 2.2
 
     def height(self, share: float) -> float:
         """The height on the luff of a share of it, m."""
@@ -794,26 +824,98 @@ def paint_clear_film(p: Picture, s: Sail, frame: float = 0.0, frame_rgb=None) ->
     p.paint(clear, CLEAR, FILM)
 
 
-def batten_pockets(p: Picture, s: Sail, rgb, width: float = 0.032, tip_rgb=None) -> None:
-    """The full battens' pockets from just behind the sleeve to the leech, with a cap at the
-    leech end."""
+def lighter(rgb, share: float = 0.35) -> np.ndarray:
+    """A colour that far toward white."""
+    rgb = np.asarray(rgb, dtype=float)
+    return rgb + (255.0 - rgb) * share
+
+
+def darker(rgb, factor: float = 0.6) -> np.ndarray:
+    return np.asarray(rgb, dtype=float) * factor
+
+
+def batten_pockets(p: Picture, s: Sail, rgb, width: float = 0.036, tip_rgb=None) -> None:
+    """The full battens' pockets from just behind the sleeve to the leech: a band of pocket cloth
+    with a line of stitching along each edge and the batten itself darker down its middle (video
+    07 at 16.5 s: dark bands with a lighter stripe), and a cap at the leech end (the tensioner)."""
+    stitch, batten = lighter(rgb, 0.3), darker(rgb, 0.5)
     for a, b in s.g.battens:
         start = a + np.array([0.20, 0.0])
-        p.line(start, b, width, rgb, PRINT)
-        if tip_rgb is not None:
-            direction = (b - start) / np.linalg.norm(b - start)
-            p.line(b - 0.07 * direction, b, width + 0.008, tip_rgb, PRINT)
+        distance = segment_distance(s.X, s.Y, start, b)
+        p.shape(distance - 0.5 * width, rgb, PRINT)
+        p.shape(np.abs(distance - 0.5 * width + 0.005) - 0.0012, stitch, PRINT)
+        p.shape(distance - 0.0055, batten, PRINT)
+        direction = (b - start) / np.linalg.norm(b - start)
+        p.line(b - 0.07 * direction, b, width + 0.008, BLACK if tip_rgb is None else tip_rgb, PRINT)
 
 
 def leech_tape(p: Picture, s: Sail, rgb, width: float = 0.03) -> None:
     p.paint(s.from_edge < width, rgb, PRINT)
+    p.shape(np.abs(s.from_edge - 0.6 * width) - 0.0012, lighter(rgb, 0.3), PRINT)
+
+
+def patch(p: Picture, s: Sail, centre, radius: float, rgb) -> None:
+    """A reinforcing patch (layers of cloth over the film at a corner): a disc with rings and rays of
+    stitching."""
+    r = np.hypot(s.X - centre[0], s.Y - centre[1])
+    angle = np.degrees(np.arctan2(s.Y - centre[1], s.X - centre[0]))
+    rays = np.abs(np.mod(angle + 7.5, 15.0) - 7.5) * np.pi / 180.0 * r < 0.0015
+    stitch = lighter(rgb, 0.3)
+    p.shape(r - radius, rgb, PRINT)
+    p.paint((r < radius - 0.02) & (r > 0.4 * radius) & rays, stitch, PRINT)
+    p.shape(np.abs(r - (radius - 0.025)) - 0.0012, stitch, PRINT)
+    p.shape(np.abs(r - 0.55 * radius) - 0.0012, stitch, PRINT)
 
 
 def clew_and_head(p: Picture, s: Sail, rgb) -> None:
     """The clew's reinforcing patch, the head's cap and the tack's patch."""
-    p.shape(np.hypot(s.X - s.clew[0], s.Y - s.clew[1]) - 0.15, rgb, PRINT)
+    patch(p, s, s.clew, 0.18, rgb)
     p.shape(np.hypot(s.X, s.Y - s.g.top_y) - 0.10, rgb, PRINT)
-    p.shape(np.hypot(s.X, s.Y - s.g.tack_y) - 0.12, rgb, PRINT)
+    patch(p, s, (0.0, s.g.tack_y), 0.22, rgb)
+
+
+def luff_panel_edge(s: Sail, boom_width: float, head_width: float):
+    """The luff panel's back edge, m from the mast at each pixel's height: widest at the boom,
+    narrowing in a straight line to `head_width` at the head and a little toward the tack (the
+    panels behind the sleeve on videos 07 and 14). Widths are for a 2.2 m boom."""
+    k = s.chord_scale()
+    up = np.clip((s.Y - s.boom_height) / (s.g.top_y - s.boom_height), 0.0, 1.0)
+    down = np.clip((s.boom_height - s.Y) / max(s.boom_height - s.g.tack_y, 0.1), 0.0, 1.0)
+    return k * (boom_width + (head_width - boom_width) * up - 0.15 * boom_width * down)
+
+
+def luff_panel(p: Picture, s: Sail, rgb, boom_width: float = 0.45, head_width: float = 0.2, alpha=OWN):
+    """The luff panel: the band behind the sleeve, of cloth or dense laminate, from the tack to the
+    head (a race sail's "vertical luff panels", brand_research.md section 1.3), with the seam
+    along its back edge. Returns the edge (m from the mast, per pixel)."""
+    edge = luff_panel_edge(s, boom_width, head_width)
+    p.shape(s.X - edge, rgb, alpha)
+    # The film's edge is sewn on over the panel's: the overlap on the film's side.
+    seam(p, s, s.X - edge - 0.009, p_colour_at(p, s, edge + 0.05))
+    return edge
+
+
+def p_colour_at(p: Picture, s: Sail, x_m) -> np.ndarray:
+    """The picture's colour so far at `x_m` m from the mast on each pixel's row (per pixel)."""
+    columns = np.clip(np.round(np.asarray(x_m) / np.maximum(s.chord, 0.1) * s.X.shape[1] - 0.5), 0, s.X.shape[1] - 1)
+    rows = np.arange(s.X.shape[0])[:, None]
+    return p.rgb[rows, columns.astype(int)]
+
+
+def seam(p: Picture, s: Sail, from_seam, rgb) -> None:
+    """A seam where two panels meet (`from_seam` m from it, any sign): the film overlaps there, so
+    a band a little darker, with a line of stitching down it (thin light lines on the frames)."""
+    p.shape(np.abs(from_seam) - 0.009, darker(rgb, 0.8), FILM_PRINT)
+    p.shape(np.abs(from_seam) - 0.0013, lighter(rgb, 0.35), FILM_PRINT)
+
+
+def row_seams(p: Picture, s: Sail, rgb, battens=(1, 2, 3, 4), above: float = 0.03) -> None:
+    """Seams between the film's horizontal panels, just above the given full battens (the panels
+    run between the battens; the pockets sit beside the seams)."""
+    for i in battens:
+        luff_y, leech_y = (s.g.battens[i][0][1], s.g.battens[i][1][1])
+        line_y = luff_y + (leech_y - luff_y) * np.clip(s.X / max(s.g.battens[i][1][0], 0.1), 0.0, 1.0)
+        seam(p, s, s.Y - line_y - above, rgb)
 
 
 def number_boxes(p: Picture, s: Sail, box_rgb, letter_rgb, start: float = 0.36) -> None:
@@ -859,14 +961,17 @@ def row_place(s: Sail, u: float, v: float) -> tuple:
     return (float(point[0]), float(point[1])), math.degrees(math.atan2(outer[1] - luff[1], outer[0] - luff[0]))
 
 
-# --- Tripletone: an aqua luff sleeve, leech and foot; a carbon upper body with a staircase of
-# square "pixels" in the mark's three tones; a white lower body with a clear window; the name in
-# tall letters down the leech; the model low by the leech, the size under the clew.
+# --- Tripletone: a smoke-black tinted film upper body (the sky shows through it, dark) with a
+# staircase of square "pixels" printed in the mark's three tones; a pearl-white film lower body
+# round a clear window; an aqua luff panel and leech; the name in tall letters down the leech; the
+# model low by the leech, the size under the clew.
 def tripletone_sail(p: Picture, s: Sail, c: dict) -> None:
     X, Y, V = s.X, s.Y, s.V
     lower = V < s.batten_v[4]
-    p.paint(lower, c["accent"], PRINT)
+    p.paint(lower, c["accent"], FILM_PRINT)
+    row_seams(p, s, lighter(c["primary"], 0.15), battens=(1, 2, 3))
     paint_clear_film(p, s, 0.03, c["primary"])
+    luff_panel(p, s, c["secondary"], 0.34, 0.15, alpha=PRINT)
     # The pixels: squares climbing toward the head, in the three tones from dark to light.
     q, gap = 0.17 * s.scale(), 0.025 * s.scale()
     base_y = s.height(0.665)
@@ -878,7 +983,7 @@ def tripletone_sail(p: Picture, s: Sail, c: dict) -> None:
                 continue
             tone = c["tones"][min(2, (row + col) // 3)]
             box = np.maximum(np.maximum(x0 - X, X - (x0 + q)), np.maximum(y0 - Y, Y - (y0 + q)))
-            p.shape(box, tone, PRINT)
+            p.shape(box, tone, FILM_PRINT)
     number_boxes(p, s, c["accent"], c["primary"])
     batten_pockets(p, s, c["tones"][0])
     leech_tape(p, s, c["secondary"], 0.035)
@@ -887,19 +992,25 @@ def tripletone_sail(p: Picture, s: Sail, c: dict) -> None:
     middle = 0.5 * (top + bottom)
     length = min(0.92 * (top - bottom), 1.6 * s.scale())
     p.stamp(logo("tripletone", "wordmark"), (s.leech_x(middle) - 0.21 * s.scale(), middle), length,
-            angle_deg=leech_direction(s, bottom, top), alpha=PRINT)
+            angle_deg=leech_direction(s, bottom, top), alpha=FILM_PRINT)
     place, angle = row_place(s, 0.78, LOW_PRINT_V)
     p.text(s.item["model_name"], place, 0.07 * s.scale(), c["primary"], angle_deg=angle, bold=0.04, alpha=PRINT)
     size_near_clew(p, s, c["primary"])
 
 
-# --- Savanna: all terracotta, translucent, with thin dark strips in the luff panel and dark
-# battens; the name big over the leech above the boom; the mark on a brown badge mid-sail by the
-# luff; the size in huge outlined figures low in the sail with the model's name beside it.
+# --- Savanna: all terracotta tinted film that glows against the light, with dark battens; the
+# head and the seamless foot panel of the same colour in cloth; thin dark strips in the luff panel;
+# the name big over the leech above the boom; the mark on a brown badge mid-sail by the luff; the
+# size in huge outlined figures low in the sail with the model's name beside it.
 def savanna_sail(p: Picture, s: Sail, c: dict) -> None:
-    X, Y = s.X, s.Y
-    for x in np.arange(0.24, 0.48, 0.045):
-        p.paint((np.abs(X - x) < 0.0045) & (Y > s.g.tack_y + 0.1) & (s.V < 0.86), c["secondary"], PRINT)
+    X, Y, V = s.X, s.Y, s.V
+    p.paint(V > s.batten_v[0] + 0.004, c["primary"], OWN)
+    p.paint(V < s.batten_v[-1] - 0.004, c["primary"], OWN)
+    edge = luff_panel(p, s, darker(c["primary"], 0.9), 0.46, 0.18, alpha=OWN)
+    for x in np.arange(0.24, 0.46, 0.045) * s.chord_scale():
+        p.paint((np.abs(X - x) < 0.0045) & (X < edge - 0.02) & (Y > s.g.tack_y + 0.1) & (V < 0.86), c["secondary"], PRINT)
+    row_seams(p, s, c["primary"], battens=(1, 2, 3, 4))
+    seam(p, s, Y - s.g.batten_y(0, X) + 0.02, c["primary"])
     paint_clear_film(p, s, 0.025, c["secondary"])
     number_boxes(p, s, BLACK, c["cream"])
     batten_pockets(p, s, c["secondary"])
@@ -907,59 +1018,65 @@ def savanna_sail(p: Picture, s: Sail, c: dict) -> None:
     clew_and_head(p, s, c["secondary"])
     y = s.boom_height + 0.52 * s.scale()
     width = 1.15 * s.scale()
-    p.stamp(logo("savanna", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.08, y), width, angle_deg=12.0, alpha=PRINT)
+    p.stamp(logo("savanna", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.08, y), width, angle_deg=12.0, alpha=FILM_PRINT)
     badge = (0.42, s.height(0.72))
     p.shape(rounded_box(p, badge, 0.14 * s.scale(), 0.14 * s.scale(), 0.03), c["secondary"], PRINT)
     p.stamp(logo("savanna", "mark"), badge, 0.22 * s.scale(), alpha=PRINT)
     place, angle = row_place(s, 0.58, 0.5 * (s.batten_v[-1] + s.batten_v[-2]))
     cap = 0.26 * s.scale()
-    p.text(s.size_text(), place, cap, c["secondary"], angle_deg=angle, bold=0.06, alpha=PRINT)
-    p.text(s.size_text(), place, cap, c["primary"], angle_deg=angle, bold=-0.005, alpha=OWN)
+    p.text(s.size_text(), place, cap, c["secondary"], angle_deg=angle, bold=0.06, alpha=FILM_PRINT)
+    p.text(s.size_text(), place, cap, c["primary"], angle_deg=angle, bold=-0.005, alpha=TINTED)
     place, angle = row_place(s, 0.86, LOW_PRINT_V)
     p.text(s.item["model_name"].upper(), place, 0.05 * s.scale(), c["secondary"], angle_deg=angle, bold=0.03,
            alpha=PRINT)
 
 
-# --- Point.9: smoke black film, pearl blocks stepping down toward the leech near the head, a
-# pearl strip along the foot, a grey window, a lime line along the luff panel and magenta batten
-# caps; the name near the clew, the model low by the leech, the size under the clew.
+# --- Point.9: smoke-black tinted film, pearl film blocks stepping down toward the leech near the
+# head, a stitched pearl strip along the foot, a clear window, a black luff panel with a lime line
+# along its edge and magenta batten caps; the name near the clew, the model low by the leech, the
+# size under the clew.
 def point9_sail(p: Picture, s: Sail, c: dict) -> None:
     U, V = s.U, s.V
     v = s.batten_v
     for (u0, v0, v1) in ((0.10, v[1] + 0.012, 0.985), (0.42, v[2] + 0.012, v[1] - 0.012)):
-        p.paint((U > u0) & (U < 0.97) & (V > v0) & (V < v1), c["pearl"], PRINT)
+        p.paint((U > u0) & (U < 0.97) & (V > v0) & (V < v1), c["pearl"], FILM_PRINT)
     p.paint((s.from_edge < 0.07) & (V < v[-1]), c["pearl"], PRINT)
+    row_seams(p, s, lighter(c["primary"], 0.15), battens=(2, 3, 4))
     paint_clear_film(p, s, 0.02, c["smoke"])
-    p.paint(np.abs(s.X - 0.30) < 0.005, c["secondary"], PRINT)
+    edge = luff_panel(p, s, c["smoke"], 0.40, 0.16, alpha=PRINT)
+    p.shape(np.abs(s.X - edge + 0.02) - 0.005, c["secondary"], PRINT)
     number_boxes(p, s, c["pearl"], c["primary"])
     batten_pockets(p, s, c["smoke"], tip_rgb=c["accent"])
     leech_tape(p, s, c["smoke"], 0.02)
     clew_and_head(p, s, c["smoke"])
     y = s.boom_height + 0.33 * s.scale()
     width = 0.80 * s.scale()
-    p.stamp(logo("point9", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.15, y), width, alpha=PRINT)
+    p.stamp(logo("point9", "wordmark"), (s.leech_x(y) - 0.5 * width - 0.15, y), width, alpha=FILM_PRINT)
     place, angle = row_place(s, 0.72, LOW_PRINT_V)
     p.text(s.item["model_name"], place, 0.06 * s.scale(), c["pearl"], angle_deg=angle, bold=0.03, alpha=PRINT)
     size_near_clew(p, s, c["pearl"])
 
 
-# --- NielsTrots: black, the upper body printed with crimson rings like a target that turn orange
-# toward the boom; the name in big letters up the black luff panel from the boom; a clear window
-# band under the boom with the model's name; an orange foot, clew and head; the size on the foot.
-# (The foot's prints sit just over the lowest batten: see LOW_PRINT_V.)
+# --- NielsTrots: black tinted (smoke) film, the upper body printed with crimson rings like a target
+# that turn orange toward the boom; the name in big letters up the black cloth luff panel from the
+# boom; a clear window band under the boom with the model's name; an orange foot, clew and head;
+# the size on the foot. (The foot's prints sit just over the lowest batten: see LOW_PRINT_V.)
 def nielstrots_sail(p: Picture, s: Sail, c: dict) -> None:
     X, Y, V = s.X, s.Y, s.V
-    panel_x = 0.66 * s.scale()
+    panel_w = 0.66 * s.scale() / s.chord_scale()
+    edge = luff_panel_edge(s, panel_w, 0.30)
     centre = (0.62 * s.boom_m, s.boom_height + 0.55 * (s.g.top_y - s.boom_height))
     radius = np.hypot(X - centre[0], (Y - centre[1]) * 0.9)
     rings = np.abs(((radius + 0.03) % 0.15) - 0.075) < 0.028
     warm = rig.smoothstep(s.boom_height + 1.6, s.boom_height + 0.2, Y)[..., None]
     ring_rgb = c["secondary"] + (c["accent"] - c["secondary"]) * warm
     fade = 1.0 - rig.smoothstep(s.g.top_y - 1.2, s.g.top_y - 0.2, Y)
-    p.paint(rings * (X > panel_x) * (V > boom_v(s.g, 0.0)) * fade, ring_rgb[..., :], PRINT)
+    p.paint(rings * (X > edge) * (V > boom_v(s.g, 0.0)) * fade, ring_rgb[..., :], FILM_PRINT)
+    row_seams(p, s, lighter(c["primary"], 0.12), battens=(1, 2, 3))
     p.paint(V < LOW_PRINT_V + 0.017, c["accent"], PRINT)
     paint_clear_film(p, s, 0.025, WHITE)
-    number_boxes(p, s, WHITE, c["primary"], start=panel_x + 0.08)
+    luff_panel(p, s, c["primary"], panel_w, 0.30, alpha=OWN)
+    number_boxes(p, s, WHITE, c["primary"], start=0.66 * s.scale() + 0.08)
     batten_pockets(p, s, c["secondary"])
     leech_tape(p, s, c["secondary"], 0.025)
     clew_and_head(p, s, c["accent"])
@@ -967,7 +1084,7 @@ def nielstrots_sail(p: Picture, s: Sail, c: dict) -> None:
     # first 0.2 m of the cloth).
     mark = logo("nielstrots", "wordmark")
     bottom, top = s.boom_height + 0.15, s.height(0.80)
-    height = panel_x - 0.27
+    height = 0.66 * s.scale() - 0.27
     length = min(1.7 * s.scale(), top - bottom, height * mark.shape[1] / mark.shape[0])
     height = length * mark.shape[0] / mark.shape[1]
     p.stamp(mark, (0.235 + 0.5 * height, bottom + 0.5 * length), length, angle_deg=90.0, alpha=PRINT)
@@ -978,21 +1095,25 @@ def nielstrots_sail(p: Picture, s: Sail, c: dict) -> None:
     p.text(s.size_text(), place, 0.075 * s.scale(), c["primary"], angle_deg=angle, bold=0.04, alpha=PRINT)
 
 
-# --- SouthSails: one smooth navy membrane with lighter fibre lines fanning from the clew and the
-# head, no seams; coral lines along the battens; the compass mark on a white disc high by the
-# luff; the name across the upper sail and the model small in the middle; white-framed windows in
-# the lower panel; the size under the clew.
+# --- SouthSails: one smooth navy membrane (moulded, no panel seams) with lighter fibre lines
+# fanning from the clew and the head laminated in it; coral lines along the battens; the compass
+# mark on a white disc high by the luff; the name across the upper sail and the model small in the
+# middle; white-framed windows in the lower panel; the size under the clew.
 def southsails_sail(p: Picture, s: Sail, c: dict) -> None:
     X, Y = s.X, s.Y
-    fibre = c["primary"] + (WHITE - c["primary"]) * 0.14
+    fibre = c["primary"] + (WHITE - c["primary"]) * 0.18
     for origin, angles in ((s.clew, np.linspace(100, 200, 7)), ((s.g.head[0], s.g.head[1]), np.linspace(210, 285, 5))):
         for angle in angles:
             a = math.radians(angle)
             end = (origin[0] + 6.0 * math.cos(a), origin[1] + 6.0 * math.sin(a))
-            p.line(origin, end, 0.008, fibre, OWN)
+            p.line(origin, end, 0.008, fibre, TINTED)
     for a, b in s.g.battens:
-        p.line(a + np.array([0.20, 0.0]), b, 0.010, c["secondary"], PRINT)
+        start = a + np.array([0.20, 0.0])
+        p.line(start, b, 0.022, darker(c["primary"], 0.7), PRINT)
+        p.line(start, b, 0.010, c["secondary"], PRINT)
     paint_clear_film(p, s, 0.03, WHITE)
+    # The dense dark band behind the sleeve (the moulded membrane is thickest along the luff).
+    luff_panel(p, s, darker(c["primary"], 0.7), 0.30, 0.14, alpha=OWN)
     number_boxes(p, s, WHITE, c["primary"])
     leech_tape(p, s, c["secondary"], 0.012)
     clew_and_head(p, s, c["primary"] * 0.7)
@@ -1001,24 +1122,30 @@ def southsails_sail(p: Picture, s: Sail, c: dict) -> None:
     p.stamp(logo("southsails", "mark"), disc, 0.30 * s.scale(), alpha=PRINT)
     y = s.height(0.71)
     width = min(0.95 * s.scale(), 0.75 * s.leech_x(y))
-    p.stamp(logo("southsails", "wordmark"), (0.20 + 0.5 * width + 0.05, y), width, alpha=PRINT)
+    p.stamp(logo("southsails", "wordmark"), (0.20 + 0.5 * width + 0.05, y), width, alpha=FILM_PRINT)
     y = s.boom_height + 0.42 * s.scale()
     p.text(s.item["model_name"].upper(), (0.5 * s.leech_x(y) + 0.1, y), 0.05 * s.scale(), WHITE, bold=0.03,
-           spacing=1.2, alpha=PRINT)
+           spacing=1.2, alpha=FILM_PRINT)
     size_near_clew(p, s, WHITE)
 
 
-# --- s3kauai: lagoon above, a coral band round the boom and a jungle-green band over it carrying
-# the name; a white lower body with a clear window outlined in black; coral battens; a black
-# strip behind the sleeve; the model's name across the foot; the size under the clew.
+# --- s3kauai: lagoon tinted film above, a coral film band round the boom and a jungle-green band
+# over it carrying the name; below, clear film between a white band and a white foot, with a clear
+# window outlined in black;
+# coral battens; a dark luff panel with a black strip behind the sleeve; the model's name across
+# the foot; the size under the clew.
 def s3kauai_sail(p: Picture, s: Sail, c: dict) -> None:
     X, V = s.X, s.V
     v_boom = boom_v(s.g, 0.0)
-    p.paint(V < v_boom - 0.03, WHITE, PRINT)
-    p.paint((V >= v_boom - 0.03) & (V < v_boom + 0.045), c["accent"], PRINT)
-    p.paint((V >= v_boom + 0.06) & (V < v_boom + 0.17), c["secondary"], PRINT)
+    p.paint(V < v_boom - 0.03, WHITE, FILM_PRINT)
+    # Clear film between a white band under the boom and the white foot.
+    p.paint((V < v_boom - 0.065) & (V > LOW_PRINT_V + 0.035), CLEAR, FILM)
+    p.paint((V >= v_boom - 0.03) & (V < v_boom + 0.045), c["accent"], FILM_PRINT)
+    p.paint((V >= v_boom + 0.06) & (V < v_boom + 0.17), c["secondary"], FILM_PRINT)
     p.paint(np.abs(V - (v_boom - 0.03)) < 0.0025, BLACK, PRINT)
+    row_seams(p, s, c["primary"], battens=(1, 2, 3))
     paint_clear_film(p, s, 0.02, BLACK)
+    luff_panel(p, s, darker(c["primary"], 0.55), 0.34, 0.15, alpha=OWN)
     p.paint((X > 0.20) & (X < 0.25), BLACK, PRINT)
     number_boxes(p, s, BLACK, WHITE)
     batten_pockets(p, s, c["accent"])
@@ -1033,18 +1160,20 @@ def s3kauai_sail(p: Picture, s: Sail, c: dict) -> None:
     size_near_clew(p, s, BLACK)
 
 
-# --- GG Sails: violet with a charcoal luff panel carrying the mark big under the head, seams
-# radiating from the sail's middle, gold battens and gold tape along the leech and the foot, a
-# clear strip along the lower leech, the name down the leech; a white foot panel with the model's
-# name and three colour bars; the size under the clew.
+# --- GG Sails: violet tinted film with a charcoal cloth luff panel carrying the mark big under the
+# head, film panels radiating from the sail's middle (their seams), gold battens and gold tape along
+# the leech and the foot, a clear strip along the lower leech, the name down the leech; a white foot
+# panel with the model's name and three colour bars; the size under the clew.
 def gg_sail(p: Picture, s: Sail, c: dict) -> None:
     X, Y, V = s.X, s.Y, s.V
     panel_x = 0.62 * s.scale()
-    p.paint(X < panel_x, c["secondary"], PRINT)
     middle = (0.42 * s.boom_m, s.boom_height + 0.9 * s.scale())
     for angle in range(0, 360, 40):
         a = math.radians(angle + 7)
-        p.line(middle, (middle[0] + 6 * math.cos(a), middle[1] + 6 * math.sin(a)), 0.006, c["primary"] * 0.78, OWN)
+        end = (middle[0] + 6 * math.cos(a), middle[1] + 6 * math.sin(a))
+        seam(p, s, segment_distance(X, Y, middle, end), c["primary"])
+    p.paint(X < panel_x, c["secondary"], PRINT)
+    seam(p, s, X - panel_x - 0.009, c["primary"])
     p.paint((V < LOW_PRINT_V + 0.02) & (X > panel_x), WHITE, PRINT)
     paint_clear_film(p, s, 0.025, c["accent"])
     number_boxes(p, s, WHITE, c["secondary"])
@@ -1061,7 +1190,7 @@ def gg_sail(p: Picture, s: Sail, c: dict) -> None:
     middle_y = 0.5 * (top + bottom)
     length = min(0.95 * (top - bottom), 1.5 * s.scale())
     p.stamp(logo("gg_sails", "wordmark"), (s.leech_x(middle_y) - 0.20 * s.scale(), middle_y), length,
-            angle_deg=leech_direction(s, bottom, top), alpha=PRINT)
+            angle_deg=leech_direction(s, bottom, top), alpha=FILM_PRINT)
     place, angle = row_place(s, 0.55, LOW_PRINT_V)
     p.text(s.item["model_name"].upper(), place, 0.07 * s.scale(), c["secondary"], angle_deg=angle, bold=0.04,
            alpha=PRINT)
