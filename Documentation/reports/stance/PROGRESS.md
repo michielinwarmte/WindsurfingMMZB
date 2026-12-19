@@ -6,6 +6,20 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 ## State (update after every step)
 
+- **NOW (19 December 15:55): paused at 80 % of the 5-hour window** (Max's line); the window
+  resets at 19:10, the week is at 24 % (resets Monday 21 December 15:00). Nothing is running.
+  The lead wakes itself at about 19:15 and goes on with, in this order: **(1) P0-e** (Sonnet, a
+  short tool step, in `-graphics-figure` on `physics/stance-p0`): the probe gets a side camera at
+  each video's own angle (`--view_yaw=`; video 08 about 40 degrees off square toward the bow,
+  video 05 about 55, both lower bounds) and gives in that picture every number the videos were
+  measured on, the elbows, arm to trunk and the hands along the trunk too (the videos' are picture
+  angles of foreshortened arms); the scoreboard compares each target in the camera of the video
+  it came from; the square picture is never compared with the videos; the baseline again.
+  **(2) R-phys's re-check** (a message to the same reviewer) of the tools repair `e755a36` and of
+  P0-e. **(3) P0's join** into `stance/candidate` (check, the whole unit suite, push; PLAN.md
+  section 3.1 points to the targets table). **(4) V1** (the shoulder) and **P1** (rake-first
+  steering, which must reach the fleet too: it steers through `Helm.steer` like the player).
+
 - **19 December 2026, 14:20: the lead started on the new account** (a chat on Opus 5.5 in the
   home folder). Max granted all of PLAN.md section 9's permissions. **P0 runs now:** branch
   `physics/stance-p0` from `stance/candidate`, in the worktree `-graphics-figure`; first agent
@@ -127,7 +141,11 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   probe's old `*_cam50` picture, not the square one, would be the one to compare with; R-pic took
   them as nearly square (its blocker). The game's hang is 55 to 57 in the `cam50` picture and 36
   to 41 square: which ruler holds decides whether the game already hangs like the videos.
-- **R-pic's re-check sent 15:51** (the four frames, and the camera's angle settled on evidence).
+- **R-pic's re-check done 15:52** (its verdict under "Reviewers' verdicts"): the four frames
+  agree; **the builder was right on the camera**: the side frames are 40 (08) to 55 or more (05)
+  degrees off square toward the bow; compare each video at its own camera angle in the probe,
+  `*_cam50` for 08 until then, never the square picture; the pooled targets usable with named
+  limits.
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -219,6 +237,25 @@ The lead writes the reviewer's reply in here.)
   skeleton; each video's camera angle needs an estimate (08 is a fly-by).
 - Not checked: the other 8 frames, the videos' camera angles, other winds, controllers, gear.
 
+**R-pic's re-check (15:51 to 15:52, at `99d5e63`; changed no file).**
+- The four frames: **v08_t2.8 agree** (rake 31 / 31, hang 64 / 64, trunk 3 / 5, hip angle
+  99 / 102; arm to trunk 105 / 112, 7 degrees from the shoulder and hip marks); **v08_t3.2
+  agree** except: arm to trunk 122 / 128 (this frame alone sets the 130 bound), elbow 179 / 168,
+  the rake still drawn from the old mast foot outside the frame (the true mast line gives 42),
+  and the deck line unsettled (flat against 5 degrees); **v05_t9.5 agree** (arm to trunk 110 /
+  103); **v05_t34.5 identical**.
+- **The camera: the builder is right, R-pic's "nearly square" was wrong.** On 05 at 9.5 the
+  wishbone shows as an upright loop: the camera looks almost along the boom, 55 degrees or more
+  off square; on 08 at 2.8 the sailor's chest and face are seen from windward, the sail at about
+  half its chord, the boom dropping about 45 degrees where about 31 would show from square. So:
+  **compare each video at its own camera angle in the probe; until then `*_cam50` for 08 (for 05
+  it understates the angle); never the square picture.**
+- The targets: **usable, with named limits**: arm to trunk +-7 degrees between readers; the
+  bounds 130 degrees and +18 cm rest on one and two frames; the probe gives the elbows and arm to
+  trunk only as 3D angles while the videos' are picture angles of foreshortened arms, and has no
+  `*_cam50` hands along the trunk (they moved 10 to 16 cm with the camera); **the rake is not a
+  target** (31 +-5 stays the plan's number from the earlier study).
+
 ## Decisions
 
 | When | Who | His words, or the decision |
@@ -232,6 +269,7 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 2026, 14:55 | the lead | The arm gap keeps its one definition (P0-b's): the AI boards read +0.19 m, not the "about 0" the plan guessed from the drawn pose; the ruler is not tuned to a number. P3's aim "0 or less" holds for both sailors. R-phys judges the definition (whether 0.818 of the stature to the shoulders is fair for a body with bent knees) |
 | 19 Dec 2026, 15:14 | the lead | Rule 10 is measured along the trunk from now on (P0-c's frames): arm to trunk 95 to 130 degrees, hands 12 cm under to 15 cm above the eyes along the trunk; the height square to the deck is printed and not held. The videos' targets table replaces section 3.1 where it says so (the plan is updated at P0's join) |
 | 19 Dec 2026, 15:30 | Max | "80% not 60%": 80 % of a window is the only line, for builders and reviewers alike; the plan's 60 % rules (section 8's table and rules, section 14's prompt) are changed to 80 % |
+| 19 Dec 2026, 15:55 | the lead | The videos' side frames are compared with the game in the probe's picture at each video's own camera angle (R-pic's re-check agreed with the builder: 08 about 40, 05 about 55 degrees off square); the square picture is never compared with the videos. A last short tool step P0-e builds that before P0's join: it follows from the settled question, it is not a second repair of a failed item |
 
 ## Numbers from the videos, and Max's own if he gives them
 
@@ -251,4 +289,4 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 15:25 to 15:37 | R-pic of P0 (step 7; 192 k tokens) | Opus 5.5 | 49 → 60 % | 19 → 21 % | done |
 | 19 Dec 15:38 to 15:43 | P0 repair (1), the tools (P0-b's agent resumed; 195 k tokens) | Sonnet 5.5 | 60 → 64 % | 21 → 22 % | done, pushed `e755a36` |
 | 19 Dec 15:44 to 15:50 | P0 repair (2), the frames (P0-c's agent resumed; 356 k tokens) | Opus 5.5 | 64 → 75 % | 22 → 23 % | done, pushed `99d5e63` |
-| 19 Dec 15:51 | R-pic's re-check (resumed) | Opus 5.5 | 75 % | 23 % | running; the last start of this window |
+| 19 Dec 15:51 to 15:52 | R-pic's re-check (resumed; 216 k tokens, 7 tool calls) | Opus 5.5 | 75 → 80 % | 23 → 24 % | done; the window at 80 %: paused until 19:10 |
