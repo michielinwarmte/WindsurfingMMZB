@@ -464,6 +464,8 @@ func _copy_state_to_visuals() -> void:
 	var chatter: Vector2 = WindsurferEffects.chatter_deg(sim.telemetry.fin_load_share, sim.telemetry.fin_stalled, sim.time_s)
 	_rig.rotation_degrees = Vector3(chatter.x, 0.0, chatter.y)
 	# The sailor holds the windward arm of the wishbone boom, not the boom's centre line.
+	# The flip's length, so the free hand reaches the boom on the new side as it arrives (round 2 F6).
+	_figure.skeleton.rig_flip_time_s = _drawn_rig.flip_time_s()
 	_figure.pose_sailing(sim, boom_dir, _rig.windward_arm_offset(), mast_dir, _drawn_rig.flipping, raised)
 
 
