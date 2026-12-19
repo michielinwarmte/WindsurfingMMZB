@@ -83,7 +83,11 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   (the arms fold down). At 24 kt only the autopilot's hang (61) is inside a range. Open: the
   probe's side camera is 50 degrees off the bow, the videos' side frames nearly square (R-pic
   judges whether the two compare).
-- **R-phys (Opus) launched 15:16** on P0 steps 1 to 6 and the probe's columns.
+- **R-phys (Opus) done 15:24** (its verdict under "Reviewers' verdicts"): P0's code and test
+  pass; **the race fleet steers through the player's controller with AI hands (`Helm.steer`),
+  not the autopilot**, so the scoreboard needs a fleet row before P1, and the arm gap should use
+  the game's own lean-aware wishbone offset. **R-pic (Opus) launched 15:25** on step 7's frames;
+  then one repair round for both reviews' findings, then the re-checks, then P0's join.
 - **Earlier: not started (19 December 2026, 14:15).** The plan was written by the lead of the graphics
   overhaul, checked by an independent reviewer (PLAN.md section 15: three blockers and nine
   smaller points, all answered in the plan) and changed on Max's word that the work does not stop
@@ -113,7 +117,41 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 ## Reviewers' verdicts
 
 (Under each package: the reviewer, the date, each "done when" line as met, not met or cannot tell.
-The builder's next chat pastes the reviewer's reply in here.)
+The lead writes the reviewer's reply in here.)
+
+### P0
+
+**R-phys (Opus, 19 December 15:16 to 15:24; on `3d3b2cb..08481a6`; changed no file).**
+- Baseline in git and reproducible: **met**. The 18 kt rows against section 3.2: **met** for rake,
+  lean and boom (largest difference 0.4 degrees, 1 cm); minor: section 3.2's hips and elbows rows
+  are neither compared nor explained. "All off is 0906d09": **met** (4 of 4 pass; the numbers were
+  committed in `9fbb058`, whose `Game/` is `0906d09`'s apart from the test; bit for bit: a real
+  guard). The videos' table: R-pic's part.
+- Code: **met.** Every board copies the switches in `WindsurferSim._init` (all ways a board is
+  made, the LAN puppets too) and every `PlayerController` (AI hands too); nothing in `Game/race`
+  or `Game/net`; the LAN layout hash unchanged (objects are skipped, `board_snapshot.gd:99`);
+  thread-safe (built on the main thread, a copy per board); no stale instance between tests or
+  restarts. Minor: the `stance` group of `physics_overrides.gd:82` sets the simulation's copy but
+  not the controller's; spec 17.20 says the test checks `--stance.` while it calls `set_from()`
+  and `use()` (the real command line checked by hand: it works); push_check does not log the
+  switches.
+- **Major for P1 (not a P0 blocker): the race fleet does not steer by the autopilot.** Race AI
+  boards steer through `PlayerController` with `AiHands`, so through `Helm.steer`
+  (`race_runner.gd:7,245`; `player_controller.gd:636,1164`), not through `use_autopilot`. So the
+  scoreboard's "autopilot" rows and the test's label "the AI boards' steering"
+  (`test_stance_candidate.gd:6`) do not measure the fleet; rule 6 of the plan is wrong on this.
+  A fleet row (`AiHands`) is needed before P1. Not measured: how far the fleet's stance differs.
+- The arm gap: **fair to about +-5 cm, biased high** (toward "hands too far"): shoulders on the
+  body-point line -3 cm for a straight body, +2 cm at a 148 degree hip, +6 to 7 cm at 137
+  (estimates from a segment model); the 0.285 m wishbone offset straight out ignores the rig's
+  lean: the game's own `windward_arm_offset()` gives gaps 4 cm (autopilot) and 2.5 cm (player)
+  smaller, so the ruler understates candidates that lean the rig more.
+- Rows re-run directly (24 kt autopilot on 117 l with 7.4; 18 kt player on 97 l with 5.7): every
+  column identical to `baseline.csv` to 4 decimals; `--switches=` reaches every run. Sources
+  present, estimates labelled; minor: the 0.897 in `baseline.md` is not tied to its table, and
+  its lines 47 to 48 are a broken sentence. `tools/check.sh` 655, 0 failed; unit 1522 of 1524
+  (the known red and `test_rig_flex`'s stopwatch under load, 0.0510 against 0.05 ms; passes alone).
+- Not checked: the validation suite, a hold-out case, step 7, the feel.
 
 ## Decisions
 
@@ -142,4 +180,5 @@ The builder's next chat pastes the reviewer's reply in here.)
 | 19 Dec 14:44 to 14:52 | P0-b: steps 4 to 6 (133 k tokens, 30 tool calls) | Sonnet 5.5 | 16 → 20 % | 14 → 14 % | done, pushed `2cb5721` |
 | 19 Dec 14:55 to 15:12 | P0-c: step 7, second pass (298 k tokens, 125 tool calls, many frames read) | Opus 5.5 | 20 → 38 % | 14 → 17 % | done, pushed `d74056b`; reading frames is the costly part |
 | 19 Dec 15:14 to 15:17 | P0-d: the probe's video measures (106 k tokens) | Sonnet 5.5 | 38 → 41 % | 17 → 18 % | done, pushed `08481a6` |
-| 19 Dec 15:16 | R-phys of P0 | Opus 5.5 | 41 % | 18 % | running |
+| 19 Dec 15:16 to 15:24 | R-phys of P0 (200 k tokens) | Opus 5.5 | 41 → 49 % | 18 → 19 % | done |
+| 19 Dec 15:25 | R-pic of P0 (step 7) | Opus 5.5 | 49 % | 19 % | running |

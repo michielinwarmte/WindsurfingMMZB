@@ -338,6 +338,13 @@ Physics and steering:
    run only by the reviewer.
 6. **Both sailors count**: the AI boards steer by the autopilot, Max by the player's controller.
    A gain on one that harms the other is a finding, not a pass.
+   **Corrected 19 December 2026 (P0's R-phys review):** the race fleet's AI boards do *not* steer
+   by the autopilot: they steer through `PlayerController` with `AiHands`, so through the same
+   `Helm.steer` as Max's board (`Game/race/race_runner.gd` about lines 7 and 245;
+   `player_controller.gd` about 636 and 1164). The autopilot (`use_autopilot`) is a third
+   steering. So **three** sailors count: the player's controller, the fleet's (`AiHands`), and
+   the autopilot; the scoreboard has a row for each, and "the AI boards" in sections 3.2 and 4
+   means the autopilot's rows until the fleet's are measured.
 7. **No AI training** in this plan. If a candidate changes how the fleet races, that is measured
    (P6) and reported; retraining follows `Documentation/AI_TRAINING_METHOD.md`, later, on Max's
    word.
@@ -940,7 +947,9 @@ videos'.
 Two choices the plan makes itself, for Max to overturn at P6 if he wants:
 
 - **Every board sails the same candidate** (architecture rule 7). The steering switch of P1 only
-  brings the player to what the AI boards already do.
+  brings the player to what the AI boards already do. (Corrected 19 December: the race fleet
+  steers through the player's `Helm.steer` too, rule 6; so P1's switch reaches the fleet as well,
+  and P6 measures what that does to the races.)
 - **Weight is drawn at the size the videos show.** If it cannot be seen at the player's camera
   at that size, the package says at what size it first reads, and leaves it at the videos' size.
 
