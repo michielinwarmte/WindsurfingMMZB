@@ -5,12 +5,12 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
 
 ## State (update after every launch, report and join)
 
-- **Round 2 (19 Dec 10:25), read this first:** Max asked for a second plan on 19 December
+- **Round 2 (19 Dec 10:13), read this first:** Max asked for a second plan on 19 December
   (09:50): mend what is still not what the team wants, with independent looks, and start by
   itself. The plan is [PLAN_ROUND2.md](PLAN_ROUND2.md); its independent review is answered in its
   section 12. **Runs out:** track F (the stance, folder `-graphics-figure`, branch
   `graphics/r2-figure`), track S (the sail, `-graphics-sail`, `graphics/r2-sail`), track P (the
-  rake study, `-graphics-rig`, `physics/rig-rake-study-19dec`), all Opus, launched 10:25, capped
+  rake study, `-graphics-rig`, `physics/rig-rake-study-19dec`), all Opus, launched 10:13, capped
   at 75, 75 and 50 minutes. **Next:** an independent look at F and at S in their own folders
   ([briefs/r2_REVIEW.md](briefs/r2_REVIEW.md)); join what passes; a repair round only if the week
   is at 73 % or less; then track M (the play folder, clips, cost) in `-graphics-body` on
@@ -363,7 +363,7 @@ Points are percentage points of the 5-hour window (the probe's number after minu
 | 19 Dec 03:23-05:37 | Two independent looks at the joined game (17 and 34 min); repair round 1: R (22 min), S (41 min), F (79 min), the kit's rounds 2 and 3 (12 and 6 min); the second join (18 min) | Opus xhigh x7 runs, Sonnet x1 | looks 0.21 M + 0.30 M; the join 0.09 M; the builders' counts are running totals | 35 (37 to 72); the week 54 to 60 | Both looks said not ready; `a8b4ce9`, join_m3_r1.md |
 | 19 Dec 05:38-06:30 | The two re-checks (9 and 18 min), the sail's repair round 2 (23 min), F's round 2 started and paused | Opus xhigh x4 | re-checks 0.05 M + 0.09 M more; the sail 0.10 M more | 14 (72 to 86 at 06:08, about 88 at the reset); the week 60 to 63 | The sailor passes; the sail `8704642` |
 | 19 Dec 06:33-07:17 | F's round 2 (16 min) and its extra try (5 min), the sail's last review (15 min), the sailor's last review (5 min), the documents (5 min), the third join with the final pictures (15 min) | Opus xhigh x4 runs, Sonnet x2 | the join 0.13 M, the documents 0.16 M | see `.logs/usage/usage.csv`; the week 63 to about 65 | The sail passes; the sailor keeps the passed pose; `4ee465a` |
-| 19 Dec 09:50-10:25 | Round 2: the lead's reading, PLAN_ROUND2.md, five briefs, the plan's independent review (9 min) | Fable, Opus xhigh x1 | review 0.17 M | 6 (27 to 33); the week 67 to 68 | Five blockers and eleven should-fixes answered (PLAN_ROUND2 section 12) |
+| 19 Dec 09:50-10:13 | Round 2: the lead's reading, PLAN_ROUND2.md, five briefs, the plan's independent review (9 min) | Fable, Opus xhigh x1 | review 0.17 M | 6 (27 to 33); the week 67 to 68 | Five blockers and eleven should-fixes answered (PLAN_ROUND2 section 12) |
 
 ## Log
 
