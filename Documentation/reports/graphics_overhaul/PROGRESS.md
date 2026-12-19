@@ -17,20 +17,20 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `graphics/r2-measure`. Usage at 10:09: 5-hour 33 % (resets 11:30), week 68 %, stop at 78 %.
   The usage watch and the disk guard run in the background (C: 11 GB free).
 - **Track P reported (19 Dec 10:29, 15 minutes, 0.22 M tokens): the rake study is done,**
-   on , pushed; the page is
-   on that branch (it comes into this branch at the join). No file
-  under , , , ,  or the player's controller differs (the lead
+  `91e0326` on `physics/rig-rake-study-19dec`, pushed; the page is
+  `research/rig_rake_study.md` on that branch (it comes into this branch at the join). No file
+  under `Game/sim`, `config`, `race`, `net`, `maps` or the player's controller differs (the lead
   checked the diff: empty). **The answer to Q55:** on a straight course the sail's pull must act
   over the fin; the game's sail puts its centre of effort 0.71 m behind the mast (a fixed 35 % of
   the boom, old code), the game's own pressure-based strip sail 0.3 to 0.35 m; that 0.4 m is about
-  15 degrees of rake. With the existing switch  on and the stop at 40 the
+  15 degrees of rake. With the existing switch `SailConfig.strip_sail` on and the stop at 40 the
   autopilot's rake is 26 to 32 degrees, the hands 0.13 to 0.18 m lower, the wet length 0.38 to
   0.58 m; the cost is 8 to 15 % of speed at 18 to 24 kt and 30 % at 12 kt. **What Max sees on his
   own board** (beginner, hands-off): rake about 10.6, lean about 9.7 degrees, the boom 1.38 m at
   the hands (the autopilot: 17.6, 21.6, 1.16 m), because the beginner's steering tilts the rig to
   leeward by as much as it rakes. The lead re-ran the study's first number: rake 13.642 degrees,
   centre of effort 0.013 m behind the fin, the balance's sum -3.5 N m: the same. P also changed
-   (a  option, 5 lines), a file track F may touch too:
+  `Game/dev/figure_stance.gd` (a `--pilot=player` option, 5 lines), a file track F may touch too:
   the join minds it. Not built: any physics change (PLAN_ROUND2 section 11).
 - **Where round 1 ended (19 Dec 07:20):** milestone 3 is joined, repaired twice and
   pushed: **`4ee465a`** on `graphics/overhaul-18dec` (reports [join_m3.md](join_m3.md),
