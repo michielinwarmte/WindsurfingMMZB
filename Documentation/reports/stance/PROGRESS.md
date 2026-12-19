@@ -57,8 +57,16 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
   wide in centimetres; the arms read thin from too little contrast between the dark shoulder and
   the black sleeve, and the forearm is about 8 % under the anthropometric table). **The repair,
   by V1-b's agent (Opus), running since 20:09:** a lighter shoulder panel as on video 07's
-  wetsuit, the forearm about 8 % thicker in girth, the vest's 8 mm poke at 24 kt; then R-pic's
-  re-check, the join and P1. (V1-b: Opus, steps 2
+  wetsuit, the forearm about 8 % thicker in girth, the vest's 8 mm poke at 24 kt. **Done 20:24**
+  (commits `b7e42a9`, `ae74abf`): a light shoulder panel down the outside of the upper arm (about
+  40 % of its length, from v07 at 3.0 s) in `sailor_suit.gdshader`, the panel colours lighter
+  (from 0.08 to 0.32 to 0.20 to 0.60, after the frame's panel 0.30 to 0.63 against the black sleeve
+  0.10 to 0.12); the player's close shoulder cap 0.18 → 0.49 in lightness; the forearm's push 2.6
+  → 6.2 mm (belly 28.8 → 31.1 cm, ANSUR's 31.0; middle 24.5 → 26.5); the armhole tilt 5 → 7 degrees
+  (left armpit at 24 kt 8.0 → 1.0 mm; **the right armhole's front at 24 kt 2.8 → 5.2 mm at one
+  vertex, worse**; the right strap at 18 kt 2.6 mm as before); tests sailor 61/61, figure 30/30,
+  check 655/0, unit 1523/1524. In the picture the forearm's belly is now 0.66 to 0.70 of the face,
+  over the plan's 0.65. **R-pic's re-check running since 20:25**; then the join and P1. (V1-b: Opus, steps 2
   and 3: the collarbone, the skin's weights, the twist bone, the vest), V1-c (Sonnet, step 4: the pictures next to the real frames), R-pic; then
   the join and P1.
 
@@ -401,6 +409,7 @@ does not yet answer Max's "too thin".**
 | 19 Dec 2026, 15:55 | the lead | The videos' side frames are compared with the game in the probe's picture at each video's own camera angle (R-pic's re-check agreed with the builder: 08 about 40, 05 about 55 degrees off square); the square picture is never compared with the videos. A last short tool step P0-e builds that before P0's join: it follows from the settled question, it is not a second repair of a failed item |
 | 19 Dec 2026, 16:05 | Max | "ooh you can go to 90% but you need to check more often": the window's line is 90 % (start nothing new above it; at 90 % the running agent finishes its step); the usage watch probes every 2 minutes (`--every=120 --stop-5h=90`), the lead before and after every launch. The week's line stays 80 % |
 | 19 Dec 2026, about 16:25 | Max | Asked what takes the most tokens (the lead's answer: the video frames on Opus, about 40 of P0's 89 window points; Opus about three times Sonnet; resuming a large agent for a small re-check); offered savings (fresh agents for re-checks, smaller crops), his answer: **"no dont change you did good"**. So the way of working stays as in P0: Opus for builders of physics, frames and reviews, resumed agents for repairs and re-checks, Sonnet for tools and tables |
+| 19 Dec 2026, 20:25 | the lead | V1: the forearm's girth follows ANSUR II (31 cm flexed, a named source) although its picture width then reads 0.66 to 0.70 of the face, over the plan's 0.65 (a range with no source). The vest is not slimmed: in centimetres the trunk is the right size (R-pic) |
 
 ## Numbers from the videos, and Max's own if he gives them
 
@@ -428,4 +437,5 @@ does not yet answer Max's "too thin".**
 | 19 Dec 19:20 to 19:51 | V1-b: the shoulder's mend (310 k tokens, 137 tool calls) | Opus 5.5 | 7 → 25 % | 27 → 30 % | done, pushed `ee00015` |
 | 19 Dec 19:52 to 20:00 | V1-c: the pictures and the real arms measured (135 k tokens) | Sonnet 5.5 | 25 → 29 % | 30 → 31 % | done, pushed `4f82d87` |
 | 19 Dec 20:01 to 20:08 | R-pic of V1 (155 k tokens) | Opus 5.5 | 29 → 36 % | 31 → 32 % | done: keep, the repair named |
-| 19 Dec 20:09 | V1 repair (V1-b's agent resumed) | Opus 5.5 | 36 % | 32 % | running |
+| 19 Dec 20:09 to 20:24 | V1 repair (V1-b's agent resumed; 374 k tokens) | Opus 5.5 | 36 → 49 % | 32 → 34 % | done, pushed `ae74abf` |
+| 19 Dec 20:25 | R-pic's re-check of V1 (resumed) | Opus 5.5 | 49 % | 34 % | running |
