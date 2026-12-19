@@ -136,3 +136,38 @@ What still differs, per angle (worst first):
 - Left uncommitted on purpose: the 36 rebuilt sail `.glb` files (4 bytes differ, same mesh; track R
   owns the meshes) and `gear_set.json` (only its line endings changed).
 - Not measured: the GPU cost (no Vulkan surface tonight). Not seen: any of it in motion.
+
+## Repair round 1 (19 December 2026, after the independent look sail_m3)
+
+Merged the joined milestone 3 first (427d15e). Held against v14 at 53 s and v07 at 7 and 16.5 s.
+
+1. **See-through**: a light tint now lets about 56 % through square on (opacity 0.4), black or navy
+   smoke about 30 % (0.68), a print on film about 36 % (0.62); the tint counts as light from a linear
+   brightness of 0.2 (orange, aqua, pink, violet nearly). The lower panels: Tripletone clear film
+   between a pearl band and a pearl foot, Point.9 a large grey window, s3kauai clear between white
+   bands, the others already film or window there. At the player's camera from leeward the sailor
+   and the horizon show through every brand checked (`real_vs_game/r1_player_cam.jpg`). Left: a
+   coloured film over the bright sky turns pastel (an orange one lilac), because the blend does not
+   filter the background by the film's colour (item 6, not done: it needs the screen texture, which
+   does not hold the sea).
+2. **Glow**: the sail has its own light() (`sail_light`): Lambert from the front, the glow only from
+   behind (the engine's BACKLIGHT also lit front-lit film at a slant), GGX for the glare. The glow is
+   divided by the blend's alpha so a see-through film is not dimmed by being blended. The film now
+   lights up in its colour with the sun behind it, the cloth, the pockets and the sleeve stay dark
+   (`real_vs_game/r1/real_vs_game/savanna_slalom_7_5_windward_backlit.jpg`).
+3. **Far side's prints**: every print on film, every name, size and logo is printed on the front
+   (or on the back for the starboard number); from the other side it is the sail's own film over a
+   soft copy of the print, a third of its contrast, as see-through as that film. A print on opaque
+   cloth (new step 228: NielsTrots' name up the luff, the default's "8.0" in the foot) does not show
+   from behind at all. Costs two more reads of the panel picture per point (no new pass).
+4. **Number boxes**: between battens 4 and 3 (port) and 3 and 2 (starboard), parallel to them,
+   0.26 m high (was 0.37), muted grey-black and grey-white; still "MMZB".
+5. **Sleeve**: dark woven cloth on every sail: the model's colour darkened to at most 0.035 linear
+   brightness, hue kept (the joiner's rebuild needs no change); Savanna's thin strips along the
+   luff removed. The sleeve's width is track R's.
+6. Not done (see 1).
+
+Pictures this round: 35 (raw PNGs deleted after the sheets). Sheets: `.screenshots/sail/real_vs_game/`
+`r1_player_cam.jpg`, `r1_backlit_and_behind.jpg`, `r1_nielstrots_backlit_luff.jpg`, and the close
+sheets in `.screenshots/sail/r1/real_vs_game/` (JPG). The 36-sail sheet was not remade (picture
+budget); four brands checked in the gear view.

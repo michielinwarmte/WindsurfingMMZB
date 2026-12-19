@@ -1,5 +1,5 @@
 """The sheet of all the brand sails from the gear view's pictures (as tools/gear/contact_sheets.sh's
-all_sails.png and <brand>_sails.png, for a PC without ImageMagick): each sail from the port side,
+all_sails and <brand>_sails, as JPG, for a PC without ImageMagick): each sail from the port side,
 and from the starboard side on the brand sheets.
 
     tools/screenshot.sh res://dev/gear_view.tscn .screenshots/gear/views/last.png 20000 --items=<ids>
@@ -40,15 +40,15 @@ def main() -> int:
     table = json.loads(TABLE.read_text(encoding="utf-8"))
     sails = [item for item in table if item["kind"] == "sail"]
     every = [(views / f"{item['id']}_port.png", item["id"]) for item in sails]
-    tile(every, 9, 300).save(out / "all_sails.png")
-    print(f"wrote {out / 'all_sails.png'}")
+    tile(every, 9, 210).save(out / "all_sails.jpg", quality=88)
+    print(f"wrote {out / 'all_sails.jpg'}")
     for brand in dict.fromkeys(item["brand"] for item in sails):
         both = []
         for item in sails:
             if item["brand"] == brand:
                 both += [(views / f"{item['id']}_{side}.png", f"{item['id']} {side}") for side in ("port", "starboard")]
-        tile(both, 10, 260).save(out / f"{brand}_sails.png")
-        print(f"wrote {out / f'{brand}_sails.png'}")
+        tile(both, 10, 190).save(out / f"{brand}_sails.jpg", quality=88)
+        print(f"wrote {out / f'{brand}_sails.jpg'}")
     missing = [str(p) for p, _ in every if not p.exists()]
     if missing:
         print("missing:", ", ".join(missing))

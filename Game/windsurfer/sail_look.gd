@@ -15,16 +15,21 @@ const FILM_PRINT: int = 80
 const BACK_PRINT: int = 120
 const FRONT_PRINT: int = 160
 const PRINT: int = 200
+## A print on the front of opaque cloth (from behind only the cloth shows).
+const CLOTH_PRINT: int = 228
 const CLOTH: int = 255
-const STEPS: Array[int] = [CLEAR_FILM, TINTED_FILM, FILM_PRINT, BACK_PRINT, FRONT_PRINT, PRINT, CLOTH]
+const STEPS: Array[int] = [CLEAR_FILM, TINTED_FILM, FILM_PRINT, BACK_PRINT, FRONT_PRINT, PRINT, CLOTH_PRINT, CLOTH]
 
 ## How much light each kind stops square on (sail_look.gdshaderinc; estimates, see there).
 const CLEAR_FILM_OPACITY: float = 0.16
-const TINTED_FILM_OPACITY: float = 0.6
-const FILM_PRINT_OPACITY: float = 0.85
-## A black smoke film's opacity; a tinted film's runs from TINTED_FILM_OPACITY (a light tint) to
-## this with its colour's darkness (tinted_film_opacity).
-const DARK_FILM_OPACITY: float = 0.9
+const TINTED_FILM_OPACITY: float = 0.4
+const FILM_PRINT_OPACITY: float = 0.62
+## A black or navy smoke film's opacity; a tinted film's runs from this to TINTED_FILM_OPACITY (a
+## light tint, brightness LIGHT_TINT_FROM or more in linear light) as its colour lightens.
+const DARK_FILM_OPACITY: float = 0.68
+const LIGHT_TINT_FROM: float = 0.2
+## A print seen from the side it is not printed on (through the film): the share of its contrast left.
+const PRINT_THROUGH_CONTRAST: float = 0.3
 ## The film's reflection straight on (Schlick's R0 for polyester).
 const FILM_REFLECTANCE: float = 0.06
 
@@ -55,4 +60,4 @@ static func is_film(alpha_step: float) -> bool:
 ## How much light a film tinted in a colour of this brightness (linear light, 0 to 1) stops
 ## square on: a darker dye stops more.
 static func tinted_film_opacity(brightness: float) -> float:
-	return lerpf(TINTED_FILM_OPACITY, DARK_FILM_OPACITY, 1.0 - sqrt(clampf(brightness, 0.0, 1.0)))
+	return lerpf(DARK_FILM_OPACITY, TINTED_FILM_OPACITY, smoothstep(0.0, LIGHT_TINT_FROM, brightness))

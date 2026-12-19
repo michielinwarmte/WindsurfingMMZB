@@ -26,4 +26,12 @@ void fragment() {
 	sail_look(texture(panel_texture, UV), UV, UV2, NORMAL, VIEW, FRONT_FACING, ALBEDO, alpha, ROUGHNESS, SPECULAR, backlight);
 	ALPHA = alpha;
 	BACKLIGHT = backlight;
+	look_f0 = 0.16 * SPECULAR * SPECULAR;
+}
+
+
+// The light on the sail: diffuse from the front, the glow through the film from behind, the glare
+// (sail_light in sail_look.gdshaderinc).
+void light() {
+	sail_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ROUGHNESS, BACKLIGHT, SPECULAR_AMOUNT, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }
