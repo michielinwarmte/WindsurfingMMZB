@@ -546,3 +546,74 @@ func test_hands_slide_and_regrip_one_at_a_time() -> void:
 		hands.update(holds, PackedFloat64Array([1.3, 0.1]), FigureHands.RIGHT, DT)
 	assert_almost_eq(hands.along_m[FigureHands.LEFT], 1.3, 0.01, "both hands end where they should hold")
 	assert_almost_eq(hands.along_m[FigureHands.RIGHT], 0.1, 0.01)
+
+
+## Round 2 F6 (after video 01's gybe): through the rig's flip the free hand lets go and waits up at the chest,
+## not down at the hip (the reviewer of the joined game: 0.55 m over the deck through the whole flip), then takes
+## the boom on the new side. The game's own windsurfer node gybes as figure_view.gd does (a short bear-away, then
+## Space), at 18 kt and at 12 kt (the drawn flip 1.2 to 1.6 s as the board slows), on both tacks, posed every tick
+## and every 2 and 8 ticks.
+func test_free_hand_waits_at_the_chest_through_the_flip() -> void:
+	for wind_kt: float in [18.0, 12.0]:
+		for heading: float in [180.0, 0.0]:
+			for gap: int in [1, 2, 8]:
+				var where: String = "%d kt, heading %d, posed every %d ticks" % [int(wind_kt), int(heading), gap]
+				var seen: Dictionary = _gybe_free_hand(wind_kt, heading, gap)
+				assert_gt(int(seen["free_ticks"]), 0, "a hand lets go in the flip, " + where)
+				assert_gt(float(seen["lowest_m"]), 0.8, "the free hand waits at the chest, not at the hip (round 1 of the joined game: 0.55 m), " + where)
+				if gap == 1:
+					assert_lt(float(seen["largest_move_m"]), 0.08, "no hand jumps (round 1's worst reach: 7.7 cm a tick), " + where)
+				assert_true(bool(seen["finite"]), "every joint a number, " + where)
+	for action: String in ["steer_left", "steer_right", "tack"]:
+		Input.action_release(action)
+
+
+## Sails the gybe with the windsurfer node; returns the free hand's lowest height over the deck while it waits
+## (FigureHands.Hold.FREE, not reaching), how many poses it waited, the largest move of a hand per tick and
+## whether every joint stayed a number.
+func _gybe_free_hand(wind_kt: float, heading: float, gap: int) -> Dictionary:
+	for action: String in ["steer_left", "steer_right", "tack"]:
+		Input.action_release(action)
+	var node: WindsurferNode = (load("res://windsurfer/windsurfer.tscn") as PackedScene).instantiate() as WindsurferNode
+	node.effects_wanted = false
+	node.detailed_sailor = false
+	node.start_heading_deg = heading
+	add_child_autofree(node)
+	node.set_physics_process(false)
+	node.sim.wind_config = node.sim.wind_config.duplicate()
+	node.sim.wind_config.speed_kt = wind_kt
+	node.sim.wind = WindField.new(node.sim.wind_config)
+	node.reset()
+	var s: FigureSkeleton = (node.find_child("SailorFigure", true, false) as SailorFigure).skeleton
+	var start_s: float = 25.0
+	var steer: String = "steer_left" if heading > 90.0 else "steer_right"
+	var seen: Dictionary = {"free_ticks": 0, "lowest_m": INF, "largest_move_m": 0.0, "finite": true}
+	var last: PackedVector3Array = PackedVector3Array()
+	var tick: int = 0
+	while node.sim.time_s < start_s + 10.0:
+		var now: float = node.sim.time_s
+		if now >= start_s and now < start_s + 0.6:
+			Input.action_press(steer)
+		else:
+			Input.action_release(steer)
+		if now >= start_s + 2.0 and now < start_s + 2.1:
+			Input.action_press("tack")
+		else:
+			Input.action_release("tack")
+		node.sail(DT)
+		node.step_physics(DT)
+		tick += 1
+		var pose: bool = now < start_s or tick % gap == 0
+		node.after_step(pose)
+		if not pose or now < start_s:
+			continue
+		for side: int in 2:
+			if not s.hands[side].is_finite():
+				seen["finite"] = false
+			if last.size() == 2 and gap == 1:
+				seen["largest_move_m"] = maxf(float(seen["largest_move_m"]), s.hands[side].distance_to(last[side]))
+			if s.grips.holds[side] == FigureHands.Hold.FREE and not s.grips.is_reaching(side):
+				seen["free_ticks"] = int(seen["free_ticks"]) + 1
+				seen["lowest_m"] = minf(float(seen["lowest_m"]), s.hands[side].y)
+		last = s.hands.duplicate()
+	return seen

@@ -565,6 +565,12 @@ var _chest_right: Vector3 = Vector3.ZERO
 var _lead_side: int = RIGHT
 ## The hand that lets go while the rig flips (-1 when it is not flipping).
 var _flip_free_side: int = -1
+## How long the drawn rig's flip now under way takes (s; DrawnRig.flip_time_s(), set by WindsurferNode before
+## each pose; 0 when it is not flipping), and when the flip began and how long it was then (the free hand's
+## timing, round 2 F6).
+var rig_flip_time_s: float = 0.0
+var _flip_start_s: float = -1.0
+var _flip_length_s: float = FREE_HAND_DEFAULT_FLIP_S
 ## The hanging harness loop's bottom and its velocity (board axes), the hands' opening, and the
 ## feet's share of being in the straps (the weight between the feet counts only there).
 var _loop_velocity: Vector3 = Vector3.ZERO
@@ -1611,7 +1617,10 @@ func _place_hands(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3, tack
 			for side: int in 2:
 				if grips.holds[side] == FigureHands.Hold.MAST:
 					_flip_free_side = 1 - side
+			_flip_start_s = sim.time_s
+			_flip_length_s = rig_flip_time_s if rig_flip_time_s > 0.05 else FREE_HAND_DEFAULT_FLIP_S
 		var holding: int = 1 - _flip_free_side
+		_place_free_hand(_flip_free_side, wanted_along[_flip_free_side], sim.time_s)
 		wanted_holds[_flip_free_side] = FigureHands.Hold.FREE
 		if grips.holds[holding] == FigureHands.Hold.BOOM and not grips.is_reaching(holding):
 			wanted_along[holding] = grips.along_m[holding]
@@ -1626,6 +1635,32 @@ func _place_hands(sim: WindsurferSim, boom_dir: Vector3, mast_dir: Vector3, tack
 	grips.update(wanted_holds, wanted_along, first, dt)
 	for side: int in 2:
 		hand_targets[side] = grips.positions[side]
+
+
+## The free hand through the rig's flip (round 2 F6, after video 01's gybe at 12.6 to 15.0 s): it lets go and
+## waits up at the chest, near the body (FREE_HAND_BELOW_NECK_M under the shoulders, FREE_HAND_FORWARD_M in front),
+## not down at the hip; from FREE_HAND_REACH_FROM of the flip's time on it reaches for the boom on the new side
+## as the boom comes round (`along_m` from the mast, where it will hold), and is there as the flip ends. Timed by
+## the flip's own length (rig_flip_time_s at the flip's start) and the simulation's clock, so a flip of 0.6 s
+## or 1.6 s and a gap of a few ticks give the same path.
+const FREE_HAND_BELOW_NECK_M: float = 0.15
+const FREE_HAND_FORWARD_M: float = 0.3
+const FREE_HAND_ACROSS_M: float = 0.15
+const FREE_HAND_REACH_FROM: float = 0.3
+const FREE_HAND_DEFAULT_FLIP_S: float = 0.6
+
+
+func _place_free_hand(side: int, along_m: float, time_s: float) -> void:
+	var sign_right: float = 1.0 if side == RIGHT else -1.0
+	# In front of the chest along the level (a crouched trunk's own "forward" points down and took the hand to the
+	# hip).
+	var forward_level: Vector3 = _to_level * -chest_basis.z
+	forward_level.y = 0.0
+	forward_level = forward_level.normalized() if forward_level.length() > 1e-3 else Vector3.FORWARD
+	var chest: Vector3 = neck + _to_level.transposed() * (forward_level * FREE_HAND_FORWARD_M - Vector3.UP * FREE_HAND_BELOW_NECK_M) + chest_basis.x * (sign_right * FREE_HAND_ACROSS_M)
+	var progress: float = clampf((time_s - _flip_start_s) / maxf(_flip_length_s, 0.05), 0.0, 1.0)
+	var new_grip: Vector3 = grips.point_of(FigureHands.Hold.BOOM, along_m, side)
+	grips.free_places[side] = chest.lerp(new_grip, smoothstep(FREE_HAND_REACH_FROM, 1.0, progress))
 
 
 ## The hips. They start at the simulation's centre of mass (a little below it, at the hip

@@ -206,3 +206,34 @@ elbows to 120 costs the hands going over the eyes, about 5 cm.
 Pictures, opened: `.screenshots/r2_figure/sheet_f5_anchored.jpg` (player now | player anchored | autopilot now |
 autopilot anchored; side, ahead, close; 18 and 24 kt). On the player's controller both stand nearly upright under
 the boom with bent arms; the anchored trial is hardly different. Neither hangs out.
+
+## F6 The free hand through the gybe's flip (11:52 to 12:10): ON in the game
+
+The joined game (`origin/graphics/overhaul-18dec`, track S's slower flip) merged in cleanly (`e4f5c28`); the
+figure, sailor, sailor_figure and drawn_rig tests passed before the change.
+
+**What changed:** `FigureSkeleton._place_free_hand`: through the flip the free hand waits in front of the chest
+along the level (0.15 m under the shoulders, 0.3 m ahead, 0.15 m to its side; the old place used the chest's own
+"forward", which points down in the crouch and took the hand to the hip, 0.3 m under the shoulders), and from 0.3
+of the flip's time on it blends toward its grip on the boom's new side as the boom comes round, arriving at the
+flip's end. Timed by the flip's own length: `windsurfer.gd` now sets `_figure.skeleton.rig_flip_time_s =
+_drawn_rig.flip_time_s()` before each pose (one line, the drawn rig's existing getter; no change to track S's
+files). The hand on the mast is unchanged.
+
+**Probe** (`--manoeuvre=gybe --every=0.1`; the free hand's height over the deck while it waits; the drawn flip
+was 1.23 s in the 18 kt run and 1.60 s in the 12 kt run, both slowed boards):
+
+| | 18 kt before | 18 kt after | 12 kt before | 12 kt after |
+|---|---|---|---|---|
+| free hand, lowest to highest | 0.55 to 1.45 m | 0.98 to 1.34 m | 0.50 to 1.44 m | 1.06 to 1.34 m |
+| worst hand move in a tick | 8.5 cm | 7.3 cm | 8.7 cm | 7.0 cm |
+
+**Test:** `test_free_hand_waits_at_the_chest_through_the_flip` (test_sailor_figure.gd): the windsurfer node gybes at
+18 and 12 kt on both tacks, posed every 1, 2 and 8 ticks: the free hand stays over 0.8 m above the deck, no hand moves
+more than 8 cm a tick, every joint a number. It fails on the old code (0.60 to 0.71 m, 8.4 cm). A 0.6 s flip was not
+produced by a real gybe here (the board slows); the timing scales with the flip's length by construction.
+
+**Pictures, opened:** `.screenshots/r2_figure/sheet_f6_free_hand_flip.jpg` (0.1 s steps, before and after, close
+and high, 18 and 12 kt) and `f6_zoom.jpg`. After: the free hand stays at the chest by the body and reaches up to
+the boom as it comes round; before it hung at the hip. The close camera is behind the sail for the first half
+of the flip; the high view shows it. No hand through the sail or the body seen.

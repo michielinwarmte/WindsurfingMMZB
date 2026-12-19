@@ -273,7 +273,7 @@ func _track(manoeuvre: String, port: bool) -> void:
 		_tick()
 		var every_s: float = float(_opts.get("every", "0"))
 		if every_s > 0.0 and now >= start_s and fmod(sim.time_s - start_s + 0.5 * DT, every_s) < DT:
-			print("  t %.2f %s: hands %.2f/%.2f m and eyes %.2f m over the deck (ankles %.2f); the higher hand over the eyes %+.2f m; hips %.2f m over the deck, %.2f m off the physics' body; trunk %.0f; seat %.2f; hooked %s" % [sim.time_s, _ws.controller.manoeuvre_name(), fig.hands[0].y, fig.hands[1].y, fig.head.y, 0.5 * (fig.ankles[0].y + fig.ankles[1].y), fig.hands_over_eyes_m(), fig.pelvis.y, fig.pelvis_offset_m, rad_to_deg((fig.neck - fig.pelvis).angle_to(Vector3.UP)), fig.seat, fig.hooked])
+			print("  t %.2f %s: hands %.2f/%.2f m and eyes %.2f m over the deck (ankles %.2f); the higher hand over the eyes %+.2f m; hips %.2f m over the deck, %.2f m off the physics' body; trunk %.0f; seat %.2f; hooked %s; free hand %s" % [sim.time_s, _ws.controller.manoeuvre_name(), fig.hands[0].y, fig.hands[1].y, fig.head.y, 0.5 * (fig.ankles[0].y + fig.ankles[1].y), fig.hands_over_eyes_m(), fig.pelvis.y, fig.pelvis_offset_m, rad_to_deg((fig.neck - fig.pelvis).angle_to(Vector3.UP)), fig.seat, fig.hooked, _free_hand_text(fig)])
 		var joints: Dictionary = {"pelvis": fig.pelvis, "head": fig.head, "hand0": fig.hands[0], "hand1": fig.hands[1], "knee0": fig.knees[0], "knee1": fig.knees[1], "elbow0": fig.elbows[0], "elbow1": fig.elbows[1]}
 		if now >= start_s - 1.0:
 			if fig.hands_over_eyes_m() > float(worst_hand[0]):
@@ -289,3 +289,11 @@ func _track(manoeuvre: String, port: bool) -> void:
 	print("%s %s kt %s: the higher hand over the eyes at worst %+.3f m at t %.2f; hips at worst %.2f m off the physics' body at t %.2f" % [manoeuvre, _opts.get("wind", "18"), "port" if port else "starboard", worst_hand[0], worst_hand[1], worst_off[0], worst_off[1]])
 	for k: String in worst:
 		print("  worst %s %.3f m/tick at t %.2f" % [k, worst[k][0], worst[k][1]])
+
+
+## Which hand is free (FigureHands.Hold.FREE, through the rig's flip) and its height over the deck.
+func _free_hand_text(fig: FigureSkeleton) -> String:
+	for side: int in 2:
+		if fig.grips.holds[side] == FigureHands.Hold.FREE or (fig.grips.is_reaching(side) and fig.grips.holds[side] == FigureHands.Hold.FREE):
+			return "%d at %.2f m (the flip %.2f s)" % [side, fig.hands[side].y, fig.rig_flip_time_s]
+	return "none"
