@@ -130,3 +130,41 @@ round 1's lean. Not looked at: windward and the player's camera.
 
 **Next:** the lead decides ceiling against mappings; then the tests' expectations or the hold's reach (let
 the cues' sinks through for a moment near a fall); the 18 kt elbows need the boom lower (track P).
+
+## F4 The candidate picture: the stance on track P's raked rig (11:03 to 11:15)
+
+The lead's decision: the search and the ceiling stay off; the upright head stays. F4: the probe and `figure_view.gd`
+take `--sail.<field>=` (and the other `PhysicsOverrides` groups, the shared parser `Game/dev/physics_overrides.gd`,
+as main.gd hands them over); nothing under `Game/sim/` or `Game/config/` changed. The probe prints the rake, the
+lean and the boom's height at the hands (last column) and no longer has its debug lines.
+
+Autopilot, t = 20 s, same columns as above. (a) the game now; (b) the game now with `--sail.strip_sail=1
+--sail.max_rake_deg=40`; (c) `--seat=search --ceiling=1` on that rig:
+
+| (a) 18 kt starboard autopilot | 20.0 | 23.2 | -0.01 | 0.19 | 41, 139/164, 150/151, 103/109, 0.68/0.65 | 27, 140/172, 152/147, 81/83, 0.76/0.58, +0.03 | 0.48 | 19, 23; 1.16 |
+| (a) 18 kt port autopilot | 20.0 | 23.3 | -0.02 | 0.25 | 44, 155/154, 160/152, 112/117, 0.70/0.64 | 38, 158/177, 161/147, 98/100, 0.79/0.56, +0.04 | 0.48 | 18, 23; 1.16 |
+| (a) 24 kt starboard autopilot | 20.0 | 27.9 | -0.02 | 0.42 | 49, 175/139, 169/145, 102/105, 0.77/0.55 | 48, 180/166, 169/142, 95/94, 0.84/0.48, +0.05 | 0.46 | 18, 23; 1.18 |
+| (a) 24 kt port autopilot | 20.0 | 26.4 | -0.01 | 0.22 | 39, 148/149, 146/139, 101/105, 0.68/0.62 | 34, 148/170, 148/133, 92/92, 0.75/0.55, +0.07 | 0.52 | 19, 24; 1.18 |
+| (b) 18 kt starboard autopilot raked | 20.0 | 16.6 | -0.05 | 0.29 | 69, 114/137, 154/134, 135/160, 0.85/0.34 | 37, 166/160, 158/139, 52/99, 0.88/0.35, -0.10 | 0.44 | 31, 17; 1.04 |
+| (b) 18 kt port autopilot raked | 20.0 | 16.4 | -0.05 | 0.23 | 67, 120/146, 151/132, 139/160, 0.83/0.36 | 39, 166/163, 155/137, 77/117, 0.86/0.37, -0.07 | 0.45 | 30, 18; 1.05 |
+| (b) 24 kt starboard autopilot raked | 20.0 | 19.3 | -0.24 | 0.14 | 38, 175/132, 163/135, 105/118, 0.82/0.43 | 36, 175/177, 165/136, 93/96, 0.87/0.37, -0.36 | 0.67 | 31, 16; 1.06 |
+| (b) 24 kt port autopilot raked | 20.0 | 20.8 | -0.17 | 0.13 | 40, 165/139, 158/136, 126/143, 0.72/0.58 | 38, 165/175, 160/133, 114/126, 0.79/0.51, -0.22 | 0.65 | 31, 21; 1.04 |
+| (c) 18 kt starboard autopilot search ceiling raked | 20.0 | 16.6 | -0.02 | 0.32 | 45, 117/138, 129/92, 102/115, 0.61/0.49 | 17, 128/133, 141/99, 50/55, 0.66/0.52, -0.02 | 0.45 | 31, 17; 1.04 |
+| (c) 18 kt port autopilot search ceiling raked | 20.0 | 16.4 | -0.02 | 0.24 | 45, 119/139, 129/95, 106/120, 0.62/0.49 | 17, 128/134, 140/101, 55/62, 0.67/0.52, -0.02 | 0.46 | 30, 18; 1.05 |
+| (c) 24 kt starboard autopilot search ceiling raked | 20.0 | 19.3 | -0.03 | 0.23 | 49, 117/145, 134/90, 105/119, 0.65/0.44 | 22, 142/144, 143/101, 58/65, 0.72/0.44, -0.02 | 0.44 | 31, 16; 1.06 |
+| (c) 24 kt port autopilot search ceiling raked | 20.0 | 20.8 | -0.02 | 0.18 | 30, 113/107, 124/91, 104/118, 0.49/0.59 | 8, 111/101, 139/91, 60/65, 0.54/0.62, +0.00 | 0.59 | 31, 21; 1.04 |
+
+What the numbers say: the raked rig draws rake 30 to 31 and the boom at the hands 1.03 to 1.06 m (game now 18 to
+19 and 1.16 to 1.18). In figure_view's open-water run the raked board sails slower than in track P's flat-water
+yaw_budget runs (16.4 to 16.6 kt at 18 kt, 19.3 to 20.8 at 24 kt, against 23 to 28 now) and the physics' lean is
+smaller (0.62 at 18 kt against 0.89), so the body hangs out less. (b) keeps the hands 0.05 to 0.24 m under the eyes
+(the ceiling has room); (c) sits at the ceiling again (-0.02) by its own aim (the hands near the nose), so the 7
+mapping tests would most likely still fail with the search on; with round 1's seat on this rig a ceiling hold
+would rarely act at 18 and 24 kt.
+
+The sheet `.screenshots/r2_figure/sheet_candidate_raked_rig.jpg` (real | a | b | c; side, ahead, close; 18 and
+24 kt), opened: the rig's slant reads like the videos' in (b) and (c). (b): the sailor stands tall and nearly
+upright over the rail, legs straight, hands at chest to chin, arms bent: not hung out. (c): a crouch, the back knee
+folded to about 90, trunk upright, hands at the face on bent arms. Neither is the videos' low seat with long
+straight legs, hips hung out over the water and long arms; the missing part is the hang-out (the physics' lean and
+speed on this rig in this run), not only the boom's height.

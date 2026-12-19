@@ -36,6 +36,8 @@ extends Node3D
 ##                      pressed it holds its start heading), at main.gd's starting push 0.75: what the player
 ##                      sees in res://main.tscn without --autopilot=1 (graphics overhaul round 2, rule 3).
 ##                      A key typed while the window is open reaches it: take such a run again
+##   --sail.<field>=<n> physics numbers from the command line as main.tscn takes them (PhysicsOverrides: --sim.,
+##                      --sail., --fin., --sailor.), e.g. track P's raked rig --sail.strip_sail=1 --sail.max_rake_deg=40
 ##   --seat=search --ceiling=1  round 2's trial seat worked out from the boom and the hard ceiling (off in the
 ##                      game: FigureSkeleton.seat_from_search, ceiling_hold)
 ##   --single=1         save every view of every moment as its own picture at the window's full size
@@ -86,6 +88,11 @@ func _ready() -> void:
 	sim.wind_config.speed_kt = _options.get("wind", "18").to_float()
 	sim.wind = WindField.new(sim.wind_config)
 	_windsurfer.reset()
+	# Physics numbers from the command line (--sail.<field>=<n> and the other PhysicsOverrides groups), as main.gd
+	# hands them to the player's board: for the picture of a candidate change; the game's defaults do not change.
+	_windsurfer.physics_overrides = PhysicsOverrides.pick(_options)
+	for line: String in PhysicsOverrides.apply(sim, _windsurfer.physics_overrides):
+		print("override: ", line)
 	if _options.get("controller", "autopilot") == "player":
 		_windsurfer.controller.push_level = PLAYER_PUSH_LEVEL
 	_ocean.setup(sim, _camera)

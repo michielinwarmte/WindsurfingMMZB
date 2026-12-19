@@ -32,6 +32,10 @@ extends SceneTree
 ##                              worst height over the eyes, the hips' worst distance from the physics' body
 ##   --gusts=1                  the wind config's gusts on (the reach with gusts)
 ##   --cost=1                   also the time the board's picture takes a tick (after_step), averaged over the run
+##   --every=0.5                with --manoeuvre: also print the hands, the eyes and the hips every this many seconds
+##   --sail.<field>=<n>         physics numbers set from the command line as main.tscn takes them (PhysicsOverrides:
+##                              --sim., --sail., --fin., --sailor.), for example the raked rig of track P's study:
+##                              --sail.strip_sail=1 --sail.max_rake_deg=40. The game's defaults do not change
 
 const DT: float = 1.0 / 60.0
 ## main.gd's starting push for the player (DEFAULT_PUSH_LEVEL).
@@ -81,6 +85,13 @@ func _process(_delta: float) -> bool:
 		sim.wind_config.gusts_enabled = true
 	sim.wind = WindField.new(sim.wind_config)
 	ws.reset()
+	# Physics overrides, as main.gd hands them to the player's board.
+	var options: Dictionary[String, String] = {}
+	for key: Variant in _opts:
+		options[String(key)] = String(_opts[key])
+	ws.physics_overrides = PhysicsOverrides.pick(options)
+	for line: String in PhysicsOverrides.apply(sim, ws.physics_overrides):
+		print("override: ", line)
 	if _opts.get("controller", "autopilot") == "player":
 		ws.controller.push_level = PLAYER_PUSH_LEVEL
 	if _opts.has("manoeuvre"):
@@ -146,6 +157,12 @@ func _measure() -> Dictionary:
 	m["elbow_b"] = _angle_3d(fig.shoulders[back], fig.elbows[back], fig.wrists[back])
 	m["loop_m"] = fig.hook.distance_to(0.5 * (fig.harness_line_ends[0] + fig.harness_line_ends[1])) if fig.hooked else 0.0
 	m["hips_off_com_m"] = fig.pelvis_offset_m
+	# The rig as drawn: the mast's rake seen from the side, its lean to windward seen from ahead, the boom's height
+	# at the hands over the deck at the feet (FigureSkeleton.stance_values()).
+	var sv: Dictionary[String, float] = fig.stance_values()
+	m["rake_deg"] = sv["mast_rake_deg"]
+	m["lean_deg"] = sv["mast_lean_deg"]
+	m["boom_m"] = sv["boom_above_deck_m"]
 	# The side picture.
 	var at: Callable = _side_projector(fig)
 	var s_sh: Vector2 = 0.5 * ((at.call(fig.shoulders[0]) as Vector2) + (at.call(fig.shoulders[1]) as Vector2))
@@ -196,17 +213,17 @@ static func _angle_2d(a: Vector2, middle: Vector2, b: Vector2) -> float:
 
 
 func _table_header() -> String:
-	return "| case | t s | kt | hand over eyes m | hips off com m | space: trunk, hip f/b, knee f/b, elbow f/b, hips up/out leg | side picture: trunk, hip f/b, knee f/b, elbow f/b, hips up/out leg, hands over shoulders torso | loop m |"
+	return "| case | t s | kt | hand over eyes m | hips off com m | space: trunk, hip f/b, knee f/b, elbow f/b, hips up/out leg | side picture: trunk, hip f/b, knee f/b, elbow f/b, hips up/out leg, hands over shoulders torso | loop m | rake, lean deg; boom at the hands m |"
 
 
 func _table_row(t: float) -> String:
 	var m: Dictionary = _measure()
-	var case_name: String = "%s kt %s %s%s" % [_opts.get("wind", "18"), _opts.get("tack", "starboard"), _opts.get("controller", "autopilot"), (" search" if _opts.get("seat", "") == "search" else "") + (" ceiling" if _opts.get("ceiling", "0") == "1" else "")]
-	return "| %s | %.1f | %.1f | %+.2f | %.2f | %.0f, %.0f/%.0f, %.0f/%.0f, %.0f/%.0f, %.2f/%.2f | %.0f, %.0f/%.0f, %.0f/%.0f, %.0f/%.0f, %.2f/%.2f, %+.2f | %.2f |" % [
+	var case_name: String = "%s kt %s %s%s%s" % [_opts.get("wind", "18"), _opts.get("tack", "starboard"), _opts.get("controller", "autopilot"), (" search" if _opts.get("seat", "") == "search" else "") + (" ceiling" if _opts.get("ceiling", "0") == "1" else ""), " raked" if _opts.has("sail.strip_sail") else ""]
+	return "| %s | %.1f | %.1f | %+.2f | %.2f | %.0f, %.0f/%.0f, %.0f/%.0f, %.0f/%.0f, %.2f/%.2f | %.0f, %.0f/%.0f, %.0f/%.0f, %.0f/%.0f, %.2f/%.2f, %+.2f | %.2f | %.0f, %.0f; %.2f |" % [
 		case_name, t, m["speed_kt"], m["hand_over_eyes_m"], m["hips_off_com_m"],
 		m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"],
 		m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"],
-		m["p_hands_over_shoulders_torso"], m["loop_m"]]
+		m["p_hands_over_shoulders_torso"], m["loop_m"], m["rake_deg"], m["lean_deg"], m["boom_m"]]
 
 
 func _print_pose(t: float) -> void:
@@ -218,15 +235,7 @@ func _print_pose(t: float) -> void:
 	print("  space: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out" % [m["trunk_deg"], m["hip_f"], m["hip_b"], m["knee_f"], m["knee_b"], m["elbow_f"], m["elbow_b"], m["hips_up_leg"], m["hips_out_leg"]])
 	print("  side picture: trunk %.0f; hip front %.0f back %.0f; knee front %.0f back %.0f; elbow front %.0f back %.0f; hips %.2f leg up, %.2f out; hands %+.2f torso over the shoulders" % [m["p_trunk"], m["p_hip_f"], m["p_hip_b"], m["p_knee_f"], m["p_knee_b"], m["p_elbow_f"], m["p_elbow_b"], m["p_hips_up_leg"], m["p_hips_out_leg"], m["p_hands_over_shoulders_torso"]])
 	print("  harness loop %.2f m below the boom; hook height %.2f m" % [m["loop_m"], fig.hook.y])
-	var sv: Dictionary[String, float] = fig.stance_values()
-	print("  seat %.2f; wind at the sail %.1f kt; the search: power %.2f, trunk %.1f, out %.2f m; neck from its target %.2f m, hips from theirs %.2f m; neck to hands %.2f (comfortable %.2f)" % [fig.seat, sim.telemetry.tws_at_sail_kt, fig._power_share, fig._trunk_eased.value, fig._seat_last_out_m, sv["neck_from_its_target_m"], sv["hips_from_stance_target_m"], sv["neck_to_hands_m"], sv["comfortable_reach_m"]])
-	for trunk_deg: float in [16.0, 32.0, 48.0]:
-		var lim: PackedFloat64Array = fig.seat_limits(trunk_deg)
-		print("  limits of the way out at trunk %.0f: arms %.2f, front leg %.2f, back leg %.2f, arms' tightest %.2f m" % [trunk_deg, lim[0], lim[1], lim[2], lim[3]])
-	var hm: Vector3 = fig._to_level * (0.5 * (fig.hand_targets[0] + fig.hand_targets[1]))
-	var af: Vector3 = fig._to_level * fig.ankles[fig.front_side()]
-	var ab: Vector3 = fig._to_level * fig.ankles[1 - fig.front_side()]
-	print("  level: hands %s front ankle %s back ankle %s away %s; rise correction %.3f m, sink %.3f m, give %.3f m" % [hm, af, ab, fig._away_level, fig._rise_correction_m, fig._stance_sink_m, fig._give_eased_m])
+	print("  the rig as drawn: rake %.0f, lean %.0f degrees; the boom at the hands %.2f m over the deck" % [m["rake_deg"], m["lean_deg"], m["boom_m"]])
 
 
 ## Per-tick tracking through a manoeuvre: the keys as figure_view presses them (start 25 s), every joint's
