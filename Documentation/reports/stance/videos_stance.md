@@ -42,14 +42,15 @@ the picture of a side view, as `tools/graphics/stance_probe.gd` measures its own
 
 ## Rule 10: which measure real sailors keep
 
-On the seven side frames with the hands, measured both ways:
+On the side frames with the hands (six with the deck, seven along the body), measured both ways:
 
 - **Square to the deck** the hands' middle is 5 cm below to 11 cm above the eyes (lightly powered 0 to +11, fully
   powered -5 to +5). Four of the six are above the eyes: "never above the eyes" is broken by real sailors, more
   the further they hang (08 hangs furthest and has the highest hands). It is not a limit to hold the game to.
 - **Along the body** (on the trunk's axis, hips to shoulders, as the sailor sees them) the hands are 10 cm below
-  to 15 cm above the eyes, median +1 to +3: at eye level, not "between chin and nose" (that is 4 to 12 cm below
-  the eyes at 1.75 m; only one of seven frames, 08 at 2.6, is there). **The arm stands 98 to 127 degrees from the
+  to 15 cm above the eyes, median +1 to +3: at eye level more than "between chin and nose" (that is 4 to 12 cm
+  below the eyes at 1.75 m; three of seven frames are there: 08 at 2.6 and 2.8, 05 at 9.5; the other four are
+  3 to 15 cm above the eyes). **The arm stands 98 to 127 degrees from the
   trunk** (median 105 to 110): a little above square, never folded up past the head.
 - **What real sailors keep:** the arm-to-trunk angle and the along-body height. They do not depend on how far
   the sailor hangs, and the angle needs no height scale at all. Proposed rule 10: **the arm 95 to 130 degrees
