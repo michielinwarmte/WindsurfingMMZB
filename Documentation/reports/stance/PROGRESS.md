@@ -6,11 +6,19 @@ The copy on `graphics/overhaul-18dec` is the state of 19 December 2026 and is no
 
 ## State (update after every step)
 
-- **NOW (19 December 16:08): going on to 90 % of the window** (Max, about 16:00: "you can go to
+- **NOW (19 December 16:16): P0 is joined into `stance/candidate` (`c02941c`); paused at 90 %
+  of the window** (Max's line since about 16:00), week 26 %; the window resets at 19:10 and a
+  wake-up is set for 19:14. The join's checks (`tools/check.sh`, the whole unit suite) run on
+  the joined branch now; the push follows when they pass. **Next, after the reset: V1** (the
+  shoulder; Blender; A for its step 2, B for steps 1 and 4; in `-graphics-body` on
+  `graphics/stance-v1`) **and P1** (rake-first steering; A; its switch must reach the fleet,
+  which steers through `Helm.steer` like the player; **its first step adds a fleet (`AiHands`)
+  run, and a port-tack and another-gear run, to the "all off is 0906d09" test, recorded before
+  any code changes**: R-phys's named limit). V1 first (the plan's order; it needs nothing).
+- **Earlier the same afternoon (16:08): going on to 90 % of the window** (Max, about 16:00: "you can go to
   90% but you need to check more often"; the watch now probes every 2 minutes and stops at 90 %
-  of the window or 80 % of the week). Window 81 %, week 24 %; the window resets at 19:10 (a
-  wake-up is set for 19:14). **P0-e done 16:12 (below); R-phys's re-check running since 16:13
-  (window 85 %).** The order: **(1) P0-e** (Sonnet, a
+  of the window or 80 % of the week). Window 81 %, week 24 %. P0-e done 16:12 (below); R-phys's
+  re-check 16:13 to 16:14: P0 may be joined, with named limits. The order was: **(1) P0-e** (Sonnet, a
   short tool step, in `-graphics-figure` on `physics/stance-p0`): the probe gets a side camera at
   each video's own angle (`--view_yaw=`; video 08 about 40 degrees off square toward the bow,
   video 05 about 55, both lower bounds) and gives in that picture every number the videos were
@@ -275,6 +283,22 @@ The lead writes the reviewer's reply in here.)
   `*_cam50` hands along the trunk (they moved 10 to 16 cm with the camera); **the rake is not a
   target** (31 +-5 stays the plan's number from the earlier study).
 
+**R-phys's re-check (16:13 to 16:14, at `4ff4fdb`; changed no file).** Mended: the test comment
+and the spec's wording; the arm gap with `windward_arm_offset()`; push_check prints the switches;
+the 0.897 tied to its table; `baseline.md`'s sentence. Stated, not changed: the shoulders-on-line
+bias (`baseline.md:41`, an estimate); the overrides' `stance` group reaches the simulation's copy
+only (on purpose, with a comment and a note in the spec). **Not mended: the "all off" test has no
+fleet (`AiHands`) run** (only its comment corrected). The fleet row: built as
+`race_runner.gd:240-246` builds an AI board (own config copies, `stepped_by_runner`, `AiHands`, no
+autopilot), steering by `LearnedSkipper.steer_toward_twa`, the skippers' own call: a fair stand-in
+on a steady beam reach; push 0.75 labelled an estimate (the scripted skipper's push varies,
+`skipper.gd:3653`); equal to the player's numbers is believable (the same `Helm.steer` and
+auto-sheet at the same push). Rule 1: `test_stance_candidate` 4 of 4; nothing under `Game/sim`,
+`Game/race`, `Game/net` or `Game/windsurfer` changed since its review. **Verdict: join, with named
+limits:** the "all off" guard needs a fleet, a port-tack and another-gear run before P1 joins; the
+arm gap reads about 2 to 7 cm high (estimate); the fleet's push 0.75 is an estimate. Not re-run:
+the validation suite and the camera-angle columns.
+
 ## Decisions
 
 | When | Who | His words, or the decision |
@@ -311,4 +335,5 @@ The lead writes the reviewer's reply in here.)
 | 19 Dec 15:44 to 15:50 | P0 repair (2), the frames (P0-c's agent resumed; 356 k tokens) | Opus 5.5 | 64 → 75 % | 22 → 23 % | done, pushed `99d5e63` |
 | 19 Dec 15:51 to 15:52 | R-pic's re-check (resumed; 216 k tokens, 7 tool calls) | Opus 5.5 | 75 → 80 % | 23 → 24 % | done; the window at 80 %: paused until 19:10 |
 | 19 Dec 16:07 to 16:12 | P0-e: the probe at the videos' camera angles (Max moved the line to 90 %; 114 k tokens) | Sonnet 5.5 | 81 → 85 % | 24 → 25 % | done, pushed `4ff4fdb` |
-| 19 Dec 16:13 | R-phys's re-check (resumed) | Opus 5.5 | 85 % | 25 % | running |
+| 19 Dec 16:13 to 16:14 | R-phys's re-check (resumed; 212 k tokens, 6 tool calls) | Opus 5.5 | 85 → 90 % | 25 → 26 % | done; P0 joined `c02941c`; the window at 90 %: paused until 19:10 |
+| **P0 in all** | 4 builder runs, 2 repairs, 2 reviews, 2 re-checks, the lead | Opus and Sonnet | 1 → 90 % of one window | 11 → 26 % | about 15 week points; resuming an agent costs about its whole context again (a re-check of 7 tool calls cost 5 window points) |

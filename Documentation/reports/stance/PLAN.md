@@ -162,6 +162,13 @@ needs the first PC, and the videos would have to be fetched again by the steps i
 
 ### 3.1 The real stance (from the videos; `research/stance_from_videos.md`)
 
+**Superseded where it says so (19 December, P0 joined):** the targets every package is judged on
+are the table "The targets" at the top of [videos_stance.md](videos_stance.md) (14 frames from 5
+videos, pooled, checked by R-pic), compared **at each video's own camera angle** (video 08 about
+40, video 05 about 55 degrees off square toward the bow; `tools/stance/scoreboard.py` does it),
+never in a picture square to the board. Rule 10 is measured along the trunk (PROGRESS.md,
+Decisions). The table below is kept for its history.
+
 | Quantity | Real, on a planing reach |
 |---|---|
 | Rig rake back from upright | 31 degrees, +-5 (on the luff's chord, head to foot) |
