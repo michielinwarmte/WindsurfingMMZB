@@ -18,17 +18,38 @@ The plan: [PLAN.md](PLAN.md). Branch `graphics/overhaul-18dec`, folder
   `.sim_output/stance_ref/`) and [research/sail_from_videos.md](research/sail_from_videos.md)
   (frames in `.sim_output/sail_ref/`); the videos are in `.sim_output/videos/` (01, 02, 03, 04, 05,
   08, 14) and video 07 in `source/WindsurfingMMZB-videos`. They are not in git.
-- **Runs out (19 Dec 03:50):** the sail's two repairs, round 1 (Opus, the same agents resumed,
-  each told to merge the joined game into its branch first): track R in folder `-rig` (the
+- **Runs out (19 Dec 04:02):** three repairs, round 1 (Opus, the same agents resumed, each told
+  to merge the joined game into its branch first). Track R in folder `-rig` since 03:48 (the
   battens: one dark line per batten lying on S's printed pocket, or the rods removed; the head
   wider and roach on the leech within the gear table's luff, boom and area; the sleeve round from
-  ahead, the belly showing from behind; the spike at the masthead) and track S in folder `-sail`
-  (the film letting more light through so the sailor shows through the lower panels on every
-  brand; the glow with the sun behind; the far side's prints faint; the number boxes along the
-  battens; the sleeve a dark cloth band), since 03:48. And the independent look `sailor_m3` at the
-  joined game (Opus, in the lead's folder, since 03:23). The usage watch runs in the background
-  (stops at 5-hour 86 %, week 78 %), and a disk guard (logs to `.logs/usage/disk.csv`, warns
-  under 2.0 GB free).
+  ahead, the belly showing from behind; the spike at the masthead). Track S in folder `-sail`
+  since 03:48 (the film letting more light through so the sailor shows through the lower panels
+  on every brand; the glow with the sun behind; the far side's prints faint; the number boxes
+  along the battens; the sleeve a dark cloth band). Track F in folder `-figure` since 04:01 (it
+  also merges the kit's `0822416`; the stance follows the boom the physics gives: the hands
+  between chin and shoulder, so the hips rise and the legs straighten, no fixed hip height; the
+  lines' loop 0.3 to 0.45 m; the gybe's knee and elbow snaps; `girth_m` on the hook). The usage
+  watch runs in the background (stops at 5-hour 86 %, week 78 %), and a disk guard (logs to
+  `.logs/usage/disk.csv`, warns under 2.0 GB free).
+- **Waiting for a free Opus place and disk (a sail folder's cache gone):** the kit's repair
+  round 3 to the body agent (`a85de02759659ab26`): the harness reads as a grey tub with no
+  visible spreader bar or hook; the vest pokes through at the arms close up; the face a
+  mannequin; and the lead's doubt about the black helmet with dark glasses.
+- **After the three repairs:** remove each track folder's cache when its agent is done; join
+  (Sonnet, as `join_m3.md`, the brand sails rebuilt once, the lead's cache rebuilt); then the
+  re-check by two independent looks at the joined game (`sail_m3_r1`, `sailor_m3_r1`); a second
+  repair round only for what still fails; then the documents (L5) and the showcase.
+- **The independent look at the sailor, joined game (`sailor_m3`, 03:58): NOT ready to show as
+  "really good stance".** Findings in `.screenshots/review/sailor_m3/REVIEW.md` (sheets beside
+  it). PASS: the feet (in the straps, both tacks, shoes and bare), the hands on the boom, the
+  fleet (each racer its own look, right at 40 and 150 m). FAIL: the stance: on a planing reach
+  the hands are 13 to 15 cm above the centre of the head (the videos: chin to nose), so from
+  windward or behind it looks like a pull-up; mostly the physics' high boom, partly the pose (it
+  misses its own aim by 7 cm, both knees bent, the hips only 0.78 to 0.84 leg out). MINOR: the
+  lines' loop 0.68 to 0.73 m below the boom (real 0.3 to 0.45), no hook or bar to see; the
+  harness a grey tub, the vest poking through at the arms, the face; in the gybe a knee snap (9,
+  12, 18 cm in three ticks) and an elbow jump (12 cm), the hips 0.85 m from the centre of mass.
+  The helmet reads as a modern water-sports helmet. The lead looked at the first sheet and agrees.
 - **The independent look at the sail, joined game (`sail_m3`, 03:41): NOT ready to show.**
   Findings in `.screenshots/review/sail_m3/REVIEW.md` (16 sheets beside it). FAIL: the battens
   (black rods that kink at two thirds of the chord, stand off the cloth, double the printed
